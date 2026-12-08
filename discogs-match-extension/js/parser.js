@@ -28,6 +28,10 @@ function detectCurrencyInContext(text, fallbackCurrency = 'USD') {
     : (fallbackCurrency || 'USD');
 }
 
+const ASP_CACHE_PREFIX = 'discogs_asp_banner_v12_';
+const ASP_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+const SELLER_ID_CACHE_PREFIX = 'discogs_seller_id_';
+
 function getCachedAspBanner(sellerName, buyerCountryVal = null) {
   if (!sellerName) return undefined;
   const cleanSeller = sellerName.trim();

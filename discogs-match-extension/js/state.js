@@ -54,7 +54,9 @@ function getDiscogsAuthHeader() {
         : (val.startsWith('Wz') ? `Client token=${val}` : `Discogs token=${val}`);
     }
   } catch (e) {}
-  return `Discogs token=${DEFAULT_DISCOGS_TOKEN}`;
+  return (DEFAULT_DISCOGS_TOKEN && DEFAULT_DISCOGS_TOKEN.trim())
+    ? `Discogs token=${DEFAULT_DISCOGS_TOKEN.trim()}`
+    : null;
 }
 window.getDiscogsAuthHeader = getDiscogsAuthHeader;
 
