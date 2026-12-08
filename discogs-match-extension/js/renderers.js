@@ -1555,15 +1555,7 @@ async function verifyDisplayedSellersAsp(displayedSellers) {
           continue;
         }
         let thresh = typeof getCachedAspBanner === 'function' ? getCachedAspBanner(seller.name, buyerCountryVal) : undefined;
-        
-        if (thresh === undefined && typeof checkSellerAspBanner === 'function') {
-          performedNetworkFetch = true;
-          try {
-            thresh = await checkSellerAspBanner(seller.name, buyerCountryVal, seller.sellerId, seller.shipsFrom);
-          } catch (e) {
-            console.warn(`[ASP Banner] Error verificando ${seller.name}:`, e.message);
-          }
-        }
+        // Legacy shop-page-api/sell_item endpoint is deprecated (422); rely on official v3 shippingPolicy above.
 
         if (thresh) {
           console.log(`[ASP Banner] Official banner detected for ${seller.name}:`, thresh);

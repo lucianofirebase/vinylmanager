@@ -1025,57 +1025,16 @@ async function startMarketplaceScan(startIndex = 0) {
     // Group and show results
     groupListingsBySeller();
 
-    // Proactively verify official Discogs shipping rates & ASP banners for top matching sellers while the proxy tab is alive
+    // Proactively verify official Discogs v3 shipping policies for top matching sellers
     if (state.groupedSellers && state.groupedSellers.length > 0) {
-      const buyerCountryVal = (buyerCountry ? buyerCountry.value : (state && state.buyerCountry ? state.buyerCountry : 'Uruguay')) || 'Uruguay';
+      const buyerCountryVal = (buyerCountry ? buyerCountry.value : (state && state.buyerCountry ? state.buyerCountry : '')) || '';
       const topCandidates = state.groupedSellers.slice(0, 30);
-      const candidatesToVerify = topCandidates.filter(s => s && s.name && (!s.isShippingOfficial || (!s.aspChecked && !s.aspBannerThreshold)));
-      if (candidatesToVerify.length > 0) {
-        log(`Verificando políticas de envío gratis hacia ${buyerCountryVal} para las mejores tiendas (${candidatesToVerify.map(s => s.name).slice(0, 4).join(', ')}...)...`, 'action');
-        for (const seller of candidatesToVerify.slice(0, 25)) {
-          if (typeof isAspRateLimited === 'function' && isAspRateLimited()) {
-            console.warn('[Scanner] Cooldown activo por 429, deteniendo verificación adicional.');
-            break;
-          }
-
-          seller.aspChecked = true;
-          let didNetworkFetch = false;
-
-          // 1. Query official Discogs Shop API shipping calculation
-          if (typeof shopApiClient !== 'undefined' && typeof shopApiClient.fetchSellerShipping === 'function' && !seller.isShippingOfficial) {
-            try {
-              const official = await shopApiClient.fetchSellerShipping(seller.name, seller.sellerId);
-              if (official && official.isOfficial) {
-                seller.isShippingOfficial = true;
-                seller.officialShippingPrice = official.shippingPrice;
-                seller.officialShippingCurrency = official.currency;
-                seller.isShippingEstimated = false;
-                if (!state.verifiedShipping) state.verifiedShipping = {};
-                state.verifiedShipping[seller.name.toLowerCase()] = official;
-                console.log(`[ShopApiClient] ✓ Tarifa oficial confirmada para ${seller.name}: ${official.shippingPrice} ${official.currency}`);
-                didNetworkFetch = true;
-              }
-            } catch (e) {}
-          }
-
-          // 2. Also check ASP banner if not yet set
-          if (!seller.aspBannerThreshold && typeof checkSellerAspBanner === 'function') {
-            try {
-              const thresh = await checkSellerAspBanner(seller.name, buyerCountryVal, seller.sellerId, seller.shipsFrom);
-              didNetworkFetch = true;
-              if (thresh) {
-                console.log(`[ASP Banner] Official banner detected for ${seller.name}:`, thresh);
-                seller.aspBannerThreshold = thresh;
-                seller.freeShippingThreshold = thresh;
-              }
-            } catch (e) {}
-          }
-
-          if (didNetworkFetch) {
-            await new Promise(r => setTimeout(r, 450));
-          }
-        }
-        groupListingsBySeller();
+      if (buyerCountryVal && typeof loadSellerShippingPolicies === 'function') {
+        log(`Verificando políticas oficiales de envío hacia ${buyerCountryVal} para las mejores tiendas...`, 'action');
+        try {
+          await loadSellerShippingPolicies(topCandidates, buyerCountryVal);
+          groupListingsBySeller();
+        } catch (e) {}
       }
     }
     

@@ -74,6 +74,8 @@ class ShopApiClient {
    * @returns {Promise<{ isOfficial: boolean, shippingPrice: number, currency: string, isFree: boolean, methodName?: string } | null>}
    */
   async fetchSellerShipping(sellerName, sellerId = null) {
+    // Discogs deprecated shop-page-api/sell_item?seller=... (returns HTTP 422); skip to avoid proxy tab 422 errors.
+    return null;
     if (!sellerName) return null;
     if (this._sellItemEndpointUnavailable) return null;
     const cleanName = sellerName.trim();
