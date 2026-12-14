@@ -52,46 +52,6 @@
     </div>
   </aside>
 
-  <!-- TOP SLIDE-DOWN CACHE RESTORATION NOTIFICATION -->
-  <div id="cached-scan-floating-notification"
-    class="w-[92%] max-w-2xl bg-pure-white border border-hairline-dark shadow-[0_12px_36px_rgba(0,0,0,0.18)] font-mono"
-    style="display: none;">
-    <!-- Top Linea Rossa Accent Stripe -->
-    <div class="h-1 bg-prada-blue w-full"></div>
-
-    <div class="p-3 sm:px-4 sm:py-3.5 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-9 h-9 bg-ivory-warm border border-hairline-dark flex items-center justify-center text-prada-blue shrink-0 shadow-2xs">
-          <span class="material-symbols-outlined text-[19px]">history</span>
-        </div>
-        <div class="flex flex-col min-w-0">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 bg-blue-50 text-prada-blue border border-prada-blue/30">
-              ANÁLISIS RESTAURADO DE CACHÉ
-            </span>
-            <span class="text-xs font-bold text-pitch-black">
-              Guardado hace <span id="cached-notice-age">hace un momento</span>
-            </span>
-            <span class="text-[10px] text-muted-graphite font-normal" id="cached-notice-datetime">
-              —
-            </span>
-          </div>
-          <span class="text-[10.5px] text-muted-graphite mt-0.5 truncate sm:whitespace-normal">
-            Mostrando <strong class="text-pitch-black" id="cached-notice-sellers">0</strong> tiendas y <strong class="text-pitch-black" id="cached-notice-matches">0</strong> ofertas vinculadas sin re-escanear.
-          </span>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2 shrink-0">
-        <button id="btn-close-cached-notice" type="button"
-          class="w-7 h-7 flex items-center justify-center border border-hairline-light hover:border-pitch-black hover:bg-surface-low text-muted-graphite hover:text-pitch-black transition-colors cursor-pointer"
-          data-tooltip="Cerrar notificación" data-tooltip-pos="bottom" aria-label="Cerrar">
-          <span class="material-symbols-outlined text-[16px]">close</span>
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- MASTER LUXURY HEADER (Prada Archetype) -->
   <header id="top-navbar" class="sticky top-0 z-50 bg-ivory-warm/95 backdrop-blur-md border-b border-hairline-light">
     <!-- Top row: Brand Monogram, Editorial Title & Global Controls -->
@@ -619,6 +579,23 @@
       <!-- RESULTS CONTAINER -->
       <div class="results-container flex-1 flex flex-col">
 
+        <!-- Línea fija del análisis restaurado de caché (reemplaza al banner flotante y al toast) -->
+        <div id="restored-scan-strip" class="restored-scan-strip" role="status" style="display: none;">
+          <span class="material-symbols-outlined restored-scan-strip__icon" aria-hidden="true">history</span>
+          <span class="restored-scan-strip__text">
+            Análisis del <strong id="cached-notice-datetime">—</strong> · hace <span id="cached-notice-age">—</span> ·
+            <strong id="cached-notice-sellers">0</strong> tiendas · <strong id="cached-notice-matches">0</strong> ofertas
+          </span>
+          <button id="btn-cached-notice-rescan" type="button" class="restored-scan-strip__action"
+            data-tooltip="Volver a consultar Discogs para toda la lista (sin caché)" data-tooltip-pos="bottom">
+            <span class="material-symbols-outlined" aria-hidden="true">refresh</span>Escanear de nuevo
+          </button>
+          <button id="btn-close-cached-notice" type="button" class="restored-scan-strip__close" aria-label="Ocultar aviso"
+            data-tooltip="Ocultar aviso" data-tooltip-pos="bottom">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        </div>
+
         <!-- CACHE RESTORATION LOADING STATION (Smooth loading transition when resuming saved scan) -->
         <div id="cache-restoration-loading-screen" class="border border-hairline-dark bg-pure-white p-8 sm:p-12 w-full max-w-2xl mx-auto my-12 shadow-[4px_4px_0px_rgba(0,0,0,0.06)] relative flex flex-col items-center text-center font-mono transition-opacity duration-300" style="display: none;">
           <!-- Prada Linea Rossa Accent Stripe -->
@@ -654,10 +631,17 @@
             </div>
           </div>
 
+          <!-- Pasos de la restauración (js/ui/restore-screen.js) -->
+          <ol id="cache-restore-steps" class="restore-steps">
+            <li class="restore-step"><span class="restore-step__mark"></span>Leyendo el análisis guardado</li>
+            <li class="restore-step"><span class="restore-step__mark"></span>Reagrupando vendedores y ofertas</li>
+            <li class="restore-step"><span class="restore-step__mark"></span>Calculando envíos y armando el ranking</li>
+          </ol>
+
           <!-- Animated Progress / Status Bar -->
           <div class="w-full max-w-md font-mono">
             <div class="w-full bg-surface-low border border-hairline-dark h-2 overflow-hidden">
-              <div id="cache-restore-progress-bar" class="bg-prada-red h-full transition-all duration-500 ease-out" style="width: 15%;"></div>
+              <div id="cache-restore-progress-bar" class="bg-prada-red h-full transition-all duration-500 ease-out" style="width: 0%;"></div>
             </div>
             <div class="flex justify-between items-center text-[11px] text-muted-graphite font-mono mt-2">
               <span id="cache-restore-status-text" class="font-bold text-pitch-black uppercase truncate">Reconstruyendo ranking y calculando consolidación...</span>
@@ -2194,6 +2178,7 @@
   <script src="js/ui/stats-renderer.js"></script>
   <script src="js/ui/seller-card-renderer.js"></script>
   <script src="js/ui/rescan-controls.js"></script>
+  <script src="js/ui/restore-screen.js"></script>
 
   <!-- Backward-compatible facades and legacy handlers -->
   <script src="js/parser.js"></script>

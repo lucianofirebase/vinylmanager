@@ -800,11 +800,7 @@ function dismissScanNotice() {
   if (typeof dismissCachedNotification === 'function') {
     dismissCachedNotification();
   } else {
-    const floatingNotice = document.getElementById('cached-scan-floating-notification');
-    if (floatingNotice) {
-      floatingNotice.classList.remove('show');
-      floatingNotice.style.display = 'none';
-    }
+    hideRestoredScanStrip(true);
   }
 }
 

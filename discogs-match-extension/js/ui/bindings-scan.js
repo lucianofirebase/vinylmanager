@@ -150,17 +150,20 @@ function bindWantlistManagerAndScan() {
   if (startScanBtn) startScanBtn.addEventListener('click', openScanCacheModal);
   const mobileStartScanBtn = document.getElementById('mobile-start-scan-btn');
   if (mobileStartScanBtn) mobileStartScanBtn.addEventListener('click', openScanCacheModal);
-  // Helper to dismiss top floating cache notification
+  // Oculta la línea "Análisis del …" del análisis restaurado (js/ui/restore-screen.js).
   function dismissCachedNotification() {
-    const floatingNotice = document.getElementById('cached-scan-floating-notification');
-    if (floatingNotice) {
-      floatingNotice.classList.remove('show');
-      setTimeout(() => {
-        floatingNotice.style.display = 'none';
-      }, 450);
-    }
+    hideRestoredScanStrip();
   }
   window.dismissCachedNotification = dismissCachedNotification;
+
+  // "Escanear de nuevo" de esa línea hace lo mismo que RE-ANALIZAR.
+  const btnCachedNoticeRescan = document.getElementById('btn-cached-notice-rescan');
+  if (btnCachedNoticeRescan) {
+    btnCachedNoticeRescan.addEventListener('click', () => {
+      const btn = document.getElementById('btn-rescan-results');
+      if (btn) btn.click();
+    });
+  }
 
   // RE-ANALIZAR button in results ranking: directly starts fresh live scan without asking
   const btnRescanResults = document.getElementById('btn-rescan-results');

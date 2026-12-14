@@ -1,5 +1,5 @@
 {
-  "total": 162,
+  "total": 163,
   "inventory": [
     "#add-collection-modal click (e) => { if (e.target === modal) { modal.style.display = 'none'; } }",
     "#add-collection-modal click (e) => { if (e.target === overlay) motionCloseModal(overlay.id); }",
@@ -14,6 +14,7 @@
     "#btn-back-to-wants click () => navigateToView('wantlist')",
     "#btn-back-to-wants-from-no-results click () => navigateToView('wantlist')",
     "#btn-back-to-wizard click () => navigateToView('wizard-1')",
+    "#btn-cached-notice-rescan click () => { const btn = document.getElementById('btn-rescan-results'); if (btn) btn.click(); }",
     "#btn-cancel-collection-modal click () => { if (addColModal) addColModal.style.display = 'none'; if (formAddCol) formAddCol.reset(); }",
     "#btn-cancel-scan-cache-modal click function closeScanCacheModal() { const scanCacheModal = document.getElementById('scan-cache-modal'); if (scanCacheModal) { scanCacheModal.classList.remove('open'); scanCacheModal.style.display = 'none'; } }",
     "2x #btn-change-username-toggle click () => { if (wizardInputFallback) { const isHidden = wizardInputFallback.style.display === 'none'; wizardInputFallback.style.display = isHidden ? 'flex' : 'none'; if (isHidden && wizardManualUsername) wizardManualUsername.focus(); } }",

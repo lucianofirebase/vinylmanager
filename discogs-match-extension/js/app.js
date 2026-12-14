@@ -863,118 +863,79 @@ async function restoreCompletedScanIfAvailable(savedUser) {
 
     console.log(`[ScanPersistence] Restaurando análisis previo para ${savedUser}: ${data.groupedSellers.length} vendedores (guardado hace ${ageStr}).`);
 
-    // 1. Show elegant Cache Restoration Loading Screen immediately
+    // 1. Pantalla de restauración sola (sin resultados ni filtros asomando), con pasos que se van tildando.
     const loadingScreen = document.getElementById('cache-restoration-loading-screen');
-    const emptyStateEl = document.getElementById('empty-state');
-    const wantlistManagerEl = document.getElementById('wantlist-manager');
-    const resultsViewWrapperEl = document.getElementById('results-view-wrapper');
-
-    if (emptyStateEl) emptyStateEl.style.display = 'none';
-    if (wantlistManagerEl) wantlistManagerEl.style.display = 'none';
-    if (resultsViewWrapperEl) resultsViewWrapperEl.style.display = 'none';
+    ['empty-state', 'wantlist-manager', 'results-view-wrapper'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    });
+    hideRestoredScanStrip(true);
+    document.body.classList.add('is-restoring');
 
     if (loadingScreen) {
       const ageSubtitle = document.getElementById('cache-restore-age-subtitle');
       const sellersMetric = document.getElementById('cache-restore-sellers-metric');
       const matchesMetric = document.getElementById('cache-restore-matches-metric');
       const timeMetric = document.getElementById('cache-restore-time-metric');
-      const progressBar = document.getElementById('cache-restore-progress-bar');
-      const statusText = document.getElementById('cache-restore-status-text');
-
       if (ageSubtitle) ageSubtitle.textContent = `Análisis guardado hace ${ageStr} (${fullTimeStr})`;
       if (sellersMetric) sellersMetric.textContent = `${data.groupedSellers.length.toLocaleString()}`;
       if (matchesMetric) matchesMetric.textContent = `${(data.allListings || []).length.toLocaleString()} ofertas`;
       if (timeMetric) timeMetric.textContent = `Hace ${ageStr}`;
-      if (progressBar) progressBar.style.width = '30%';
-      if (statusText) statusText.textContent = 'Cargando datos guardados en memoria local...';
-
+      setRestoreStep(0);
       loadingScreen.style.display = 'flex';
       loadingScreen.style.opacity = '1';
     }
 
-    // Yield execution briefly to let browser paint loading screen
-    await new Promise(r => setTimeout(r, 200));
+    // Paso 1: cargar los datos guardados en el estado.
+    await advanceRestoreStep(0, () => {
+      state.allListings = data.allListings || [];
+      if (data.buyerCountry) {
+        state.buyerCountry = data.buyerCountry;
+        if (buyerCountry) buyerCountry.value = data.buyerCountry;
+        if (wizardBuyerCountry) wizardBuyerCountry.value = data.buyerCountry;
+      }
+      if (Array.isArray(data.wants) && data.wants.length > 0) {
+        state.wants = cacheRepository.restorePriorityFlags(state.username || data.username, data.wants);
+      }
+    });
 
-    // Populate data in state
-    state.allListings = data.allListings || [];
-    if (data.buyerCountry) {
-      state.buyerCountry = data.buyerCountry;
-      if (buyerCountry) buyerCountry.value = data.buyerCountry;
-      if (wizardBuyerCountry) wizardBuyerCountry.value = data.buyerCountry;
-    }
-    if (Array.isArray(data.wants) && data.wants.length > 0) {
-      state.wants = cacheRepository.restorePriorityFlags(state.username || data.username, data.wants);
-    }
+    // Paso 2: reagrupar vendedores para el país del comprador y habilitar filtros.
+    await advanceRestoreStep(1, () => {
+      if (typeof groupListingsBySeller === 'function' && state.allListings.length > 0) {
+        groupListingsBySeller();
+      } else {
+        state.groupedSellers = data.groupedSellers || [];
+      }
+      if (typeof populateCountryFilter === 'function') {
+        populateCountryFilter();
+      }
+      if (metricWantsCount) metricWantsCount.textContent = state.wants ? state.wants.length : (data.wantsCount || 0);
+      if (metricSellersCount) metricSellersCount.textContent = state.groupedSellers.length;
+      if (metricMatchesCount) metricMatchesCount.textContent = state.allListings.length;
+      toggleFiltersState(true);
+    });
 
-    // Re-evaluate sellers dynamically for buyer destination country
-    if (typeof groupListingsBySeller === 'function' && state.allListings.length > 0) {
-      groupListingsBySeller();
-    } else {
-      state.groupedSellers = data.groupedSellers || [];
-    }
+    // Paso 3: envíos, compra inteligente y ranking.
+    await advanceRestoreStep(2, () => renderResults());
 
+    finishRestoreSteps();
+    await restoreMotionDelay(500);
 
-    // Populate country filter dropdown with all seller countries
-    if (typeof populateCountryFilter === 'function') {
-      populateCountryFilter();
-    }
-
-    // Animate progress bar step 2
-    const progressBar = document.getElementById('cache-restore-progress-bar');
-    const statusText = document.getElementById('cache-restore-status-text');
-    if (progressBar) progressBar.style.width = '75%';
-    if (statusText) statusText.textContent = 'Reconstruyendo ranking y calculando consolidación...';
-
-    // Update UI counters
-    if (metricWantsCount) metricWantsCount.textContent = state.wants ? state.wants.length : (data.wantsCount || 0);
-    if (metricSellersCount) metricSellersCount.textContent = state.groupedSellers.length;
-    if (metricMatchesCount) metricMatchesCount.textContent = state.allListings.length;
-
-    // Enable filters
-    toggleFiltersState(true);
-
-    // Populate and show top floating cache notification (slides down from top and stays until dismissed)
-    const floatingNotice = document.getElementById('cached-scan-floating-notification');
-    if (floatingNotice) {
-      const ageEl = document.getElementById('cached-notice-age');
-      const dtEl = document.getElementById('cached-notice-datetime');
-      const sellersEl = document.getElementById('cached-notice-sellers');
-      const matchesEl = document.getElementById('cached-notice-matches');
-
-      if (ageEl) ageEl.textContent = ageStr;
-      if (dtEl) dtEl.textContent = `(${fullTimeStr})`;
-      if (sellersEl) sellersEl.textContent = `${state.groupedSellers.length.toLocaleString()}`;
-      if (matchesEl) matchesEl.textContent = `${state.allListings.length.toLocaleString()}`;
-
-      floatingNotice.style.display = 'block';
-      requestAnimationFrame(() => {
-        floatingNotice.classList.add('show');
-      });
-    }
-
-    // Render results
-    renderResults();
-
-    if (progressBar) progressBar.style.width = '100%';
-    if (statusText) statusText.textContent = '✓ ¡Listo! Abriendo ranking de vendedores...';
-
-    // Smooth pause so user sees confirmation and doesn't get a sudden jarring flash
-    await new Promise(r => setTimeout(r, 650));
-
-    // Fade out loading screen smoothly
     if (loadingScreen) {
       loadingScreen.style.opacity = '0';
-      await new Promise(r => setTimeout(r, 300));
+      await restoreMotionDelay(300);
       loadingScreen.style.display = 'none';
     }
+    document.body.classList.remove('is-restoring');
 
-    // Navigate straight to results view
     navigateToView('results-sellers', false);
-
-    // Show indicator toast & log
-    if (typeof showToast === 'function') {
-      showToast(`✓ Análisis en caché cargado (${data.groupedSellers.length} tiendas • guardado hace ${ageStr})`, 'info', 5000);
-    }
+    revealRestoredResults();
+    showRestoredScanStrip({
+      dateText: fullTimeStr,
+      ageText: ageStr,
+      sellers: state.groupedSellers.length,
+      offers: state.allListings.length
+    });
     log(`✓ Análisis previo cargado automáticamente (${data.groupedSellers.length} tiendas • guardado hace ${ageStr} • ${fullTimeStr}).`, 'success');
 
     return true;
@@ -982,6 +943,7 @@ async function restoreCompletedScanIfAvailable(savedUser) {
     console.warn('Error restoring completed scan:', err);
     const loadingScreen = document.getElementById('cache-restoration-loading-screen');
     if (loadingScreen) loadingScreen.style.display = 'none';
+    document.body.classList.remove('is-restoring');
     return false;
   }
 }

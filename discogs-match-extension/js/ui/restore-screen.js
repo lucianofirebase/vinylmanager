@@ -1,0 +1,79 @@
+/**
+ * Restauración del análisis previo: pantalla con pasos que se van tildando (con un ritmo mínimo
+ * para que se lean) y la línea fija "Análisis del …" que reemplaza al banner flotante y al toast.
+ * Sin lógica de negocio: app.js decide qué se hace en cada paso.
+ */
+const RESTORE_STEP_MS = 450;
+let restoredStripShowTimer = null;
+
+function restoreMotionDelay(ms) {
+  const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return new Promise(r => setTimeout(r, reduce ? 0 : ms));
+}
+
+// Marca el paso `index` como activo y los anteriores como hechos; index igual al total = todos hechos.
+function setRestoreStep(index) {
+  const steps = document.querySelectorAll('#cache-restore-steps .restore-step');
+  steps.forEach((li, i) => {
+    li.classList.toggle('is-done', i < index);
+    li.classList.toggle('is-active', i === index);
+  });
+  const bar = document.getElementById('cache-restore-progress-bar');
+  if (bar && steps.length) bar.style.width = `${Math.round((Math.min(index + 0.5, steps.length) / steps.length) * 100)}%`;
+  const status = document.getElementById('cache-restore-status-text');
+  if (status) status.textContent = index < steps.length ? `${steps[index].textContent.trim()}…` : 'Listo';
+}
+
+// Muestra el paso, deja que se pinte, corre work() y completa el tiempo mínimo del paso.
+// setTimeout y no requestAnimationFrame: en una pestaña en segundo plano rAF no corre y la restauración quedaría colgada.
+async function advanceRestoreStep(index, work = null) {
+  setRestoreStep(index);
+  await new Promise(r => setTimeout(r, 16));
+  const started = Date.now();
+  if (work) work();
+  await restoreMotionDelay(Math.max(RESTORE_STEP_MS - (Date.now() - started), 0));
+}
+
+function finishRestoreSteps() {
+  const total = document.querySelectorAll('#cache-restore-steps .restore-step').length;
+  setRestoreStep(total);
+  const bar = document.getElementById('cache-restore-progress-bar');
+  if (bar) bar.style.width = '100%';
+}
+
+// Los resultados aparecen con un fundido corto en lugar de saltar de golpe.
+function revealRestoredResults() {
+  const targets = document.querySelectorAll('#header-nav-row, #filter-toolbar, .results-container');
+  targets.forEach(el => {
+    el.classList.remove('restore-reveal');
+    void el.offsetWidth;
+    el.classList.add('restore-reveal');
+    setTimeout(() => el.classList.remove('restore-reveal'), 700);
+  });
+}
+
+function showRestoredScanStrip({ dateText, ageText, sellers, offers }) {
+  const strip = document.getElementById('restored-scan-strip');
+  if (!strip) return;
+  const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+  set('cached-notice-datetime', dateText);
+  set('cached-notice-age', ageText);
+  set('cached-notice-sellers', Number(sellers).toLocaleString('es-UY'));
+  set('cached-notice-matches', Number(offers).toLocaleString('es-UY'));
+  strip.style.display = 'flex';
+  clearTimeout(restoredStripShowTimer);
+  restoredStripShowTimer = setTimeout(() => strip.classList.add('is-visible'), 16);
+}
+
+function hideRestoredScanStrip(immediate = false) {
+  const strip = document.getElementById('restored-scan-strip');
+  if (!strip) return;
+  clearTimeout(restoredStripShowTimer);
+  strip.classList.remove('is-visible');
+  if (immediate) strip.style.display = 'none';
+  else setTimeout(() => { if (!strip.classList.contains('is-visible')) strip.style.display = 'none'; }, 250);
+}
+
+if (typeof window !== 'undefined') {
+  Object.assign(window, { setRestoreStep, advanceRestoreStep, finishRestoreSteps, revealRestoredResults, showRestoredScanStrip, hideRestoredScanStrip, restoreMotionDelay });
+}
