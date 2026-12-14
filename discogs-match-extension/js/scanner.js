@@ -168,10 +168,12 @@ function startRadarShaderCanvas() {
 
     animTick++;
     angle += 0.015;
+    // Trazos de la grilla y las ondas: negros en el tema claro, claros en Noir.
+    const ink = document.documentElement.getAttribute('data-theme') === 'noir' ? '227, 225, 218' : '0, 0, 0';
 
     // 1. Architectural Swiss Grid with Micro-Crosshairs (+)
     const gridSize = 42;
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.032)';
+    ctx.strokeStyle = `rgba(${ink}, 0.032)`;
     ctx.lineWidth = 1;
 
     // Vertical grid lines
@@ -191,7 +193,7 @@ function startRadarShaderCanvas() {
     }
 
     // Micro-crosshairs (+) at key intersections
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.08)';
+    ctx.strokeStyle = `rgba(${ink}, 0.08)`;
     ctx.lineWidth = 1;
     for (let x = gridSize * 2; x < width - gridSize; x += gridSize * 3) {
       for (let y = gridSize * 2; y < height - gridSize; y += gridSize * 3) {
@@ -228,7 +230,7 @@ function startRadarShaderCanvas() {
 
       ctx.beginPath();
       ctx.arc(centerX, centerY, r, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(0, 0, 0, ${alpha})`;
+      ctx.strokeStyle = `rgba(${ink}, ${alpha})`;
       ctx.lineWidth = 1;
       ctx.stroke();
     }
@@ -289,7 +291,7 @@ function startRadarShaderCanvas() {
 
     // 5. Technical Telemetry Micro-Typography (Corner Data)
     ctx.font = '9px monospace';
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+    ctx.fillStyle = `rgba(${ink}, 0.22)`;
     ctx.fillText('DISCOGS ARCHIVE SCANNER // RADAR v2.4', gridSize + 4, 20);
     ctx.fillText('33⅓ RPM • HI-FI LATAM PROXY', width - gridSize - 155, 20);
 

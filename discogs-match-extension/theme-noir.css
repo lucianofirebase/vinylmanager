@@ -208,7 +208,7 @@ html[data-theme="noir"] .not-for-sale-tab-btn {
   color: var(--noir-ink) !important;
 }
 html[data-theme="noir"] .not-for-sale-tab-btn:hover { background: var(--noir-surface-low) !important; color: var(--noir-red) !important; border-color: var(--noir-red) !important; }
-html[data-theme="noir"] .not-for-sale-tab-btn.active { background: var(--noir-ink) !important; color: var(--noir-bg) !important; border-color: var(--noir-ink) !important; }
+html[data-theme="noir"] .not-for-sale-tab-btn.active { background: var(--noir-elevated) !important; color: var(--noir-ink) !important; border-color: var(--noir-ink-soft) !important; }
 html[data-theme="noir"] .wantlist-search-wrapper {
   background-color: var(--noir-card) !important;
   border-color: var(--noir-line-strong) !important;
@@ -732,3 +732,19 @@ html[data-theme="noir"] .hdr-chip.is-set .hdr-chip__label,
 html[data-theme="noir"] .hdr-chip.is-set .hdr-chip__caret { color: var(--noir-ink-muted); }
 html[data-theme="noir"] .hdr-logo { background: var(--noir-elevated); color: var(--noir-ink); }
 html[data-theme="noir"] .hdr-btn:hover { background: var(--noir-elevated); color: var(--noir-ink); }
+
+/* Panel de escaneo, menú de cuenta y avatar: dashboard.css les fija blanco/gris claro con !important. */
+html[data-theme="noir"] .scan-station-card {
+  background: var(--noir-card) !important;
+  border-color: var(--noir-line-strong) !important;
+  border-top-color: var(--noir-red) !important;
+  box-shadow: none !important;
+}
+html[data-theme="noir"] .input-fallback,
+html[data-theme="noir"] #input-fallback {
+  background-color: var(--noir-card) !important;
+  border-color: var(--noir-line-strong) !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5) !important;
+}
+html[data-theme="noir"] .bg-stone-300 { background-color: var(--noir-elevated) !important; }
+html[data-theme="noir"] .text-stone-700 { color: var(--noir-ink-muted) !important; }
