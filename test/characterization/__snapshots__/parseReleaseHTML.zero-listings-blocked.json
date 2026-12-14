@@ -1,8 +1,8 @@
 {
   "viaWindow": {
     "listings": [],
-    "totalWorldListings": 1,
-    "unshippableCount": 1,
+    "totalWorldListings": 7,
+    "unshippableCount": 7,
     "unshippableLocations": [],
     "isBlockedByShipping": true,
     "hasShippingBlockNotice": true,
@@ -14,7 +14,7 @@
       "ratingValue": 4.2,
       "catalogNumber": "SR 2001",
       "recordLabel": "Sonido Raro",
-      "totalOffersCount": 1
+      "totalOffersCount": 7
     }
   },
   "viaDomain": {

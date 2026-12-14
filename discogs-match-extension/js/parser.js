@@ -342,11 +342,14 @@ function parseFreeShippingThresholds(fullRowText, currency = 'USD', buyerCountry
 
 function parseReleaseHTML(html, releaseId, buyerCountry = 'Uruguay', knownForSaleCount = 0) {
   if (typeof DiscogsParser !== 'undefined' && typeof DiscogsParser.parseReleaseHTML === 'function') {
-    const res = DiscogsParser.parseReleaseHTML(html, releaseId, buyerCountry, (typeof cacheRepo !== 'undefined' ? cacheRepo : null));
-    if (res && res.totalWorldListings === 0 && res.hasShippingBlockNotice && typeof knownForSaleCount === 'number' && knownForSaleCount > 0) {
-      res.totalWorldListings = knownForSaleCount;
-      if (res.unshippableCount === 0) res.unshippableCount = knownForSaleCount;
-      if (res.communityStats) res.communityStats.totalOffersCount = knownForSaleCount;
+    const res = DiscogsParser.parseReleaseHTML(html, releaseId, buyerCountry, cacheRepository);
+    // Discogs dice "no se envía a tu país" y no muestra filas: todas las copias en venta que informó
+    // la wantlist son no enviables. (El dominio ya fuerza un mínimo de 1, así que no se compara con 0.)
+    const known = typeof knownForSaleCount === 'number' ? knownForSaleCount : 0;
+    if (res && res.hasShippingBlockNotice && (res.listings || []).length === 0 && known > res.totalWorldListings) {
+      res.totalWorldListings = known;
+      res.unshippableCount = Math.max(res.unshippableCount || 0, known);
+      if (res.communityStats) res.communityStats.totalOffersCount = known;
     }
     return res;
   }

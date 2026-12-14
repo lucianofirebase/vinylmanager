@@ -54,7 +54,10 @@
     global.upgradeDiscogsImageUrl = (url) => global.DiscogsParser.upgradeDiscogsImageUrl(url);
     global.parseLocalePrice = (cleanPrice, currency) => global.DiscogsParser.parseLocalePrice(cleanPrice, currency);
     global.parseWantlistHTML = (html) => global.DiscogsParser.parseWantlistHTML(html);
-    global.parseReleaseHTML = (html, relId, buyer) => global.DiscogsParser.parseReleaseHTML(html, relId, buyer);
+    // parser.js ya define parseReleaseHTML con un 4º argumento (knownForSaleCount) que scanner.js usa: no pisarla.
+    if (!global.parseReleaseHTML) {
+      global.parseReleaseHTML = (...args) => global.DiscogsParser.parseReleaseHTML(...args);
+    }
   }
 
   // 6. Local Matcher APIs

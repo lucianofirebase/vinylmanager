@@ -5,10 +5,9 @@
  * el diff; si el cambio era intencional, se regenera con `npm run snapshots:update` y el
  * diff del snapshot se revisa en el PR.
  *
- * Comportamientos conocidos que estos snapshots congelan A PROPÓSITO (bugs de la auditoría):
- *  - C2: window.parseReleaseHTML es la versión de facade.js (3 argumentos), así que
- *        "0 listados + bloqueado por envío" con knownForSaleCount=7 devuelve totalWorldListings 0.
- *        Cuando se arregle C2 (etapa 1.2), ESE snapshot tiene que cambiar.
+ * Historial de cambios intencionales:
+ *  - C2 (etapa 1.2): "0 listados + bloqueado por envío" con knownForSaleCount=7 pasó de 1 a 7
+ *    en viaWindow (la versión que llama scanner.js). viaDomain sigue en 1: el dominio no conoce ese dato.
  */
 const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert');

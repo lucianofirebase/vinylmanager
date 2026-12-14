@@ -68,7 +68,7 @@ if (facadeSrc) {
   lines.forEach((line, i) => {
     const m = line.match(/^\s*global\.([A-Za-z_$][\w$]*)\s*=(?!=)/);
     if (!m) return;
-    const guarded = /if\s*\(\s*!\s*global\./.test(line);
+    const guarded = /if\s*\(\s*!\s*global\./.test(line) || /if\s*\(\s*!\s*global\./.test(lines[i - 1] || '');
     const legacy = (decls.get(m[1]) || []).filter(r => r.kind === 'function');
     if (legacy.length && !guarded) {
       warnings.push({
