@@ -1,15 +1,151 @@
 # Vinyl Stock Manager
 
-Herramientas para coleccionistas de vinilos en Discogs:
+Herramientas para coleccionistas de vinilos que utilizan Discogs.
 
-1. **[Discogs Wishlist Matcher (Extensión de Navegador)](./discogs-match-extension)**:
-   * Extensión para Chrome y Brave que analiza vendedores de Discogs en vivo para agrupar compras de tu lista de deseos (Wantlist) y ahorrar en envíos combinados.
-   * Dashboard interactivo: filtros por país de destino, detección de ofertas disponibles, vinilos sin envío y vinilos agotados mundialmente.
-   * Instalación: Cargar descomprimida la carpeta `discogs-match-extension` desde `chrome://extensions` o `brave://extensions`.
+**Discogs Wishlist Matcher** te ayuda a encontrar vendedores que tengan varios discos de tu Wantlist, comparar oportunidades de compra y aprovechar los envíos combinados para ahorrar dinero.
 
-2. **[Auditor de Wishlist vs Biblioteca Digital](./scripts)**:
-   * Script para PC (Python) que cruza tu archivo CSV exportado desde la extensión con tus carpetas de música (`.mp3`, `.flac`, `.wav`, `.aiff`).
-   * Detecta si tienes el álbum completo, tracks sueltos o 0% en tu computadora.
-   * Genera un reporte interactivo en HTML y permite copiar listas de búsqueda para Soulseek o descargas.
-   * Ejecución: Arrastrar el archivo CSV sobre `iniciar_auditor.bat` o hacer doble clic.
+## Discogs Wishlist Matcher
 
+Extensión para **Google Chrome y Brave** que analiza los inventarios de vendedores de Discogs y encuentra coincidencias con tu lista de deseos.
+
+### ¿Qué permite hacer?
+
+- **Encontrar discos de tu Wantlist:** identifica vendedores que tienen disponibles varios de los discos que estás buscando.
+- **Agrupar compras:** encuentra oportunidades para comprar varios discos al mismo vendedor y ahorrar en envíos.
+- **Priorizar discos:** marca tus discos favoritos con una estrella para identificarlos y filtrarlos fácilmente.
+- **Estimar gastos de envío:** calcula estimaciones según tu ubicación y la del vendedor.
+- **Comparar precios:** muestra el subtotal, el envío estimado y el total de la compra.
+- **Filtrar resultados:** ordena vendedores por cantidad de coincidencias, precio total y discos prioritarios.
+- **Consultar disponibilidad:** identifica discos disponibles, ofertas sin envío y títulos sin disponibilidad mundial.
+
+---
+
+## Instalación paso a paso
+
+No necesitás saber programar ni tener una cuenta de GitHub. Solamente necesitás una computadora con Google Chrome o Brave.
+
+La extensión no está publicada en Chrome Web Store. Por eso, la instalación se realiza manualmente. Es un procedimiento sencillo que se hace una sola vez.
+
+### PASO 1 — Descargar la extensión
+
+Hacé clic en el siguiente enlace para descargar el archivo:
+
+**[DESCARGAR DISCOGS WISHLIST MATCHER (.ZIP)](./discogs-match-extension.zip)**
+
+Se descargará un archivo comprimido llamado `discogs-match-extension.zip`.
+
+Guardalo en un lugar fácil de encontrar, como la carpeta **Descargas** de Windows.
+
+### PASO 2 — Descomprimir el archivo
+
+Antes de instalar la extensión, tenés que extraer los archivos del ZIP.
+
+1. Abrí la carpeta **Descargas** de tu computadora.
+2. Buscá el archivo `discogs-match-extension.zip`.
+3. Hacé clic derecho sobre el archivo.
+4. Seleccioná **Extraer todo...**.
+5. En la ventana que aparece, hacé clic en **Extraer**.
+
+Windows creará una carpeta llamada `discogs-match-extension`.
+
+**Importante:** No borres ni muevas esta carpeta después de instalar la extensión. El navegador necesita acceder a ella para que la extensión funcione.
+
+### PASO 3 — Abrir las extensiones del navegador
+
+Según el navegador que utilices, copiá y pegá una de estas direcciones en la barra superior:
+
+- **Google Chrome:** `chrome://extensions`
+- **Brave:** `brave://extensions`
+
+Presioná Enter.
+
+Se abrirá una pantalla donde podés administrar las extensiones instaladas en tu navegador.
+
+### PASO 4 — Activar el modo desarrollador
+
+En la pantalla de extensiones:
+
+1. Buscá el interruptor que dice **Modo de desarrollador** o **Developer mode**.
+2. Se encuentra generalmente en la esquina superior derecha.
+3. Activá el interruptor.
+
+Al hacerlo, aparecerán nuevos botones en la pantalla.
+
+No te preocupes: esto es necesario para instalar extensiones que no provienen de la tienda oficial.
+
+### PASO 5 — Instalar Discogs Wishlist Matcher
+
+1. Hacé clic en el botón **Cargar descomprimida** o **Load unpacked**.
+2. Se abrirá una ventana para buscar carpetas en tu computadora.
+3. Buscá la carpeta `discogs-match-extension` que extrajiste anteriormente.
+4. Seleccioná esa carpeta y hacé clic en **Seleccionar carpeta**.
+
+¡Listo! La extensión quedará instalada en tu navegador.
+
+### PASO 6 — Acceder a la extensión
+
+Para tenerla siempre a mano:
+
+1. Buscá el ícono de extensiones (pieza de rompecabezas) en la barra superior del navegador.
+2. Buscá **Discogs Matcher**.
+3. Hacé clic en el ícono de pin para fijarla a la barra de herramientas.
+
+Ahora vas a poder acceder a ella fácilmente.
+
+---
+
+## Cómo utilizar la extensión
+
+### 1. Iniciar sesión en Discogs
+
+Abrí [Discogs](https://www.discogs.com/) en una pestaña del navegador e iniciá sesión con tu cuenta habitual.
+
+La extensión necesita que tengas una sesión activa para acceder a tu información.
+
+### 2. Abrir el Dashboard
+
+Hacé clic en el ícono de **Discogs Matcher** y seleccioná **Abrir Dashboard**.
+
+### 3. Sincronizar tu cuenta
+
+La extensión intentará detectar automáticamente tu usuario de Discogs.
+
+Si no lo detecta o tu perfil es privado, podés ingresar tu nombre de usuario manualmente y presionar **Sincronizar**.
+
+### 4. Elegir el país de destino
+
+Seleccioná el país al que querés recibir tus discos.
+
+Esto permite calcular estimaciones de envío según tu ubicación y la del vendedor.
+
+### 5. Sincronizar tu Wantlist
+
+La extensión consultará tu lista de deseos de Discogs y cargará los discos que estás buscando.
+
+### 6. Marcar tus discos prioritarios
+
+Podés marcar con una estrella dorada (★) los discos que más te interesa conseguir.
+
+Después podrás filtrar los resultados para encontrar vendedores que tengan esos discos disponibles.
+
+### 7. Analizar vendedores
+
+Presioná **Iniciar Análisis de Vendedores**.
+
+La extensión comenzará a analizar las ofertas disponibles en Discogs y buscará vendedores que tengan varios discos de tu Wantlist.
+
+### 8. Explorar los resultados
+
+Una vez terminado el análisis, vas a poder:
+
+- Ver qué vendedores tienen más discos de tu Wantlist.
+- Comparar los precios y los envíos estimados.
+- Ordenar los resultados por cantidad de coincidencias.
+- Buscar las opciones con menor costo total estimado.
+- Filtrar vendedores que tengan tus discos prioritarios.
+
+**El objetivo es simple:** encontrar más discos de tu lista de deseos, comprar de forma más inteligente y gastar menos en envíos.
+
+---
+
+*Desarrollado para la comunidad de coleccionistas de vinilos.*
