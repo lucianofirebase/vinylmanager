@@ -51,6 +51,35 @@ describe('caracterización: startMarketplaceScan', () => {
   before(async () => { ctx = await openDashboard({ mode: 'extension' }); });
   after(async () => { if (ctx) await ctx.close(); });
 
+  test('sin país o sin token no escanea y avisa; con ambos escanea', async () => {
+    const r = await ctx.page.evaluate(async () => {
+      const alerts = []; let calls = 0;
+      window.alert = (m) => alerts.push(String(m));
+      window.openSettingsModal = () => {};
+      window.startRadarShaderCanvas = () => {}; window.stopRadarShaderCanvas = () => {};
+      window.saveScanSession = () => {}; window.clearScanSession = () => {}; window.saveCompletedScanResults = () => {};
+      window.loadSellerShippingPolicies = async () => {}; window.verifyDisplayedSellersAsp = () => {};
+      window.scanSingleRelease = async () => { calls++; return { isFromCache: true, listings: [] }; };
+      state.wants = [{ id: 1, title: 'x' }];
+      const sel = document.getElementById('buyer-country');
+      const run = async (country, token) => {
+        if (country && ![...sel.options].some(o => o.value === country)) sel.add(new Option(country, country));
+        sel.value = country; localStorage.removeItem('buyer_country');
+        window.getDiscogsAuthHeader = () => token;
+        const before = calls; await startMarketplaceScan(0);
+        return { scanned: calls - before, isScanning: state.isScanning };
+      };
+      const noCountry = await run('', 'Discogs token=x');
+      const noToken = await run('Uruguay', '');
+      const ok = await run('Uruguay', 'Discogs token=x');
+      return { noCountry, noToken, ok, alerts };
+    });
+    assert.deepStrictEqual(r.noCountry, { scanned: 0, isScanning: false });
+    assert.deepStrictEqual(r.noToken, { scanned: 0, isScanning: false });
+    assert.strictEqual(r.ok.scanned, 1, 'con país y token escanea');
+    assert.deepStrictEqual(r.alerts, ['Por favor selecciona tu país de destino antes de escanear.', 'Configura tu Personal Access Token de Discogs antes de escanear.']);
+  });
+
   test('lotes, discos, ofertas, vendedores, sesión e interfaz por escenario', async () => {
     const out = {};
     for (const c of CASES) {

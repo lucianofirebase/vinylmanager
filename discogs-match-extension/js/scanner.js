@@ -789,13 +789,8 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '') {
 
 
 // Step 3: Start Marketplace Scan
-async function startMarketplaceScan(startIndex = 0) {
-  // Ensure startIndex is a valid number (handles PointerEvent from button click event listeners)
-  if (typeof startIndex !== 'number') {
-    startIndex = 0;
-  }
-  if (state.wants.length === 0) return;
-
+// País de destino y token de Discogs son obligatorios para escanear. Devuelve false (y avisa) si falta alguno.
+function checkScanPrerequisites() {
   // Require buyer country and Discogs token before scanning
   const activeCountry = (typeof buyerCountry !== 'undefined' && buyerCountry && buyerCountry.value) ||
     localStorage.getItem('buyer_country') || '';
@@ -803,32 +798,21 @@ async function startMarketplaceScan(startIndex = 0) {
     alert('Por favor selecciona tu país de destino antes de escanear.');
     if (typeof wizardBuyerCountry !== 'undefined' && wizardBuyerCountry) wizardBuyerCountry.focus();
     else if (typeof buyerCountry !== 'undefined' && buyerCountry) buyerCountry.focus();
-    return;
+    return false;
   }
 
   if (typeof getDiscogsAuthHeader === 'function' && !getDiscogsAuthHeader()) {
     log('Falta configurar tu Personal Access Token de Discogs en Configuración.', 'error');
     alert('Configura tu Personal Access Token de Discogs antes de escanear.');
     if (typeof openSettingsModal === 'function') openSettingsModal();
-    return;
+    return false;
   }
   
-  state.isScanning = true;
-  state.cancelRequested = false;
-  state.rateLimitTriggered = false;
-  
-  // Lock filters dynamically while scanning
-  toggleFiltersState(false);
-  if (typeof dismissCachedNotification === 'function') {
-    dismissCachedNotification();
-  } else {
-    const floatingNotice = document.getElementById('cached-scan-floating-notification');
-    if (floatingNotice) {
-      floatingNotice.classList.remove('show');
-      floatingNotice.style.display = 'none';
-    }
-  }
-  
+  return true;
+}
+
+// Escaneo nuevo: limpia ofertas, vendedores y registro. Reanudación: solo lo anuncia. Ambos casos registran telemetría.
+function announceScanStart(startIndex) {
   if (startIndex === 0) {
     state.allListings = [];
     state.groupedSellers = [];
@@ -858,6 +842,10 @@ async function startMarketplaceScan(startIndex = 0) {
     } catch (e) {}
   }
   
+}
+
+// Bloquea botones, muestra la tarjeta de progreso y el radar, y oculta las vistas de resultados.
+function showScanProgressUI() {
   startScanBtn.disabled = true;
   loadWantsBtn.disabled = true;
   const refreshWantsBtn = document.getElementById('refresh-wants-btn');
@@ -919,6 +907,136 @@ async function startMarketplaceScan(startIndex = 0) {
   // Scroll to top immediately to prevent the split page artifact with prior results
   window.scrollTo({ top: 0, behavior: 'instant' });
   
+}
+
+// Contadores de vendedores y ofertas durante el escaneo.
+function updateLiveScanMetrics() {
+  // Update stats on-the-fly
+  const uniqueSellers = new Set(state.allListings.map(l => l.sellerName));
+  if (metricSellersCount) metricSellersCount.textContent = uniqueSellers.size;
+  if (metricMatchesCount) metricMatchesCount.textContent = state.allListings.length;
+  const liveTickerSellers = document.getElementById('ticker-sellers-count');
+  if (liveTickerSellers) liveTickerSellers.textContent = uniqueSellers.size.toLocaleString();
+  const liveTickerMatches = document.getElementById('ticker-matches-count');
+  if (liveTickerMatches) liveTickerMatches.textContent = state.allListings.length.toLocaleString();
+  
+}
+
+// Sesión de Discogs expirada (pide reanudar) u otro error crítico.
+function reportScanError(error) {
+  if (error && (error.isSessionExpired || (error.message && (error.message.includes('401') || error.message.toLowerCase().includes('session expired'))))) {
+    log('⚠️ [Sesión Expirada] Tu sesión en Discogs ha caducado o requiere verificación.', 'error');
+    if (typeof showToast === 'function') {
+      showToast('Sesión de Discogs expirada. Inicia sesión en Discogs y presiona "Reanudar".', 'error', 10000);
+    }
+    alert('Tu sesión en Discogs ha expirado o requiere resolver una verificación de navegador.\n\n1. Inicia sesión en tu cuenta de Discogs en una pestaña.\n2. Vuelve a este Dashboard y presiona "Reanudar Búsqueda" para continuar exactamente donde quedaste.');
+  } else {
+    log(`Error crítico durante el escaneo: ${error.message}`, 'error');
+  }
+}
+
+// Al terminar (bien, cancelado o con error): libera botones y radar, y muestra resultados o vuelve a la lista de deseos.
+function finishScanUI() {
+  if (typeof closeAllProxyTabs === 'function') {
+    closeAllProxyTabs();
+  }
+  state.isScanning = false;
+  startScanBtn.disabled = false;
+  loadWantsBtn.disabled = false;
+  const refreshWantsBtn = document.getElementById('refresh-wants-btn');
+  if (refreshWantsBtn) refreshWantsBtn.disabled = false;
+  if (logoVinyl) logoVinyl.classList.remove('spinning');
+  stopRadarShaderCanvas();
+  if (window.Motion) {
+    window.Motion.hideScanCard();
+  } else {
+    statusCard.style.display = 'none';
+  }
+  if (scanLoggerDock) scanLoggerDock.style.display = 'none';
+  
+  // Reset cover art preview
+  const scanningCoverArt = document.getElementById('scanning-cover-art');
+  const coverPlaceholder = document.getElementById('cover-placeholder');
+  if (scanningCoverArt) {
+    scanningCoverArt.style.backgroundImage = '';
+    if (coverPlaceholder) coverPlaceholder.style.display = 'block';
+  }
+
+  // Enable filters back if results exist
+  if (state.allListings.length > 0 && state.groupedSellers.length > 0) {
+    toggleFiltersState(true);
+    // Clear session only if finished completely without cancellation
+    if (!state.cancelRequested) {
+      clearScanSession();
+    }
+    currentAppView = 'results-sellers';
+    try {
+      if (window.Telemetry?.track) {
+        window.Telemetry.track('SCAN_COMPLETED', `Escaneo completado: ${state.groupedSellers.length} vendedores con stock, ${state.allListings.length} ofertas`, {
+          username: state.username,
+          sellersFound: state.groupedSellers.length,
+          listingsFound: state.allListings.length,
+          cancelled: state.cancelRequested
+        });
+      }
+    } catch (e) {}
+  } else {
+    toggleFiltersState(false);
+    if (state.wants && state.wants.length > 0) {
+      navigateToView('wantlist', false);
+    } else {
+      navigateToView('wizard-1', false);
+    }
+
+    if (typeof showToast === 'function' && !state.cancelRequested) {
+      if (!IS_EXTENSION) {
+        showToast('Análisis finalizado. En la web móvil, Discogs restringe peticiones en vivo por CORS. Para cruzar vendedores en vivo ilimitado, usa la extensión de Chrome.', 'info', 6000);
+      } else {
+        showToast('No se encontraron copias en venta para los filtros seleccionados.', 'info', 4000);
+      }
+    }
+
+    try {
+      if (window.Telemetry?.track && !state.cancelRequested) {
+        window.Telemetry.track('SCAN_ZERO_RESULTS', `Escaneo finalizado sin resultados para ${state.wants ? state.wants.length : 0} discos`, {
+          username: state.username,
+          wantsCount: state.wants ? state.wants.length : 0
+        });
+      }
+    } catch (e) {}
+  }
+  updateForwardAndBackButtons();
+}
+
+async function startMarketplaceScan(startIndex = 0) {
+  // Ensure startIndex is a valid number (handles PointerEvent from button click event listeners)
+  if (typeof startIndex !== 'number') {
+    startIndex = 0;
+  }
+  if (state.wants.length === 0) return;
+
+  if (!checkScanPrerequisites()) return;
+
+  state.isScanning = true;
+  state.cancelRequested = false;
+  state.rateLimitTriggered = false;
+  
+  // Lock filters dynamically while scanning
+  toggleFiltersState(false);
+  if (typeof dismissCachedNotification === 'function') {
+    dismissCachedNotification();
+  } else {
+    const floatingNotice = document.getElementById('cached-scan-floating-notification');
+    if (floatingNotice) {
+      floatingNotice.classList.remove('show');
+      floatingNotice.style.display = 'none';
+    }
+  }
+  
+  announceScanStart(startIndex);
+  
+  showScanProgressUI();
+  
   // Sort wants so priority/starred items are scanned FIRST
   state.wants.sort((a, b) => (b.isPriority ? 1 : 0) - (a.isPriority ? 1 : 0));
 
@@ -962,14 +1080,7 @@ async function startMarketplaceScan(startIndex = 0) {
         ScanPlan.applyScanResult(item, result);
       });
       
-      // Update stats on-the-fly
-      const uniqueSellers = new Set(state.allListings.map(l => l.sellerName));
-      if (metricSellersCount) metricSellersCount.textContent = uniqueSellers.size;
-      if (metricMatchesCount) metricMatchesCount.textContent = state.allListings.length;
-      const liveTickerSellers = document.getElementById('ticker-sellers-count');
-      if (liveTickerSellers) liveTickerSellers.textContent = uniqueSellers.size.toLocaleString();
-      const liveTickerMatches = document.getElementById('ticker-matches-count');
-      if (liveTickerMatches) liveTickerMatches.textContent = state.allListings.length.toLocaleString();
+      updateLiveScanMetrics();
       
       // Save scan session progress
       saveScanSession(Math.min(i + currentBatchSize - 1, state.wants.length - 1));
@@ -1020,85 +1131,9 @@ async function startMarketplaceScan(startIndex = 0) {
     }
     
   } catch (error) {
-    if (error && (error.isSessionExpired || (error.message && (error.message.includes('401') || error.message.toLowerCase().includes('session expired'))))) {
-      log('⚠️ [Sesión Expirada] Tu sesión en Discogs ha caducado o requiere verificación.', 'error');
-      if (typeof showToast === 'function') {
-        showToast('Sesión de Discogs expirada. Inicia sesión en Discogs y presiona "Reanudar".', 'error', 10000);
-      }
-      alert('Tu sesión en Discogs ha expirado o requiere resolver una verificación de navegador.\n\n1. Inicia sesión en tu cuenta de Discogs en una pestaña.\n2. Vuelve a este Dashboard y presiona "Reanudar Búsqueda" para continuar exactamente donde quedaste.');
-    } else {
-      log(`Error crítico durante el escaneo: ${error.message}`, 'error');
-    }
+    reportScanError(error);
   } finally {
-    if (typeof closeAllProxyTabs === 'function') {
-      closeAllProxyTabs();
-    }
-    state.isScanning = false;
-    startScanBtn.disabled = false;
-    loadWantsBtn.disabled = false;
-    const refreshWantsBtn = document.getElementById('refresh-wants-btn');
-    if (refreshWantsBtn) refreshWantsBtn.disabled = false;
-    if (logoVinyl) logoVinyl.classList.remove('spinning');
-    stopRadarShaderCanvas();
-    if (window.Motion) {
-      window.Motion.hideScanCard();
-    } else {
-      statusCard.style.display = 'none';
-    }
-    if (scanLoggerDock) scanLoggerDock.style.display = 'none';
-    
-    // Reset cover art preview
-    const scanningCoverArt = document.getElementById('scanning-cover-art');
-    const coverPlaceholder = document.getElementById('cover-placeholder');
-    if (scanningCoverArt) {
-      scanningCoverArt.style.backgroundImage = '';
-      if (coverPlaceholder) coverPlaceholder.style.display = 'block';
-    }
-
-    // Enable filters back if results exist
-    if (state.allListings.length > 0 && state.groupedSellers.length > 0) {
-      toggleFiltersState(true);
-      // Clear session only if finished completely without cancellation
-      if (!state.cancelRequested) {
-        clearScanSession();
-      }
-      currentAppView = 'results-sellers';
-      try {
-        if (window.Telemetry?.track) {
-          window.Telemetry.track('SCAN_COMPLETED', `Escaneo completado: ${state.groupedSellers.length} vendedores con stock, ${state.allListings.length} ofertas`, {
-            username: state.username,
-            sellersFound: state.groupedSellers.length,
-            listingsFound: state.allListings.length,
-            cancelled: state.cancelRequested
-          });
-        }
-      } catch (e) {}
-    } else {
-      toggleFiltersState(false);
-      if (state.wants && state.wants.length > 0) {
-        navigateToView('wantlist', false);
-      } else {
-        navigateToView('wizard-1', false);
-      }
-
-      if (typeof showToast === 'function' && !state.cancelRequested) {
-        if (!IS_EXTENSION) {
-          showToast('Análisis finalizado. En la web móvil, Discogs restringe peticiones en vivo por CORS. Para cruzar vendedores en vivo ilimitado, usa la extensión de Chrome.', 'info', 6000);
-        } else {
-          showToast('No se encontraron copias en venta para los filtros seleccionados.', 'info', 4000);
-        }
-      }
-
-      try {
-        if (window.Telemetry?.track && !state.cancelRequested) {
-          window.Telemetry.track('SCAN_ZERO_RESULTS', `Escaneo finalizado sin resultados para ${state.wants ? state.wants.length : 0} discos`, {
-            username: state.username,
-            wantsCount: state.wants ? state.wants.length : 0
-          });
-        }
-      } catch (e) {}
-    }
-    updateForwardAndBackButtons();
+    finishScanUI();
   }
 }
 
