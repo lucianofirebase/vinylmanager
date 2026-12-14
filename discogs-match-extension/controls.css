@@ -1,0 +1,115 @@
+/* Controles propios en lugar de los del sistema operativo: desplegable de selects
+   (js/ui/select-popover.js), diálogos (js/ui/app-dialog.js), checkbox, radio, scrollbars,
+   número y archivo. Escrito a mano; usa las variables de tema, así Noir se adapta solo. */
+
+/* ── Desplegable de selects ── */
+#select-popover {
+  position: fixed; left: 0; top: 0; z-index: 2147482000; display: none;
+  max-width: 340px; max-height: 320px; overflow-y: auto; padding: 5px;
+  background: var(--pure-white); border: 1px solid var(--hairline-light);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.14);
+  font-family: "Hanken Grotesk", system-ui, sans-serif;
+}
+#select-popover.is-open { display: block; animation: selectPopIn .14s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes selectPopIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+.select-popover__item {
+  position: relative; padding: 8px 30px 8px 12px; cursor: pointer; white-space: nowrap;
+  font-size: 13px; color: var(--pitch-black); border-radius: 2px;
+}
+.select-popover__item.is-active { background: var(--surface-low); }
+.select-popover__item[aria-selected="true"] { font-weight: 700; }
+.select-popover__item[aria-selected="true"]::after {
+  content: ""; position: absolute; right: 12px; top: 50%; width: 5px; height: 9px; margin-top: -6px;
+  border: solid var(--prada-red); border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.select-popover__item[aria-disabled] { color: var(--soft-stone); cursor: default; }
+.select-popover__group {
+  padding: 9px 12px 4px; font-family: "JetBrains Mono", monospace; font-size: 10px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted-graphite);
+}
+.is-select-open.hdr-chip { border-color: var(--pitch-black); }
+
+/* ── Diálogos ── */
+.app-dialog-backdrop {
+  position: fixed; inset: 0; z-index: 2147483100; display: grid; place-items: center; padding: 20px;
+  background: rgba(11, 11, 12, 0.35); opacity: 0; transition: opacity .16s;
+}
+.app-dialog-backdrop.is-open { opacity: 1; }
+.app-dialog {
+  width: min(440px, 100%); padding: 24px 24px 18px; background: var(--pure-white);
+  border: 1px solid var(--hairline-light); border-top: 3px solid var(--prada-red);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.2);
+  transform: translateY(6px); transition: transform .16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.app-dialog-backdrop.is-open .app-dialog { transform: none; }
+.app-dialog__text {
+  margin: 0 0 20px; white-space: pre-line; font-size: 14px; line-height: 1.55; color: var(--pitch-black);
+  font-family: "Hanken Grotesk", system-ui, sans-serif;
+}
+.app-dialog__actions { display: flex; justify-content: flex-end; gap: 8px; }
+.app-dialog__btn {
+  height: 36px; padding: 0 16px; cursor: pointer; border: 1px solid var(--hairline-light); background: var(--pure-white);
+  color: var(--pitch-black); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+}
+.app-dialog__btn:hover { border-color: var(--pitch-black); }
+.app-dialog__btn--primary { background: var(--pitch-black); border-color: var(--pitch-black); color: var(--pure-white); }
+.app-dialog__btn--primary:hover { background: var(--prada-red); border-color: var(--prada-red); color: #fff; }
+.app-dialog__btn--primary.is-danger { background: var(--prada-red); border-color: var(--prada-red); color: #fff; }
+html[data-theme="noir"] .app-dialog-backdrop { background: rgba(0, 0, 0, 0.55); }
+html[data-theme="noir"] .app-dialog__btn--primary:not(.is-danger) { background: var(--noir-elevated); border-color: var(--noir-ink-soft); color: var(--noir-ink); }
+
+/* ── Checkbox y radio ── */
+input[type="checkbox"]:not(.hidden):not(.sr-only),
+input[type="radio"]:not(.hidden):not(.sr-only) {
+  appearance: none; -webkit-appearance: none; flex-shrink: 0; margin: 0; cursor: pointer;
+  width: 16px; height: 16px; display: inline-grid; place-content: center; vertical-align: middle;
+  border: 1.5px solid var(--muted-graphite); background: var(--pure-white);
+  transition: background-color .12s, border-color .12s;
+}
+input[type="radio"]:not(.hidden):not(.sr-only) { border-radius: 50%; }
+input[type="checkbox"]:not(.hidden):not(.sr-only):checked {
+  background: var(--prada-red); border-color: var(--prada-red);
+}
+input[type="checkbox"]:not(.hidden):not(.sr-only):checked::before {
+  content: ""; width: 4px; height: 8px; margin-top: -2px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+input[type="radio"]:not(.hidden):not(.sr-only):checked { border-color: var(--prada-red); }
+input[type="radio"]:not(.hidden):not(.sr-only):checked::before {
+  content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--prada-red);
+}
+input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outline: 2px solid var(--pitch-black); outline-offset: 2px; }
+input[type="checkbox"]:disabled, input[type="radio"]:disabled { opacity: .4; cursor: not-allowed; }
+
+/* ── Número: sin las flechitas del sistema ── */
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* ── Archivo: el botón "Elegir archivo" con el estilo de la app ── */
+input[type="file"]::file-selector-button {
+  margin-right: 10px; padding: 7px 12px; cursor: pointer;
+  border: 1px solid var(--pitch-black); background: var(--pure-white); color: var(--pitch-black);
+  font: 700 11px "JetBrains Mono", monospace; letter-spacing: 0.06em; text-transform: uppercase;
+}
+input[type="file"]::file-selector-button:hover { background: var(--pitch-black); color: var(--pure-white); }
+
+/* ── Scrollbars finas en los colores del tema ── */
+* { scrollbar-width: thin; scrollbar-color: var(--hairline-dark) transparent; }
+html[data-theme="noir"] * { scrollbar-color: var(--noir-line-strong) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted-graphite) 45%, transparent); border: 3px solid transparent; background-clip: padding-box; border-radius: 6px; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--muted-graphite); }
+
+@media (prefers-reduced-motion: reduce) {
+  #select-popover.is-open { animation: none; }
+  .app-dialog-backdrop, .app-dialog { transition: none; }
+}
+
+/* ── Selects sueltos (ajustes, colección, planillas): flechita propia, así no parecen campos de texto ── */
+select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
+  appearance: none; -webkit-appearance: none; cursor: pointer;
+  padding-right: 30px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238E8C86' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center; background-size: 12px;
+}

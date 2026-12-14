@@ -4,6 +4,7 @@
  * (tablas de vendedores, tarjetas): un z-index no sale de ese recorte. Esta capa es un único
  * elemento position:fixed colgado de <body>, que copia el texto y la posición (data-tooltip-pos)
  * del elemento señalado y se mantiene dentro de la ventana. motion.css apaga los pseudo-elementos.
+ * También reemplaza los title="" (cartel del sistema operativo) por este mismo cartel.
  */
 (function () {
   const SHOW_DELAY_MS = 320;
@@ -70,7 +71,23 @@
     if (layer) layer.classList.remove('is-visible');
   }
 
+  // Los title="" muestran el cartel del sistema operativo (y a veces junto con el nuestro):
+  // al pasar el mouse se pasan a data-tooltip y se quita el title.
+  function adoptTitle(start) {
+    const el = start && start.closest ? start.closest('[title]') : null;
+    if (!el || el instanceof SVGElement) return;
+    const text = el.getAttribute('title');
+    el.removeAttribute('title');
+    if (!text) return;
+    if (!el.hasAttribute('data-tooltip') || el.hasAttribute('data-tooltip-from-title')) {
+      el.setAttribute('data-tooltip', text);
+      el.setAttribute('data-tooltip-from-title', '');
+    }
+    if (!el.getAttribute('aria-label') && !el.textContent.trim()) el.setAttribute('aria-label', text);
+  }
+
   function onEnter(e) {
+    if (e.type === 'mouseover') adoptTitle(e.target);
     // Con el foco solo se muestra si llegó por teclado (un clic también enfoca el botón).
     if (e.type === 'focusin' && e.target.matches && !e.target.matches(':focus-visible')) return;
     const target = e.target && e.target.closest ? e.target.closest('[data-tooltip]') : null;

@@ -41,7 +41,7 @@
       userCard.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); userCard.click(); } });
     }
     document.addEventListener('click', e => {
-      if (e.target.closest('[data-menu-root], #input-fallback')) return;
+      if (e.target.closest('[data-menu-root], #input-fallback, #select-popover')) return;
       closeAll();
     });
     // Escape con un menú abierto solo cierra el menú: no llega al "volver atrás" global de la app.

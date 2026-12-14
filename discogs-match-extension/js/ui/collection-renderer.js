@@ -339,7 +339,8 @@ function createCollectionVinylCard(record, index) {
     removeBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       e.preventDefault();
-      if (confirm(`¿Quitar '${displayTitle}' de tus discos comprados?`)) {
+      appConfirm(`¿Quitar '${displayTitle}' de tus discos comprados?`, { confirmLabel: 'Quitar', danger: true }).then(ok => {
+      if (ok) {
         unmarkPurchased(record.id || displayTitle);
         if (typeof showToast === 'function') {
           showToast(`Disco removido de colección: ${displayTitle}`, 'info');
@@ -349,6 +350,7 @@ function createCollectionVinylCard(record, index) {
           renderWantsListInManager();
         }
       }
+      });
     });
   }
 
