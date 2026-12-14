@@ -12,16 +12,12 @@ un archivo nuevo va en `dashboard.html` en la posición correcta. `facade.js` se
 Flujo real: `app.js` → `scanner.js:startMarketplaceScan` → `parser.js` (delega en `DiscogsParser`/`ShippingEngine`)
 → `parser.js:groupListingsBySeller` → `renderers.js:renderResults` + `optimizer.js:renderSmartPurchase`.
 
-| Código nuevo que NO corre | Lo que corre en su lugar |
+| Código nuevo que NO corre (decisión en etapa 3, ver `docs/decisiones-etapa-2.md`) | Lo que corre en su lugar |
 |---|---|
 | `services/scan-coordinator.js` (`ScanCoordinator`) | `scanner.js:startMarketplaceScan` |
-| `ui/router.js` (`AppRouter`) | `app.js: switchTab / navigateToView` |
-| `ui/radar-renderer.js` | `scanner.js: startRadarShaderCanvas` |
 | `ui/smart-purchase-renderer.js` | `optimizer.js: renderSmartPurchase` |
-| `ui/wants-grid-renderer.js` | `renderers.js: renderWantsListInManager` |
-| `infrastructure/api-client.js` | `network.js` |
 | `DiscogsParser.groupListingsBySeller` | `parser.js: groupListingsBySeller` |
-| `AppStore` (salvo `displayCurrency`, `currentTab`) | objeto global `state` (`state.js`) = fuente de verdad |
+| `AppStore` (salvo `displayCurrency`, que lee `CurrencyService.formatPrice`) | objeto global `state` (`state.js`) = fuente de verdad |
 
 Sí se usan, como librerías: `ShippingEngine`, `DiscogsParser`, `CurrencyService`, `LocalMatcher`, `FilterEngine`, `OptimizerService`.
 

@@ -153,33 +153,6 @@ Object.keys(CURRENCY_MAP).forEach(code => {
   }
 });
 
-function isDomesticSeller(shipsFrom, buyerCountryName) {
-  if (!shipsFrom || !buyerCountryName) return false;
-  if (buyerCountryName === 'Other') return false;
-  
-  const fromClean = shipsFrom.toLowerCase().trim();
-  const buyerClean = buyerCountryName.toLowerCase().trim();
-  
-  // Exact match or mutual substring
-  if (fromClean === buyerClean || fromClean.includes(buyerClean) || buyerClean.includes(fromClean)) {
-    return true;
-  }
-  
-  const config = COUNTRY_CONFIG[buyerCountryName];
-  if (config && Array.isArray(config.aliases)) {
-    for (const alias of config.aliases) {
-      if (alias.length === 2) {
-        // ISO 2-letter codes: ensure word boundary to avoid false positives (e.g. 'ar' inside 'denmark')
-        const regex = new RegExp(`(^|[^a-z])${alias}([^a-z]|$)`, 'i');
-        if (regex.test(fromClean)) return true;
-      } else {
-        if (fromClean.includes(alias)) return true;
-      }
-    }
-  }
-  return false;
-}
-
 function syncCacheState(enabled) {
   const useCacheCheckbox = document.getElementById('use-cache-checkbox');
   const managerUseCacheCheckbox = document.getElementById('manager-use-cache-checkbox');
@@ -196,39 +169,6 @@ function syncCacheState(enabled) {
   localStorage.setItem('use_scan_cache', String(enabled));
 }
 window.syncCacheState = syncCacheState;
-
-function formatPrice(val, currencyCode, overrideDisplayCurrency = null) {
-  const numVal = typeof val === 'number' ? (isNaN(val) ? 0 : val) : (parseFloat(val) || 0);
-  const displayCurrencySelect = document.getElementById('display-currency');
-  const displayCurr = overrideDisplayCurrency || (displayCurrencySelect ? displayCurrencySelect.value : 'UYU');
-  
-  if (displayCurr === 'original' || !displayCurr) {
-    const info = CURRENCY_MAP[currencyCode] || { symbol: '$', code: currencyCode || 'USD' };
-    if (info.code === info.symbol) {
-      return `${info.code} ${numVal.toFixed(2)}`;
-    }
-    return `${info.code} ${info.symbol}${numVal.toFixed(2)}`;
-  }
-  
-  // Convert val from currencyCode to USD first
-  const sourceRate = CURRENCY_MAP[currencyCode]?.rate || 1.0;
-  const valInUSD = numVal * sourceRate;
-  
-  // Convert USD to displayCurr
-  const targetInfo = CURRENCY_MAP[displayCurr] || { symbol: '$', code: displayCurr, rate: 1.0 };
-  const valInTarget = valInUSD / (targetInfo.rate || 1.0);
-  
-  // Format target output
-  const isNoCentsCurrency = ['UYU', 'ARS', 'CLP', 'COP', 'JPY'].includes(targetInfo.code);
-  const formattedNum = isNoCentsCurrency
-    ? Math.round(valInTarget).toLocaleString('es-UY')
-    : valInTarget.toFixed(2);
-    
-  if (targetInfo.code === targetInfo.symbol) {
-    return `${targetInfo.code} ${formattedNum}`;
-  }
-  return `${targetInfo.code} ${targetInfo.symbol}${formattedNum}`;
-}
 
 function escapeHTML(str) {
   if (!str) return '';
@@ -258,32 +198,6 @@ function renderGoldmineTag(cond, isSleeve) {
   const val = displayCond || (isSleeve ? 'GENÉRICA' : 'VG+');
   const tooltipText = `Estado Goldmine del ${typeLabel}: ${val}`;
   return `<span class="border ${bg} px-2 py-0.5 text-[9px] font-mono uppercase shadow-2xs cursor-help" data-tooltip="${escapeHTML(tooltipText)}" data-tooltip-pos="top">${escapeHTML(val)}</span>`;
-}
-
-function getConditionRank(cond) {
-  const c = (cond || '').toUpperCase().trim();
-  if (c === 'M' || (c.includes('MINT') && !c.includes('NEAR'))) return 6;
-  if (c === 'NM' || c.includes('NEAR MINT') || c === 'M-' || c === 'NM-') return 5;
-  if (c === 'VG+' || c === 'VGPLUS' || c.includes('VERY GOOD PLUS')) return 4;
-  if (c === 'VG' || c.includes('VERY GOOD')) return 3;
-  if (c === 'G+' || c === 'GPLUS' || c.includes('GOOD PLUS')) return 2;
-  return 1;
-}
-
-function upgradeDiscogsImageUrl(url) {
-  if (!url || typeof url !== 'string') return '';
-  if (url.includes('i.discogs.com')) {
-    return url;
-  }
-  let upgraded = url;
-  upgraded = upgraded.replace(/height=\d+([,&])width=\d+/i, 'height=600$1width=600');
-  upgraded = upgraded.replace(/[?&]w=\d+/gi, '?w=600');
-  upgraded = upgraded.replace(/[?&]h=\d+/gi, '&h=600');
-  upgraded = upgraded.replace(/\/150x150\//i, '/600x600/');
-  upgraded = upgraded.replace(/\/40x40\//i, '/600x600/');
-  upgraded = upgraded.replace(/\/90x90\//i, '/600x600/');
-  upgraded = upgraded.replace(/\/R-(?:90|150)-\d+/i, (m) => m.replace(/-(?:90|150)-/, '-'));
-  return upgraded;
 }
 
 function normalizeText(str) {
@@ -427,14 +341,10 @@ window.COUNTRY_CONFIG = COUNTRY_CONFIG;
 window.getCurrencyForCountry = getCurrencyForCountry;
 window.getCurrencyUnitsPerUSD = getCurrencyUnitsPerUSD;
 window.setCustomCurrencyRate = setCustomCurrencyRate;
-window.isDomesticSeller = isDomesticSeller;
 window.syncCacheState = syncCacheState;
-window.formatPrice = formatPrice;
 window.escapeHTML = escapeHTML;
 window.getCountryFlag = getCountryFlag;
 window.renderGoldmineTag = renderGoldmineTag;
-window.getConditionRank = getConditionRank;
-window.upgradeDiscogsImageUrl = upgradeDiscogsImageUrl;
 window.normalizeText = normalizeText;
 window.loadUserCollection = loadUserCollection;
 window.saveUserCollection = saveUserCollection;

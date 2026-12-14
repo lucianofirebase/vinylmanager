@@ -1508,37 +1508,6 @@ function renderWantsManagerList() {
   renderWantsListInManager();
 }
 
-function toggleWantPriority(id, cardEl) {
-  const item = state.wants.find(w => w.id === id);
-  if (!item) return;
-  
-  item.isPriority = !item.isPriority;
-  try {
-    if (window.Telemetry?.track) {
-      window.Telemetry.track('FAVORITE_TOGGLED', `${item.isPriority ? 'Marcado como prioritario' : 'Desmarcado de prioritarios'}: ${item.title || id}`, {
-        releaseId: id,
-        title: item.title,
-        isPriority: item.isPriority,
-        username: state.username
-      });
-    }
-  } catch (e) {}
-  
-  const star = cardEl.querySelector('.want-star');
-  if (item.isPriority) {
-    cardEl.classList.add('priority');
-    star.classList.add('active');
-  } else {
-    cardEl.classList.remove('priority');
-    star.classList.remove('active');
-  }
-  
-  // Re-run results filter if we are already displaying results
-  if (state.groupedSellers.length > 0) {
-    renderResults();
-  }
-}
-
 
 
 function showToast(message, type = 'info', duration = 3500) {

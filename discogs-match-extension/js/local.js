@@ -112,26 +112,6 @@ function closeLocalSheetModal() {
   }
 }
 
-function parseSheetText(text) {
-  if (!text || !text.trim()) return [];
-  const lines = text.split(/\r?\n/).filter(line => line.trim().length > 0);
-  if (lines.length === 0) return [];
-  
-  const sample = lines[0];
-  let delimiter = '\t';
-  if (sample.includes('\t')) {
-    delimiter = '\t';
-  } else if (sample.includes(';')) {
-    delimiter = ';';
-  } else if (sample.includes(',')) {
-    delimiter = ',';
-  }
-
-  return lines.map(line => {
-    return line.split(delimiter).map(cell => cell.trim().replace(/^"(.*)"$/, '$1'));
-  });
-}
-
 function handleAnalyzeLocalSheet() {
   const pasteArea = document.getElementById('local-sheet-paste-area');
   const fileInput = document.getElementById('local-sheet-file-input');

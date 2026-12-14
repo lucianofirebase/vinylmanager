@@ -3,31 +3,6 @@
  * DOMParser for Discogs marketplace listings, pricing formats, seller metrics & shipping tiers
  */
 
-// Helper to calculate estimated shipping for a seller based on matches count (accounting for weight tiers & per-disc increments)
-function calculateSellerShipping(seller, listingsList) {
-  return (typeof ShippingEngine !== 'undefined' && ShippingEngine.calculateSellerShipping)
-    ? ShippingEngine.calculateSellerShipping(seller, listingsList)
-    : 0;
-}
-
-function parseWantlistHTML(html) {
-  return (typeof DiscogsParser !== 'undefined' && DiscogsParser.parseWantlistHTML)
-    ? DiscogsParser.parseWantlistHTML(html)
-    : [];
-}
-
-function parseLocalePrice(cleanPrice, currency) {
-  return (typeof DiscogsParser !== 'undefined' && DiscogsParser.parseLocalePrice)
-    ? DiscogsParser.parseLocalePrice(cleanPrice, currency)
-    : (parseFloat(cleanPrice) || 0);
-}
-
-function detectCurrencyInContext(text, fallbackCurrency = 'USD') {
-  return (typeof CurrencyService !== 'undefined' && CurrencyService.detectCurrencyInContext)
-    ? CurrencyService.detectCurrencyInContext(text, fallbackCurrency)
-    : (fallbackCurrency || 'USD');
-}
-
 const ASP_CACHE_PREFIX = 'discogs_asp_banner_v12_';
 const ASP_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 const SELLER_ID_CACHE_PREFIX = 'discogs_seller_id_';
@@ -67,12 +42,6 @@ function setCachedAspBanner(sellerName, buyerCountryVal, threshold) {
  * Parse official Discogs shipping policies JSON endpoint:
  * https://api.discogs.com/v3/marketplace/shipping/policies?seller_id=${seller_id}&country=${country}
  */
-function parseShippingPoliciesJson(data, buyerCountryVal = 'Uruguay') {
-  return (typeof ShippingEngine !== 'undefined' && ShippingEngine.parseShippingPoliciesJson)
-    ? ShippingEngine.parseShippingPoliciesJson(data, buyerCountryVal)
-    : null;
-}
-
 async function resolveSellerId(sellerName) {
   if (!sellerName) return null;
   const cleanSeller = sellerName.trim();
@@ -332,12 +301,6 @@ function doesRegionMatchBuyer(regionName, buyerCountryVal) {
   if (isBuyerEU && /\b(europe|europa|eu|european\s+union)\b/i.test(reg)) return true;
 
   return false;
-}
-
-function parseFreeShippingThresholds(fullRowText, currency = 'USD', buyerCountryVal = 'Uruguay', sellerShipsFrom = '') {
-  return (typeof ShippingEngine !== 'undefined' && ShippingEngine.parseFreeShippingThresholds)
-    ? ShippingEngine.parseFreeShippingThresholds(fullRowText, currency, detectCurrencyInContext, buyerCountryVal, sellerShipsFrom)
-    : null;
 }
 
 function parseReleaseHTML(html, releaseId, buyerCountry = 'Uruguay', knownForSaleCount = 0) {

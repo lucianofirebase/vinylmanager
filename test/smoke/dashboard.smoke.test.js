@@ -14,7 +14,7 @@ const REQUIRED_GLOBALS = [
   'startMarketplaceScan', 'loadWantlist', 'parseReleaseHTML', 'groupListingsBySeller',
   'calculateSellerShipping', 'getCachedAspBanner', 'setCachedAspBanner',
   'parseFreeShippingThresholds', 'renderResults', 'renderSmartPurchase',
-  'formatPrice', 'toggleWantPriority',
+  'formatPrice', 'renderWantsListInManager',
   'DiscogsParser', 'ShippingEngine', 'CurrencyService', 'FilterEngine', 'LocalMatcher', 'OptimizerService'
 ];
 

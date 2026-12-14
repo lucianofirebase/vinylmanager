@@ -21,16 +21,16 @@
  *  - js/domain/local-matcher.js     • Google Sheets / Excel fuzzy catalog matcher
  * 
  * Layer 4: Orchestration & Services
- *  - js/services/scan-coordinator.js • Scan lifecycle, queues, throttling, session save
+ *  - js/services/scan-coordinator.js • Scan lifecycle, queues, throttling, session save (SIN USO: decisión en etapa 3.2)
  * 
  * Layer 5: UI Presentation Components
  *  - js/ui/router.js                 • View & Tab navigation (Wants, Sellers, Stats, Local)
  *  - js/ui/radar-renderer.js         • Canvas radar shader & vinyl animation
- *  - js/ui/smart-purchase-renderer.js• Bento grid luxury cards (Option A & B)
+ *  - js/ui/smart-purchase-renderer.js• Bento grid luxury cards (Option A & B) (SIN USO: decisión en etapa 3.3)
  *  - js/ui/wants-grid-renderer.js    • Wantlist crate grid, favorites (★), pagination
  *  - js/renderers.js                 • Seller ranking directory & stats dashboard
  *  - js/facade.js                    • Backward-compatible global window facade
  */
 
-console.log('[VinylManager] Clean Layered Architecture loaded: 16 decoupled modules active.');
+console.log('[VinylManager] Dashboard cargado. Mapa real de qué corre: CLAUDE.md.');
 

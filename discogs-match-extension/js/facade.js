@@ -66,29 +66,5 @@
     global.matchLocalCatalog = (wants, rows, mapping) => global.LocalMatcher.matchLocalCatalog(wants, rows, mapping);
   }
 
-  // 7. UI Component Renderers
-  if (global.RadarRenderer) {
-    if (!global.startRadarShaderCanvas) global.startRadarShaderCanvas = () => global.RadarRenderer.startRadarCanvas();
-    if (!global.stopRadarShaderCanvas) global.stopRadarShaderCanvas = () => global.RadarRenderer.stopRadarCanvas();
-  }
-
-  // Preserve existing working UI renderers and expose new ones on App namespace
-  global.App = {
-    currency: global.CurrencyService,
-    filter: global.FilterEngine,
-    shipping: global.ShippingEngine,
-    parser: global.DiscogsParser,
-    optimizer: global.OptimizerService,
-    local: global.LocalMatcher,
-    scanCoordinator: global.ScanCoordinator,
-    ui: {
-      radar: global.RadarRenderer,
-      smartPurchase: global.SmartPurchaseRenderer,
-      wantsGrid: global.WantsGridRenderer,
-      router: global.AppRouter
-    }
-  };
-
-
-  console.log('[VinylManager] Architecture facade initialized successfully: 12 modular layers active.');
+  console.log('[VinylManager] Facade: APIs de dominio expuestas en window.');
 })(typeof window !== 'undefined' ? window : globalThis);

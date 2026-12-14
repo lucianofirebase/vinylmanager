@@ -3,18 +3,6 @@
  * Multi-vendor smart purchase calculations, shipping amortizations, bento card generation
  */
 
-function getSmartPurchaseCombo(filteredSellers, targetReleases) {
-  return (typeof OptimizerService !== 'undefined' && OptimizerService.getSmartPurchaseCombo)
-    ? OptimizerService.getSmartPurchaseCombo(filteredSellers, targetReleases)
-    : null;
-}
-
-function calculateWishlistCompletaStats(filteredSellers, targetReleases) {
-  return (typeof OptimizerService !== 'undefined' && OptimizerService.calculateWishlistCompletaStats)
-    ? OptimizerService.calculateWishlistCompletaStats(filteredSellers, targetReleases)
-    : null;
-}
-
 function renderSmartPurchase(filteredSellers) {
   const smartPurchaseCard = document.getElementById('smart-purchase-card');
   if (!smartPurchaseCard) return;
