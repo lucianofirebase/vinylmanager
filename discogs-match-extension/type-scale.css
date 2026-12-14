@@ -1,0 +1,22 @@
+/*
+ * type-scale.css — Tamaños de texto que usa el código pero faltan en dashboard.css.
+ * dashboard.css es generado y su build solo mira dashboard.html/dashboard.js, así que las clases
+ * text-[Npx] que arman los renderers (js/) nunca se compilaron: esos textos heredaban el tamaño
+ * del padre (muchas etiquetas de 9-10 px se veían a 16 px). Vale para ambos temas.
+ * Legibilidad: 8.5-9.5 px se suben a 10 px (mínimo legible en la UI).
+ */
+.text-\[8\.5px\],
+.text-\[9px\],
+.text-\[9\.5px\],
+.text-\[10px\] { font-size: 10px; }
+.text-\[10\.5px\] { font-size: 10.5px; }
+.text-\[11\.5px\] { font-size: 11.5px; }
+.text-\[12px\] { font-size: 12px; }
+.text-\[13px\] { font-size: 13px; }
+.text-\[15px\] { font-size: 15px; }
+.text-\[17px\] { font-size: 17px; }
+.text-\[19px\] { font-size: 19px; }
+
+@media (min-width: 640px) {
+  .sm\:text-\[13px\] { font-size: 13px; }
+}

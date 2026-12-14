@@ -31,6 +31,7 @@ html[data-theme="noir"] {
   --noir-ochre: #E8B23A;
   --noir-ochre-bg: #251C08;
   --noir-font-display: "Inter Tight", "Hanken Grotesk", -apple-system, sans-serif;
+  --noir-font-serif: "Instrument Serif", Georgia, serif;
   color-scheme: dark;
 
   /* Variables propias de dashboard.css (las usan reglas con var()) */
@@ -138,6 +139,24 @@ html[data-theme="noir"] h2 {
   font-family: var(--noir-font-display) !important;
   font-weight: 600;
   letter-spacing: -0.01em !important;
+}
+
+/* Nombres de vendedor y títulos de disco: misma grotesca, sin apretar (en tamaños chicos se empastaba). */
+html[data-theme="noir"] .font-sans.font-bold {
+  font-family: var(--noir-font-display) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.005em !important;
+}
+
+/* Acento editorial: las etiquetas "[ SECCIÓN ]" en serif itálica minúscula (como "crafting" en svz). */
+html[data-theme="noir"] .font-bold.tracking-widest.uppercase.text-prada-red:not([class*="bg-"]) {
+  font-family: var(--noir-font-serif) !important;
+  font-style: italic;
+  font-weight: 400 !important;
+  text-transform: lowercase !important;
+  letter-spacing: 0.01em !important;
+  font-size: 15px !important;
+  line-height: 1.2;
 }
 
 /* ── Tarjetas: sin sombras de papel; separación por líneas finas ── */
