@@ -587,7 +587,7 @@
             <strong id="cached-notice-sellers">0</strong> tiendas · <strong id="cached-notice-matches">0</strong> ofertas
           </span>
           <button id="btn-cached-notice-rescan" type="button" class="restored-scan-strip__action"
-            data-tooltip="Volver a consultar Discogs para toda la lista (sin caché)" data-tooltip-pos="bottom">
+            data-tooltip="Volver a escanear toda la lista en Discogs (sin caché)" data-tooltip-pos="bottom">
             <span class="material-symbols-outlined" aria-hidden="true">refresh</span>Escanear de nuevo
           </button>
           <button id="btn-close-cached-notice" type="button" class="restored-scan-strip__close" aria-label="Ocultar aviso"
@@ -1094,9 +1094,9 @@
                 <button id="btn-rescan-results"
                   class="text-prada-blue hover:text-pitch-black uppercase font-bold cursor-pointer flex items-center gap-1 transition-colors"
                   type="button"
-                  data-tooltip="Volver a escanear el marketplace en vivo para actualizar precios y stock" data-tooltip-pos="top">
+                  data-tooltip="Volver a consultar Discogs (sin caché) solo para los discos de las tiendas que muestran tus filtros" data-tooltip-pos="top">
                   <span class="material-symbols-outlined text-[14px]">refresh</span>
-                  <span>RE-ANALIZAR</span>
+                  <span data-progress-label data-progress-text="RE-ANALIZANDO">RE-ANALIZAR</span>
                 </button>
                 <span>|</span>
                 <button id="btn-export-results-csv"

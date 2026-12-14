@@ -14,6 +14,7 @@ let state = {
   collection: [],
   allListings: [],
   groupedSellers: [],
+  visibleSellers: [], // tiendas que pasan los filtros actuales (las que muestra renderResults)
   isScanning: false,
   cancelRequested: false,
   proxyTabId: null,

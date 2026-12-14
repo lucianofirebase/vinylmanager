@@ -958,6 +958,7 @@ function renderResults() {
     aspCacheResolver: getCachedAspBanner
   });
   filtered = FilterEngine.sortSellers(filtered, sortCriteria, CURRENCY_MAP);
+  state.visibleSellers = filtered;
   
   // UI Display
   if (filtered.length === 0) {

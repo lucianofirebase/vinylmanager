@@ -8,11 +8,14 @@ function renderRescanReleaseButton(releaseId, extraClass = 'w-8 h-8') {
   return `<button type="button" class="btn-rescan-release ${extraClass} border border-hairline-light hover:border-pitch-black flex items-center justify-center text-pitch-black transition-colors cursor-pointer disabled:opacity-50" data-release-id="${escapeHTML(String(releaseId))}" aria-label="Reescanear este disco" data-tooltip="Volver a consultar Discogs para este disco (sin caché)" data-tooltip-pos="left"><span class="material-symbols-outlined text-[15px] pointer-events-none">refresh</span></button>`;
 }
 
-// Discos de la wantlist que tiene en venta un vendedor (sin repetir).
-function wantsOfSeller(sellerName) {
-  const seller = (state.groupedSellers || []).find(s => s.name === sellerName);
-  const ids = new Set(((seller && seller.listings) || []).map(l => String(l.releaseId)));
+// Discos de la wantlist que tienen en venta esas tiendas (sin repetir).
+function wantsOfSellers(sellers) {
+  const ids = new Set((sellers || []).flatMap(s => (s && s.listings) || []).map(l => String(l.releaseId)));
   return (state.wants || []).filter(w => ids.has(String(w.id)));
+}
+
+function wantsOfSeller(sellerName) {
+  return wantsOfSellers((state.groupedSellers || []).filter(s => s.name === sellerName));
 }
 
 async function runRescanFromButton(btn, items, doneMessage) {
@@ -21,16 +24,28 @@ async function runRescanFromButton(btn, items, doneMessage) {
     return;
   }
   if (items.length === 0) return;
+  // Un botón con [data-progress-label] muestra el avance en ese texto; si no, el avance reemplaza el ícono.
+  const labelEl = btn.querySelector('[data-progress-label]');
+  const original = labelEl ? labelEl.textContent : btn.innerHTML;
+  const showProgress = (d, total) => {
+    if (labelEl) labelEl.textContent = `${labelEl.dataset.progressText || 'REESCANEANDO'} ${d}/${total}`;
+    else btn.innerHTML = `<span class="font-mono text-[9px] font-bold pointer-events-none">${d}/${total}</span>`;
+  };
   btn.disabled = true;
-  btn.innerHTML = `<span class="font-mono text-[9px] font-bold pointer-events-none">0/${items.length}</span>`;
+  showProgress(0, items.length);
   try {
-    const done = await rescanReleases(items, (d, total) => {
-      btn.innerHTML = `<span class="font-mono text-[9px] font-bold pointer-events-none">${d}/${total}</span>`;
-    });
+    const done = await rescanReleases(items, showProgress);
     showToast(doneMessage(done), 'success', 3500);
   } catch (e) {
     log(`Error al reescanear: ${e.message}`, 'error');
     showToast(`No se pudo reescanear: ${e.message}`, 'error', 4000);
+  } finally {
+    // Las tarjetas se vuelven a dibujar solas; los botones fijos (RE-ANALIZAR) hay que restaurarlos.
+    if (btn.isConnected) {
+      if (labelEl) labelEl.textContent = original;
+      else btn.innerHTML = original;
+      btn.disabled = false;
+    }
   }
   const statsView = document.getElementById('stats-view');
   if (statsView && statsView.style.display !== 'none') calculateAndRenderStats();
@@ -57,4 +72,6 @@ if (typeof document !== 'undefined') {
 
 if (typeof window !== 'undefined') {
   window.renderRescanReleaseButton = renderRescanReleaseButton;
+  window.wantsOfSellers = wantsOfSellers;
+  window.runRescanFromButton = runRescanFromButton;
 }

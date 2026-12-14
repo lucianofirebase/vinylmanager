@@ -156,28 +156,27 @@ function bindWantlistManagerAndScan() {
   }
   window.dismissCachedNotification = dismissCachedNotification;
 
-  // "Escanear de nuevo" de esa línea hace lo mismo que RE-ANALIZAR.
+  // Escaneo completo en vivo de toda la lista, sin preguntar (botón "Escanear de nuevo" de esa línea).
+  function startFullLiveRescan() {
+    dismissCachedNotification();
+    showToast('Iniciando re-análisis en vivo del marketplace...', 'action', 3000);
+    syncCacheState(false);
+    startMarketplaceScan();
+  }
   const btnCachedNoticeRescan = document.getElementById('btn-cached-notice-rescan');
   if (btnCachedNoticeRescan) {
-    btnCachedNoticeRescan.addEventListener('click', () => {
-      const btn = document.getElementById('btn-rescan-results');
-      if (btn) btn.click();
-    });
+    btnCachedNoticeRescan.addEventListener('click', startFullLiveRescan);
   }
 
   // RE-ANALIZAR button in results ranking: directly starts fresh live scan without asking
   const btnRescanResults = document.getElementById('btn-rescan-results');
   if (btnRescanResults) {
+    // RE-ANALIZAR: solo los discos de las tiendas que muestran los filtros actuales (state.visibleSellers).
     btnRescanResults.addEventListener('click', (e) => {
       e.preventDefault();
-      // Dismiss top floating notification if visible
-      dismissCachedNotification();
-      if (typeof showToast === 'function') {
-        showToast('Iniciando re-análisis en vivo del marketplace...', 'action', 3000);
-      }
-      // Direct live scan: force up-to-date data without prompt
-      syncCacheState(false);
-      startMarketplaceScan();
+      const sellers = state.visibleSellers || [];
+      runRescanFromButton(btnRescanResults, wantsOfSellers(sellers),
+        (n) => `${n} discos actualizados de ${sellers.length} tiendas`);
     });
   }
 

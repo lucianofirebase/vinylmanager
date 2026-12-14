@@ -80,4 +80,33 @@ describe('reescanear solo los discos sin stock directo', () => {
     assert.deepStrictEqual(r.releaseCalls, [{ id: 3, forceLive: true }]);
     assert.deepStrictEqual(r.sellers, ['nueva_tienda:2', 'otra_tienda:4', 'vinylhaus:1,3']);
   });
+
+  test('RE-ANALIZAR reescanea solo los discos de las tiendas que pasan los filtros', async () => {
+    const r = await ctx.page.evaluate(async () => {
+      window.saveCompletedScanResults = () => {};
+      const L = (releaseId, sellerName) => ({ releaseId, sellerName, shipsFrom: 'Germany', currency: 'EUR', priceVal: 20, shippingVal: 5,
+        mediaCondition: 'NM', sleeveCondition: 'VG+', rating: 99, ratingCount: 10, thresholds: {}, listingId: releaseId + sellerName });
+      state.wants = [1, 2, 3].map(id => ({ id, title: 'Disco ' + id, artist: 'A' }));
+      // Con el filtro por defecto (lote de 2+ discos) solo se ve vinylhaus.
+      state.allListings = [L(1, 'vinylhaus'), L(2, 'vinylhaus'), L(3, 'tienda_chica')];
+      groupListingsBySeller();
+      switchTab('sellers');
+      renderResults();
+      const visible = state.visibleSellers.map(s => s.name);
+      const calls = [];
+      window.scanSingleRelease = async (item, i, total, est, options) => {
+        calls.push({ id: item.id, forceLive: !!(options && options.forceLive) });
+        return { listings: [L(item.id, 'vinylhaus')], totalWorldListings: 1, worldCountExact: true };
+      };
+      const btn = document.getElementById('btn-rescan-results');
+      btn.click();
+      for (let t = 0; t < 50 && (calls.length === 0 || state.isScanning); t++) await new Promise(res => setTimeout(res, 50));
+      await new Promise(res => setTimeout(res, 50));
+      return { visible, calls, label: btn.textContent.replace(/\s+/g, ' ').trim(), disabled: btn.disabled };
+    });
+    assert.deepStrictEqual(r.visible, ['vinylhaus']);
+    assert.deepStrictEqual(r.calls, [{ id: 1, forceLive: true }, { id: 2, forceLive: true }]);
+    assert.match(r.label, /RE-ANALIZAR$/);
+    assert.strictEqual(r.disabled, false);
+  });
 });
