@@ -375,7 +375,8 @@
       let rows = doc.querySelectorAll('.shortcut_navigable');
       if (rows.length === 0) {
         rows = doc.querySelectorAll('tr[class*="shortcut_navigable"], .listing_row, tr');
-        rows = Array.from(rows).filter(r => r.querySelector('.seller_info, [class*="seller"]'));
+        // La fila de encabezado de la tabla ("Vendedor", con th.seller_info_header) no es una copia.
+        rows = Array.from(rows).filter(r => !r.querySelector('th') && r.querySelector('.seller_info, [class*="seller"]'));
       }
 
       const rawRowsCount = rows.length;
