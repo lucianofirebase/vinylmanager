@@ -205,10 +205,6 @@ label:active .material-symbols-outlined {
   transition: transform 0s linear;
 }
 
-#loading-turntable-container.spinning {
-  animation: vinylSpin 3s linear infinite;
-}
-
 @keyframes vinylSpin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }

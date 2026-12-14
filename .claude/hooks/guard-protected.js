@@ -10,7 +10,7 @@ const PROTECTED = [
   [/\.zip$/i, 'los .zip se generan en el release (skill release), no se editan'],
   [/(^|\/)xlsx\.full\.min\.js$/i, 'librería de terceros minificada'],
   [/(^|\/)_metadata\//i, 'metadatos generados por Chrome'],
-  [/(^|\/)discogs-match-extension\/dashboard\.css$/i, 'CSS generado por Tailwind: editá tailwind-input.css o las clases'],
+  [/(^|\/)discogs-match-extension\/dashboard\.css$/i, 'CSS legacy protegido (no se regenera): modificarlo requiere autorización explícita del usuario; los estilos nuevos van en header.css, controls.css, motion.css o theme-noir.css'],
   [/(^|\/)scripts\/config\.json$/i, 'configuración local del usuario'],
   [/(^|\/)package-lock\.json$/i, 'lo mantiene npm'],
   [/(^|\/)tools\/globals-baseline\.json$/i, 'se regenera con `node tools/check-globals.js --update-baseline`, no a mano']

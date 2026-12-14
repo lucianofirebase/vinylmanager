@@ -1,7 +1,7 @@
 /*
  * theme-noir.css — Tema oscuro "Noir" (inspirado en el lenguaje visual de svz.io).
  * Se activa con <html data-theme="noir"> (js/ui/theme-toggle.js). Sin el atributo no aplica nada,
- * así el tema claro queda intacto. dashboard.css es generado: los ajustes del tema viven acá.
+ * así el tema claro queda intacto. dashboard.css es CSS legacy protegido (no se edita): los ajustes del tema viven acá.
  *
  * Criterio: invertir los polos de luminosidad sin cambiar la estructura ni la interacción.
  *   claro (bone / white)  -> casi negro      oscuro (pitch-black) -> blanco hueso
@@ -91,13 +91,11 @@ html[data-theme="noir"] .text-muted-graphite,
 html[data-theme="noir"] .text-neutral-600,
 html[data-theme="noir"] .text-stone-700 { color: var(--noir-ink-muted) !important; }
 html[data-theme="noir"] .text-soft-stone,
-html[data-theme="noir"] .text-stone-400,
-html[data-theme="noir"] .text-zinc-500 { color: var(--noir-ink-soft) !important; }
+html[data-theme="noir"] .text-stone-400 { color: var(--noir-ink-soft) !important; }
 
 /* ── Líneas ── */
 html[data-theme="noir"] .border-hairline-dark { border-color: var(--noir-line-strong) !important; }
-html[data-theme="noir"] .border-hairline-light,
-html[data-theme="noir"] .border-stone-300 { border-color: var(--noir-line) !important; }
+html[data-theme="noir"] .border-hairline-light { border-color: var(--noir-line) !important; }
 html[data-theme="noir"] .border-hairline-subtle { border-color: var(--noir-line-subtle) !important; }
 
 /* ── Acentos ── */
@@ -228,22 +226,6 @@ html[data-theme="noir"] .record-purchased-btn:hover,
 html[data-theme="noir"] .record-purchased-btn.active { background: #000 !important; color: #10B981 !important; }
 
 html[data-theme="noir"] .choice-icon-box { background-color: #000 !important; border-color: var(--noir-line-strong) !important; color: var(--noir-ink) !important; }
-
-/* ── Botón de tema ── */
-.theme-toggle-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid #E5E3DC;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-.theme-toggle-btn:hover { border-color: #E02B20; }
-html[data-theme="noir"] .theme-toggle-btn { border-color: var(--noir-line-strong); }
-html[data-theme="noir"] .theme-toggle-btn:hover { border-color: var(--noir-red); }
 
 /* ── Paleta de Tailwind (clases activadas por utility-gaps.css): tonos claros pensados para fondo blanco ── */
 html[data-theme="noir"] .text-emerald-500,
@@ -547,7 +529,6 @@ html[data-theme="noir"] .border-purple-300\/60,
 html[data-theme="noir"] .border-purple-400,
 html[data-theme="noir"] .border-purple-400\/60 { border-color: #3A2858 !important; }
 html[data-theme="noir"] .text-neutral-500,
-html[data-theme="noir"] .text-neutral-600,
 html[data-theme="noir"] .text-neutral-700,
 html[data-theme="noir"] .text-neutral-800,
 html[data-theme="noir"] .text-neutral-900,
@@ -578,7 +559,6 @@ html[data-theme="noir"] .border-neutral-400,
 html[data-theme="noir"] .border-neutral-400\/60 { border-color: var(--noir-line-strong) !important; }
 html[data-theme="noir"] .text-stone-500,
 html[data-theme="noir"] .text-stone-600,
-html[data-theme="noir"] .text-stone-700,
 html[data-theme="noir"] .text-stone-800,
 html[data-theme="noir"] .text-stone-900,
 html[data-theme="noir"] .text-stone-950 { color: var(--noir-ink-muted) !important; }
@@ -588,7 +568,6 @@ html[data-theme="noir"] .bg-stone-50\/50,
 html[data-theme="noir"] .bg-stone-50\/60,
 html[data-theme="noir"] .bg-stone-50\/70,
 html[data-theme="noir"] .bg-stone-50\/90,
-html[data-theme="noir"] .bg-stone-100,
 html[data-theme="noir"] .bg-stone-100\/30,
 html[data-theme="noir"] .bg-stone-100\/50,
 html[data-theme="noir"] .bg-stone-100\/60,
@@ -747,4 +726,3 @@ html[data-theme="noir"] #input-fallback {
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5) !important;
 }
 html[data-theme="noir"] .bg-stone-300 { background-color: var(--noir-elevated) !important; }
-html[data-theme="noir"] .text-stone-700 { color: var(--noir-ink-muted) !important; }

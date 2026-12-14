@@ -1,7 +1,8 @@
 /**
  * Genera discogs-match-extension/utility-gaps.css: las clases de Tailwind que el código usa
  * y que dashboard.css no tiene. dashboard.css se compiló mirando solo dashboard.html y dashboard.js
- * y además tiene CSS propio agregado a mano, así que no se puede regenerar entero sin perder estilos.
+ * y además tiene CSS propio agregado a mano, así que no se puede regenerar entero sin perder estilos
+ * (es CSS legacy protegido, ver .claude/rules/ui.md).
  * Este archivo cubre solo lo que falta (como type-scale.css para los tamaños de texto).
  *
  * Uso: npm run build:css-gaps   (descarga tailwindcss@3.4.19 con npx la primera vez)
