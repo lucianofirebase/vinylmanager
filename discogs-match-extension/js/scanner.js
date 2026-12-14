@@ -3,6 +3,9 @@
  * Batch marketplace scanning orchestration, radar canvas visualization, session resumption & cache
  */
 
+// Contenido del botón "Cargar deseos" del header (igual que en dashboard.html), para restaurarlo tras cargar.
+const LOAD_WANTS_BTN_HTML = '<span class="material-symbols-outlined" aria-hidden="true">favorite</span><span>Cargar deseos</span>';
+
 function saveScanSession(currentIndex) {
   if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
     chrome.storage.local.set({
@@ -308,7 +311,7 @@ function stopRadarShaderCanvas() {
 async function loadWantlist() {
   if (!state.username) {
     loadWantsBtn.disabled = false;
-    loadWantsBtn.innerHTML = '<span class="material-symbols-outlined text-[15px]">favorite</span><span>1. CARGAR DESEOS</span>';
+    loadWantsBtn.innerHTML = LOAD_WANTS_BTN_HTML;
     if (refreshWantsBtn) refreshWantsBtn.disabled = false;
     if (wizardSyncBtn) wizardSyncBtn.style.display = 'flex';
     if (wizardSyncLoader) wizardSyncLoader.style.display = 'none';
@@ -527,7 +530,7 @@ async function loadWantlist() {
     showWantlistManager();
     
     // Update controls
-    loadWantsBtn.textContent = '1. Cargar Lista de Deseos';
+    loadWantsBtn.innerHTML = LOAD_WANTS_BTN_HTML;
     loadWantsBtn.disabled = false;
     startScanBtn.disabled = false;
     if (refreshWantsBtn) {
@@ -553,7 +556,7 @@ async function loadWantlist() {
     } else {
       alert(`No pudimos cargar la Wantlist. Si tu lista está en modo Privado, cámbiala a "Pública" en Ajustes de Privacidad en Discogs.`);
     }
-    loadWantsBtn.textContent = '1. Cargar Lista de Deseos';
+    loadWantsBtn.innerHTML = LOAD_WANTS_BTN_HTML;
     loadWantsBtn.disabled = false;
     if (refreshWantsBtn) refreshWantsBtn.disabled = false;
     
@@ -665,6 +668,7 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
   let totalWorldListings = 0;
   let unshippableCount = 0;
   let unshippableLocations = [];
+  let cachedWorldCountExact = false;
   
   // Try fetching from chrome.storage.local or localStorage cache first (if user enabled cache)
   const isCacheEnabled = localStorage.getItem('use_scan_cache') !== 'false' && (!useCacheCheckbox || useCacheCheckbox.checked);
@@ -699,6 +703,7 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
           totalWorldListings = cacheData.totalWorldListings !== undefined ? cacheData.totalWorldListings : (item.forSaleCount || (parsedListings ? parsedListings.length : 0));
           unshippableCount = cacheData.unshippableCount || 0;
           unshippableLocations = cacheData.unshippableLocations || [];
+          cachedWorldCountExact = !!cacheData.worldCountExact;
           isFromCache = true;
         }
       }
@@ -719,7 +724,7 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
       unshippableCount: unshippableCount,
       unshippableLocations: unshippableLocations,
       isBlockedByShipping: (unshippableCount > 0 || totalWorldListings > 0) && parsedListings.length === 0,
-      worldCountExact: !!cacheData.worldCountExact
+      worldCountExact: cachedWorldCountExact
     };
   }
   
