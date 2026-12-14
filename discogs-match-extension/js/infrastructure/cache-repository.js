@@ -8,9 +8,7 @@ class CacheRepository {
     this.ASP_CACHE_PREFIX = 'discogs_asp_banner_v12_';
     this.ASP_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
     this.LISTINGS_CACHE_PREFIX = 'discogs_cache_listings_';
-    this.WANTS_CACHE_PREFIX = 'discogs_wants_cache_';
     this.PRIORITY_IDS_PREFIX = 'discogs_priority_ids_';
-    this.SESSION_KEY = 'vinyl_scan_session';
     this.DEFAULT_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
   }
 
@@ -107,34 +105,6 @@ class CacheRepository {
     } catch (e) {}
   }
 
-  // --- Wantlist Cache ---
-  cacheWants(username, wants) {
-    return this.setWantlist(username, wants);
-  }
-
-  getWantlist(username) {
-    try {
-      const key = `${this.WANTS_CACHE_PREFIX}${encodeURIComponent(username)}`;
-      const raw = localStorage.getItem(key);
-      if (!raw) return null;
-      const cached = JSON.parse(raw);
-      if (!cached || !Array.isArray(cached.wants)) return null;
-      return cached.wants;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  setWantlist(username, wants) {
-    try {
-      const key = `${this.WANTS_CACHE_PREFIX}${encodeURIComponent(username)}`;
-      localStorage.setItem(key, JSON.stringify({
-        timestamp: Date.now(),
-        wants
-      }));
-    } catch (e) {}
-  }
-
   // --- Favoritos (★) ---
   // Discogs no conoce los favoritos: se guardan aparte para sobrevivir a cada recarga de la wantlist.
   _priorityKey(username) {
@@ -182,29 +152,6 @@ class CacheRepository {
     const set = new Set(ids);
     wants.forEach(w => { if (w) w.isPriority = set.has(String(w.id)); });
     return wants;
-  }
-
-  // --- Scan Session Persistence ---
-  getScanSession() {
-    try {
-      const raw = localStorage.getItem(this.SESSION_KEY);
-      if (!raw) return null;
-      return JSON.parse(raw);
-    } catch (e) {
-      return null;
-    }
-  }
-
-  saveScanSession(sessionData) {
-    try {
-      localStorage.setItem(this.SESSION_KEY, JSON.stringify(sessionData));
-    } catch (e) {}
-  }
-
-  clearScanSession() {
-    try {
-      localStorage.removeItem(this.SESSION_KEY);
-    } catch (e) {}
   }
 
   // --- Completed Scan Results Persistence ---
@@ -266,23 +213,6 @@ class CacheRepository {
         resolve(true);
       }
     });
-  }
-
-  // --- Global Cache Flush ---
-  clearAllCaches() {
-    try {
-      const keysToRemove = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && (k.startsWith(this.ASP_CACHE_PREFIX) || k.startsWith(this.LISTINGS_CACHE_PREFIX) || k.startsWith(this.WANTS_CACHE_PREFIX) || k === this.SESSION_KEY)) {
-          keysToRemove.push(k);
-        }
-      }
-      keysToRemove.forEach(k => localStorage.removeItem(k));
-      return keysToRemove.length;
-    } catch (e) {
-      return 0;
-    }
   }
 }
 

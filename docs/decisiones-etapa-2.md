@@ -1,6 +1,6 @@
 # Etapa 2.1 · Qué versión sobrevive en cada par duplicado
 
-Estado: **aprobada e implementada** (2026-12-14): 2.3a `f9aa69f`, 2.3b `056037e`, 2.2 en el commit siguiente. Pendiente: lo postergado a 3.2 y 3.3. Base: `main` @ `a45b74e`.
+Estado: **aprobada e implementada** (2026-12-14): 2.3a `f9aa69f`, 2.3b `056037e`, 2.2 en el commit siguiente. Pendiente: lo postergado a 3.3 (3.2 resuelta, ver al final). Base: `main` @ `a45b74e`.
 
 Evidencia: se cargó `dashboard.html` en Chrome (arnés de `test/helpers/load-dashboard.js`) y se inspeccionó
 qué función queda en `window` después de cargar los 34 scripts; más `grep` de todas las referencias.
@@ -18,7 +18,7 @@ y los snapshots de caracterización no deberían moverse.
 | `infrastructure/api-client.js` (`DiscogsApiClient`, 91 l.) | solo `scan-coordinator.js` | **Borrar**. Corre `network.js` | 2.3 |
 | `renderers.js: toggleWantPriority` | ninguna | **Borrar**. La estrella real es `toggleStar` en `renderWantsListInManager` | 2.3 |
 | `facade.js: global.App = {...}` | ninguna | **Borrar** el namespace | 2.3 |
-| `services/scan-coordinator.js` (415 l.) + `DiscogsParser.groupListingsBySeller` + `CacheRepository.cacheWants/getWantlist/setWantlist` | solo entre ellos | **Postergar a 3.2**: ahí se decide si se adopta `ScanCoordinator` o se extraen piezas de `startMarketplaceScan`. Hasta entonces no se toca | 3.2 |
+| `services/scan-coordinator.js` (415 l.) + `DiscogsParser.groupListingsBySeller` + `CacheRepository.cacheWants/getWantlist/setWantlist` | solo entre ellos | **Borrado en 3.2** (no se adoptó; ver al final) | 3.2 |
 | `ui/smart-purchase-renderer.js` (308 l.) | `facade.js:86` | **Postergar a 3.3** (elegir entre esta y `optimizer.js: renderSmartPurchase`) | 3.3 |
 | `core/store.js` (`AppStore`) + `core/events.js` | `app.js` escribe `displayCurrency`; `CurrencyService.formatPrice` (la que corre) la lee | **Mantener**. Solo `displayCurrency` es real; quitar `wants`/`currentTab` del store si existen sin uso | 2.3 |
 
@@ -69,3 +69,15 @@ un snapshot nuevo antes del cambio.
 1. **2.3a** Borrar todo lo de A (excepto lo postergado) y B. Smoke + caracterización: cero diffs.
 2. **2.3b** C (auxiliares) y `getCountryFlag`. Cero diffs.
 3. **2.2** Caché de ASP, con snapshot previo. Un commit por paso.
+
+## Resolución 3.2 (2026-12-14)
+
+`ScanCoordinator` **no se adoptó y se borró**. No lo usaba nada; su `loadWantlist` dependía de `apiClient` (borrado en 2.3a)
+y su bucle de escaneo divergía del que corre: agrupaba con `DiscogsParser.groupListingsBySeller` (copia distinta de
+`parser.js`), copiaba `communityStats` con `Object.assign` (pisaba valores con `null`) y no manejaba la interfaz.
+
+En su lugar se partió `scanner.js:startMarketplaceScan` (351 → 83 líneas): reglas puras a `domain/scan-plan.js`
+(`ScanPlan`, con tests unitarios) y la interfaz/cierre a funciones con nombre en `scanner.js`. Se borraron además
+`DiscogsParser.groupListingsBySeller` y los métodos de `CacheRepository` que solo usaba `ScanCoordinator`
+(`cacheWants`, `getWantlist`, `setWantlist`, `get/save/clearScanSession`, `clearAllCaches`). Red de seguridad:
+`test/characterization/scan.characterization.test.js`.

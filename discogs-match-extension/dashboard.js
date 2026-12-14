@@ -21,7 +21,6 @@
  *  - js/domain/local-matcher.js     • Google Sheets / Excel fuzzy catalog matcher
  * 
  * Layer 4: Orchestration & Services
- *  - js/services/scan-coordinator.js • Scan lifecycle, queues, throttling, session save (SIN USO: decisión en etapa 3.2)
  * 
  * Layer 5: UI Presentation Components
  *  - js/ui/router.js                 • View & Tab navigation (Wants, Sellers, Stats, Local)
