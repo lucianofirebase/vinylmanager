@@ -5,7 +5,8 @@
 
 class CacheRepository {
   constructor() {
-    this.ASP_CACHE_PREFIX = 'discogs_asp_banner_v9_';
+    this.ASP_CACHE_PREFIX = 'discogs_asp_banner_v12_';
+    this.ASP_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
     this.LISTINGS_CACHE_PREFIX = 'discogs_cache_listings_';
     this.WANTS_CACHE_PREFIX = 'discogs_wants_cache_';
     this.PRIORITY_IDS_PREFIX = 'discogs_priority_ids_';
@@ -13,36 +14,37 @@ class CacheRepository {
     this.DEFAULT_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
   }
 
-  // --- ASP Shipping Policies Cache ---
-  getAspBanner(sellerName, buyerCountry) {
-    try {
-      const key = `${this.ASP_CACHE_PREFIX}${encodeURIComponent(sellerName)}_${encodeURIComponent(buyerCountry)}`;
-      const raw = localStorage.getItem(key);
-      if (!raw) return undefined;
-      const data = JSON.parse(raw);
-      if (!data || typeof data.timestamp !== 'number') return undefined;
-      // Expire after 7 days
-      if (Date.now() - data.timestamp > 7 * 24 * 60 * 60 * 1000) {
-        localStorage.removeItem(key);
-        return undefined;
-      }
-      return data.value;
-    } catch (e) {
-      return undefined;
-    }
+  // --- ASP Shipping Policies Cache (formato v12: clave en minúsculas, 24 h) ---
+  _aspKey(sellerName, buyerCountry) {
+    return `${this.ASP_CACHE_PREFIX}${String(sellerName).trim().toLowerCase()}_${String(buyerCountry || 'Uruguay').toLowerCase()}`;
   }
 
-  setAspBanner(sellerName, buyerCountry, thresholdObj) {
+  /** Umbral guardado; null = verificado que no hay banner; undefined = sin dato o vencido. */
+  getCachedAspBanner(sellerName, buyerCountry) {
+    if (!sellerName) return undefined;
     try {
-      const key = `${this.ASP_CACHE_PREFIX}${encodeURIComponent(sellerName)}_${encodeURIComponent(buyerCountry)}`;
-      localStorage.setItem(key, JSON.stringify({
+      const raw = localStorage.getItem(this._aspKey(sellerName, buyerCountry));
+      if (!raw) return undefined;
+      const data = JSON.parse(raw);
+      if (data && (Date.now() - data.timestamp < this.ASP_CACHE_TTL_MS)) {
+        if (data.threshold) return data.threshold;
+        if (data.hasBanner === false) return null;
+      }
+    } catch (e) {}
+    return undefined;
+  }
+
+  setCachedAspBanner(sellerName, buyerCountry, threshold) {
+    if (!sellerName) return;
+    try {
+      localStorage.setItem(this._aspKey(sellerName, buyerCountry), JSON.stringify({
         timestamp: Date.now(),
-        value: thresholdObj
+        hasBanner: Boolean(threshold),
+        threshold: threshold || null
       }));
     } catch (e) {}
   }
 
-  // --- Marketplace Release Listings Cache ---
   getListings(releaseId, maxAgeHours = 12) {
     try {
       const key = `${this.LISTINGS_CACHE_PREFIX}${releaseId}`;

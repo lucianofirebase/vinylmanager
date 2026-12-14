@@ -1,6 +1,6 @@
 # Etapa 2.1 · Qué versión sobrevive en cada par duplicado
 
-Estado: **aprobada por el usuario** (2026-12-14). Base: `main` @ `a45b74e`.
+Estado: **aprobada e implementada** (2026-12-14): 2.3a `f9aa69f`, 2.3b `056037e`, 2.2 en el commit siguiente. Pendiente: lo postergado a 3.2 y 3.3. Base: `main` @ `a45b74e`.
 
 Evidencia: se cargó `dashboard.html` en Chrome (arnés de `test/helpers/load-dashboard.js`) y se inspeccionó
 qué función queda en `window` después de cargar los 34 scripts; más `grep` de todas las referencias.

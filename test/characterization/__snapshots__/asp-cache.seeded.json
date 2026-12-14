@@ -1,0 +1,56 @@
+{
+  "perListing": [
+    {
+      "seller": "vinylhaus",
+      "aspBannerThreshold": {
+        "amount": 80,
+        "currency": "EUR",
+        "raw": "vinylhaus offers free shipping on orders over €80.00",
+        "seller": "vinylhaus",
+        "scope": "asp_banner"
+      }
+    },
+    {
+      "seller": "montevideo_discos",
+      "aspBannerThreshold": {
+        "amount": 2000,
+        "currency": "UYU",
+        "raw": "cache"
+      }
+    },
+    {
+      "seller": "tokyo_jazz",
+      "aspBannerThreshold": null
+    }
+  ],
+  "perSeller": [
+    {
+      "name": "vinylhaus",
+      "aspBannerThreshold": {
+        "amount": 80,
+        "currency": "EUR",
+        "raw": "vinylhaus offers free shipping on orders over €80.00",
+        "seller": "vinylhaus",
+        "scope": "asp_banner"
+      },
+      "estimatedShipping": 12.5,
+      "hasFreeShippingUnlocked": false
+    },
+    {
+      "name": "montevideo_discos",
+      "aspBannerThreshold": {
+        "amount": 2000,
+        "currency": "UYU",
+        "raw": "cache"
+      },
+      "estimatedShipping": 0,
+      "hasFreeShippingUnlocked": false
+    },
+    {
+      "name": "tokyo_jazz",
+      "aspBannerThreshold": null,
+      "estimatedShipping": 3000,
+      "hasFreeShippingUnlocked": false
+    }
+  ]
+}

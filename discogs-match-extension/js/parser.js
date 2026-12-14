@@ -3,45 +3,22 @@
  * DOMParser for Discogs marketplace listings, pricing formats, seller metrics & shipping tiers
  */
 
-const ASP_CACHE_PREFIX = 'discogs_asp_banner_v12_';
-const ASP_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 const SELLER_ID_CACHE_PREFIX = 'discogs_seller_id_';
 
+// País comprador por defecto: el selector de la UI, luego state, luego Uruguay.
+function resolveBuyerCountry(buyerCountryVal) {
+  return buyerCountryVal || (buyerCountry && buyerCountry.value) || (state && state.buyerCountry) || 'Uruguay';
+}
+
+// Caché de ASP: la fuente única es CacheRepository (etapa 2.2).
 function getCachedAspBanner(sellerName, buyerCountryVal = null) {
-  if (!sellerName) return undefined;
-  const cleanSeller = sellerName.trim();
-  const buyer = buyerCountryVal || (typeof buyerCountry !== 'undefined' && buyerCountry ? buyerCountry.value : (typeof state !== 'undefined' && state && state.buyerCountry ? state.buyerCountry : 'Uruguay')) || 'Uruguay';
-  const cacheKey = `${ASP_CACHE_PREFIX}${cleanSeller.toLowerCase()}_${buyer.toLowerCase()}`;
-  try {
-    const raw = localStorage.getItem(cacheKey);
-    if (!raw) return undefined;
-    const data = JSON.parse(raw);
-    if (data && (Date.now() - data.timestamp < ASP_CACHE_TTL_MS)) {
-      if (data.threshold) return data.threshold;
-      if (data.hasBanner === false) return null; // Verified no banner
-    }
-  } catch (e) {}
-  return undefined;
+  return cacheRepository.getCachedAspBanner(sellerName, resolveBuyerCountry(buyerCountryVal));
 }
 
 function setCachedAspBanner(sellerName, buyerCountryVal, threshold) {
-  if (!sellerName) return;
-  const cleanSeller = sellerName.trim();
-  const buyer = buyerCountryVal || (typeof buyerCountry !== 'undefined' && buyerCountry ? buyerCountry.value : (typeof state !== 'undefined' && state && state.buyerCountry ? state.buyerCountry : 'Uruguay')) || 'Uruguay';
-  const cacheKey = `${ASP_CACHE_PREFIX}${cleanSeller.toLowerCase()}_${buyer.toLowerCase()}`;
-  try {
-    localStorage.setItem(cacheKey, JSON.stringify({
-      timestamp: Date.now(),
-      hasBanner: Boolean(threshold),
-      threshold: threshold || null
-    }));
-  } catch (e) {}
+  cacheRepository.setCachedAspBanner(sellerName, resolveBuyerCountry(buyerCountryVal), threshold);
 }
 
-/**
- * Parse official Discogs shipping policies JSON endpoint:
- * https://api.discogs.com/v3/marketplace/shipping/policies?seller_id=${seller_id}&country=${country}
- */
 async function resolveSellerId(sellerName) {
   if (!sellerName) return null;
   const cleanSeller = sellerName.trim();

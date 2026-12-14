@@ -67,6 +67,23 @@ describe('caracterización: parsers y envío (salida actual)', () => {
     matchSnapshot('parseReleaseHTML.zero-listings-blocked', out);
   });
 
+  test('caché de ASP precargado: umbral por listado y por vendedor (base para 2.2)', async () => {
+    const out = await ctx.page.evaluate((h) => {
+      const key = 'discogs_asp_banner_v12_montevideo_discos_uruguay';
+      localStorage.setItem(key, JSON.stringify({ timestamp: Date.now(), hasBanner: true, threshold: { amount: 2000, currency: 'UYU', raw: 'cache' } }));
+      const parsed = window.parseReleaseHTML(h, 111, 'Uruguay', 4);
+      const perListing = parsed.listings.map(l => ({ seller: l.sellerName, aspBannerThreshold: l.thresholds.aspBannerThreshold || null }));
+      const prev = state.allListings;
+      state.allListings = parsed.listings;
+      groupListingsBySeller();
+      const perSeller = state.groupedSellers.map(s => ({ name: s.name, aspBannerThreshold: s.aspBannerThreshold, estimatedShipping: s.estimatedShipping, hasFreeShippingUnlocked: s.hasFreeShippingUnlocked }));
+      state.allListings = prev;
+      localStorage.removeItem(key);
+      return JSON.parse(JSON.stringify({ perListing, perSeller }));
+    }, html('with-listings.html'));
+    matchSnapshot('asp-cache.seeded', out);
+  });
+
   test('groupListingsBySeller: agrupa, deduplica y calcula totales', async () => {
     const out = await ctx.page.evaluate(() => {
       const prev = state.allListings;
