@@ -260,6 +260,7 @@ function renderWantsListInManager(resetPage = false) {
         e.preventDefault();
       }
       item.isPriority = !item.isPriority;
+      cacheRepository.savePriorityFromWants(state.username, state.wants);
       updatePriorityFilterUI();
       if (starCheckbox) starCheckbox.checked = item.isPriority;
       if (starBtn) {

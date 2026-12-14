@@ -107,7 +107,7 @@ function checkScanSession() {
 // Restore saved wants, listings, and start scanning from where it left off
 function restoreSessionAndResume(session) {
   state.username = session.username;
-  state.wants = session.wants;
+  state.wants = cacheRepository.restorePriorityFlags(state.username, session.wants);
   state.allListings = session.allListings;
   
   // Set UI elements
@@ -479,7 +479,7 @@ async function loadWantlist() {
       }
     }
     
-    state.wants = loadedWants;
+    state.wants = cacheRepository.restorePriorityFlags(state.username, loadedWants);
     metricWantsCount.textContent = state.wants.length;
 
     // Persist wants to localStorage to survive mobile Safari memory drops / reloads
@@ -1232,7 +1232,7 @@ async function refreshWantlistIncremental() {
       state.isScanning = true;
       state.cancelRequested = false;
       
-      state.wants.push(...newlyAddedWants);
+      state.wants.push(...cacheRepository.restorePriorityFlags(state.username, newlyAddedWants));
       metricWantsCount.textContent = state.wants.length;
       
       const resultsViewWrapper = document.getElementById('results-view-wrapper');

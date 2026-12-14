@@ -8,6 +8,7 @@ class CacheRepository {
     this.ASP_CACHE_PREFIX = 'discogs_asp_banner_v9_';
     this.LISTINGS_CACHE_PREFIX = 'discogs_cache_listings_';
     this.WANTS_CACHE_PREFIX = 'discogs_wants_cache_';
+    this.PRIORITY_IDS_PREFIX = 'discogs_priority_ids_';
     this.SESSION_KEY = 'vinyl_scan_session';
     this.DEFAULT_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
   }
@@ -130,6 +131,55 @@ class CacheRepository {
         wants
       }));
     } catch (e) {}
+  }
+
+  // --- Favoritos (★) ---
+  // Discogs no conoce los favoritos: se guardan aparte para sobrevivir a cada recarga de la wantlist.
+  _priorityKey(username) {
+    return `${this.PRIORITY_IDS_PREFIX}${String(username || 'user').trim().toLowerCase()}`;
+  }
+
+  /** IDs (string) de favoritos guardados, o null si nunca se guardaron para este usuario. */
+  getPriorityIds(username) {
+    try {
+      const raw = localStorage.getItem(this._priorityKey(username));
+      if (raw === null) return null;
+      const ids = JSON.parse(raw);
+      return Array.isArray(ids) ? ids.map(String) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  savePriorityIds(username, ids) {
+    try {
+      const unique = [...new Set((ids || []).map(String))];
+      localStorage.setItem(this._priorityKey(username), JSON.stringify(unique));
+    } catch (e) {
+      console.warn('[CacheRepository] No se pudieron guardar los favoritos:', e);
+    }
+  }
+
+  /** Guarda los favoritos actuales de una lista de wants. */
+  savePriorityFromWants(username, wants) {
+    this.savePriorityIds(username, (wants || []).filter(w => w && w.isPriority).map(w => w.id));
+  }
+
+  /**
+   * Reaplica los favoritos guardados sobre `wants` (muta isPriority).
+   * Si todavía no hay nada guardado (datos previos a esta función), toma como punto de partida
+   * los favoritos que ya traiga la lista, sin tocarla.
+   */
+  restorePriorityFlags(username, wants) {
+    if (!Array.isArray(wants)) return wants;
+    const ids = this.getPriorityIds(username);
+    if (ids === null) {
+      if (wants.some(w => w && w.isPriority)) this.savePriorityFromWants(username, wants);
+      return wants;
+    }
+    const set = new Set(ids);
+    wants.forEach(w => { if (w) w.isPriority = set.has(String(w.id)); });
+    return wants;
   }
 
   // --- Scan Session Persistence ---

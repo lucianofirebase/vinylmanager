@@ -903,7 +903,7 @@ async function restoreCompletedScanIfAvailable(savedUser) {
       if (wizardBuyerCountry) wizardBuyerCountry.value = data.buyerCountry;
     }
     if (Array.isArray(data.wants) && data.wants.length > 0) {
-      state.wants = data.wants;
+      state.wants = cacheRepository.restorePriorityFlags(state.username || data.username, data.wants);
     }
 
     // Re-evaluate sellers dynamically for buyer destination country
@@ -1039,7 +1039,7 @@ async function initApp() {
         if (cached) {
           const parsed = JSON.parse(cached);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            state.wants = parsed;
+            state.wants = cacheRepository.restorePriorityFlags(savedUser, parsed);
             if (metricWantsCount) metricWantsCount.textContent = state.wants.length;
             log(`Lista de deseos (${state.wants.length} discos) restaurada automáticamente para ${savedUser}.`, 'info');
           }

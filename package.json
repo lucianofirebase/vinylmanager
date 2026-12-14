@@ -5,7 +5,7 @@
   "scripts": {
     "test": "npm run test:unit && npm run check:globals && npm run test:browser",
     "test:unit": "node --test \"test/*.test.js\"",
-    "test:browser": "node --test \"test/smoke/*.test.js\" \"test/characterization/*.test.js\"",
+    "test:browser": "node --test \"test/smoke/*.test.js\" \"test/characterization/*.test.js\" \"test/regression/*.test.js\"",
     "smoke": "node --test \"test/smoke/*.test.js\"",
     "check:globals": "node tools/check-globals.js",
     "check:syntax": "node tools/check-syntax.js",
