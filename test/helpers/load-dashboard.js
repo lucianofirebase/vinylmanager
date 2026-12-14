@@ -75,6 +75,7 @@ function fakeChromeInitScript() {
  * Abre el dashboard y espera a que cargue.
  * @param {object} [opts]
  * @param {'extension'|'web'} [opts.mode='extension'] web = sin objeto chrome (GitHub Pages / iPhone).
+ * @param {Function} [opts.initScript] script extra que corre antes que los de la página.
  * @returns {Promise<{browser, page, errors: string[], consoleErrors: string[], close: Function}>}
  */
 async function openDashboard(opts = {}) {
@@ -106,6 +107,7 @@ async function openDashboard(opts = {}) {
   });
 
   if (mode === 'extension') await page.addInitScript(fakeChromeInitScript);
+  if (opts.initScript) await page.addInitScript(opts.initScript);
 
   await page.goto(`${ORIGIN}/dashboard.html`, { waitUntil: 'load', timeout: 30000 });
   // Dejar correr inicializaciones asíncronas (DOMContentLoaded, timers cortos, promesas de storage).

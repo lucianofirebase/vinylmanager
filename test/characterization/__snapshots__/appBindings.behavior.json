@@ -1,0 +1,39 @@
+{
+  "tabs": [
+    true,
+    true
+  ],
+  "back": [
+    true,
+    true,
+    true
+  ],
+  "modals": [
+    true,
+    true
+  ],
+  "calls": [
+    [
+      "switchTab",
+      "stats",
+      true
+    ],
+    [
+      "switchTab",
+      "sellers",
+      true
+    ],
+    [
+      "handleHierarchicalBack"
+    ],
+    [
+      "navigateToView",
+      "wantlist"
+    ],
+    [
+      "navigateToView",
+      "wizard-1"
+    ]
+  ],
+  "escapeClosed": true
+}
