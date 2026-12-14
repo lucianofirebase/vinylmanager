@@ -9,27 +9,28 @@
  */
 
 html[data-theme="noir"] {
-  --noir-bg: #080808;
-  --noir-bg-raised: #0e0e0e;
-  --noir-card: #121212;
-  --noir-surface-low: #171717;
-  --noir-surface-mid: #1d1d1d;
-  --noir-ink: #F2F0EA;
-  --noir-ink-muted: #A3A19B;
-  --noir-ink-soft: #85837E;
-  --noir-line-strong: #3A3A3A;
-  --noir-line: #262626;
-  --noir-line-subtle: #1C1C1C;
-  --noir-red: #FF3B2F;
-  --noir-red-dark: #E02B20;
-  --noir-red-bg: #2A0E0C;
-  --noir-blue: #7FB0FF;
-  --noir-cerulean: #6C9BFF;
+  --noir-bg: #141413;
+  --noir-bg-raised: #181817;
+  --noir-card: #1C1C1B;
+  --noir-surface-low: #222221;
+  --noir-surface-mid: #2A2A28;
+  --noir-elevated: #34332F;
+  --noir-ink: #E3E1DA;
+  --noir-ink-muted: #A8A69F;
+  --noir-ink-soft: #8E8C86;
+  --noir-line-strong: #43423F;
+  --noir-line: #302F2D;
+  --noir-line-subtle: #262624;
+  --noir-red: #EE6A5F;
+  --noir-red-dark: #B9483E;
+  --noir-red-bg: #2C1A18;
+  --noir-blue: #92B4E8;
+  --noir-cerulean: #8AAAE6;
   --noir-blue-night: #A9BEDF;
-  --noir-emerald: #5FD38D;
-  --noir-emerald-bg: #0E2117;
-  --noir-ochre: #E8B23A;
-  --noir-ochre-bg: #251C08;
+  --noir-emerald: #7EC79C;
+  --noir-emerald-bg: #182620;
+  --noir-ochre: #D6AE5E;
+  --noir-ochre-bg: #2A2416;
   --noir-font-display: "Inter Tight", "Hanken Grotesk", -apple-system, sans-serif;
   --noir-font-serif: "Instrument Serif", Georgia, serif;
   color-scheme: dark;
@@ -75,12 +76,14 @@ html[data-theme="noir"] .bg-stone-100 { background-color: var(--noir-surface-low
 html[data-theme="noir"] .bg-surface-mid { background-color: var(--noir-surface-mid) !important; }
 
 /* Lo que era negro pasa a ser el polo claro: un bloque invertido sigue invertido. */
+/* Lo que en claro es un bloque negro (destacado) pasa a ser una superficie elevada, no un bloque blanco:
+   los rectángulos blancos sobre fondo oscuro encandilan. */
 html[data-theme="noir"] .bg-pitch-black,
-html[data-theme="noir"] .bg-black { background-color: var(--noir-ink) !important; color: var(--noir-bg) !important; }
+html[data-theme="noir"] .bg-black { background-color: var(--noir-elevated) !important; color: var(--noir-ink) !important; }
 html[data-theme="noir"] .bg-pitch-black .text-pure-white,
 html[data-theme="noir"] .bg-pitch-black.text-pure-white,
 html[data-theme="noir"] .bg-black .text-white,
-html[data-theme="noir"] .bg-black.text-white { color: var(--noir-bg) !important; }
+html[data-theme="noir"] .bg-black.text-white { color: var(--noir-ink) !important; }
 
 /* ── Texto ── */
 html[data-theme="noir"] .text-pitch-black { color: var(--noir-ink) !important; }
@@ -693,3 +696,39 @@ html[data-theme="noir"] .border-slate-300,
 html[data-theme="noir"] .border-slate-300\/60,
 html[data-theme="noir"] .border-slate-400,
 html[data-theme="noir"] .border-slate-400\/60 { border-color: var(--noir-line-strong) !important; }
+
+/* ── Legibilidad (pasada 2026-12) ──
+   Fondo gris carbón en vez de negro puro, tinta hueso en vez de blanco, acentos menos saturados
+   (variables de arriba). Acá: sin marcos ni bloques claros, líneas tenues y texto mínimo más grande. */
+html[data-theme="noir"] .smart-purchase-card {
+  background: var(--noir-bg-raised) !important;
+  border-color: var(--noir-line) !important;
+  box-shadow: none !important;
+}
+html[data-theme="noir"] .border-pitch-black,
+html[data-theme="noir"] .border-black { border-color: var(--noir-line-strong) !important; }
+html[data-theme="noir"] .border-prada-red\/70 { border-color: color-mix(in srgb, var(--noir-red) 45%, transparent) !important; }
+html[data-theme="noir"] .border-prada-blue\/70 { border-color: color-mix(in srgb, var(--noir-blue) 40%, transparent) !important; }
+html[data-theme="noir"] [class*="shadow-["] { box-shadow: none !important; }
+
+/* Texto chico en mayúsculas espaciadas: en oscuro se lee peor que en claro (el texto claro "se abre").
+   Mínimo 11 px y menos espaciado. */
+html[data-theme="noir"] .text-\[8\.5px\],
+html[data-theme="noir"] .text-\[9px\],
+html[data-theme="noir"] .text-\[9\.5px\],
+html[data-theme="noir"] .text-\[10px\],
+html[data-theme="noir"] .text-\[10\.5px\] { font-size: 11px !important; }
+html[data-theme="noir"] .tracking-widest { letter-spacing: 0.1em !important; }
+html[data-theme="noir"] .tracking-wider { letter-spacing: 0.06em !important; }
+html[data-theme="noir"] body { -webkit-font-smoothing: antialiased; }
+
+/* Header: el filtro activo es una superficie elevada con borde, no una pastilla blanca. */
+html[data-theme="noir"] .hdr-chip.is-set,
+html[data-theme="noir"] .hdr-chip--toggle:has(input:checked) {
+  background: var(--noir-elevated); border-color: var(--noir-ink-soft); color: var(--noir-ink);
+}
+html[data-theme="noir"] .hdr-chip--toggle:has(input:checked) .hdr-chip__check { color: var(--noir-emerald); }
+html[data-theme="noir"] .hdr-chip.is-set .hdr-chip__label,
+html[data-theme="noir"] .hdr-chip.is-set .hdr-chip__caret { color: var(--noir-ink-muted); }
+html[data-theme="noir"] .hdr-logo { background: var(--noir-elevated); color: var(--noir-ink); }
+html[data-theme="noir"] .hdr-btn:hover { background: var(--noir-elevated); color: var(--noir-ink); }

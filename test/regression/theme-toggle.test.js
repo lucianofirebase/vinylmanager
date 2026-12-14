@@ -27,7 +27,7 @@ describe('tema claro / noir', () => {
     });
     assert.deepStrictEqual(r, {
       initial: null, initialBg: 'rgb(248, 247, 244)',
-      afterClick: 'noir', saved: 'noir', pressed: 'true', noirBg: 'rgb(8, 8, 8)',
+      afterClick: 'noir', saved: 'noir', pressed: 'true', noirBg: 'rgb(20, 20, 19)',
       afterSecond: null, savedSecond: 'light'
     });
     await ctx.page.reload();
