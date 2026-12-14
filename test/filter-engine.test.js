@@ -1,0 +1,54 @@
+const { test, describe } = require('node:test');
+const assert = require('node:assert');
+const { FilterEngine } = require('../discogs-match-extension/js/domain/filter-engine.js');
+
+const S = (name, shipsFrom, listings, extra = {}) => ({ name, shipsFrom, rating: 100, listings, totalPrice: 10, currency: 'USD', ...extra });
+const L = (releaseId, mediaCondition = 'VG+', extra = {}) => ({ releaseId, mediaCondition, ...extra });
+const names = (list) => list.map(s => s.name);
+const BASE = { minMatches: 1, minRating: 0 };
+
+describe('FilterEngine.applyFilters (lógica de la grilla de resultados)', () => {
+  test('Europa compara el país exacto (no por coincidencia parcial)', () => {
+    const sellers = [S('a', 'Germany', [L(1)]), S('b', 'Germanyx', [L(1)]), S('c', 'Denmark', [L(1)])];
+    assert.deepStrictEqual(names(FilterEngine.applyFilters(sellers, { ...BASE, country: 'Europe' })), ['a', 'c']);
+  });
+
+  test('un país acepta los alias de countryConfig', () => {
+    const sellers = [S('a', 'USA', [L(1)]), S('b', 'United States', [L(1)]), S('c', 'Canada', [L(1)])];
+    const countryConfig = { 'United States': { aliases: ['USA'] } };
+    assert.deepStrictEqual(names(FilterEngine.applyFilters(sellers, { ...BASE, country: 'United States', countryConfig })), ['a', 'b']);
+  });
+
+  test('condición mínima recorta displayListings y aplica minMatches sobre lo que queda', () => {
+    const s = S('a', 'Spain', [L(1, 'NM'), L(2, 'VG')]);
+    assert.deepStrictEqual(names(FilterEngine.applyFilters([s], { ...BASE, minMatches: 2, minCondRank: 5 })), []);
+    assert.strictEqual(s.displayListings.length, 1);
+  });
+
+  test('el caché de ASP se aplica salvo que haya política oficial de envío gratis', () => {
+    const plain = S('a', 'Spain', [L(1)]);
+    const official = S('b', 'Spain', [L(1)], { shippingPolicy: { freeShipping: true, freeShippingMinimum: 50 } });
+    const resolver = () => ({ amount: 99 });
+    FilterEngine.applyFilters([plain, official], { ...BASE, aspCacheResolver: resolver });
+    assert.strictEqual(plain.freeShippingThreshold.amount, 99);
+    assert.strictEqual(official.freeShippingThreshold, undefined);
+  });
+});
+
+describe('FilterEngine.sortSellers', () => {
+  test('price-asc normaliza por tipo de cambio y no muta la lista original', () => {
+    const eur = S('eur', 'Spain', [L(1)], { totalPrice: 10, currency: 'EUR' });
+    const uyu = S('uyu', 'Uruguay', [L(1)], { totalPrice: 300, currency: 'UYU' });
+    const list = [eur, uyu];
+    const map = { EUR: { rate: 1.1 }, UYU: { rate: 0.025 } };
+    assert.deepStrictEqual(names(FilterEngine.sortSellers(list, 'price-asc', map)), ['uyu', 'eur']);
+    assert.deepStrictEqual(names(list), ['eur', 'uyu']);
+  });
+
+  test('matches-desc: más coincidencias primero, después menor precio', () => {
+    const a = S('a', 'X', [L(1)], { totalPrice: 5 });
+    const b = S('b', 'X', [L(1), L(2)], { totalPrice: 50 });
+    const c = S('c', 'X', [L(1)], { totalPrice: 3 });
+    assert.deepStrictEqual(names(FilterEngine.sortSellers([a, b, c], 'matches-desc')), ['b', 'c', 'a']);
+  });
+});

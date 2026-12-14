@@ -747,129 +747,24 @@ function renderResults() {
   const priorityIds = state.wants.filter(w => w.isPriority).map(w => w.id);
   const priorityFilterActive = filterPriorityOnly.checked && priorityIds.length > 0;
   
-  // Filter list
-  let filtered = state.groupedSellers.filter(seller => {
-    // Filter listings matching min condition requirement
-    const validListings = minCondRank > 0 
-      ? seller.listings.filter(l => getConditionRank(l.mediaCondition) >= minCondRank)
-      : seller.listings;
-    
-    seller.displayListings = validListings;
-    
-    // 1. Matches limit
-    if (validListings.length < minMatches) return false;
-    
-    // 2. Rating limit
-    if (seller.rating < minRating) return false;
-    
-    // 3. Country filter
-    if (countryFilter !== 'all') {
-      const loc = seller.shipsFrom.trim().toLowerCase();
-      if (countryFilter === 'Europe') {
-        const euroCountries = ['spain', 'germany', 'france', 'italy', 'united kingdom', 'netherlands', 'belgium', 'austria', 'switzerland', 'sweden', 'norway', 'denmark', 'finland', 'portugal', 'greece', 'poland', 'ireland', 'czech republic', 'hungary', 'romania', 'bulgaria', 'croatia', 'slovenia', 'slovakia', 'slovak republic', 'estonia', 'latvia', 'lithuania', 'luxembourg', 'cyprus', 'iceland', 'españa', 'deutschland', 'francia', 'italia'];
-        const matchesEuro = euroCountries.some(c => loc === c);
-        if (!matchesEuro) return false;
-      } else {
-        // Normalize the filter value and build a set of accepted names
-        const target = countryFilter.toLowerCase();
-        const accepted = new Set([target]);
-        if (typeof COUNTRY_CONFIG !== 'undefined' && COUNTRY_CONFIG[countryFilter]) {
-          const cfg = COUNTRY_CONFIG[countryFilter];
-          if (Array.isArray(cfg.aliases)) {
-            cfg.aliases.forEach(a => accepted.add(a.toLowerCase()));
-          }
-        }
-        // Use exact match: loc must be one of the accepted names
-        if (!accepted.has(loc)) return false;
-      }
-    }
-    
-    // 4. Priority items filter
-    if (priorityFilterActive) {
-      const hasPriorityItem = seller.listings.some(l => priorityIds.includes(l.releaseId));
-      if (!hasPriorityItem) return false;
-    }
-    
-    // 5. Search query filter (Artist / Album Title)
-    if (searchQuery) {
-      const matchesSearch = seller.listings.some(l => {
-        const want = state.wants.find(w => w.id === l.releaseId);
-        const titleMatch = want?.title?.toLowerCase().includes(searchQuery);
-        const artistMatch = want?.artist?.toLowerCase().includes(searchQuery);
-        const rawTitleMatch = l.title?.toLowerCase().includes(searchQuery);
-        return titleMatch || artistMatch || rawTitleMatch;
-      });
-      if (!matchesSearch) return false;
-    }
-    // 6. Has shipping configured filter
-    if (filterHasShipping && filterHasShipping.checked && seller.isShippingEstimated) {
-      return false;
-    }
-    // Sync cached ASP banner if available, but never overwrite a confirmed official v3 shippingPolicy
-    const hasOfficialFreeShipping = Boolean(seller.shippingPolicy && seller.shippingPolicy.freeShipping && seller.shippingPolicy.freeShippingMinimum != null);
-    const buyerCountryVal = (buyerCountry ? buyerCountry.value : (typeof state !== 'undefined' && state && state.buyerCountry ? state.buyerCountry : 'Uruguay')) || 'Uruguay';
-    if (!hasOfficialFreeShipping && typeof getCachedAspBanner === 'function') {
-      const cached = getCachedAspBanner(seller.name, buyerCountryVal);
-      if (cached !== undefined) {
-        seller.aspBannerThreshold = cached;
-        seller.freeShippingThreshold = cached;
-        if (!cached) {
-          seller.hasFreeShippingUnlocked = false;
-        }
-      }
-    }
-
-    // 7. Free shipping / threshold filter
-    if (filterFreeShipping && filterFreeShipping.checked) {
-      const hasThreshold = Boolean((seller.freeShippingThreshold && seller.freeShippingThreshold.amount > 0) || hasOfficialFreeShipping);
-      const isDirectFree = Boolean(
-        (seller.officialShippingPrice !== null && seller.officialShippingPrice === 0) ||
-        (seller.estimatedShipping === 0 && !hasThreshold) ||
-        (seller.displayListings && seller.displayListings.length > 0 && seller.displayListings.every(l => l && l.isDirectFree))
-      );
-      if (!hasThreshold && !isDirectFree && !seller.hasFreeShippingUnlocked) {
-        return false;
-      }
-    }
-    
-    return true;
+  // Filter + sort (lógica en FilterEngine, etapa 3.1)
+  const resultsBuyerCountry = (buyerCountry ? buyerCountry.value : (state && state.buyerCountry ? state.buyerCountry : 'Uruguay')) || 'Uruguay';
+  let filtered = FilterEngine.applyFilters(state.groupedSellers, {
+    minMatches,
+    minRating,
+    country: countryFilter,
+    minCondRank,
+    priorityOnly: priorityFilterActive,
+    priorityIds,
+    searchQuery,
+    wants: state.wants,
+    hasShipping: Boolean(filterHasShipping && filterHasShipping.checked),
+    freeShippingOnly: Boolean(filterFreeShipping && filterFreeShipping.checked),
+    countryConfig: COUNTRY_CONFIG,
+    buyerCountry: resultsBuyerCountry,
+    aspCacheResolver: getCachedAspBanner
   });
-  
-  // Sort list
-  filtered.sort((a, b) => {
-    const countA = (a.displayListings || a.listings || []).length;
-    const countB = (b.displayListings || b.listings || []).length;
-
-    if (sortCriteria === 'matches-desc') {
-      if (countB !== countA) {
-        return countB - countA; // Primary: mayor cantidad de coincidencias
-      }
-      return (a.totalPrice || 0) - (b.totalPrice || 0); // Secondary: menor precio total
-    } else if (sortCriteria === 'price-asc') {
-      // "MENOR PRECIO PROMEDIO": Costo promedio real por disco normalizado a USD
-      const rateA = (typeof CURRENCY_MAP !== 'undefined' && CURRENCY_MAP[a.currency]?.rate) || 1.0;
-      const rateB = (typeof CURRENCY_MAP !== 'undefined' && CURRENCY_MAP[b.currency]?.rate) || 1.0;
-      const avgA = ((a.totalPrice || 0) * rateA) / Math.max(countA, 1);
-      const avgB = ((b.totalPrice || 0) * rateB) / Math.max(countB, 1);
-      if (Math.abs(avgA - avgB) > 0.01) {
-        return avgA - avgB;
-      }
-      return countB - countA; // Desempate: mayor cantidad de discos
-    } else if (sortCriteria === 'rating-desc') {
-      const ratingA = typeof a.rating === 'number' ? a.rating : parseFloat(a.rating) || 0;
-      const ratingB = typeof b.rating === 'number' ? b.rating : parseFloat(b.rating) || 0;
-      if (ratingB !== ratingA) {
-        return ratingB - ratingA; // Primary: mejor rating
-      }
-      const countRatingA = typeof a.ratingCount === 'number' ? a.ratingCount : parseInt(a.ratingCount, 10) || 0;
-      const countRatingB = typeof b.ratingCount === 'number' ? b.ratingCount : parseInt(b.ratingCount, 10) || 0;
-      if (countRatingB !== countRatingA) {
-        return countRatingB - countRatingA;
-      }
-      return countB - countA;
-    }
-    return countB - countA;
-  });
+  filtered = FilterEngine.sortSellers(filtered, sortCriteria, CURRENCY_MAP);
   
   // UI Display
   if (filtered.length === 0) {

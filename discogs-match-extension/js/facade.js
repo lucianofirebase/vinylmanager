@@ -37,8 +37,6 @@
   if (global.FilterEngine) {
     global.getConditionRank = (cond) => global.FilterEngine.getConditionRank(cond);
     global.matchesConditionFilter = (itemCond, minCond) => global.FilterEngine.matchesConditionFilter(itemCond, minCond);
-    global.matchesCountryFilter = (shipsFrom, countryFilter) => global.FilterEngine.matchesCountryFilter(shipsFrom, countryFilter);
-    global.matchesSearchQuery = (seller, query, wants) => global.FilterEngine.matchesSearchQuery(seller, query, wants);
   }
 
   // 4. Optimizer APIs
