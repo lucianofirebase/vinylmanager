@@ -799,6 +799,96 @@ function updateResultsTickers(filtered) {
   }
 }
 
+// Conecta los eventos de las tarjetas de la grilla (expandir, paginar, ordenar columnas, abrir inspector)
+// y restaura la página en la que estaba cada vendedor. Extraída de renderResults (etapa 3.1).
+function bindResultsGridEvents() {
+  // Attach expand / collapse event listeners to cards with Prada styling
+  document.querySelectorAll('.btn-collapse').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const sName = e.currentTarget.getAttribute('data-seller');
+      const detailsDiv = document.getElementById(`details-${sName}`);
+      const isExpanded = detailsDiv && detailsDiv.style.display !== 'none';
+      if (isExpanded) {
+        collapseSellerCard(sName);
+      } else {
+        expandSellerCard(sName);
+      }
+    });
+  });
+
+  // Attach pagination event listeners inside seller cards
+  document.querySelectorAll('.seller-pagination').forEach(paginationEl => {
+    const sName = paginationEl.getAttribute('data-seller');
+    const prevBtn = paginationEl.querySelector('.btn-seller-prev');
+    const nextBtn = paginationEl.querySelector('.btn-seller-next');
+    const btnGroup = paginationEl.querySelector('.seller-page-btn-group');
+
+    if (prevBtn) {
+      prevBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const curPage = parseInt(paginationEl.getAttribute('data-current-page'), 10) || 1;
+        goToSellerPage(sName, curPage - 1);
+      });
+    }
+
+    if (nextBtn) {
+      nextBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const curPage = parseInt(paginationEl.getAttribute('data-current-page'), 10) || 1;
+        goToSellerPage(sName, curPage + 1);
+      });
+    }
+
+    if (btnGroup) {
+      btnGroup.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const pageBtn = e.target.closest('.btn-seller-page');
+        if (pageBtn) {
+          const page = parseInt(pageBtn.getAttribute('data-page'), 10);
+          if (page) goToSellerPage(sName, page);
+        }
+      });
+    }
+  });
+
+  // Restore pagination pages for any re-rendered seller cards that were on page > 1
+  if (state.sellerCurrentPages) {
+    state.sellerCurrentPages.forEach((page, sName) => {
+      if (page > 1) {
+        goToSellerPage(sName, page);
+      }
+    });
+  }
+
+  // Attach in-card column sort event listeners
+  document.querySelectorAll('.btn-sort-col').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const sName = btn.getAttribute('data-seller');
+      const col = btn.getAttribute('data-col');
+      if (sName && col && typeof handleSellerColumnSort === 'function') {
+        handleSellerColumnSort(sName, col);
+      }
+    });
+  });
+
+  // Handle click on listing row to inspect and listen to audio in modal
+  document.querySelectorAll('.seller-listing-row').forEach(row => {
+    row.addEventListener('click', (e) => {
+      // Do nothing if user is clicking on checkbox or the external Discogs arrow link
+      if (e.target.closest('input[type="checkbox"], a')) return;
+
+      const sName = row.getAttribute('data-seller');
+      const inspectEl = row.querySelector('[data-action="inspect"]');
+      const rId = inspectEl ? inspectEl.getAttribute('data-release-id') : null;
+      const lId = inspectEl ? inspectEl.getAttribute('data-listing-id') : null;
+      if (typeof openQuickInspector === 'function' && rId) {
+        openQuickInspector(sName, rId, lId);
+      }
+    });
+  });
+}
+
 function renderResults() {
   if (state.groupedSellers.length === 0) {
     if (state.wants.length > 0) {
@@ -891,91 +981,7 @@ function renderResults() {
 
   updateResultsTickers(filtered);
 
-  // Attach expand / collapse event listeners to cards with Prada styling
-  document.querySelectorAll('.btn-collapse').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const sName = e.currentTarget.getAttribute('data-seller');
-      const detailsDiv = document.getElementById(`details-${sName}`);
-      const isExpanded = detailsDiv && detailsDiv.style.display !== 'none';
-      if (isExpanded) {
-        collapseSellerCard(sName);
-      } else {
-        expandSellerCard(sName);
-      }
-    });
-  });
-
-  // Attach pagination event listeners inside seller cards
-  document.querySelectorAll('.seller-pagination').forEach(paginationEl => {
-    const sName = paginationEl.getAttribute('data-seller');
-    const prevBtn = paginationEl.querySelector('.btn-seller-prev');
-    const nextBtn = paginationEl.querySelector('.btn-seller-next');
-    const btnGroup = paginationEl.querySelector('.seller-page-btn-group');
-
-    if (prevBtn) {
-      prevBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const curPage = parseInt(paginationEl.getAttribute('data-current-page'), 10) || 1;
-        goToSellerPage(sName, curPage - 1);
-      });
-    }
-
-    if (nextBtn) {
-      nextBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const curPage = parseInt(paginationEl.getAttribute('data-current-page'), 10) || 1;
-        goToSellerPage(sName, curPage + 1);
-      });
-    }
-
-    if (btnGroup) {
-      btnGroup.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const pageBtn = e.target.closest('.btn-seller-page');
-        if (pageBtn) {
-          const page = parseInt(pageBtn.getAttribute('data-page'), 10);
-          if (page) goToSellerPage(sName, page);
-        }
-      });
-    }
-  });
-
-  // Restore pagination pages for any re-rendered seller cards that were on page > 1
-  if (state.sellerCurrentPages) {
-    state.sellerCurrentPages.forEach((page, sName) => {
-      if (page > 1) {
-        goToSellerPage(sName, page);
-      }
-    });
-  }
-
-  // Attach in-card column sort event listeners
-  document.querySelectorAll('.btn-sort-col').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const sName = btn.getAttribute('data-seller');
-      const col = btn.getAttribute('data-col');
-      if (sName && col && typeof handleSellerColumnSort === 'function') {
-        handleSellerColumnSort(sName, col);
-      }
-    });
-  });
-
-  // Handle click on listing row to inspect and listen to audio in modal
-  document.querySelectorAll('.seller-listing-row').forEach(row => {
-    row.addEventListener('click', (e) => {
-      // Do nothing if user is clicking on checkbox or the external Discogs arrow link
-      if (e.target.closest('input[type="checkbox"], a')) return;
-
-      const sName = row.getAttribute('data-seller');
-      const inspectEl = row.querySelector('[data-action="inspect"]');
-      const rId = inspectEl ? inspectEl.getAttribute('data-release-id') : null;
-      const lId = inspectEl ? inspectEl.getAttribute('data-listing-id') : null;
-      if (typeof openQuickInspector === 'function' && rId) {
-        openQuickInspector(sName, rId, lId);
-      }
-    });
-  });
+  bindResultsGridEvents();
 
   // Trigger background ASP banner verification for visible sellers that don't have it yet
   if (typeof verifyDisplayedSellersAsp === 'function') {

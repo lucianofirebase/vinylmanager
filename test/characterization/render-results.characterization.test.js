@@ -74,6 +74,41 @@ describe('caracterización: renderResults', () => {
   });
   after(async () => { if (ctx) await ctx.close(); });
 
+  test('eventos de la grilla: expandir (persiste al re-renderizar), ordenar columna, abrir inspector', async () => {
+    const r = await ctx.page.evaluate(() => {
+      filterMinMatches.value = '1'; filterRating.value = '0'; filterMinCondition.value = 'any';
+      filterCountry.value = 'all'; sortBy.value = 'matches-desc'; filterSearchRelease.value = '';
+      filterPriorityOnly.checked = false; filterHasShipping.checked = false; filterFreeShipping.checked = false;
+      state.expandedSellers = new Set(); state.sellerCurrentPages = new Map(); resultsGrid.innerHTML = '';
+      const calls = { sort: [], inspect: [] };
+      const origSort = window.handleSellerColumnSort, origInspect = window.openQuickInspector;
+      window.handleSellerColumnSort = (s, c) => calls.sort.push([s, c]);
+      window.openQuickInspector = (s, rId) => calls.inspect.push([s, String(rId)]);
+      try {
+        renderResults();
+        const details = () => document.getElementById('details-ny_records');
+        const shown = () => !!details() && details().style.display !== 'none';
+        const before = shown();
+        document.querySelector('#seller-card-ny_records .btn-collapse').click();
+        const afterClick = shown();
+        renderResults();
+        const afterRerender = shown();
+        const sortBtn = document.querySelector('#seller-card-ny_records .btn-sort-col');
+        if (sortBtn) sortBtn.click();
+        const row = document.querySelector('#seller-card-ny_records .seller-listing-row');
+        if (row) row.click();
+        return { before, afterClick, afterRerender, hasSortBtn: !!sortBtn, hasRow: !!row, calls };
+      } finally {
+        window.handleSellerColumnSort = origSort; window.openQuickInspector = origInspect;
+      }
+    });
+    assert.strictEqual(r.before, false, 'la tarjeta arranca colapsada');
+    assert.strictEqual(r.afterClick, true, 'el botón expande la tarjeta');
+    assert.strictEqual(r.afterRerender, true, 'sigue expandida después de re-renderizar');
+    assert.ok(r.hasSortBtn && r.calls.sort.length === 1 && r.calls.sort[0][0] === 'ny_records', 'ordenar columna llama a handleSellerColumnSort');
+    assert.ok(r.hasRow && r.calls.inspect.length === 1 && r.calls.inspect[0][0] === 'ny_records', 'clic en fila abre el inspector');
+  });
+
   test('orden y HTML por combinación de filtros', async () => {
     const out = {};
     for (const c of CASES) {
