@@ -28,6 +28,8 @@ function recordListeners() {
   EventTarget.prototype.addEventListener = function (type, fn, opts) {
     try {
       const src = typeof fn === 'function' ? Function.prototype.toString.call(fn) : String(fn);
+      // El handler de arranque de app.js es lo que se parte en 3.4: se registra sin su código.
+      if (type === 'DOMContentLoaded' && src.includes('initApp()')) { window.__listeners.push(`${describeTarget(this)} ${type} <arranque de app.js>`); return orig.call(this, type, fn, opts); }
       window.__listeners.push(`${describeTarget(this)} ${type} ${src.replace(/\s+/g, ' ').trim()}`);
     } catch (e) {}
     return orig.call(this, type, fn, opts);
