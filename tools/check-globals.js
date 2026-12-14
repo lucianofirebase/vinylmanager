@@ -69,7 +69,7 @@ if (facadeSrc) {
     const m = line.match(/^\s*global\.([A-Za-z_$][\w$]*)\s*=(?!=)/);
     if (!m) return;
     const guarded = /if\s*\(\s*!\s*global\./.test(line) || /if\s*\(\s*!\s*global\./.test(lines[i - 1] || '');
-    const legacy = (decls.get(m[1]) || []).filter(r => r.kind === 'function');
+    const legacy = (decls.get(m[1]) || []).filter(r => r.file !== facadeSrc);
     if (legacy.length && !guarded) {
       warnings.push({
         key: `facade:${m[1]}`,

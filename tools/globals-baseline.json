@@ -7,6 +7,7 @@
     "facade:detectCurrencyInContext",
     "facade:formatPrice",
     "facade:getConditionRank",
+    "facade:getCountryFlag",
     "facade:getSmartPurchaseCombo",
     "facade:isDomesticSeller",
     "facade:parseFreeShippingThresholds",
