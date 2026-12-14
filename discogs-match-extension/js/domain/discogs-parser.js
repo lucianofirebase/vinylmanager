@@ -623,7 +623,10 @@
       const bodyText = doc.body ? doc.body.textContent : html;
       const bodyTextLower = bodyText.toLowerCase();
 
-      const hasShippingBlockNotice = 
+      // Si la página dice exactamente 0 copias ("0 – 0 de 0"), no hay nada bloqueado: el aviso
+      // genérico "no hay artículos que se envíen a..." no debe inventar una copia.
+      const exactZero = pageTotal === 0 && rawRowsCount === 0;
+      const hasShippingBlockNotice = !exactZero && (
         bodyTextLower.includes('no hay artículos disponibles a la venta que se envíen a') ||
         bodyTextLower.includes('no hay articulos disponibles a la venta que se envien a') ||
         bodyTextLower.includes('no hay copias disponibles a la venta que se envíen a') ||
@@ -643,7 +646,7 @@
         bodyTextLower.includes('copias disponibles de otros países') ||
         bodyTextLower.includes('copias disponibles de otros paises') ||
         bodyTextLower.includes('artículos disponibles de otros países') ||
-        bodyTextLower.includes('articulos disponibles de otros paises');
+        bodyTextLower.includes('articulos disponibles de otros paises'));
 
       let textOffersCount = 0;
       const textMatches = [

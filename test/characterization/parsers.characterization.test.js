@@ -67,6 +67,17 @@ describe('caracterización: parsers y envío (salida actual)', () => {
     matchSnapshot('parseReleaseHTML.zero-listings-blocked', out);
   });
 
+  test('parseReleaseHTML: "0 – 0 de 0" + aviso de envío = agotado, no bloqueado (Guaita EP)', async () => {
+    const { viaWindow, viaDomain } = await runParse('zero-listings-exact-total.html', 333, 1);
+    for (const out of [viaWindow, viaDomain]) {
+      assert.strictEqual(out.totalWorldListings, 0);
+      assert.strictEqual(out.unshippableCount, 0);
+      assert.strictEqual(out.isBlockedByShipping, false);
+      assert.strictEqual(out.hasShippingBlockNotice, false);
+      assert.strictEqual(out.worldCountExact, true);
+    }
+  });
+
   test('caché de ASP precargado: umbral por listado y por vendedor (base para 2.2)', async () => {
     const out = await ctx.page.evaluate((h) => {
       const key = 'discogs_asp_banner_v12_montevideo_discos_uruguay';
