@@ -1,0 +1,20 @@
+{
+  "_comment": "Avisos conocidos de check-globals.js. Bajar este número es el objetivo; nunca agregar a mano.",
+  "known": [
+    "dup:currentAppView",
+    "facade:calculateSellerShipping",
+    "facade:calculateWishlistCompletaStats",
+    "facade:detectCurrencyInContext",
+    "facade:formatPrice",
+    "facade:getConditionRank",
+    "facade:getSmartPurchaseCombo",
+    "facade:isDomesticSeller",
+    "facade:parseFreeShippingThresholds",
+    "facade:parseLocalePrice",
+    "facade:parseReleaseHTML",
+    "facade:parseSheetText",
+    "facade:parseShippingPoliciesJson",
+    "facade:parseWantlistHTML",
+    "facade:upgradeDiscogsImageUrl"
+  ]
+}

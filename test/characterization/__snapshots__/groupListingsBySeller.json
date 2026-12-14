@@ -1,0 +1,154 @@
+[
+  {
+    "name": "vinylhaus",
+    "sellerId": null,
+    "rating": 99.6,
+    "ratingCount": 12345,
+    "shipsFrom": "Germany",
+    "currency": "EUR",
+    "aspBannerThreshold": {
+      "amount": 80,
+      "currency": "EUR",
+      "raw": "free shipping on orders over €80"
+    },
+    "freeShippingThreshold": {
+      "amount": 80,
+      "currency": "EUR",
+      "raw": "free shipping on orders over €80"
+    },
+    "isShippingOfficial": false,
+    "officialShippingPrice": null,
+    "officialShippingCurrency": null,
+    "listings": [
+      {
+        "releaseId": 1,
+        "sellerName": "vinylhaus",
+        "shipsFrom": "Germany",
+        "priceVal": 42,
+        "currency": "EUR",
+        "rating": 99.6,
+        "ratingCount": 12345
+      },
+      {
+        "releaseId": 2,
+        "sellerName": "vinylhaus",
+        "shipsFrom": "Germany",
+        "priceVal": 25,
+        "currency": "EUR"
+      },
+      {
+        "releaseId": 3,
+        "sellerName": "vinylhaus",
+        "shipsFrom": "Germany",
+        "priceVal": 15,
+        "currency": "EUR",
+        "thresholds": {
+          "aspBannerThreshold": {
+            "amount": 80,
+            "currency": "EUR",
+            "raw": "free shipping on orders over €80"
+          }
+        }
+      }
+    ],
+    "isDomestic": false,
+    "isEUToEU": false,
+    "matchCount": 3,
+    "subtotal": 82,
+    "estimatedShipping": 0,
+    "totalPrice": 82,
+    "isShippingEstimated": false,
+    "hasFreeShippingUnlocked": true
+  },
+  {
+    "name": "Vendedor Desconocido",
+    "sellerId": null,
+    "rating": 100,
+    "ratingCount": 0,
+    "shipsFrom": "Internacional",
+    "currency": "USD",
+    "aspBannerThreshold": null,
+    "freeShippingThreshold": null,
+    "isShippingOfficial": false,
+    "officialShippingPrice": null,
+    "officialShippingCurrency": null,
+    "listings": [
+      {
+        "releaseId": 5,
+        "sellerName": "  ",
+        "shipsFrom": "",
+        "priceVal": 0,
+        "currency": "USD"
+      }
+    ],
+    "isDomestic": false,
+    "isEUToEU": false,
+    "matchCount": 1,
+    "subtotal": 0,
+    "estimatedShipping": 22,
+    "totalPrice": 22,
+    "isShippingEstimated": false,
+    "hasFreeShippingUnlocked": false
+  },
+  {
+    "name": "tokyo_jazz",
+    "sellerId": null,
+    "rating": 100,
+    "ratingCount": 0,
+    "shipsFrom": "Japan",
+    "currency": "USD",
+    "aspBannerThreshold": null,
+    "freeShippingThreshold": null,
+    "isShippingOfficial": false,
+    "officialShippingPrice": null,
+    "officialShippingCurrency": null,
+    "listings": [
+      {
+        "releaseId": 4,
+        "sellerName": "tokyo_jazz",
+        "shipsFrom": "Japan",
+        "priceVal": 50,
+        "currency": "USD"
+      }
+    ],
+    "isDomestic": false,
+    "isEUToEU": false,
+    "matchCount": 1,
+    "subtotal": 50,
+    "estimatedShipping": 22,
+    "totalPrice": 72,
+    "isShippingEstimated": false,
+    "hasFreeShippingUnlocked": false
+  },
+  {
+    "name": "montevideo_discos",
+    "sellerId": null,
+    "rating": 100,
+    "ratingCount": 0,
+    "shipsFrom": "Uruguay",
+    "currency": "UYU",
+    "aspBannerThreshold": null,
+    "freeShippingThreshold": null,
+    "isShippingOfficial": false,
+    "officialShippingPrice": null,
+    "officialShippingCurrency": null,
+    "listings": [
+      {
+        "releaseId": 1,
+        "sellerName": "montevideo_discos",
+        "shipsFrom": "Uruguay",
+        "priceVal": 1250,
+        "currency": "UYU",
+        "isDirectFree": true
+      }
+    ],
+    "isDomestic": true,
+    "isEUToEU": false,
+    "matchCount": 1,
+    "subtotal": 1250,
+    "estimatedShipping": 0,
+    "totalPrice": 1250,
+    "isShippingEstimated": false,
+    "hasFreeShippingUnlocked": false
+  }
+]

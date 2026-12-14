@@ -12,3 +12,7 @@ __pycache__/
 *.pyc
 discogs_cache.json
 *reporte_wishlist_digital.html
+
+# Zips de release (skill release) y artefactos de test
+dist/
+test-results/

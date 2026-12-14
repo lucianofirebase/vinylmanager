@@ -1,0 +1,17 @@
+{
+  "name": "vinyl-stock-manager",
+  "private": true,
+  "description": "Herramientas de desarrollo (tests, smoke test, chequeos). La extensión no usa dependencias de npm.",
+  "scripts": {
+    "test": "npm run test:unit && npm run check:globals && npm run test:browser",
+    "test:unit": "node --test \"test/*.test.js\"",
+    "test:browser": "node --test \"test/smoke/*.test.js\" \"test/characterization/*.test.js\"",
+    "smoke": "node --test \"test/smoke/*.test.js\"",
+    "check:globals": "node tools/check-globals.js",
+    "check:syntax": "node tools/check-syntax.js",
+    "snapshots:update": "node -e \"process.env.UPDATE_SNAPSHOTS='1'; require('child_process').execSync('node --test test/characterization/*.test.js', {stdio:'inherit', env: process.env})\""
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0"
+  }
+}

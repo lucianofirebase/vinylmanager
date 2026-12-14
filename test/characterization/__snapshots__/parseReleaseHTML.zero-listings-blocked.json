@@ -1,0 +1,38 @@
+{
+  "viaWindow": {
+    "listings": [],
+    "totalWorldListings": 1,
+    "unshippableCount": 1,
+    "unshippableLocations": [],
+    "isBlockedByShipping": true,
+    "hasShippingBlockNotice": true,
+    "communityStats": {
+      "haveCount": 88,
+      "wantCount": 640,
+      "lowPrice": null,
+      "highPrice": null,
+      "ratingValue": 4.2,
+      "catalogNumber": "SR 2001",
+      "recordLabel": "Sonido Raro",
+      "totalOffersCount": 1
+    }
+  },
+  "viaDomain": {
+    "listings": [],
+    "totalWorldListings": 1,
+    "unshippableCount": 1,
+    "unshippableLocations": [],
+    "isBlockedByShipping": true,
+    "hasShippingBlockNotice": true,
+    "communityStats": {
+      "haveCount": 88,
+      "wantCount": 640,
+      "lowPrice": null,
+      "highPrice": null,
+      "ratingValue": 4.2,
+      "catalogNumber": "SR 2001",
+      "recordLabel": "Sonido Raro",
+      "totalOffersCount": 1
+    }
+  }
+}

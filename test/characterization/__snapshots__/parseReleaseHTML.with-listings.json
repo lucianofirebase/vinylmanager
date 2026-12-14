@@ -1,0 +1,192 @@
+{
+  "viaWindow": {
+    "listings": [
+      {
+        "releaseId": 111,
+        "sellerName": "vinylhaus",
+        "sellerId": 5001,
+        "rating": 99.6,
+        "ratingCount": 12345,
+        "shipsFrom": "Germany",
+        "priceVal": 42,
+        "shippingVal": 12.5,
+        "currency": "EUR",
+        "isShippingEstimated": false,
+        "isDirectFree": false,
+        "freeShippingThreshold": {
+          "amount": 80,
+          "currency": "EUR",
+          "raw": "vinylhaus offers free shipping on orders over €80.00",
+          "seller": "vinylhaus",
+          "scope": "asp_banner"
+        },
+        "thresholds": {
+          "aspBannerThreshold": {
+            "amount": 80,
+            "currency": "EUR",
+            "raw": "vinylhaus offers free shipping on orders over €80.00",
+            "seller": "vinylhaus",
+            "scope": "asp_banner"
+          }
+        },
+        "mediaCondition": "NM",
+        "mediaCondClass": "NM",
+        "sleeveCondition": "NM",
+        "listingUrl": "https://www.discogs.com/sell/item/900001",
+        "listingId": "900001"
+      },
+      {
+        "releaseId": 111,
+        "sellerName": "montevideo_discos",
+        "sellerId": 5002,
+        "rating": 100,
+        "ratingCount": 87,
+        "shipsFrom": "Uruguay",
+        "priceVal": 1250,
+        "shippingVal": 0,
+        "currency": "UYU",
+        "isShippingEstimated": false,
+        "isDirectFree": true,
+        "freeShippingThreshold": null,
+        "thresholds": {},
+        "mediaCondition": "VG",
+        "mediaCondClass": "VG",
+        "sleeveCondition": "VG",
+        "listingUrl": "https://www.discogs.com/sell/item/900002",
+        "listingId": "900002"
+      },
+      {
+        "releaseId": 111,
+        "sellerName": "tokyo_jazz",
+        "sellerId": 5003,
+        "rating": 98.9,
+        "ratingCount": 3402,
+        "shipsFrom": "Japan",
+        "priceVal": 12800,
+        "shippingVal": 3000,
+        "currency": "JPY",
+        "isShippingEstimated": false,
+        "isDirectFree": false,
+        "freeShippingThreshold": null,
+        "thresholds": {},
+        "mediaCondition": "M",
+        "mediaCondClass": "M",
+        "sleeveCondition": "M",
+        "listingUrl": "https://www.discogs.com/sell/item/900003",
+        "listingId": "900003"
+      }
+    ],
+    "totalWorldListings": 4,
+    "unshippableCount": 1,
+    "unshippableLocations": [
+      "United Kingdom"
+    ],
+    "isBlockedByShipping": true,
+    "hasShippingBlockNotice": true,
+    "communityStats": {
+      "haveCount": 1204,
+      "wantCount": 2310,
+      "lowPrice": 18,
+      "highPrice": 95,
+      "ratingValue": 4.71,
+      "catalogNumber": "BLP 4003",
+      "recordLabel": "Blue Note",
+      "totalOffersCount": 4
+    }
+  },
+  "viaDomain": {
+    "listings": [
+      {
+        "releaseId": 111,
+        "sellerName": "vinylhaus",
+        "sellerId": 5001,
+        "rating": 99.6,
+        "ratingCount": 12345,
+        "shipsFrom": "Germany",
+        "priceVal": 42,
+        "shippingVal": 12.5,
+        "currency": "EUR",
+        "isShippingEstimated": false,
+        "isDirectFree": false,
+        "freeShippingThreshold": {
+          "amount": 80,
+          "currency": "EUR",
+          "raw": "vinylhaus offers free shipping on orders over €80.00",
+          "seller": "vinylhaus",
+          "scope": "asp_banner"
+        },
+        "thresholds": {
+          "aspBannerThreshold": {
+            "amount": 80,
+            "currency": "EUR",
+            "raw": "vinylhaus offers free shipping on orders over €80.00",
+            "seller": "vinylhaus",
+            "scope": "asp_banner"
+          }
+        },
+        "mediaCondition": "NM",
+        "mediaCondClass": "NM",
+        "sleeveCondition": "NM",
+        "listingUrl": "https://www.discogs.com/sell/item/900001",
+        "listingId": "900001"
+      },
+      {
+        "releaseId": 111,
+        "sellerName": "montevideo_discos",
+        "sellerId": 5002,
+        "rating": 100,
+        "ratingCount": 87,
+        "shipsFrom": "Uruguay",
+        "priceVal": 1250,
+        "shippingVal": 0,
+        "currency": "UYU",
+        "isShippingEstimated": false,
+        "isDirectFree": true,
+        "freeShippingThreshold": null,
+        "thresholds": {},
+        "mediaCondition": "VG",
+        "mediaCondClass": "VG",
+        "sleeveCondition": "VG",
+        "listingUrl": "https://www.discogs.com/sell/item/900002",
+        "listingId": "900002"
+      },
+      {
+        "releaseId": 111,
+        "sellerName": "tokyo_jazz",
+        "sellerId": 5003,
+        "rating": 98.9,
+        "ratingCount": 3402,
+        "shipsFrom": "Japan",
+        "priceVal": 12800,
+        "shippingVal": 3000,
+        "currency": "JPY",
+        "isShippingEstimated": false,
+        "isDirectFree": false,
+        "freeShippingThreshold": null,
+        "thresholds": {},
+        "mediaCondition": "M",
+        "mediaCondClass": "M",
+        "sleeveCondition": "M",
+        "listingUrl": "https://www.discogs.com/sell/item/900003",
+        "listingId": "900003"
+      }
+    ],
+    "totalWorldListings": 4,
+    "unshippableCount": 1,
+    "unshippableLocations": [
+      "United Kingdom"
+    ],
+    "isBlockedByShipping": true,
+    "hasShippingBlockNotice": true,
+    "communityStats": {
+      "haveCount": 1204,
+      "wantCount": 2310,
+      "lowPrice": 18,
+      "highPrice": 95,
+      "ratingValue": 4.71,
+      "catalogNumber": "BLP 4003",
+      "recordLabel": "Blue Note",
+      "totalOffersCount": 4
+    }
+  }
+}
