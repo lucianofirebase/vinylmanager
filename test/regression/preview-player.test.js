@@ -1,0 +1,96 @@
+/**
+ * Pre-escucha: el ▶ de cada disco de una tienda arma la barra con los videos de Discogs del disco,
+ * sin abrir el inspector de la fila; "Escuchar" de la tienda encola todo el lote; un disco sin
+ * videos se saltea; el fin de un tema (mensaje de YouTube) pasa al siguiente; Mi colección tiene ▶.
+ * Discogs (getReleaseDetails) y YouTube (mensajes) se simulan: sin red.
+ */
+const { test, describe, before, after } = require('node:test');
+const assert = require('node:assert');
+const { openDashboard } = require('../helpers/load-dashboard');
+
+describe('pre-escucha', () => {
+  let ctx;
+  before(async () => {
+    ctx = await openDashboard({ mode: 'extension' });
+    await ctx.page.evaluate(() => {
+      const VIDEOS = {
+        1: [{ uri: 'https://www.youtube.com/watch?v=AAAAAAAAAA1', title: 'A1 Exprés' }, { uri: 'https://youtu.be/AAAAAAAAAA2', title: 'A2 Dónde Estay' }],
+        2: [],
+        3: [{ uri: 'https://www.youtube.com/watch?v=CCCCCCCCCC1', title: 'B1 Zephyr' }]
+      };
+      window.__detailCalls = [];
+      window.getReleaseDetails = async (id) => { window.__detailCalls.push(String(id)); return { videos: VIDEOS[id] || [] }; };
+      window.__inspected = 0;
+      window.openQuickInspector = () => { window.__inspected++; };
+      const L = (releaseId) => ({ releaseId, sellerName: 'jeff', shipsFrom: 'France', currency: 'EUR', priceVal: 20, shippingVal: 8,
+        mediaCondition: 'M', sleeveCondition: 'M', rating: 100, ratingCount: 10, thresholds: {}, listingId: 'l' + releaseId });
+      state.wants = [1, 2, 3].map(id => ({ id, title: 'Disco ' + id, artist: 'Artista ' + id }));
+      state.allListings = [L(1), L(2), L(3)];
+      groupListingsBySeller();
+      navigateToView('results-sellers', false);
+      switchTab('sellers');
+      renderResults();
+      expandSellerCard('jeff');
+    });
+  });
+  after(async () => { if (ctx) await ctx.close(); });
+
+  const snapshot = () => ctx.page.evaluate(() => {
+    const bar = document.getElementById('preview-player');
+    return bar ? {
+      title: bar.querySelector('.preview-player__title').textContent,
+      meta: bar.querySelector('.preview-player__meta').textContent,
+      src: bar.querySelector('iframe').getAttribute('src') || '',
+      queue: PreviewPlayer.queue.map(q => q.releaseId),
+      index: PreviewPlayer.index
+    } : null;
+  });
+
+  test('▶ de un disco: barra con su primer tema, sin abrir el inspector', async () => {
+    await ctx.page.click('.seller-listing-row [data-preview-release="1"]');
+    await ctx.page.waitForFunction(() => /AAAAAAAAAA1/.test(document.querySelector('#preview-player iframe')?.src || ''));
+    const s = await snapshot();
+    assert.strictEqual(s.title, 'A1 Exprés');
+    assert.strictEqual(s.meta, 'Artista 1 — Disco 1 · tema 1 de 2');
+    assert.match(s.src, /^https:\/\/www\.youtube-nocookie\.com\/embed\/AAAAAAAAAA1\?autoplay=1&enablejsapi=1/);
+    assert.deepStrictEqual(s.queue, ['1']);
+    assert.strictEqual(await ctx.page.evaluate(() => window.__inspected), 0, 'el click no abre además el inspector');
+    assert.strictEqual(await ctx.page.evaluate(() => document.body.classList.contains('has-preview-player')), true);
+  });
+
+  test('fin del tema (mensaje de YouTube) pasa al siguiente', async () => {
+    await ctx.page.evaluate(() => {
+      const frame = document.querySelector('#preview-player iframe');
+      window.dispatchEvent(new MessageEvent('message', { source: frame.contentWindow, data: JSON.stringify({ event: 'infoDelivery', info: { playerState: 0 } }) }));
+    });
+    await ctx.page.waitForFunction(() => /AAAAAAAAAA2/.test(document.querySelector('#preview-player iframe').src));
+    assert.strictEqual((await snapshot()).meta, 'Artista 1 — Disco 1 · tema 2 de 2');
+  });
+
+  test('"Escuchar" de la tienda encola el lote y saltea el disco sin audio', async () => {
+    await ctx.page.click('[data-preview-seller="jeff"]');
+    await ctx.page.waitForFunction(() => /AAAAAAAAAA1/.test(document.querySelector('#preview-player iframe').src));
+    assert.deepStrictEqual((await snapshot()).queue, ['1', '2', '3']);
+    await ctx.page.click('#preview-player [data-pp="next"]');   // tema 2 del disco 1
+    await ctx.page.click('#preview-player [data-pp="next"]');   // disco 2: sin videos → se saltea al 3
+    await ctx.page.waitForFunction(() => /CCCCCCCCCC1/.test(document.querySelector('#preview-player iframe').src), null, { timeout: 4000 });
+    const s = await snapshot();
+    assert.strictEqual(s.index, 2);
+    assert.strictEqual(await ctx.page.evaluate(() => document.querySelector('#preview-player .is-failed .preview-player__queue-title').textContent), 'Artista 2 — Disco 2');
+    assert.strictEqual(await ctx.page.evaluate(() => window.__detailCalls.filter(id => id === '1').length), 1, 'los videos de un disco se piden una sola vez');
+  });
+
+  test('cerrar quita la barra', async () => {
+    await ctx.page.click('#preview-player [data-pp="close"]');
+    assert.strictEqual(await snapshot(), null);
+    assert.strictEqual(await ctx.page.evaluate(() => document.body.classList.contains('has-preview-player')), false);
+  });
+
+  test('Mi colección tiene ▶ en cada disco con id de Discogs', async () => {
+    const n = await ctx.page.evaluate(() => {
+      const card = createCollectionVinylCard({ id: 77, title: 'Comprado', artist: 'X', image: '' }, 0);
+      return card.querySelectorAll('[data-preview-release="77"]').length;
+    });
+    assert.strictEqual(n, 1);
+  });
+});

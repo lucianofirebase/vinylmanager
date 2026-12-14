@@ -14,6 +14,7 @@ paths:
   - `type-scale.css`: escala de tamaños de texto.
   - `header.css`: header, pestañas y chips de filtros.
   - `controls.css`: controles propios (listas desplegables, diálogos, checkbox, radio, scrollbars).
+  - `player.css`: pre-escucha (barra fija, cola y botones de escuchar).
   - `motion.css`: animaciones, tooltips, transiciones del escaneo y del análisis restaurado.
   - `theme-noir.css`: tema oscuro; reasigna colores y hace ajustes tipográficos de legibilidad (tamaño mínimo,
     tracking, fuente de títulos). No cambia layout (anchos, márgenes, display).

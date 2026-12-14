@@ -213,6 +213,10 @@ function createSellerCard(seller, idx, ctx) {
         </div>
       </div>
       <div class="flex items-center gap-2 font-mono">
+        <button type="button" class="preview-lot-btn" data-preview-seller="${escapeHTML(seller.name)}" aria-label="Escuchar los discos de ${escapeHTML(seller.name)}"
+          data-tooltip="Escuchar uno tras otro los discos de esta tienda que pasan tus filtros" data-tooltip-pos="top">
+          <span class="material-symbols-outlined">play_arrow</span>Escuchar
+        </button>
         <button type="button" class="btn-rescan-seller w-8 h-8 border border-hairline-light hover:border-pitch-black flex items-center justify-center text-pitch-black transition-colors cursor-pointer disabled:opacity-50" data-seller-name="${escapeHTML(seller.name)}" aria-label="Reescanear los discos de este vendedor"
           data-tooltip="Volver a consultar Discogs para los discos de este vendedor (sin caché)" data-tooltip-pos="top">
           <span class="material-symbols-outlined text-[16px] pointer-events-none">refresh</span>

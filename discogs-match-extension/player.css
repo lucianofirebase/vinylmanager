@@ -1,0 +1,82 @@
+/* player.css — Pre-escucha (js/ui/preview-player.js): barra fija abajo, cola y botones de escuchar.
+   Usa las variables del tema, así Noir se adapta solo. */
+
+.preview-player {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 900;
+  display: flex; align-items: center; gap: 16px;
+  height: 64px; padding: 0 16px;
+  background: var(--pure-white); color: var(--pitch-black);
+  border-top: 1px solid var(--hairline-dark, #1A1A1A);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.08);
+  font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px;
+  animation: previewPlayerIn 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes previewPlayerIn { from { transform: translateY(100%); } to { transform: none; } }
+body.has-preview-player .main-content { padding-bottom: 72px; }
+
+.preview-player__video { width: 80px; height: 45px; flex-shrink: 0; background: #000; overflow: hidden; }
+.preview-player__video iframe { width: 100%; height: 100%; border: 0; display: block; }
+
+.preview-player__info { min-width: 0; flex: 1 1 220px; }
+.preview-player__title { font-family: 'Inter', system-ui, sans-serif; font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.preview-player__meta { color: var(--muted-graphite); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+
+.preview-player button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  background: none; border: 1px solid transparent; color: inherit; cursor: pointer;
+  height: 32px; min-width: 32px; padding: 0 6px; font: inherit;
+}
+.preview-player button:hover { border-color: var(--hairline-dark, #1A1A1A); }
+.preview-player button:focus-visible { outline: 2px solid var(--prada-red); outline-offset: 2px; }
+.preview-player .material-symbols-outlined { font-size: 20px; }
+.preview-player__controls { display: flex; align-items: center; gap: 4px; }
+.preview-player .preview-player__play { background: var(--prada-red); color: #fff; border-color: var(--prada-red); min-width: 36px; height: 36px; }
+.preview-player .preview-player__play:hover { background: var(--prada-red-dark); border-color: var(--prada-red-dark); }
+
+.preview-player__progress { display: flex; align-items: center; gap: 8px; flex: 2 1 240px; }
+.preview-player__time { color: var(--muted-graphite); font-size: 11px; min-width: 34px; text-align: center; }
+.preview-player__track { position: relative; flex: 1; height: 4px; background: var(--surface-low, #EEECE6); cursor: pointer; }
+.preview-player__track::before { content: ''; position: absolute; inset: -8px 0; }
+.preview-player__fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--prada-red); transition: width 0.25s linear; }
+.preview-player__count { font-size: 11px; font-weight: 700; }
+
+.preview-player__queue {
+  position: absolute; right: 16px; bottom: 72px; width: min(360px, calc(100vw - 32px)); max-height: 50vh; overflow-y: auto;
+  background: var(--pure-white); border: 1px solid var(--hairline-dark, #1A1A1A);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+}
+.preview-player__queue-head {
+  display: flex; align-items: center; justify-content: space-between; padding: 8px 12px;
+  border-bottom: 1px solid var(--hairline-light, #E5E3DC);
+  text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; font-weight: 700; color: var(--muted-graphite);
+}
+.preview-player__queue-list { list-style: none; margin: 0; padding: 4px 0; }
+.preview-player__queue-list button { width: 100%; justify-content: space-between; height: auto; padding: 8px 12px; text-align: left; border: 0; }
+.preview-player__queue-list button:hover { background: var(--surface-low, #EEECE6); }
+.preview-player__queue-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preview-player__queue-list .is-current button { color: var(--prada-red); font-weight: 700; }
+.preview-player__queue-list .is-failed button { color: var(--muted-graphite); text-decoration: line-through; }
+.preview-player__queue-note { font-size: 10px; text-transform: uppercase; flex-shrink: 0; margin-left: 8px; }
+
+/* Botones de escuchar en las filas de cada tienda y en la colección */
+.preview-btn {
+  width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--hairline-light, #E5E3DC); background: transparent; color: var(--pitch-black); cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+.preview-btn:hover, .preview-btn.is-previewing { border-color: var(--prada-red); color: var(--prada-red); }
+.preview-btn .material-symbols-outlined { font-size: 16px; pointer-events: none; }
+.preview-lot-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px;
+  border: 1px solid var(--hairline-light, #E5E3DC); background: transparent; color: var(--pitch-black); cursor: pointer;
+  font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em;
+}
+.preview-lot-btn:hover { border-color: var(--prada-red); color: var(--prada-red); }
+.preview-lot-btn .material-symbols-outlined { font-size: 16px; pointer-events: none; }
+
+@media (max-width: 720px) {
+  .preview-player { gap: 8px; padding: 0 8px; }
+  .preview-player__progress { display: none; }
+  .preview-player__video { width: 48px; height: 27px; }
+}
+@media (prefers-reduced-motion: reduce) { .preview-player { animation: none; } }

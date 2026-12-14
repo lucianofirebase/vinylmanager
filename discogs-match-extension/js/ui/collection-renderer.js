@@ -271,6 +271,12 @@ function createCollectionVinylCard(record, index) {
   card.innerHTML = `
     <!-- Top Action Row (View on Discogs & Remove) -->
     <div class="collection-card-actions">
+      ${record.id ? `
+        <button type="button" class="collection-action-btn" data-preview-release="${escapeHTML(String(record.id))}" data-preview-title="${escapeHTML(displayTitle)}" data-preview-artist="${escapeHTML(displayArtist)}" data-preview-cover="${escapeHTML(displayImage)}"
+          aria-label="Escuchar ${escapeHTML(displayTitle)}" data-tooltip="Escuchar los temas de este disco" data-tooltip-pos="top">
+          <span class="material-symbols-outlined text-[13px]">play_arrow</span>
+        </button>
+      ` : ''}
       ${discogsUrl ? `
         <a href="${discogsUrl}" target="_blank" rel="noopener noreferrer" class="collection-action-btn" title="Ver en Discogs" data-tooltip="Abrir release en Discogs" data-tooltip-pos="top" onclick="event.stopPropagation();">
           <span class="material-symbols-outlined text-[13px]">open_in_new</span>

@@ -645,6 +645,10 @@ function buildSellerListingRowsHtml(activeListings, seller, priorityIds, searchQ
           <span class="font-bold text-prada-emerald block" data-tooltip="Costo prorrateado de envío por disco comprando este lote agrupado" data-tooltip-pos="top">LOTE: ${formatPrice(bundleItemShipping, seller.currency)}</span>
         </div>
         <div class="col-span-2 flex justify-center gap-1">
+          <button type="button" class="preview-btn" data-preview-release="${escapeHTML(String(list.releaseId))}" data-preview-title="${escapeHTML(titleLabel)}" data-preview-artist="${escapeHTML(artistLabel)}" data-preview-cover="${escapeHTML(coverThumb || '')}"
+            aria-label="Escuchar ${escapeHTML(titleLabel)}" data-tooltip="Escuchar los temas de este disco" data-tooltip-pos="left">
+            <span class="material-symbols-outlined">play_arrow</span>
+          </button>
           ${renderRescanReleaseButton(list.releaseId)}
           <a href="${list.listingUrl || (list.listingId ? 'https://www.discogs.com/sell/item/' + list.listingId : 'https://www.discogs.com/release/' + list.releaseId)}" target="_blank" class="w-7 h-7 border border-hairline-light hover:border-prada-blue hover:text-prada-blue flex items-center justify-center text-pitch-black transition-colors" title="Ver Oferta"
             data-tooltip="Abrir esta oferta específica del vendedor en Discogs" data-tooltip-pos="left">

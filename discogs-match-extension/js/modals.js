@@ -919,11 +919,11 @@ function renderInspectorGenres(genres = [], styles = []) {
   `).join('');
 }
 
-async function loadReleaseAudioAndGenres(releaseId, artist, title) {
-  if (!releaseId) return;
-
+// Detalles de un release desde la API de Discogs (videos, géneros, tracklist), con caché en memoria.
+// La usan el inspector de disco y la pre-escucha (js/ui/preview-player.js). Devuelve null si falla.
+async function getReleaseDetails(releaseId) {
+  if (!releaseId) return null;
   let releaseData = inspectorReleaseCache.get(String(releaseId));
-
   if (!releaseData) {
     try {
       const url = `https://api.discogs.com/releases/${releaseId}`;
@@ -945,6 +945,13 @@ async function loadReleaseAudioAndGenres(releaseId, artist, title) {
       console.warn(`[Inspector] No se pudieron cargar detalles de release ${releaseId}:`, e.message);
     }
   }
+  return releaseData || null;
+}
+
+async function loadReleaseAudioAndGenres(releaseId, artist, title) {
+  if (!releaseId) return;
+
+  const releaseData = await getReleaseDetails(releaseId);
 
   // Update Genres & Styles from release
   if (releaseData) {
