@@ -27,7 +27,6 @@
       "Bash(node tools/check-globals.js --update-baseline)"
     ],
     "deny": [
-      "Bash(git push:*)",
       "Bash(git reset --hard:*)",
       "Bash(git clean:*)",
       "Bash(rm -rf:*)",
