@@ -567,7 +567,7 @@ async function loadWantlist() {
 
 
 // Step 2: Scan Single Release (Utility)
-async function scanSingleRelease(item, index, totalWants, timeEstText = '') {
+async function scanSingleRelease(item, index, totalWants, timeEstText = '', options = {}) {
   const buyerCountryVal = (buyerCountry ? buyerCountry.value : 'Uruguay').trim().toLowerCase();
   const progress = Math.round(((index + 1) / totalWants) * 100);
   
@@ -668,7 +668,7 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '') {
   
   // Try fetching from chrome.storage.local or localStorage cache first (if user enabled cache)
   const isCacheEnabled = localStorage.getItem('use_scan_cache') !== 'false' && (!useCacheCheckbox || useCacheCheckbox.checked);
-  if (isCacheEnabled) {
+  if (isCacheEnabled && !options.forceLive) {
     try {
       const cacheKey = `release_${item.id}_${buyerCountryVal}`;
       let cacheData = null;
@@ -1354,6 +1354,43 @@ async function refreshWantlistIncremental() {
   }
 }
 
+
+// Reescanea en vivo (sin caché) solo los discos indicados y actualiza ofertas, vendedores y resultados.
+// Devuelve cuántos discos se escanearon. onProgress(hechos, total) se llama después de cada lote.
+async function rescanReleases(items, onProgress = null) {
+  if (state.isScanning || !Array.isArray(items) || items.length === 0) return 0;
+  state.isScanning = true;
+  state.cancelRequested = false;
+  const ids = new Set(items.map(w => String(w.id)));
+  const batchSize = ScanPlan.DEFAULT_BATCH_SIZE;
+  let done = 0;
+  try {
+    log(`Reescaneando en vivo ${items.length} discos sin stock directo...`, 'action');
+    state.allListings = state.allListings.filter(l => !ids.has(String(l.releaseId)));
+    for (let i = 0; i < items.length && !state.cancelRequested; i += batchSize) {
+      const batchItems = items.slice(i, i + batchSize);
+      const results = await Promise.all(
+        batchItems.map((item, b) => scanSingleRelease(item, i + b, items.length, '', { forceLive: true }))
+      );
+      results.forEach((result, b) => {
+        state.allListings.push(...result.listings);
+        ScanPlan.applyScanResult(batchItems[b], result);
+      });
+      done += batchItems.length;
+      if (onProgress) onProgress(done, items.length);
+      if (i + batchSize < items.length) await new Promise(r => setTimeout(r, 600));
+    }
+  } finally {
+    if (typeof closeAllProxyTabs === 'function') closeAllProxyTabs();
+    state.isScanning = false;
+  }
+  groupListingsBySeller();
+  renderResults();
+  saveCompletedScanResults();
+  log(`Reescaneo terminado: ${done} discos actualizados.`, 'success');
+  return done;
+}
+window.rescanReleases = rescanReleases;
 
 function cancelScan() {
   state.cancelRequested = true;
