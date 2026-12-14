@@ -282,6 +282,7 @@
       const totalCostB = sellerB.totalPrice || (subtotalB + (sellerB.estimatedShipping || 0));
       const shippingCostB = Math.max(totalCostB - subtotalB, 0);
       const avgCostPerPieceB = totalCostB / Math.max(sellerB.listings?.length || 1, 1);
+      const estSavingsB = sellerB === sellerA ? estSavingsA : OptimizerService.consolidatedShippingSavings(sellerB);
 
       return {
         sellerA: {
@@ -299,6 +300,7 @@
           subtotal: subtotalB,
           shippingCost: shippingCostB,
           totalCost: totalCostB,
+          estSavings: estSavingsB,
           avgCostPerPiece: avgCostPerPieceB,
           allCandidates: topSellersB
         }
