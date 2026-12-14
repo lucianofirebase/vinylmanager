@@ -18,7 +18,8 @@
     'BRL': { symbol: 'R$', code: 'BRL', rate: 0.1818, name: 'Reales brasileños' },
     'MXN': { symbol: 'Mex$', code: 'MXN', rate: 0.0513, name: 'Pesos mexicanos' },
     'CLP': { symbol: '$', code: 'CLP', rate: 0.00106, name: 'Pesos chilenos' },
-    'COP': { symbol: '$', code: 'COP', rate: 0.000244, name: 'Pesos colombianos' }
+    'COP': { symbol: '$', code: 'COP', rate: 0.000244, name: 'Pesos colombianos' },
+    'ZAR': { symbol: 'R', code: 'ZAR', rate: 0.055, name: 'Rands sudafricanos' }
   };
 
   const COUNTRY_CONFIG = global.COUNTRY_CONFIG || {
@@ -396,11 +397,12 @@ CurrencyService.detectCurrencyInContext = (text, fallback) => {
   if (upper.includes('AUD') || upper.includes('AU$')) return 'AUD';
   if (upper.includes('BRL') || upper.includes('R$')) return 'BRL';
   if (upper.includes('UYU') || upper.includes('$U')) return 'UYU';
-  if (upper.includes('MXN') || upper.includes('MEX$')) return 'MXN';
+  if (upper.includes('MXN') || upper.includes('MEX$') || upper.includes('MX$')) return 'MXN';
   if (upper.includes('ARS') || upper.includes('AR$')) return 'ARS';
   if (upper.includes('CLP') || upper.includes('CL$')) return 'CLP';
   if (upper.includes('COP') || upper.includes('COL$')) return 'COP';
   if (upper.includes('CHF')) return 'CHF';
+  if (upper.includes('ZAR')) return 'ZAR';
   if (upper.includes('SEK')) return 'SEK';
   if (upper.includes('NOK')) return 'NOK';
   if (upper.includes('DKK')) return 'DKK';

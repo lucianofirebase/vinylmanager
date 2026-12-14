@@ -199,6 +199,19 @@
      * Calculates the two candidates (Option A: Max stock, Option B: Best average cost)
      * and their financial analytics for presentation in the Bento Grid.
      */
+    /**
+     * Cuánto se ahorra en envío por pedirle todo junto al vendedor en vez de un pedido por disco,
+     * con el mismo cálculo de envío que el resto de la app. En la moneda del vendedor; 0 si no hay ahorro.
+     */
+    consolidatedShippingSavings(seller, shippingCalculator = null) {
+      const listings = (seller && seller.listings) || [];
+      const calcShipping = shippingCalculator || global.ShippingEngine?.calculateSellerShipping || global.calculateSellerShipping;
+      if (listings.length < 2 || typeof calcShipping !== 'function') return 0;
+      const separate = listings.reduce((sum, l) => sum + calcShipping(seller, [l]), 0);
+      const together = calcShipping(seller, listings);
+      return Math.max(separate - together, 0);
+    },
+
     calculateSmartPurchaseCandidates(filteredSellers, targetReleases, totalWantsCount = 1) {
       if (!Array.isArray(filteredSellers) || filteredSellers.length === 0 || !Array.isArray(targetReleases) || targetReleases.length === 0) {
         return null;
@@ -260,7 +273,7 @@
       const subtotalA = (sellerA.listings || []).reduce((sum, l) => sum + (l.priceVal || 0), 0);
       const totalCostA = sellerA.totalPrice || (subtotalA + (sellerA.estimatedShipping || 0));
       const shippingCostA = Math.max(totalCostA - subtotalA, 0);
-      const estSavingsA = Math.max(((sellerA.listings?.length || 1) - 1) * 18.50, 24);
+      const estSavingsA = OptimizerService.consolidatedShippingSavings(sellerA);
       const coveragePercentA = (((sellerA.listings?.length || 0) / Math.max(totalWantsCount, 1)) * 100).toFixed(2);
       const avgCostPerPieceA = totalCostA / Math.max(sellerA.listings?.length || 1, 1);
 

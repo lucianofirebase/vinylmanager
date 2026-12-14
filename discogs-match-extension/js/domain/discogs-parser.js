@@ -498,7 +498,7 @@
           else if (upperPrice.includes('€') || upperPrice.includes('EUR')) currency = 'EUR';
           else if (upperPrice.includes('£') || upperPrice.includes('GBP')) currency = 'GBP';
           else if (upperPrice.includes('¥') || upperPrice.includes('JPY')) currency = 'JPY';
-          else if (upperPrice.includes('MEX$') || upperPrice.includes('MXN')) currency = 'MXN';
+          else if (upperPrice.includes('MEX$') || upperPrice.includes('MX$') || upperPrice.includes('MXN')) currency = 'MXN';
           else if (upperPrice.includes('CA$') || upperPrice.includes('C$') || upperPrice.includes('CAD')) currency = 'CAD';
           else if (upperPrice.includes('A$') || upperPrice.includes('AUD')) currency = 'AUD';
           else if (upperPrice.includes('NZ$') || upperPrice.includes('NZD')) currency = 'NZD';

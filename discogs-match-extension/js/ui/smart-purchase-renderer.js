@@ -155,7 +155,7 @@ function buildSmartPurchaseHtml(candidates) {
             </div>
             <div class="border-l border-hairline-light pl-4 bg-prada-red-bg px-2 py-0.5 cursor-help" data-tooltip="Ahorro estimado respecto a comprar discos individualmente con envíos separados" data-tooltip-pos="top">
               <span class="text-[10px] uppercase tracking-wider text-prada-red font-bold block">AHORRO EN FLETE</span>
-              <span class="font-bold text-base sm:text-lg tracking-tight text-prada-red">-$${estSavingsA.toFixed(2)} <span class="text-[11px] font-normal">USD</span></span>
+              <span class="font-bold text-base sm:text-lg tracking-tight text-prada-red">${estSavingsA > 0 ? '-' + formatPrice(estSavingsA, sellerA.currency) : '—'}</span>
             </div>
           </div>
         </div>
