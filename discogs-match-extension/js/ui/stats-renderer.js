@@ -22,7 +22,8 @@ async function enrichWantlistStats() {
 // Availability classification helper: partitions Wantlist into:
 // 1) wantsForSale (at least 1 copy shipping to destination)
 // 2) wantsBlockedByShipping (copies exist worldwide, but none ship to destination)
-// 3) wantsTrulyUnavailable (0 copies worldwide in all Discogs)
+// 3) wantsTrulyUnavailable (scanned: 0 copies worldwide in all Discogs)
+// 4) wantsUnverified (not scanned yet, or the scan failed: unknown, never shown as sold out)
 function classifyWantlistAvailability(allWants = [], allListings = [], buyerCountryVal = 'Uruguay') {
   const wants = (allWants || []).filter(w => w && w.id != null);
   const listings = (allListings || []).filter(l => l && l.releaseId != null);
@@ -70,8 +71,12 @@ function classifyWantlistAvailability(allWants = [], allListings = [], buyerCoun
     return isBlocked(w) ? 1 : 0;
   };
 
-  const wantsBlockedByShipping = wantsNotForSale.filter(w => isBlocked(w));
-  const wantsTrulyUnavailable = wantsNotForSale.filter(w => !isBlocked(w));
+  // Sin datos de escaneo (o escaneo fallido): no se sabe si hay copias, así que no es "agotado".
+  const isUnverified = (w) => !!w.scanFailed || (typeof w.totalWorldListings !== 'number' && !isBlocked(w));
+
+  const wantsUnverified = wantsNotForSale.filter(w => isUnverified(w));
+  const wantsBlockedByShipping = wantsNotForSale.filter(w => !isUnverified(w) && isBlocked(w));
+  const wantsTrulyUnavailable = wantsNotForSale.filter(w => !isUnverified(w) && !isBlocked(w));
 
   return {
     totalWantsCount: wants.length,
@@ -79,6 +84,7 @@ function classifyWantlistAvailability(allWants = [], allListings = [], buyerCoun
     wantsNotForSale,
     wantsBlockedByShipping,
     wantsTrulyUnavailable,
+    wantsUnverified,
     buyerCountryVal,
     isBlockedByShipping: isBlocked,
     getWorldCount: getCount
@@ -115,6 +121,7 @@ function calculateAndRenderStats() {
       wantsNotForSale,
       wantsBlockedByShipping,
       wantsTrulyUnavailable,
+      wantsUnverified,
       totalWantsCount,
       isBlockedByShipping,
       getWorldCount
@@ -125,14 +132,18 @@ function calculateAndRenderStats() {
     const sortedBlocked = [...wantsBlockedByShipping].sort((a, b) => getWorldCount(b) - getWorldCount(a));
     const sortedTrulyUnavailable = [...wantsTrulyUnavailable].sort((a, b) => (b.wantCount || 0) - (a.wantCount || 0));
 
-    const renderNotForSaleItem = (w, isBlocked) => {
+    const renderNotForSaleItem = (w, isBlocked, isUnverified = false) => {
       const worldCount = getWorldCount(w);
       const locations = w.unshippableLocations || [];
       const locationsText = locations.length > 0
         ? `<span class="badge-seller-countries font-mono text-[9px] text-muted-graphite uppercase" title="Vendedores ubicados en: ${escapeHTML(locations.join(', '))}">📍 ${escapeHTML(locations.slice(0, 3).join(', '))}${locations.length > 3 ? ' +' + (locations.length - 3) : ''}</span>`
         : '';
       
-      const badgeHtml = isBlocked
+      const badgeHtml = isUnverified
+        ? `<div class="flex items-center gap-1.5 mt-1">
+             <span class="badge-unverified font-mono text-[9px] font-bold uppercase bg-surface-low text-muted-graphite border border-hairline-light px-1.5 py-0.5" title="Este disco todavía no se escaneó o su escaneo falló. Volvé a escanear para saber si hay copias.">⏳ Sin verificar · volvé a escanear</span>
+           </div>`
+        : isBlocked
         ? `<div class="flex items-center flex-wrap gap-1.5 mt-1">
              <span class="badge-shipping-blocked font-mono text-[9px] font-bold uppercase bg-amber-50 text-amber-800 border border-amber-300 px-1.5 py-0.5">🌍 ${worldCount > 0 ? worldCount + ' en venta' : 'En venta'} · Sin envío a ${escapeHTML(buyerCountryVal)}</span>
              ${locationsText}
@@ -141,12 +152,12 @@ function calculateAndRenderStats() {
              <span class="badge-truly-unavailable font-mono text-[9px] font-bold uppercase bg-prada-red-bg text-prada-red border border-prada-red/40 px-1.5 py-0.5">🚫 0 en venta en Discogs</span>
            </div>`;
 
-      const discogsBtn = isBlocked
-        ? `<a href="https://www.discogs.com/sell/release/${w ? w.id : ''}?limit=100" target="_blank" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1 shadow-2xs" title="Ver copias en venta en otros países"><span>OFERTAS (${worldCount > 0 ? worldCount : '↗'})</span><span class="material-symbols-outlined text-[12px]">open_in_new</span></a>`
+      const discogsBtn = (isBlocked || isUnverified)
+        ? `<a href="https://www.discogs.com/sell/release/${w ? w.id : ''}?limit=100" target="_blank" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1 shadow-2xs" title="Ver copias en venta en otros países"><span>OFERTAS (${!isUnverified && worldCount > 0 ? worldCount : '↗'})</span><span class="material-symbols-outlined text-[12px]">open_in_new</span></a>`
         : `<a href="https://www.discogs.com/release/${w ? w.id : ''}" target="_blank" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1 shadow-2xs" title="Ver ficha técnica en Discogs"><span>FICHA DISCOGS</span><span class="material-symbols-outlined text-[12px]">open_in_new</span></a>`;
 
       return `
-        <div class="not-for-sale-row shrink-0 flex items-center justify-between p-3 border border-hairline-light bg-pure-white hover:border-pitch-black transition-all shadow-2xs font-mono" data-category="${isBlocked ? 'blocked' : 'zero'}">
+        <div class="not-for-sale-row shrink-0 flex items-center justify-between p-3 border border-hairline-light bg-pure-white hover:border-pitch-black transition-all shadow-2xs font-mono" data-category="${isUnverified ? 'pending' : (isBlocked ? 'blocked' : 'zero')}">
           <div class="not-for-sale-info flex items-center gap-3 min-w-0 flex-1">
             <div class="not-for-sale-cover w-11 h-11 border border-hairline-dark bg-bone shrink-0 overflow-hidden relative shadow-2xs" style="background-image: url('${(w && w.image) ? w.image : ''}'); background-size: cover; background-position: center;">
               ${(!w || !w.image) ? `<span class="flex items-center justify-center h-full text-muted-graphite"><span class="material-symbols-outlined text-lg">album</span></span>` : ''}
@@ -457,6 +468,10 @@ function calculateAndRenderStats() {
                   data-tooltip="Ver discos que ninguna tienda en el mundo tiene actualmente en venta" data-tooltip-pos="top">
                   🚫 AGOTADOS MUNDIALMENTE (${wantsTrulyUnavailable.length})
                 </button>
+                ${wantsUnverified.length > 0 ? `<button type="button" class="not-for-sale-tab-btn cursor-pointer" data-filter="pending"
+                  data-tooltip="Discos todavía sin escanear o cuyo escaneo falló: no se sabe si hay copias" data-tooltip-pos="top">
+                  ⏳ SIN VERIFICAR (${wantsUnverified.length})
+                </button>` : ''}
               </div>
               <button type="button" id="btn-toggle-not-for-sale-height" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 shadow-2xs cursor-pointer ml-auto" data-tooltip="Alternar entre ajustar la lista al alto del bloque o desplegar todos los discos hacia abajo" data-tooltip-pos="top">
                 <span class="material-symbols-outlined text-[14px]">unfold_more</span>
@@ -467,7 +482,8 @@ function calculateAndRenderStats() {
             <div class="not-for-sale-list flex-1 min-h-0 overflow-y-auto flex flex-col gap-2 pr-1">
               ${wantsNotForSale.length > 0 ? (
                 [...sortedBlocked.map(w => renderNotForSaleItem(w, true)),
-                 ...sortedTrulyUnavailable.map(w => renderNotForSaleItem(w, false))].join('')
+                 ...sortedTrulyUnavailable.map(w => renderNotForSaleItem(w, false)),
+                 ...wantsUnverified.map(w => renderNotForSaleItem(w, false, true))].join('')
               ) : `
                 <p class="font-mono text-xs text-muted-graphite p-8 text-center bg-ivory-warm border border-hairline-dark">
                   ✓ ¡Excelente! Todos los discos de tu lista tienen al menos una copia disponible para comprar hoy.

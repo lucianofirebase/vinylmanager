@@ -494,7 +494,9 @@ async function loadWantlist() {
         wantCount: w.wantCount,
         year: w.year,
         forSaleCount: w.forSaleCount || 0,
-        totalWorldListings: w.totalWorldListings || 0,
+        // undefined = todavía no escaneado (no confundir con "0 copias en el mundo").
+        totalWorldListings: typeof w.totalWorldListings === 'number' ? w.totalWorldListings : undefined,
+        scanFailed: !!w.scanFailed,
         unshippableCount: w.unshippableCount || 0,
         unshippableLocations: w.unshippableLocations || [],
         isBlockedByShipping: !!w.isBlockedByShipping,
@@ -782,7 +784,8 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '') {
       isFromCache: false,
       totalWorldListings: item.forSaleCount || 0,
       unshippableCount: 0,
-      unshippableLocations: []
+      unshippableLocations: [],
+      scanFailed: true
     };
   }
 }
@@ -1292,20 +1295,7 @@ async function refreshWantlistIncremental() {
           const item = batchItems[bIdx];
           if (!result.isFromCache) hasLiveFetch = true;
           state.allListings.push(...result.listings);
-          const initialForSale = typeof item.forSaleCount === 'number' ? item.forSaleCount : 0;
-          const parsedWorld = typeof result.totalWorldListings === 'number' ? result.totalWorldListings : 0;
-          const effectiveWorld = Math.max(parsedWorld, initialForSale, (result.listings ? result.listings.length : 0));
-
-          item.totalWorldListings = effectiveWorld;
-          item.unshippableCount = result.unshippableCount || (effectiveWorld > 0 && (!result.listings || result.listings.length === 0) ? effectiveWorld : 0);
-          item.unshippableLocations = result.unshippableLocations || [];
-          item.hasShippingBlockNotice = !!result.hasShippingBlockNotice;
-          item.isBlockedByShipping = !!result.isBlockedByShipping || (effectiveWorld > 0 && (!result.listings || result.listings.length === 0));
-          item.forSaleCount = effectiveWorld;
-          if (result.communityStats) {
-            if (result.communityStats.wantCount !== null) item.wantCount = result.communityStats.wantCount;
-            if (result.communityStats.haveCount !== null) item.haveCount = result.communityStats.haveCount;
-          }
+          ScanPlan.applyScanResult(item, result);
         });
         
         const uniqueSellers = new Set(state.allListings.map(l => l.sellerName));

@@ -31,7 +31,14 @@ describe('ScanPlan.applyScanResult', () => {
   test('sin ofertas enviables pero con stock mundial: bloqueado por envío', () => {
     const item = ScanPlan.applyScanResult({ forSaleCount: 3 }, { listings: [], totalWorldListings: 1 });
     assert.deepStrictEqual(item, { forSaleCount: 3, totalWorldListings: 3, unshippableCount: 3, unshippableLocations: [],
-      hasShippingBlockNotice: false, isBlockedByShipping: true });
+      hasShippingBlockNotice: false, isBlockedByShipping: true, scanFailed: false });
+  });
+  test('escaneo fallido: marca scanFailed; un escaneo correcto lo limpia', () => {
+    const item = ScanPlan.applyScanResult({ forSaleCount: 0 }, { listings: [], totalWorldListings: 0, scanFailed: true });
+    assert.strictEqual(item.scanFailed, true);
+    ScanPlan.applyScanResult(item, { listings: [{}], totalWorldListings: 10 });
+    assert.strictEqual(item.scanFailed, false);
+    assert.strictEqual(item.totalWorldListings, 10);
   });
   test('estadísticas de comunidad: 0 se copia, null y vacío no pisan', () => {
     const item = ScanPlan.applyScanResult({ haveCount: 5, lowPrice: '$9' },

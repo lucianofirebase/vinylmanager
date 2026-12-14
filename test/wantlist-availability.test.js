@@ -178,4 +178,18 @@ describe('Wantlist Availability & Destination Shipping Verification', () => {
     assert.strictEqual(result.wantsTrulyUnavailable.length, 0, 'No debe considerarse agotado mundialmente');
     assert.strictEqual(result.getWorldCount(wants[0]), 2);
   });
+
+  test('Sin verificar: un disco sin escanear o con escaneo fallido no se muestra como agotado', () => {
+    const wants = [
+      { id: 501, title: 'Gaze EP', forSaleCount: 0 },                                   // todavía sin escanear
+      { id: 502, title: 'Fallido', totalWorldListings: 0, forSaleCount: 0, scanFailed: true },
+      { id: 503, title: 'Agotado de verdad', totalWorldListings: 0, forSaleCount: 0 },  // escaneado: 0 copias
+      { id: 504, title: 'Sin escanear con stock según la API', forSaleCount: 7 }         // heurística existente: sin envío
+    ];
+    const result = classifyWantlistAvailability(wants, [], 'Uruguay');
+    assert.deepStrictEqual(result.wantsUnverified.map(w => w.id), [501, 502]);
+    assert.deepStrictEqual(result.wantsTrulyUnavailable.map(w => w.id), [503]);
+    assert.deepStrictEqual(result.wantsBlockedByShipping.map(w => w.id), [504]);
+    assert.strictEqual(result.wantsNotForSale.length, 4);
+  });
 });

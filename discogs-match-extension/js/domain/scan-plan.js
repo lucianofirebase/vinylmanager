@@ -58,6 +58,8 @@
     item.hasShippingBlockNotice = !!result.hasShippingBlockNotice;
     item.isBlockedByShipping = !!result.isBlockedByShipping || noneShippable;
     item.forSaleCount = effectiveWorld;
+    // Si el escaneo falló, el disco queda "sin verificar" (no "agotado"); un escaneo correcto lo limpia.
+    item.scanFailed = !!result.scanFailed;
 
     const stats = result.communityStats;
     if (stats) {
