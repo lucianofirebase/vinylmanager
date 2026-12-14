@@ -531,6 +531,13 @@ function highlightQueryText(text, query) {
   return escaped.replace(regex, '<mark class="highlight-matched-text">$1</mark>');
 }
 
+// Envío que informó Discogs para este listado, o null si no lo informó (no se inventa un valor).
+function knownListingShipping(l) {
+  if (l && l.isDirectFree) return 0;
+  const v = l && (typeof l.shippingVal === 'number' ? l.shippingVal : parseFloat(l.shippingVal));
+  return v > 0 ? v : null;
+}
+
 // Sort seller listings by column and direction
 function sortSellerListings(listings, col, dir = 'asc') {
   const sorted = [...listings];
@@ -547,8 +554,10 @@ function sortSellerListings(listings, col, dir = 'asc') {
       return dir === 'asc' ? rB - rA : rA - rB;
     }
     if (col === 'shipping') {
-      const sA = typeof a.shippingVal === 'number' ? a.shippingVal : (parseFloat(a.shippingVal) || 18.5);
-      const sB = typeof b.shippingVal === 'number' ? b.shippingVal : (parseFloat(b.shippingVal) || 18.5);
+      // Los listados sin envío informado van al final en ambos sentidos.
+      const sA = knownListingShipping(a);
+      const sB = knownListingShipping(b);
+      if (sA === null || sB === null) return (sA === null) - (sB === null);
       return dir === 'asc' ? sA - sB : sB - sA;
     }
     if (col === 'title') {
@@ -630,7 +639,9 @@ function buildSellerListingRowsHtml(activeListings, seller, priorityIds, searchQ
           ${priceHighlightHtml}
         </div>
         <div class="col-span-2 text-right font-mono text-[11px]">
-          <span class="text-muted-graphite line-through text-[10px] block" data-tooltip="Costo de envío individual estándar sin consolidar" data-tooltip-pos="top">${formatPrice(list.shippingVal || 18.50, list.currency)}</span>
+          ${knownListingShipping(list) !== null
+            ? `<span class="text-muted-graphite line-through text-[10px] block" data-tooltip="Envío que informa Discogs si comprás solo este disco" data-tooltip-pos="top">${formatPrice(knownListingShipping(list), list.currency)}</span>`
+            : `<span class="text-muted-graphite line-through text-[10px] block" data-tooltip="Discogs no informa el envío de este disco: es una estimación de la app si lo comprás solo" data-tooltip-pos="top">≈ ${formatPrice(calculateSellerShipping(seller, [list]), seller.currency)}</span>`}
           <span class="font-bold text-prada-emerald block" data-tooltip="Costo prorrateado de envío por disco comprando este lote agrupado" data-tooltip-pos="top">LOTE: ${formatPrice(bundleItemShipping, seller.currency)}</span>
         </div>
         <div class="col-span-2 flex justify-center gap-1">
