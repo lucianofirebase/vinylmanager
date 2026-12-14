@@ -18,7 +18,50 @@
     return clean;
   }
 
+  // Grado Goldmine desde un texto ("Near Mint (NM or M-)", "VG+", ...). null si no se reconoce.
+  function gradeFromText(text) {
+    if (/Near Mint|\bNM\b|\bM-(?!\w)/i.test(text)) return 'NM';
+    if (/\bMint\b|\bM\b/i.test(text) && !/Near/i.test(text)) return 'M';
+    if (/Very Good Plus|VG\+|VGplus/i.test(text)) return 'VG+';
+    if (/Very Good|\bVG\b/i.test(text)) return 'VG';
+    if (/Good Plus|G\+|Gplus/i.test(text)) return 'G+';
+    if (/\bGood\b|\bG\b/i.test(text)) return 'G';
+    if (/\bFair\b|\bF\b/i.test(text)) return 'F';
+    if (/\bPoor\b|\bP\b/i.test(text)) return 'P';
+    return null;
+  }
+
   const DiscogsParser = {
+    /**
+     * Condición del disco y de la funda desde el texto de la oferta. Formatos:
+     * "Media: Near Mint (NM or M-) Sleeve: Very Good Plus (VG+)" o "Very Good (VG) / Good Plus (G+)".
+     * sleeveOverride: texto del elemento de funda si la página lo trae aparte.
+     * Sin dato de funda: 'VG' (valor por defecto histórico). Funda Generic / No Cover / Not Graded: 'Generic'.
+     */
+    parseConditionText(text, sleeveOverride = null) {
+      const full = String(text || '').trim();
+      let mediaText = full;
+      let sleeveText = null;
+      const label = /Sleeve(?:\s+Condition)?\s*:/i.exec(full);
+      if (label) {
+        mediaText = full.slice(0, label.index);
+        sleeveText = full.slice(label.index + label[0].length);
+      } else if (/\s\/\s/.test(full)) {
+        const parts = full.split(/\s\/\s/);
+        mediaText = parts[0];
+        sleeveText = parts.slice(1).join(' / ');
+      }
+      if (sleeveOverride != null && String(sleeveOverride).trim()) sleeveText = String(sleeveOverride);
+      mediaText = mediaText.replace(/Media(?:\s+Condition)?\s*:/i, '');
+
+      const mediaCondition = gradeFromText(mediaText) || 'VG+';
+      let sleeveCondition = 'VG';
+      if (sleeveText != null) {
+        sleeveCondition = /Generic|No Cover|Not Graded/i.test(sleeveText) ? 'Generic' : (gradeFromText(sleeveText) || 'VG');
+      }
+      return { mediaCondition, sleeveCondition };
+    },
+
     upgradeDiscogsImageUrl,
 
     parseLocalePrice(cleanPrice, currency) {
@@ -529,30 +572,11 @@
           const freeShippingThreshold = parsedThresholds.aspBannerThreshold || null;
 
           const conditionEl = row.querySelector('.item_condition, .condition');
-          let mediaCondition = 'VG+';
-          let sleeveCondition = 'VG';
-
-          if (conditionEl) {
-            const text = conditionEl.textContent.trim();
-            if (/Near Mint|\bNM\b|\bM-\b/i.test(text)) mediaCondition = 'NM';
-            else if (/\bMint\b|\bM\b/i.test(text) && !/Near/i.test(text)) mediaCondition = 'M';
-            else if (/Very Good Plus|VG\+|VGplus/i.test(text)) mediaCondition = 'VG+';
-            else if (/Very Good|\bVG\b/i.test(text)) mediaCondition = 'VG';
-            else if (/Good Plus|G\+|Gplus/i.test(text)) mediaCondition = 'G+';
-            else if (/\bGood\b|\bG\b/i.test(text)) mediaCondition = 'G';
-            else if (/\bFair\b|\bF\b/i.test(text)) mediaCondition = 'F';
-            else if (/\bPoor\b|\bP\b/i.test(text)) mediaCondition = 'P';
-
-            if (text.includes('(') || text.includes('/')) {
-              const sleeveText = text.split(/[\(/]/)[1] || '';
-              if (/Near Mint|\bNM\b|\bM-\b/i.test(sleeveText)) sleeveCondition = 'NM';
-              else if (/\bMint\b|\bM\b/i.test(sleeveText) && !/Near/i.test(sleeveText)) sleeveCondition = 'M';
-              else if (/Very Good Plus|VG\+|VGplus/i.test(sleeveText)) sleeveCondition = 'VG+';
-              else if (/Very Good|\bVG\b/i.test(sleeveText)) sleeveCondition = 'VG';
-              else if (/Good Plus|G\+|Gplus/i.test(sleeveText)) sleeveCondition = 'G+';
-              else if (/\bGood\b|\bG\b/i.test(sleeveText)) sleeveCondition = 'G';
-            }
-          }
+          const sleeveEl = row.querySelector('.item_sleeve_condition');
+          const { mediaCondition, sleeveCondition } = DiscogsParser.parseConditionText(
+            conditionEl ? conditionEl.textContent : '',
+            sleeveEl ? sleeveEl.textContent : null
+          );
 
           let mediaCondClass = mediaCondition;
           if (mediaCondClass === 'VG+') mediaCondClass = 'VGplus';

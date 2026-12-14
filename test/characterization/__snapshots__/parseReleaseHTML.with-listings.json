@@ -31,7 +31,7 @@
         },
         "mediaCondition": "NM",
         "mediaCondClass": "NM",
-        "sleeveCondition": "NM",
+        "sleeveCondition": "VG+",
         "listingUrl": "https://www.discogs.com/sell/item/900001",
         "listingId": "900001"
       },
@@ -51,7 +51,7 @@
         "thresholds": {},
         "mediaCondition": "VG",
         "mediaCondClass": "VG",
-        "sleeveCondition": "VG",
+        "sleeveCondition": "G+",
         "listingUrl": "https://www.discogs.com/sell/item/900002",
         "listingId": "900002"
       },
@@ -71,7 +71,7 @@
         "thresholds": {},
         "mediaCondition": "M",
         "mediaCondClass": "M",
-        "sleeveCondition": "M",
+        "sleeveCondition": "VG",
         "listingUrl": "https://www.discogs.com/sell/item/900003",
         "listingId": "900003"
       }
@@ -126,7 +126,7 @@
         },
         "mediaCondition": "NM",
         "mediaCondClass": "NM",
-        "sleeveCondition": "NM",
+        "sleeveCondition": "VG+",
         "listingUrl": "https://www.discogs.com/sell/item/900001",
         "listingId": "900001"
       },
@@ -146,7 +146,7 @@
         "thresholds": {},
         "mediaCondition": "VG",
         "mediaCondClass": "VG",
-        "sleeveCondition": "VG",
+        "sleeveCondition": "G+",
         "listingUrl": "https://www.discogs.com/sell/item/900002",
         "listingId": "900002"
       },
@@ -166,7 +166,7 @@
         "thresholds": {},
         "mediaCondition": "M",
         "mediaCondClass": "M",
-        "sleeveCondition": "M",
+        "sleeveCondition": "VG",
         "listingUrl": "https://www.discogs.com/sell/item/900003",
         "listingId": "900003"
       }
