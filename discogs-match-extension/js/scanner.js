@@ -790,6 +790,19 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '') {
 
 // Step 3: Start Marketplace Scan
 // País de destino y token de Discogs son obligatorios para escanear. Devuelve false (y avisa) si falta alguno.
+// Oculta el aviso flotante de "resultados en caché".
+function dismissScanNotice() {
+  if (typeof dismissCachedNotification === 'function') {
+    dismissCachedNotification();
+  } else {
+    const floatingNotice = document.getElementById('cached-scan-floating-notification');
+    if (floatingNotice) {
+      floatingNotice.classList.remove('show');
+      floatingNotice.style.display = 'none';
+    }
+  }
+}
+
 function checkScanPrerequisites() {
   // Require buyer country and Discogs token before scanning
   const activeCountry = (typeof buyerCountry !== 'undefined' && buyerCountry && buyerCountry.value) ||
@@ -1008,6 +1021,39 @@ function finishScanUI() {
   updateForwardAndBackButtons();
 }
 
+// Escaneo terminado: agrupa por vendedor, verifica políticas oficiales de envío de las 30 mejores tiendas, cierra pestañas proxy, dibuja y guarda.
+async function finalizeScanResults() {
+  log('Escaneo completado. Procesando y agrupando resultados...', 'success');
+  
+  // Group and show results
+  groupListingsBySeller();
+
+  // Proactively verify official Discogs v3 shipping policies for top matching sellers
+  if (state.groupedSellers && state.groupedSellers.length > 0) {
+    const buyerCountryVal = (buyerCountry ? buyerCountry.value : (state && state.buyerCountry ? state.buyerCountry : '')) || '';
+    const topCandidates = state.groupedSellers.slice(0, 30);
+    if (buyerCountryVal && typeof loadSellerShippingPolicies === 'function') {
+      log(`Verificando políticas oficiales de envío hacia ${buyerCountryVal} para las mejores tiendas...`, 'action');
+      try {
+        await loadSellerShippingPolicies(topCandidates, buyerCountryVal);
+        groupListingsBySeller();
+      } catch (e) {}
+    }
+  }
+  
+  // Close background tab if we opened one
+  if (typeof closeAllProxyTabs === 'function') {
+    closeAllProxyTabs();
+  } else if (state.proxyTabId !== null) {
+    chrome.tabs.remove(state.proxyTabId);
+    state.proxyTabId = null;
+  }
+
+  renderResults();
+  saveCompletedScanResults();
+  dismissScanNotice();
+}
+
 async function startMarketplaceScan(startIndex = 0) {
   // Ensure startIndex is a valid number (handles PointerEvent from button click event listeners)
   if (typeof startIndex !== 'number') {
@@ -1023,15 +1069,7 @@ async function startMarketplaceScan(startIndex = 0) {
   
   // Lock filters dynamically while scanning
   toggleFiltersState(false);
-  if (typeof dismissCachedNotification === 'function') {
-    dismissCachedNotification();
-  } else {
-    const floatingNotice = document.getElementById('cached-scan-floating-notification');
-    if (floatingNotice) {
-      floatingNotice.classList.remove('show');
-      floatingNotice.style.display = 'none';
-    }
-  }
+  dismissScanNotice();
   
   announceScanStart(startIndex);
   
@@ -1092,44 +1130,7 @@ async function startMarketplaceScan(startIndex = 0) {
       }
     }
     
-    log('Escaneo completado. Procesando y agrupando resultados...', 'success');
-    
-    // Group and show results
-    groupListingsBySeller();
-
-    // Proactively verify official Discogs v3 shipping policies for top matching sellers
-    if (state.groupedSellers && state.groupedSellers.length > 0) {
-      const buyerCountryVal = (buyerCountry ? buyerCountry.value : (state && state.buyerCountry ? state.buyerCountry : '')) || '';
-      const topCandidates = state.groupedSellers.slice(0, 30);
-      if (buyerCountryVal && typeof loadSellerShippingPolicies === 'function') {
-        log(`Verificando políticas oficiales de envío hacia ${buyerCountryVal} para las mejores tiendas...`, 'action');
-        try {
-          await loadSellerShippingPolicies(topCandidates, buyerCountryVal);
-          groupListingsBySeller();
-        } catch (e) {}
-      }
-    }
-    
-    // Close background tab if we opened one
-    if (typeof closeAllProxyTabs === 'function') {
-      closeAllProxyTabs();
-    } else if (state.proxyTabId !== null) {
-      chrome.tabs.remove(state.proxyTabId);
-      state.proxyTabId = null;
-    }
-
-    renderResults();
-    saveCompletedScanResults();
-    if (typeof dismissCachedNotification === 'function') {
-      dismissCachedNotification();
-    } else {
-      const floatingNotice = document.getElementById('cached-scan-floating-notification');
-      if (floatingNotice) {
-        floatingNotice.classList.remove('show');
-        floatingNotice.style.display = 'none';
-      }
-    }
-    
+    await finalizeScanResults();
   } catch (error) {
     reportScanError(error);
   } finally {
