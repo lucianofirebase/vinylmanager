@@ -43,4 +43,41 @@ describe('reescanear solo los discos sin stock directo', () => {
     assert.match(r.zeroTab, /AGOTADOS MUNDIALMENTE \(1\)/);
     assert.deepStrictEqual(r.keptListings, [1]);
   });
+
+  test('↻ de un disco y reescaneo de un vendedor: solo sus discos, en vivo', async () => {
+    const r = await ctx.page.evaluate(async () => {
+      window.saveCompletedScanResults = () => {};
+      const L = (releaseId, sellerName) => ({ releaseId, sellerName, shipsFrom: 'Germany', currency: 'EUR', priceVal: 20, shippingVal: 5,
+        mediaCondition: 'NM', sleeveCondition: 'VG+', rating: 99, ratingCount: 10, thresholds: {}, listingId: releaseId + sellerName });
+      state.wants = [1, 2, 3, 4].map(id => ({ id, title: 'Disco ' + id, artist: 'A' }));
+      state.allListings = [L(1, 'vinylhaus'), L(2, 'vinylhaus'), L(3, 'otra_tienda'), L(4, 'otra_tienda')];
+      groupListingsBySeller();
+      switchTab('sellers');
+      renderResults();
+      const calls = [];
+      window.scanSingleRelease = async (item, i, total, est, options) => {
+        calls.push({ id: item.id, forceLive: !!(options && options.forceLive) });
+        return { listings: [L(item.id, item.id === 2 ? 'nueva_tienda' : 'vinylhaus')], totalWorldListings: 1, worldCountExact: true };
+      };
+      const wait = async () => {
+        for (let t = 0; t < 50 && (calls.length === 0 || state.isScanning); t++) await new Promise(res => setTimeout(res, 50));
+        await new Promise(res => setTimeout(res, 50));
+      };
+      const sellerBtn = document.querySelector('.btn-rescan-seller[data-seller-name="vinylhaus"]');
+      sellerBtn.click();
+      await wait();
+      const sellerCalls = calls.splice(0);
+      const releaseBtns = document.querySelectorAll('.btn-rescan-release[data-release-id="3"]').length;
+      document.querySelector('.btn-rescan-release[data-release-id="3"]').click();
+      await wait();
+      return {
+        sellerCalls, releaseCalls: calls, releaseBtns,
+        sellers: state.groupedSellers.map(s => s.name + ':' + s.listings.map(l => l.releaseId).join(',')).sort()
+      };
+    });
+    assert.deepStrictEqual(r.sellerCalls, [{ id: 1, forceLive: true }, { id: 2, forceLive: true }]);
+    assert.ok(r.releaseBtns >= 1);
+    assert.deepStrictEqual(r.releaseCalls, [{ id: 3, forceLive: true }]);
+    assert.deepStrictEqual(r.sellers, ['nueva_tienda:2', 'otra_tienda:4', 'vinylhaus:1,3']);
+  });
 });

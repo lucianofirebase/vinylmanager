@@ -168,7 +168,8 @@ function calculateAndRenderStats() {
               ${badgeHtml}
             </div>
           </div>
-          <div class="shrink-0 ml-2">
+          <div class="shrink-0 ml-2 flex items-center gap-1.5">
+            ${w ? renderRescanReleaseButton(w.id) : ''}
             ${discogsBtn}
           </div>
         </div>

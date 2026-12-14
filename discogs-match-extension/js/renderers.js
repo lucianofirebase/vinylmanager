@@ -605,7 +605,7 @@ function buildSellerListingRowsHtml(activeListings, seller, priorityIds, searchQ
 
     listingsHtml += `
       <div class="seller-listing-row ${rowHighlightClass} grid grid-cols-12 gap-4 items-center px-4 py-3.5 border border-hairline-light hover:border-prada-blue bg-ivory-warm/40 transition-colors cursor-pointer" data-seller="${escapeHTML(seller.name)}" data-page="${pageNumber}" style="${isHiddenStyle}">
-        <div class="col-span-5 flex items-center gap-3">
+        <div class="col-span-4 flex items-center gap-3">
           <input checked="" class="h-4 w-4 border-hairline-dark text-prada-red shrink-0 focus:ring-0 cursor-pointer" type="checkbox"
             data-tooltip="Incluir o excluir este disco del cálculo de subtotal y envío" data-tooltip-pos="top"/>
           <div class="w-12 h-12 bg-bone border border-hairline-light shrink-0 overflow-hidden relative group/img cursor-pointer"
@@ -633,7 +633,8 @@ function buildSellerListingRowsHtml(activeListings, seller, priorityIds, searchQ
           <span class="text-muted-graphite line-through text-[10px] block" data-tooltip="Costo de envío individual estándar sin consolidar" data-tooltip-pos="top">${formatPrice(list.shippingVal || 18.50, list.currency)}</span>
           <span class="font-bold text-prada-emerald block" data-tooltip="Costo prorrateado de envío por disco comprando este lote agrupado" data-tooltip-pos="top">LOTE: ${formatPrice(bundleItemShipping, seller.currency)}</span>
         </div>
-        <div class="col-span-1 flex justify-center">
+        <div class="col-span-2 flex justify-center gap-1">
+          ${renderRescanReleaseButton(list.releaseId)}
           <a href="${list.listingUrl || (list.listingId ? 'https://www.discogs.com/sell/item/' + list.listingId : 'https://www.discogs.com/release/' + list.releaseId)}" target="_blank" class="w-7 h-7 border border-hairline-light hover:border-prada-blue hover:text-prada-blue flex items-center justify-center text-pitch-black transition-colors" title="Ver Oferta"
             data-tooltip="Abrir esta oferta específica del vendedor en Discogs" data-tooltip-pos="left">
             <span class="material-symbols-outlined text-[15px]">arrow_forward</span>

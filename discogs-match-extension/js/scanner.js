@@ -1365,7 +1365,7 @@ async function rescanReleases(items, onProgress = null) {
   const batchSize = ScanPlan.DEFAULT_BATCH_SIZE;
   let done = 0;
   try {
-    log(`Reescaneando en vivo ${items.length} discos sin stock directo...`, 'action');
+    log(`Reescaneando en vivo ${items.length} ${items.length === 1 ? 'disco' : 'discos'} (sin caché)...`, 'action');
     state.allListings = state.allListings.filter(l => !ids.has(String(l.releaseId)));
     for (let i = 0; i < items.length && !state.cancelRequested; i += batchSize) {
       const batchItems = items.slice(i, i + batchSize);

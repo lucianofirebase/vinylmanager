@@ -213,6 +213,10 @@ function createSellerCard(seller, idx, ctx) {
         </div>
       </div>
       <div class="flex items-center gap-2 font-mono">
+        <button type="button" class="btn-rescan-seller w-8 h-8 border border-hairline-light hover:border-pitch-black flex items-center justify-center text-pitch-black transition-colors cursor-pointer disabled:opacity-50" data-seller-name="${escapeHTML(seller.name)}" aria-label="Reescanear los discos de este vendedor"
+          data-tooltip="Volver a consultar Discogs para los discos de este vendedor (sin caché)" data-tooltip-pos="top">
+          <span class="material-symbols-outlined text-[16px] pointer-events-none">refresh</span>
+        </button>
         <a class="border border-hairline-light hover:border-prada-blue px-4 py-2 text-[10px] uppercase tracking-widest text-pitch-black hover:text-prada-blue transition-colors flex items-center gap-1 font-semibold cursor-pointer" href="https://www.discogs.com/seller/${encodeURIComponent(seller.name)}/mywants" target="_blank" rel="noreferrer"
           data-tooltip="Abrir los discos de tu Wantlist en la tienda de Discogs de este vendedor" data-tooltip-pos="top">
           <span>DISCOGS</span>
@@ -231,7 +235,7 @@ function createSellerCard(seller, idx, ctx) {
         <div class="min-w-[620px]">
           <!-- Table Header -->
           <div class="grid grid-cols-12 gap-4 px-4 py-2 bg-ivory-warm border-b border-hairline-light font-mono text-[9px] uppercase tracking-widest text-muted-graphite font-bold select-none">
-            <button type="button" class="btn-sort-col col-span-5 flex items-center gap-1.5 text-left hover:text-pitch-black transition-colors cursor-pointer ${currentSort?.col === 'title' ? 'text-prada-red font-extrabold' : 'text-muted-graphite'}" data-seller="${escapeHTML(seller.name)}" data-col="title" title="Ordenar por Título / Artista" data-tooltip="Ordenar alfabéticamente por artista o título" data-tooltip-pos="top">
+            <button type="button" class="btn-sort-col col-span-4 flex items-center gap-1.5 text-left hover:text-pitch-black transition-colors cursor-pointer ${currentSort?.col === 'title' ? 'text-prada-red font-extrabold' : 'text-muted-graphite'}" data-seller="${escapeHTML(seller.name)}" data-col="title" title="Ordenar por Título / Artista" data-tooltip="Ordenar alfabéticamente por artista o título" data-tooltip-pos="top">
               <span>DISCO / EDICIÓN</span>
               <span class="sort-icon font-mono text-[10px] ${currentSort?.col === 'title' ? 'text-prada-red font-bold' : 'text-muted-graphite/50 font-normal'}">${currentSort?.col === 'title' ? (currentSort.dir === 'asc' ? '↑' : '↓') : '↕'}</span>
             </button>
@@ -247,7 +251,7 @@ function createSellerCard(seller, idx, ctx) {
               <span>ENVÍO APROX / LOTE</span>
               <span class="sort-icon font-mono text-[10px] ${currentSort?.col === 'shipping' ? 'text-prada-red font-bold' : 'text-muted-graphite/50 font-normal'}">${currentSort?.col === 'shipping' ? (currentSort.dir === 'asc' ? '↑' : '↓') : '↕'}</span>
             </button>
-            <div class="col-span-1 text-center">ENLACE</div>
+            <div class="col-span-2 text-center">ENLACE</div>
           </div>
           
           <!-- Rows container -->
