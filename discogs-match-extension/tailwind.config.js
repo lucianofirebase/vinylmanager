@@ -4,7 +4,9 @@ const path = require('path');
 module.exports = {
   content: [
     path.join(__dirname, 'dashboard.html'),
-    path.join(__dirname, 'dashboard.js')
+    path.join(__dirname, 'dashboard.js'),
+    path.join(__dirname, 'js/**/*.js'),
+    path.join(__dirname, '*.html')
   ],
   darkMode: "class",
   theme: {

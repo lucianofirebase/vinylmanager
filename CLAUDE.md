@@ -21,6 +21,7 @@ Sí se usan, como librerías: `ShippingEngine`, `DiscogsParser`, `CurrencyServic
 ## Comandos
 - `npm test` → unit + chequeo de globales + smoke + caracterización (todo).
 - `npm run test:unit` · `npm run smoke` · `npm run check:globals` · `npm run check:syntax`
+- `npm run build:css-gaps` → regenera `utility-gaps.css` (clases de Tailwind que usa el código y faltan en `dashboard.css`). Correrlo al usar una clase nueva; `test/css-utilities.test.js` lo exige.
 - `npm run snapshots:update` solo si un cambio de salida es **intencional**; revisar el diff de `test/characterization/__snapshots__/`.
 - Smoke y caracterización usan Chrome/Edge instalados vía `playwright-core` (sin red, `chrome` simulado).
 

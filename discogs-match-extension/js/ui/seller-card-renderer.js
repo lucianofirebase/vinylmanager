@@ -231,7 +231,7 @@ function createSellerCard(seller, idx, ctx) {
     
     <!-- Expanded Inventory Details Panel with Horizontal Scroller for Mobile Safety -->
     <div class="listings-details border-t border-hairline-dark bg-pure-white flex flex-col" id="details-${seller.name}" style="${isAutoExpanded ? 'display: flex;' : 'display: none;'}">
-      <div class="overflow-x-auto w-full">
+      <div class="overflow-x-auto overflow-y-hidden w-full">
         <div class="min-w-[620px]">
           <!-- Table Header -->
           <div class="grid grid-cols-12 gap-4 px-4 py-2 bg-ivory-warm border-b border-hairline-light font-mono text-[9px] uppercase tracking-widest text-muted-graphite font-bold select-none">
