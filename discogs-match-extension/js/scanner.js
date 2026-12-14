@@ -935,35 +935,16 @@ async function startMarketplaceScan(startIndex = 0) {
       }
       
       // Adaptive batch throttling: if rate limit was triggered, switch to serial (1 by 1)
-      if (state.rateLimitTriggered || cooldownItemsLeft > 0) {
-        if (state.rateLimitTriggered) {
-          state.rateLimitTriggered = false;
-          cooldownItemsLeft = 4;
-          log('[Throttling Inteligente] Reduciendo concurrencia a 1 consulta por lote para restablecer margen de API...', 'action');
-        } else {
-          cooldownItemsLeft--;
-        }
-        currentBatchSize = 1;
-      } else {
-        currentBatchSize = 3;
+      const batchPlan = ScanPlan.nextBatchSize(state.rateLimitTriggered, cooldownItemsLeft);
+      if (batchPlan.throttleStarted) {
+        state.rateLimitTriggered = false;
+        log('[Throttling Inteligente] Reduciendo concurrencia a 1 consulta por lote para restablecer margen de API...', 'action');
       }
+      currentBatchSize = batchPlan.batchSize;
+      cooldownItemsLeft = batchPlan.cooldownItemsLeft;
 
       const batchItems = state.wants.slice(i, i + currentBatchSize);
-      const remainingCount = state.wants.length - i;
-      const elapsedTimeSec = (Date.now() - scanStartTime) / 1000;
-      const avgSecPerItem = liveScannedCount > 0 ? (elapsedTimeSec / liveScannedCount) : 0.4;
-      const estSecRemaining = Math.round(remainingCount * avgSecPerItem);
-      
-      let timeEstText = '';
-      if (remainingCount > 0) {
-        if (estSecRemaining < 60) {
-          timeEstText = ` • ⏱️ Restan ~${Math.max(1, estSecRemaining)} seg`;
-        } else {
-          const mins = Math.floor(estSecRemaining / 60);
-          const secs = estSecRemaining % 60;
-          timeEstText = ` • ⏱️ Restan ~${mins} min ${secs > 0 ? secs + ' seg' : ''}`;
-        }
-      }
+      const timeEstText = ScanPlan.estimateRemainingText(state.wants.length - i, (Date.now() - scanStartTime) / 1000, liveScannedCount);
       
       // Execute batch in parallel
       const results = await Promise.all(
@@ -978,27 +959,7 @@ async function startMarketplaceScan(startIndex = 0) {
           hasLiveFetch = true;
         }
         state.allListings.push(...result.listings);
-        
-        const initialForSale = typeof item.forSaleCount === 'number' ? item.forSaleCount : 0;
-        const parsedWorld = typeof result.totalWorldListings === 'number' ? result.totalWorldListings : 0;
-        const effectiveWorld = Math.max(parsedWorld, initialForSale, (result.listings ? result.listings.length : 0));
-
-        item.totalWorldListings = effectiveWorld;
-        item.unshippableCount = result.unshippableCount || (effectiveWorld > 0 && (!result.listings || result.listings.length === 0) ? effectiveWorld : 0);
-        item.unshippableLocations = result.unshippableLocations || [];
-        item.hasShippingBlockNotice = !!result.hasShippingBlockNotice;
-        item.isBlockedByShipping = !!result.isBlockedByShipping || (effectiveWorld > 0 && (!result.listings || result.listings.length === 0));
-        item.forSaleCount = effectiveWorld;
-
-        if (result.communityStats) {
-          if (result.communityStats.wantCount !== null && result.communityStats.wantCount !== undefined) item.wantCount = result.communityStats.wantCount;
-          if (result.communityStats.haveCount !== null && result.communityStats.haveCount !== undefined) item.haveCount = result.communityStats.haveCount;
-          if (result.communityStats.lowPrice) item.lowPrice = result.communityStats.lowPrice;
-          if (result.communityStats.highPrice) item.highPrice = result.communityStats.highPrice;
-          if (result.communityStats.ratingValue) item.ratingValue = result.communityStats.ratingValue;
-          if (result.communityStats.catalogNumber) item.catalogNumber = result.communityStats.catalogNumber;
-          if (result.communityStats.recordLabel) item.recordLabel = result.communityStats.recordLabel;
-        }
+        ScanPlan.applyScanResult(item, result);
       });
       
       // Update stats on-the-fly
