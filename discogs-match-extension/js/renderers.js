@@ -708,6 +708,97 @@ function handleSellerColumnSort(sellerName, col) {
 }
 
 // Render dynamic results card matching filters
+// --- Piezas de renderResults (etapa 3.1) ---
+
+// Vista "sin resultados" para los filtros actuales.
+function showNoResultsView() {
+  emptyState.style.display = 'none';
+  resultsGrid.style.display = 'none';
+  const resultsViewWrapper = document.getElementById('results-view-wrapper');
+  if (resultsViewWrapper) resultsViewWrapper.style.display = 'none';
+  noResultsState.style.display = 'block';
+  const smartCard = document.getElementById('smart-purchase-card');
+  if (smartCard) smartCard.style.display = 'none';
+  const headerNavRow = document.getElementById('header-nav-row');
+  if (headerNavRow) headerNavRow.style.display = 'flex';
+  const tabNavigation = document.getElementById('tab-navigation');
+  if (tabNavigation) tabNavigation.style.display = 'flex';
+  const filterToolbar = document.getElementById('filter-toolbar');
+  if (filterToolbar) filterToolbar.style.display = 'block';
+  const statsView = document.getElementById('stats-view');
+  if (statsView) statsView.style.display = 'none';
+  currentAppView = 'results-no-results';
+  updateForwardAndBackButtons();
+}
+
+// Anima los contadores del encabezado desde su valor actual.
+function animateHeaderMetrics() {
+  const currentWantsVal = parseInt(document.getElementById('metric-wants-count')?.textContent.replace(/,/g, '') || '0', 10) || 0;
+  const currentSellersVal = parseInt(document.getElementById('metric-sellers-count')?.textContent.replace(/,/g, '') || '0', 10) || 0;
+  const currentMatchesVal = parseInt(document.getElementById('metric-matches-count')?.textContent.replace(/,/g, '') || '0', 10) || 0;
+
+  animateCounter('metric-wants-count', currentWantsVal, state.wants.length);
+  animateCounter('metric-sellers-count', currentSellersVal, state.groupedSellers.length);
+  animateCounter('metric-matches-count', currentMatchesVal, state.allListings.length);
+}
+
+// Muestra la vista de resultados según la pestaña activa.
+function showResultsView() {
+  emptyState.style.display = 'none';
+  noResultsState.style.display = 'none';
+  const headerNavRow = document.getElementById('header-nav-row');
+  if (headerNavRow) headerNavRow.style.display = 'flex';
+  const tabNavigation = document.getElementById('tab-navigation');
+  if (tabNavigation) tabNavigation.style.display = 'flex';
+  const filterToolbar = document.getElementById('filter-toolbar');
+  if (filterToolbar) filterToolbar.style.display = 'block';
+  const refreshWantsBtn = document.getElementById('refresh-wants-btn');
+  if (refreshWantsBtn) {
+    refreshWantsBtn.style.display = 'flex';
+    refreshWantsBtn.disabled = false;
+  }
+  const currentActiveTab = state.currentTab || 'sellers';
+  currentAppView = `results-${currentActiveTab}`;
+  updateForwardAndBackButtons();
+  resultsGrid.style.display = currentActiveTab === 'sellers' ? 'flex' : 'none';
+  const resultsViewWrapper = document.getElementById('results-view-wrapper');
+  if (resultsViewWrapper) resultsViewWrapper.style.display = currentActiveTab === 'sellers' ? 'flex' : 'none';
+  const smartCard = document.getElementById('smart-purchase-card');
+  if (smartCard) smartCard.style.display = currentActiveTab === 'sellers' ? 'block' : 'none';
+  const statsView = document.getElementById('stats-view');
+  if (statsView) statsView.style.display = currentActiveTab === 'stats' ? 'flex' : 'none';
+  const localView = document.getElementById('local-view');
+  if (localView) localView.style.display = currentActiveTab === 'local' ? 'block' : 'none';
+  if (currentActiveTab === 'stats') {
+    calculateAndRenderStats();
+  }
+}
+
+// Indicadores superiores (ticker) y animación de entrada de la grilla.
+function updateResultsTickers(filtered) {
+  const tickerWants = document.getElementById('ticker-wants-count');
+  if (tickerWants) tickerWants.textContent = `${state.wants.length} DISCOS`;
+  const tickerSellers = document.getElementById('ticker-sellers-count');
+  if (tickerSellers) tickerSellers.textContent = `${filtered.length}`;
+  const tickerMatches = document.getElementById('ticker-matches-count');
+  const totalOffersCount = filtered.reduce((s, sel) => s + (sel.listings?.length || 0), 0);
+  if (tickerMatches) tickerMatches.textContent = `${totalOffersCount.toLocaleString()}`;
+  const selectionSummary = document.getElementById('selection-sellers-summary');
+  if (selectionSummary) selectionSummary.textContent = `// ${filtered.length} TIENDAS EVALUADAS CON ALGORITMO LOGÍSTICO`;
+
+  if (window.Motion) {
+    const wantsCount   = parseInt(document.getElementById('metric-wants-count')?.textContent || '0');
+    const sellersCount = filtered.length;
+    const matchesCount = totalOffersCount;
+    window.Motion.animateMetrics(wantsCount, sellersCount, matchesCount);
+
+    requestAnimationFrame(() => {
+      const resultsEl = document.getElementById('results-grid');
+      if (resultsEl) resultsEl.classList.add('visible');
+    });
+  }
+}
+
 function renderResults() {
   if (state.groupedSellers.length === 0) {
     if (state.wants.length > 0) {
@@ -768,23 +859,7 @@ function renderResults() {
   
   // UI Display
   if (filtered.length === 0) {
-    emptyState.style.display = 'none';
-    resultsGrid.style.display = 'none';
-    const resultsViewWrapper = document.getElementById('results-view-wrapper');
-    if (resultsViewWrapper) resultsViewWrapper.style.display = 'none';
-    noResultsState.style.display = 'block';
-    const smartCard = document.getElementById('smart-purchase-card');
-    if (smartCard) smartCard.style.display = 'none';
-    const headerNavRow = document.getElementById('header-nav-row');
-    if (headerNavRow) headerNavRow.style.display = 'flex';
-    const tabNavigation = document.getElementById('tab-navigation');
-    if (tabNavigation) tabNavigation.style.display = 'flex';
-    const filterToolbar = document.getElementById('filter-toolbar');
-    if (filterToolbar) filterToolbar.style.display = 'block';
-    const statsView = document.getElementById('stats-view');
-    if (statsView) statsView.style.display = 'none';
-    currentAppView = 'results-no-results';
-    updateForwardAndBackButtons();
+    showNoResultsView();
 
     // Only verify ASP if free shipping filter is active
     if (typeof verifyDisplayedSellersAsp === 'function' && state && state.groupedSellers && filterFreeShipping && filterFreeShipping.checked) {
@@ -796,43 +871,9 @@ function renderResults() {
   // Render Smart Purchase recommendation card
   renderSmartPurchase(filtered);
 
-  // Animate Header Metric Counters (0 -> 17 -> count)
-  const currentWantsVal = parseInt(document.getElementById('metric-wants-count')?.textContent.replace(/,/g, '') || '0', 10) || 0;
-  const currentSellersVal = parseInt(document.getElementById('metric-sellers-count')?.textContent.replace(/,/g, '') || '0', 10) || 0;
-  const currentMatchesVal = parseInt(document.getElementById('metric-matches-count')?.textContent.replace(/,/g, '') || '0', 10) || 0;
-
-  animateCounter('metric-wants-count', currentWantsVal, state.wants.length);
-  animateCounter('metric-sellers-count', currentSellersVal, state.groupedSellers.length);
-  animateCounter('metric-matches-count', currentMatchesVal, state.allListings.length);
+  animateHeaderMetrics();
   
-  emptyState.style.display = 'none';
-  noResultsState.style.display = 'none';
-  const headerNavRow = document.getElementById('header-nav-row');
-  if (headerNavRow) headerNavRow.style.display = 'flex';
-  const tabNavigation = document.getElementById('tab-navigation');
-  if (tabNavigation) tabNavigation.style.display = 'flex';
-  const filterToolbar = document.getElementById('filter-toolbar');
-  if (filterToolbar) filterToolbar.style.display = 'block';
-  const refreshWantsBtn = document.getElementById('refresh-wants-btn');
-  if (refreshWantsBtn) {
-    refreshWantsBtn.style.display = 'flex';
-    refreshWantsBtn.disabled = false;
-  }
-  const currentActiveTab = state.currentTab || 'sellers';
-  currentAppView = `results-${currentActiveTab}`;
-  updateForwardAndBackButtons();
-  resultsGrid.style.display = currentActiveTab === 'sellers' ? 'flex' : 'none';
-  const resultsViewWrapper = document.getElementById('results-view-wrapper');
-  if (resultsViewWrapper) resultsViewWrapper.style.display = currentActiveTab === 'sellers' ? 'flex' : 'none';
-  const smartCard = document.getElementById('smart-purchase-card');
-  if (smartCard) smartCard.style.display = currentActiveTab === 'sellers' ? 'block' : 'none';
-  const statsView = document.getElementById('stats-view');
-  if (statsView) statsView.style.display = currentActiveTab === 'stats' ? 'flex' : 'none';
-  const localView = document.getElementById('local-view');
-  if (localView) localView.style.display = currentActiveTab === 'local' ? 'block' : 'none';
-  if (currentActiveTab === 'stats') {
-    calculateAndRenderStats();
-  }
+  showResultsView();
 
   // Preserve currently expanded seller cards & pagination state across re-renders
   if (!state.expandedSellers) state.expandedSellers = new Set();
@@ -1118,28 +1159,7 @@ function renderResults() {
     }
   });
 
-  // Animate metric counters & sync top luxury ticker
-  const tickerWants = document.getElementById('ticker-wants-count');
-  if (tickerWants) tickerWants.textContent = `${state.wants.length} DISCOS`;
-  const tickerSellers = document.getElementById('ticker-sellers-count');
-  if (tickerSellers) tickerSellers.textContent = `${filtered.length}`;
-  const tickerMatches = document.getElementById('ticker-matches-count');
-  const totalOffersCount = filtered.reduce((s, sel) => s + (sel.listings?.length || 0), 0);
-  if (tickerMatches) tickerMatches.textContent = `${totalOffersCount.toLocaleString()}`;
-  const selectionSummary = document.getElementById('selection-sellers-summary');
-  if (selectionSummary) selectionSummary.textContent = `// ${filtered.length} TIENDAS EVALUADAS CON ALGORITMO LOGÍSTICO`;
-
-  if (window.Motion) {
-    const wantsCount   = parseInt(document.getElementById('metric-wants-count')?.textContent || '0');
-    const sellersCount = filtered.length;
-    const matchesCount = totalOffersCount;
-    window.Motion.animateMetrics(wantsCount, sellersCount, matchesCount);
-
-    requestAnimationFrame(() => {
-      const resultsEl = document.getElementById('results-grid');
-      if (resultsEl) resultsEl.classList.add('visible');
-    });
-  }
+  updateResultsTickers(filtered);
 
   // Attach expand / collapse event listeners to cards with Prada styling
   document.querySelectorAll('.btn-collapse').forEach(btn => {
