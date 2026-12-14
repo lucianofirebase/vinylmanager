@@ -10,13 +10,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Domine:ital,wght@0,400;0,600;1,400&family=Hanken+Grotesk:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500;600&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Domine:ital,wght@0,400;0,600;1,400&family=Hanken+Grotesk:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500;600&family=Inter+Tight:wght@400;500;600;700&display=swap"
     rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
     rel="stylesheet">
 
   <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="motion.css">
+  <link rel="stylesheet" href="theme-noir.css">
+  <script src="js/ui/theme-toggle.js"></script>
 </head>
 
 <body class="bg-bone text-pitch-black selection:bg-prada-red selection:text-white min-h-screen flex flex-col font-sans">
@@ -313,6 +315,12 @@
             </div>
             <div style="display: none;"><input type="password" id="discogs-token-input" aria-label="Token personal de Discogs"></div>
           </div>
+
+          <!-- Theme Toggle (claro / Noir) -->
+          <button id="btn-theme-toggle" type="button" class="theme-toggle-btn" aria-pressed="false"
+            title="Cambiar a tema oscuro" aria-label="Cambiar tema claro u oscuro">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">dark_mode</span>
+          </button>
 
           <!-- Settings Gear Button (Personalización) -->
           <button id="btn-open-settings"

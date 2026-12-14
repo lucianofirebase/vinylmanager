@@ -1,0 +1,224 @@
+/*
+ * theme-noir.css — Tema oscuro "Noir" (inspirado en el lenguaje visual de svz.io).
+ * Se activa con <html data-theme="noir"> (js/ui/theme-toggle.js). Sin el atributo no aplica nada,
+ * así el tema claro queda intacto. dashboard.css es generado: los ajustes del tema viven acá.
+ *
+ * Criterio: invertir los polos de luminosidad sin cambiar la estructura ni la interacción.
+ *   claro (bone / white)  -> casi negro      oscuro (pitch-black) -> blanco hueso
+ * Los acentos (rojo, azul, verde, ocre) se aclaran para mantener contraste sobre negro.
+ */
+
+html[data-theme="noir"] {
+  --noir-bg: #080808;
+  --noir-bg-raised: #0e0e0e;
+  --noir-card: #121212;
+  --noir-surface-low: #171717;
+  --noir-surface-mid: #1d1d1d;
+  --noir-ink: #F2F0EA;
+  --noir-ink-muted: #A3A19B;
+  --noir-ink-soft: #85837E;
+  --noir-line-strong: #3A3A3A;
+  --noir-line: #262626;
+  --noir-line-subtle: #1C1C1C;
+  --noir-red: #FF3B2F;
+  --noir-red-dark: #E02B20;
+  --noir-red-bg: #2A0E0C;
+  --noir-blue: #7FB0FF;
+  --noir-cerulean: #6C9BFF;
+  --noir-blue-night: #A9BEDF;
+  --noir-emerald: #5FD38D;
+  --noir-emerald-bg: #0E2117;
+  --noir-ochre: #E8B23A;
+  --noir-ochre-bg: #251C08;
+  --noir-font-display: "Inter Tight", "Hanken Grotesk", -apple-system, sans-serif;
+  color-scheme: dark;
+
+  /* Variables propias de dashboard.css (las usan reglas con var()) */
+  --bone: var(--noir-bg);
+  --ivory-warm: var(--noir-bg-raised);
+  --pure-white: var(--noir-card);
+  --pitch-black: var(--noir-ink);
+  --hairline-dark: var(--noir-line-strong);
+  --hairline-light: var(--noir-line);
+  --hairline-subtle: var(--noir-line-subtle);
+  --muted-graphite: var(--noir-ink-muted);
+  --soft-stone: var(--noir-ink-soft);
+  --surface-low: var(--noir-surface-low);
+  --surface-mid: var(--noir-surface-mid);
+  --prada-red: var(--noir-red);
+  --prada-red-bg: var(--noir-red-bg);
+  --prada-blue: var(--noir-blue);
+  --prada-emerald: var(--noir-emerald);
+  --prada-emerald-bg: var(--noir-emerald-bg);
+  --prada-ochre: var(--noir-ochre);
+  --prada-ochre-bg: var(--noir-ochre-bg);
+  --surface-container: var(--noir-card);
+  --outline-variant: var(--noir-line);
+}
+
+/* ── Base ── */
+html[data-theme="noir"],
+html[data-theme="noir"] body {
+  background-color: var(--noir-bg) !important;
+  color: var(--noir-ink) !important;
+}
+
+/* ── Superficies ── */
+html[data-theme="noir"] .bg-bone { background-color: var(--noir-bg) !important; }
+html[data-theme="noir"] .bg-ivory-warm { background-color: var(--noir-bg-raised) !important; }
+html[data-theme="noir"] .bg-ivory-warm\/95 { background-color: rgba(14, 14, 14, 0.95) !important; }
+html[data-theme="noir"] .bg-pure-white,
+html[data-theme="noir"] .bg-white { background-color: var(--noir-card) !important; }
+html[data-theme="noir"] .bg-surface-low,
+html[data-theme="noir"] .bg-stone-100 { background-color: var(--noir-surface-low) !important; }
+html[data-theme="noir"] .bg-surface-mid { background-color: var(--noir-surface-mid) !important; }
+
+/* Lo que era negro pasa a ser el polo claro: un bloque invertido sigue invertido. */
+html[data-theme="noir"] .bg-pitch-black,
+html[data-theme="noir"] .bg-black { background-color: var(--noir-ink) !important; color: var(--noir-bg) !important; }
+html[data-theme="noir"] .bg-pitch-black .text-pure-white,
+html[data-theme="noir"] .bg-pitch-black.text-pure-white,
+html[data-theme="noir"] .bg-black .text-white,
+html[data-theme="noir"] .bg-black.text-white { color: var(--noir-bg) !important; }
+
+/* ── Texto ── */
+html[data-theme="noir"] .text-pitch-black { color: var(--noir-ink) !important; }
+html[data-theme="noir"] .text-muted-graphite,
+html[data-theme="noir"] .text-neutral-600,
+html[data-theme="noir"] .text-stone-700 { color: var(--noir-ink-muted) !important; }
+html[data-theme="noir"] .text-soft-stone,
+html[data-theme="noir"] .text-stone-400,
+html[data-theme="noir"] .text-zinc-500 { color: var(--noir-ink-soft) !important; }
+
+/* ── Líneas ── */
+html[data-theme="noir"] .border-hairline-dark { border-color: var(--noir-line-strong) !important; }
+html[data-theme="noir"] .border-hairline-light,
+html[data-theme="noir"] .border-stone-300 { border-color: var(--noir-line) !important; }
+html[data-theme="noir"] .border-hairline-subtle { border-color: var(--noir-line-subtle) !important; }
+
+/* ── Acentos ── */
+html[data-theme="noir"] .text-prada-red { color: var(--noir-red) !important; }
+html[data-theme="noir"] .text-prada-red-dark { color: var(--noir-red-dark) !important; }
+html[data-theme="noir"] .bg-prada-red { background-color: var(--noir-red-dark) !important; }
+html[data-theme="noir"] .bg-prada-red-bg { background-color: var(--noir-red-bg) !important; }
+html[data-theme="noir"] .border-prada-red { border-color: var(--noir-red) !important; }
+html[data-theme="noir"] .text-prada-blue { color: var(--noir-blue) !important; }
+html[data-theme="noir"] .text-prada-cerulean { color: var(--noir-cerulean) !important; }
+html[data-theme="noir"] .border-prada-cerulean { border-color: var(--noir-cerulean) !important; }
+html[data-theme="noir"] .text-prada-blue-night { color: var(--noir-blue-night) !important; }
+html[data-theme="noir"] .border-prada-blue-night { border-color: var(--noir-blue-night) !important; }
+html[data-theme="noir"] .text-prada-emerald { color: var(--noir-emerald) !important; }
+html[data-theme="noir"] .border-prada-emerald { border-color: var(--noir-emerald) !important; }
+html[data-theme="noir"] .bg-prada-emerald-bg { background-color: var(--noir-emerald-bg) !important; }
+html[data-theme="noir"] .text-prada-ochre { color: var(--noir-ochre) !important; }
+html[data-theme="noir"] .border-prada-ochre { border-color: var(--noir-ochre) !important; }
+html[data-theme="noir"] .bg-prada-ochre-bg { background-color: var(--noir-ochre-bg) !important; }
+
+/* ── Formularios ── */
+html[data-theme="noir"] input,
+html[data-theme="noir"] select,
+html[data-theme="noir"] textarea {
+  background-color: var(--noir-card);
+  color: var(--noir-ink);
+  border-color: var(--noir-line-strong);
+}
+html[data-theme="noir"] input::placeholder,
+html[data-theme="noir"] textarea::placeholder { color: var(--noir-ink-soft); }
+html[data-theme="noir"] input[type="checkbox"] { accent-color: var(--noir-red) !important; }
+html[data-theme="noir"] ::selection { background-color: var(--noir-red) !important; color: #fff !important; }
+
+/* ── Barras de scroll ── */
+html[data-theme="noir"] ::-webkit-scrollbar-track { background: var(--noir-bg); }
+html[data-theme="noir"] ::-webkit-scrollbar-thumb { background: var(--noir-line-strong); }
+html[data-theme="noir"] ::-webkit-scrollbar-thumb:hover { background: var(--noir-red); }
+
+/* ── Tipografía: títulos grotescos, apretados y en mayúsculas ── */
+html[data-theme="noir"] h1,
+html[data-theme="noir"] h2 {
+  font-family: var(--noir-font-display) !important;
+  font-weight: 600;
+  letter-spacing: -0.01em !important;
+}
+
+/* ── Tarjetas: sin sombras de papel; separación por líneas finas ── */
+html[data-theme="noir"] [class*="shadow"] { box-shadow: none !important; }
+html[data-theme="noir"] .record-card:hover { box-shadow: 0 0 0 1px var(--noir-line-strong) !important; }
+
+/* ── Barra superior (ticker): se mantiene negra, como la navegación de svz ── */
+html[data-theme="noir"] aside.bg-pitch-black {
+  background-color: #000 !important;
+  color: var(--noir-ink) !important;
+  border-bottom-color: var(--noir-red) !important;
+}
+html[data-theme="noir"] aside.bg-pitch-black .text-pure-white,
+html[data-theme="noir"] aside.bg-pitch-black.text-pure-white { color: var(--noir-ink) !important; }
+
+/* ── Componentes con color propio en dashboard.css ── */
+html[data-theme="noir"] .seller-card {
+  background-color: var(--noir-card) !important;
+  border-color: var(--noir-line) !important;
+}
+html[data-theme="noir"] .seller-card:hover { border-color: var(--noir-red) !important; }
+html[data-theme="noir"] .seller-card.is-expanded { border-color: var(--noir-red) !important; }
+html[data-theme="noir"] .btn-collapse {
+  background: var(--noir-surface-low) !important;
+  border-color: var(--noir-line-strong) !important;
+  color: var(--noir-ink) !important;
+}
+html[data-theme="noir"] .btn-collapse:hover { background: var(--noir-surface-mid) !important; }
+html[data-theme="noir"] .choice-card {
+  background-color: var(--noir-card) !important;
+  border-color: var(--noir-line-strong) !important;
+}
+html[data-theme="noir"] .choice-card:hover { background-color: var(--noir-surface-low) !important; }
+html[data-theme="noir"] .choice-card-discogs:hover .choice-badge { background-color: var(--noir-red-bg) !important; }
+
+html[data-theme="noir"] footer.bg-pitch-black { background-color: #000 !important; color: var(--noir-ink) !important; }
+html[data-theme="noir"] footer.bg-pitch-black .text-pure-white { color: var(--noir-ink) !important; }
+
+html[data-theme="noir"] .stats-card-rich {
+  background: var(--noir-card) !important;
+  border-color: var(--noir-line-strong) !important;
+}
+html[data-theme="noir"] .not-for-sale-tab-btn {
+  background: var(--noir-card) !important;
+  border-color: var(--noir-line-strong) !important;
+  color: var(--noir-ink) !important;
+}
+html[data-theme="noir"] .not-for-sale-tab-btn:hover { background: var(--noir-surface-low) !important; color: var(--noir-red) !important; border-color: var(--noir-red) !important; }
+html[data-theme="noir"] .not-for-sale-tab-btn.active { background: var(--noir-ink) !important; color: var(--noir-bg) !important; border-color: var(--noir-ink) !important; }
+html[data-theme="noir"] .wantlist-search-wrapper {
+  background-color: var(--noir-card) !important;
+  border-color: var(--noir-line-strong) !important;
+}
+html[data-theme="noir"] .wantlist-search-wrapper input { background: transparent !important; color: var(--noir-ink) !important; }
+html[data-theme="noir"] .wantlist-search-wrapper:focus-within { border-color: var(--noir-red) !important; }
+html[data-theme="noir"] .wantlist-sticky-bar {
+  background: rgba(14, 14, 14, 0.97) !important;
+  border-color: var(--noir-line) !important;
+}
+html[data-theme="noir"] .record-purchased-btn {
+  background: var(--noir-card) !important;
+  border-color: var(--noir-line-strong) !important;
+  color: var(--noir-ink-muted) !important;
+}
+html[data-theme="noir"] .record-purchased-btn:hover,
+html[data-theme="noir"] .record-purchased-btn.active { background: #000 !important; color: #10B981 !important; }
+
+html[data-theme="noir"] .choice-icon-box { background-color: #000 !important; border-color: var(--noir-line-strong) !important; color: var(--noir-ink) !important; }
+
+/* ── Botón de tema ── */
+.theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #E5E3DC;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.theme-toggle-btn:hover { border-color: #E02B20; }
+html[data-theme="noir"] .theme-toggle-btn { border-color: var(--noir-line-strong); }
+html[data-theme="noir"] .theme-toggle-btn:hover { border-color: var(--noir-red); }
