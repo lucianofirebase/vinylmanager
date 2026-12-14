@@ -16,6 +16,8 @@ const UPDATE = process.env.UPDATE_SNAPSHOTS === '1';
 
 function recordListeners() {
   window.__listeners = [];
+  // El aviso de "sin aceleración por GPU" depende de la máquina (en CI no hay GPU): se da por cerrado.
+  try { localStorage.setItem('dismissed_gpu_warning', 'true'); } catch (e) {}
   const describeTarget = (t) => {
     if (t === window) return 'window';
     if (t === document) return 'document';
