@@ -1,0 +1,98 @@
+/**
+ * Cartelitos [data-tooltip] en una capa propia, por encima de todo.
+ * Los ::before/::after de dashboard.css quedaban recortados por cualquier contenedor con overflow
+ * (tablas de vendedores, tarjetas): un z-index no sale de ese recorte. Esta capa es un único
+ * elemento position:fixed colgado de <body>, que copia el texto y la posición (data-tooltip-pos)
+ * del elemento señalado y se mantiene dentro de la ventana. motion.css apaga los pseudo-elementos.
+ */
+(function () {
+  const SHOW_DELAY_MS = 320;
+  const GAP = 8;
+  const MARGIN = 6;
+  let layer = null;
+  let current = null;
+  let timer = null;
+
+  function ensureLayer() {
+    if (layer) return layer;
+    layer = document.createElement('div');
+    layer.id = 'tooltip-layer';
+    layer.setAttribute('role', 'tooltip');
+    layer.innerHTML = '<span class="tooltip-layer-text"></span><span class="tooltip-layer-arrow"></span>';
+    document.body.appendChild(layer);
+    return layer;
+  }
+
+  function place(target) {
+    const el = ensureLayer();
+    const text = target.getAttribute('data-tooltip');
+    if (!text) return hide();
+    el.querySelector('.tooltip-layer-text').textContent = text;
+    el.classList.remove('is-visible');
+    el.style.left = '0px';
+    el.style.top = '0px';
+    const r = target.getBoundingClientRect();
+    const t = el.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    let pos = target.getAttribute('data-tooltip-pos') || 'top';
+    // Si no entra del lado pedido, se da vuelta.
+    if (pos === 'top' && r.top - t.height - GAP < MARGIN) pos = 'bottom';
+    else if (pos === 'bottom' && r.bottom + t.height + GAP > vh - MARGIN) pos = 'top';
+    else if (pos === 'left' && r.left - t.width - GAP < MARGIN) pos = 'right';
+    else if (pos === 'right' && r.right + t.width + GAP > vw - MARGIN) pos = 'left';
+
+    let left;
+    let top;
+    if (pos === 'top' || pos === 'bottom') {
+      left = r.left + r.width / 2 - t.width / 2;
+      top = pos === 'top' ? r.top - t.height - GAP : r.bottom + GAP;
+    } else {
+      top = r.top + r.height / 2 - t.height / 2;
+      left = pos === 'left' ? r.left - t.width - GAP : r.right + GAP;
+    }
+    left = Math.max(MARGIN, Math.min(left, vw - t.width - MARGIN));
+    top = Math.max(MARGIN, Math.min(top, vh - t.height - MARGIN));
+    el.style.left = Math.round(left) + 'px';
+    el.style.top = Math.round(top) + 'px';
+    // La flecha apunta al centro del elemento aunque la burbuja se haya corrido para entrar en pantalla.
+    const arrow = el.querySelector('.tooltip-layer-arrow');
+    arrow.style.left = (pos === 'top' || pos === 'bottom') ? Math.round(r.left + r.width / 2 - left) + 'px' : '';
+    arrow.style.top = (pos === 'left' || pos === 'right') ? Math.round(r.top + r.height / 2 - top) + 'px' : '';
+    el.setAttribute('data-pos', pos);
+    el.classList.add('is-visible');
+  }
+
+  function hide() {
+    clearTimeout(timer);
+    timer = null;
+    current = null;
+    if (layer) layer.classList.remove('is-visible');
+  }
+
+  function onEnter(e) {
+    const target = e.target && e.target.closest ? e.target.closest('[data-tooltip]') : null;
+    if (target === current) return;
+    hide();
+    if (!target) return;
+    current = target;
+    timer = setTimeout(() => { if (current === target && target.isConnected) place(target); }, SHOW_DELAY_MS);
+  }
+
+  function onLeave(e) {
+    if (!current) return;
+    const to = e.relatedTarget;
+    if (to && current.contains(to)) return;
+    hide();
+  }
+
+  document.documentElement.classList.add('js-tooltips');
+  document.addEventListener('mouseover', onEnter);
+  document.addEventListener('mouseout', onLeave);
+  document.addEventListener('focusin', onEnter);
+  document.addEventListener('focusout', hide);
+  document.addEventListener('mousedown', hide, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+  window.addEventListener('scroll', hide, true);
+  window.addEventListener('resize', hide);
+})();

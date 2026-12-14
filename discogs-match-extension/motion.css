@@ -873,3 +873,26 @@ html[data-theme="noir"] .is-refreshing::after {
     animation: none;
   }
 }
+
+/* ── Cartelitos [data-tooltip] en capa propia (js/ui/tooltip-layer.js) ──
+   Los pseudo-elementos de dashboard.css quedaban recortados por contenedores con overflow. */
+html.js-tooltips [data-tooltip]::before,
+html.js-tooltips [data-tooltip]::after { content: none !important; display: none !important; }
+#tooltip-layer {
+  position: fixed; left: 0; top: 0; z-index: 2147483000;
+  max-width: 320px; padding: 5px 9px;
+  background: #0B0B0C; color: #fff; border: 1px solid #2B2B2C;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  font-family: "JetBrains Mono", monospace; font-size: 10px; font-weight: 600;
+  letter-spacing: 0.05em; text-transform: uppercase; line-height: 1.3;
+  text-align: center; white-space: normal; overflow-wrap: break-word;
+  pointer-events: none; opacity: 0; visibility: hidden;
+  transition: opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.18s;
+}
+#tooltip-layer.is-visible { opacity: 1; visibility: visible; }
+#tooltip-layer .tooltip-layer-arrow { position: absolute; width: 0; height: 0; border: 4px solid transparent; }
+#tooltip-layer[data-pos="top"] .tooltip-layer-arrow { top: 100%; margin-left: -4px; border-top-color: #0B0B0C; }
+#tooltip-layer[data-pos="bottom"] .tooltip-layer-arrow { bottom: 100%; margin-left: -4px; border-bottom-color: #0B0B0C; }
+#tooltip-layer[data-pos="left"] .tooltip-layer-arrow { left: 100%; margin-top: -4px; border-left-color: #0B0B0C; }
+#tooltip-layer[data-pos="right"] .tooltip-layer-arrow { right: 100%; margin-top: -4px; border-right-color: #0B0B0C; }
+@media (prefers-reduced-motion: reduce) { #tooltip-layer { transition: none; } }
