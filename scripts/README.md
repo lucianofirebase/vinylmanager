@@ -25,7 +25,11 @@ Te permite saber al instante:
 
 ## ⚙️ Configuración (`scripts/config.json`)
 
-Puedes editar `scripts/config.json` para personalizar tus rutas preferidas:
+`scripts/config.json` es **local y no se sube al repo** (está en `.gitignore`, porque puede tener tus claves de Discogs).
+Para crearlo, copiá la plantilla `scripts/config.example.json` a `scripts/config.json` y completala. Si no existe,
+el auditor usa valores por defecto y lo crea.
+
+Campos que puedes personalizar:
 
 ```json
 {

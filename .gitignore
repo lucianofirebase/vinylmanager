@@ -16,3 +16,6 @@ discogs_cache.json
 # Zips de release (skill release) y artefactos de test
 dist/
 test-results/
+
+# Configuración local del auditor Python (puede tener claves de Discogs). Plantilla: scripts/config.example.json
+scripts/config.json
