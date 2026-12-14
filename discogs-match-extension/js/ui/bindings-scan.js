@@ -301,3 +301,13 @@ function bindFilters() {
     });
   }
 }
+
+// El orden "Envío gratis desbloqueado" solo se ofrece con el filtro Envío gratis activo;
+// si se apaga el filtro estando elegido, el orden vuelve al de siempre.
+function syncFreeShippingSortOption() {
+  const option = sortBy.querySelector('option[value="free-unlocked"]');
+  if (!option) return;
+  const enabled = Boolean(filterFreeShipping && filterFreeShipping.checked);
+  option.hidden = !enabled;
+  if (!enabled && sortBy.value === 'free-unlocked') sortBy.value = 'matches-desc';
+}

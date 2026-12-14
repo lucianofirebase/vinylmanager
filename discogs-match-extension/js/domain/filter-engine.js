@@ -141,6 +141,19 @@ class FilterEngine {
   }
 
   /** Ordena una copia de la lista (lógica de renderResults, etapa 3.1). currencyMap: CURRENCY_MAP para normalizar precios. */
+  // Cuánto le falta (en USD) al lote del vendedor para llegar a su envío gratis: 0 si ya lo desbloqueó,
+  // Infinity si no tiene umbral conocido.
+  freeShippingGapUSD(seller, currencyMap = null) {
+    if (seller.hasFreeShippingUnlocked) return 0;
+    const threshold = seller.freeShippingThreshold;
+    if (!threshold || !(threshold.amount > 0)) return Infinity;
+    const rate = (code) => (currencyMap && currencyMap[code]?.rate) || 1.0;
+    const listings = seller.displayListings || seller.listings || [];
+    const subtotal = listings.reduce((sum, l) => sum + (l.priceVal || 0), 0);
+    const thresholdUSD = threshold.amount * rate(threshold.currency || seller.currency);
+    return Math.max(thresholdUSD - subtotal * rate(seller.currency), 0);
+  }
+
   sortSellers(sellers, sortCriteria = 'matches-desc', currencyMap = null) {
     return [...sellers].sort((a, b) => {
       const countA = (a.displayListings || a.listings || []).length;
@@ -161,6 +174,13 @@ class FilterEngine {
           return avgA - avgB;
         }
         return countB - countA; // Desempate: mayor cantidad de discos
+      } else if (sortCriteria === 'free-unlocked') {
+        // Primero los que ya tienen el envío gratis desbloqueado; después los que están más cerca de desbloquearlo.
+        const gapA = this.freeShippingGapUSD(a, currencyMap);
+        const gapB = this.freeShippingGapUSD(b, currencyMap);
+        if (gapA !== gapB) return gapA - gapB;
+        if (countB !== countA) return countB - countA;
+        return (a.totalPrice || 0) - (b.totalPrice || 0);
       } else if (sortCriteria === 'rating-desc') {
         const ratingA = typeof a.rating === 'number' ? a.rating : parseFloat(a.rating) || 0;
         const ratingB = typeof b.rating === 'number' ? b.rating : parseFloat(b.rating) || 0;

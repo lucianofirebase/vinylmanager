@@ -927,6 +927,8 @@ function renderResults() {
   // Enable filters since we have results
   toggleFiltersState(true);
   
+  syncFreeShippingSortOption();
+
   // Extract filters
   const minMatches = parseInt(filterMinMatches.value, 10);
   const countryFilter = filterCountry.value;

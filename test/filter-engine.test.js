@@ -51,4 +51,17 @@ describe('FilterEngine.sortSellers', () => {
     const c = S('c', 'X', [L(1)], { totalPrice: 3 });
     assert.deepStrictEqual(names(FilterEngine.sortSellers([a, b, c], 'matches-desc')), ['b', 'c', 'a']);
   });
+
+  test('free-unlocked: desbloqueados primero, después los más cerca del umbral, al final los sin umbral', () => {
+    const P = (price) => L(price, 'M', { priceVal: price });
+    const sinUmbral = S('sin-umbral', 'X', [P(10), P(10), P(10)]);
+    const lejos = S('lejos', 'X', [P(10)], { freeShippingThreshold: { amount: 100, currency: 'USD' } });        // faltan 90
+    const cerca = S('cerca', 'X', [P(40), P(40)], { freeShippingThreshold: { amount: 100, currency: 'USD' } }); // faltan 20
+    const listoChico = S('listo-chico', 'X', [P(60)], { hasFreeShippingUnlocked: true });
+    const listoGrande = S('listo-grande', 'X', [P(30), P(30)], { hasFreeShippingUnlocked: true });
+    // Umbral en otra moneda: 100 EUR a 1.1 = 110 USD; lleva 100 USD → faltan 10.
+    const eur = S('eur', 'X', [P(100)], { freeShippingThreshold: { amount: 100, currency: 'EUR' } });
+    const order = FilterEngine.sortSellers([sinUmbral, lejos, cerca, listoChico, eur, listoGrande], 'free-unlocked', { EUR: { rate: 1.1 } });
+    assert.deepStrictEqual(names(order), ['listo-grande', 'listo-chico', 'eur', 'cerca', 'lejos', 'sin-umbral']);
+  });
 });
