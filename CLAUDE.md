@@ -14,7 +14,6 @@ Flujo real: `app.js` → `scanner.js:startMarketplaceScan` → `parser.js` (dele
 
 | Código nuevo que NO corre (decisión en etapa 3, ver `docs/decisiones-etapa-2.md`) | Lo que corre en su lugar |
 |---|---|
-| `ui/smart-purchase-renderer.js` | `optimizer.js: renderSmartPurchase` |
 | `AppStore` (salvo `displayCurrency`, que lee `CurrencyService.formatPrice`) | objeto global `state` (`state.js`) = fuente de verdad |
 
 Sí se usan, como librerías: `ShippingEngine`, `DiscogsParser`, `CurrencyService`, `LocalMatcher`, `FilterEngine`, `OptimizerService`.
