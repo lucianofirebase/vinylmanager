@@ -9,76 +9,28 @@ function renderSmartPurchase(filteredSellers) {
 
   const priorityIds = state.wants.filter(w => w.isPriority).map(w => w.id);
   const priorityFilterActive = filterPriorityOnly.checked && priorityIds.length > 0;
-  
-  let targetReleases = state.wants.map(w => w.id);
-  if (priorityFilterActive) {
-    targetReleases = priorityIds;
-  }
-  
-  const wishlistStats = calculateWishlistCompletaStats(filteredSellers, targetReleases);
-  
-  const coverableReleases = targetReleases.filter(relId => 
-    filteredSellers.some(s => s.listings.some(l => l.releaseId === relId))
-  );
+  const targetReleases = priorityFilterActive ? priorityIds : state.wants.map(w => w.id);
 
-  if (coverableReleases.length === 0 || filteredSellers.length === 0) {
+  // Opción A (más discos) y B (mejor costo promedio): cálculo en OptimizerService (etapa 3.3)
+  const candidates = OptimizerService.calculateSmartPurchaseCandidates(filteredSellers, targetReleases, state.wants.length);
+  if (!candidates) {
     smartPurchaseCard.style.display = 'none';
     return;
   }
 
-  // Calculate Option A: Max Consolidation (greatest quantity of matching wants)
-  const candidatesA = [...filteredSellers].sort((a, b) => {
-    if (b.listings.length !== a.listings.length) {
-      return b.listings.length - a.listings.length;
-    }
-    const rateA = CURRENCY_MAP[a.currency]?.rate || 1.0;
-    const rateB = CURRENCY_MAP[b.currency]?.rate || 1.0;
-    const costA = a.totalPrice * rateA;
-    const costB = b.totalPrice * rateB;
-    return costA - costB;
-  });
-  
-  const topSellersA = candidatesA.slice(0, 3);
+  const sellerA = candidates.sellerA.seller;
+  const subtotalA = candidates.sellerA.subtotal;
+  const totalCostA = candidates.sellerA.totalCost;
+  const shippingCostA = candidates.sellerA.shippingCost;
+  const estSavingsA = candidates.sellerA.estSavings;
+  const coveragePercentA = candidates.sellerA.coveragePercent;
+  const avgCostPerPieceA = candidates.sellerA.avgCostPerPiece;
 
-  // Calculate Option B: Best average cost per disc (Efficiency, minimum of 3 discs)
-  const eligibleB = filteredSellers.filter(s => s.listings.length >= 3);
-  let candidatesBSorted = [];
-  
-  const mapAndSortB = (sellersList) => {
-    return [...sellersList].map(s => {
-      const avgCost = s.totalPrice / s.listings.length;
-      const rate = CURRENCY_MAP[s.currency]?.rate || 1.0;
-      const avgCostUSD = avgCost * rate;
-      return { seller: s, avgCostUSD };
-    }).sort((a, b) => a.avgCostUSD - b.avgCostUSD).map(c => c.seller);
-  };
-  
-  if (eligibleB.length > 0) {
-    candidatesBSorted = mapAndSortB(eligibleB);
-  } else {
-    const eligibleB2 = filteredSellers.filter(s => s.listings.length >= 2);
-    if (eligibleB2.length > 0) {
-      candidatesBSorted = mapAndSortB(eligibleB2);
-    } else {
-      candidatesBSorted = mapAndSortB(filteredSellers);
-    }
-  }
-  
-  const topSellersB = candidatesBSorted.slice(0, 3);
-
-  if (topSellersA.length === 0) {
-    smartPurchaseCard.style.display = 'none';
-    return;
-  }
-
-  // Helper function to render Stitch Luxury Bento Grid (Option A and Option B)
-  const sellerA = topSellersA[0];
-  const subtotalA = sellerA.listings.reduce((sum, l) => sum + l.priceVal, 0);
-  const totalCostA = sellerA.totalPrice;
-  const shippingCostA = Math.max(totalCostA - subtotalA, 0);
-  const estSavingsA = Math.max((sellerA.listings.length - 1) * 18.50, 24);
-  const coveragePercentA = ((sellerA.listings.length / Math.max(state.wants.length, 1)) * 100).toFixed(2);
-  const avgCostPerPieceA = totalCostA / Math.max(sellerA.listings.length, 1);
+  const sellerB = candidates.sellerB.seller;
+  const subtotalB = candidates.sellerB.subtotal;
+  const totalCostB = candidates.sellerB.totalCost;
+  const shippingCostB = candidates.sellerB.shippingCost;
+  const avgCostPerPieceB = candidates.sellerB.avgCostPerPiece;
 
   // 6 visual covers for Option A (up to 5 covers + 1 overflow tile if > 6)
   let galleryAHtml = '';
@@ -118,13 +70,6 @@ function renderSmartPurchase(filteredSellers) {
       </div>
     `;
   }
-
-  // Option B setup
-  const sellerB = topSellersB[0] || topSellersA[1] || topSellersA[0];
-  const subtotalB = sellerB.listings.reduce((sum, l) => sum + l.priceVal, 0);
-  const totalCostB = sellerB.totalPrice;
-  const shippingCostB = Math.max(totalCostB - subtotalB, 0);
-  const avgCostPerPieceB = totalCostB / Math.max(sellerB.listings.length, 1);
 
   // 6 visual covers for Option B (up to 5 covers + 1 overflow tile if > 6)
   let galleryBHtml = '';
