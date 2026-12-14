@@ -32,7 +32,10 @@ const SCENARIOS = {
   'menos-de-3': [L(1, 'a_shop', 'Spain', 'EUR', 9, 'NM'), L(2, 'a_shop', 'Spain', 'EUR', 9, 'NM'),
     L(3, 'b_shop', 'Germany', 'EUR', 3, 'VG+'), L(4, 'c_shop', 'France', 'EUR', 4, 'M')],
   // un solo vendedor con un disco: A y B son el mismo
-  'un-vendedor': [L(5, 'solo', 'United Kingdom', 'GBP', 20, 'VG')]
+  'un-vendedor': [L(5, 'solo', 'United Kingdom', 'GBP', 20, 'VG')],
+  // dos vendedores con 8 y 7 discos: las dos galerías (roja y azul) desbordan
+  'dos-grandes': [1, 2, 3, 4, 5, 6, 7, 8].map(i => L(i, 'mega', 'Germany', 'EUR', 30 + i, 'NM'))
+    .concat([1, 2, 3, 4, 5, 6, 7].map(i => L(i, 'barato', 'Spain', 'EUR', 3 + i, i % 3 ? 'VG+' : 'M')))
 };
 
 const CASES = [
@@ -40,6 +43,7 @@ const CASES = [
   { name: 'solo-favoritos', scenario: 'normal', priority: true },
   { name: 'menos-de-3', scenario: 'menos-de-3' },
   { name: 'un-vendedor', scenario: 'un-vendedor' },
+  { name: 'dos-grandes', scenario: 'dos-grandes' },
   { name: 'sin-vendedores', scenario: 'normal', empty: true },
   { name: 'favoritos-no-cubiertos', scenario: 'un-vendedor', priority: true }
 ];
