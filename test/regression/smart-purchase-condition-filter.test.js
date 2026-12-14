@@ -27,11 +27,13 @@ describe('compra inteligente con filtro de estado', () => {
       return {
         lote: btn && btn.textContent.trim(),
         tarjeta: card && card.textContent.replace(/\s+/g, ' ').match(/COINCIDENCIAS (\d+) DE 5/)[1],
-        originalIntacto: state.groupedSellers[0].listings.length
+        originalIntacto: state.groupedSellers[0].listings.length,
+        nota: document.querySelector('#smart-purchase-card .smart-purchase-filtered-note').textContent.trim()
       };
     });
     assert.strictEqual(r.lote, 'EXAMINAR LOTE (2 DISCOS)');
     assert.strictEqual(r.tarjeta, '2');
     assert.strictEqual(r.originalIntacto, 5);
+    assert.strictEqual(r.nota, 'Vende 5 · 2 pasan tus filtros');
   });
 });

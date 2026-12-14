@@ -54,6 +54,15 @@ function buildSmartPurchaseGalleryHtml(seller, theme) {
   return galleryHtml;
 }
 
+// "Vende 50 · 12 pasan tus filtros": aclara que el lote cuenta solo lo que cumple tus filtros (p. ej. estado Mint).
+function buildFilteredCountNote(seller) {
+  const total = seller.forSaleTotal;
+  if (!total || total <= seller.listings.length) return '';
+  return `<div class="smart-purchase-filtered-note font-mono text-[10px] text-muted-graphite uppercase tracking-wider mt-1" title="El lote y los montos cuentan solo los discos que cumplen tus filtros actuales">
+                Vende ${total} · ${seller.listings.length} pasan tus filtros
+              </div>`;
+}
+
 // Arma el HTML de las dos opciones a partir del resultado de OptimizerService.calculateSmartPurchaseCandidates.
 function buildSmartPurchaseHtml(candidates) {
   const sellerA = candidates.sellerA.seller;
@@ -118,6 +127,7 @@ function buildSmartPurchaseHtml(candidates) {
               <div class="font-mono text-[11px] text-prada-red font-bold uppercase tracking-wider mt-1.5 flex items-center justify-end gap-1">
                 <span>★</span> MAYOR CATÁLOGO (${sellerA.listings.length} DISCOS · ${coveragePercentA}%)
               </div>
+              ${buildFilteredCountNote(sellerA)}
             </div>
           </div>
 
@@ -216,6 +226,7 @@ function buildSmartPurchaseHtml(candidates) {
               <div class="font-mono text-[11px] text-emerald-800 font-bold uppercase tracking-wider mt-1.5 flex items-center justify-end gap-1">
                 <span>★</span> MENOR PRECIO PROMEDIO (${sellerB.listings.length} DISCOS)
               </div>
+              ${buildFilteredCountNote(sellerB)}
             </div>
           </div>
 

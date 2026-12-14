@@ -14,7 +14,7 @@ function renderSmartPurchase(filteredSellers) {
   // Opción A (más discos) y B (mejor costo promedio): cálculo en OptimizerService (etapa 3.3)
   // Mismas ofertas que muestra la tarjeta del ranking: las que pasan el filtro de estado (displayListings),
   // no todas las del vendedor. Copia superficial: no se toca el vendedor original.
-  const visibleSellers = filteredSellers.map(s => (s.displayListings ? { ...s, listings: s.displayListings } : s));
+  const visibleSellers = filteredSellers.map(s => (s.displayListings ? { ...s, listings: s.displayListings, forSaleTotal: s.listings.length } : s));
   const candidates = OptimizerService.calculateSmartPurchaseCandidates(visibleSellers, targetReleases, state.wants.length);
   if (!candidates) {
     smartPurchaseCard.style.display = 'none';
