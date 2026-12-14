@@ -3,6 +3,54 @@
  * Multi-vendor smart purchase calculations, shipping amortizations, bento card generation
  */
 
+// Temas de color de las dos opciones de la compra inteligente (clases exactas de la versión original).
+const SMART_PURCHASE_GALLERY_THEMES = {
+  red: { coverHover: 'hover:border-prada-red', overflowBox: 'border-2 border-prada-red bg-prada-red-bg flex flex-col items-center justify-center text-prada-red font-mono hover:bg-prada-red' },
+  blue: { coverHover: 'hover:border-prada-blue', overflowBox: 'border-2 border-prada-blue bg-blue-50 flex flex-col items-center justify-center text-prada-blue font-mono hover:bg-prada-blue' }
+};
+
+// Galería de portadas de un vendedor: hasta 6 portadas, o 5 más una tarjeta "+N DISCOS" si tiene más de 6.
+function buildSmartPurchaseGalleryHtml(seller, theme) {
+  let galleryHtml = '';
+  const totalListings = seller.listings.length;
+  const showOverflow = totalListings > 6;
+  const sliceCount = showOverflow ? 5 : Math.min(totalListings, 6);
+  const itemsToRender = seller.listings.slice(0, sliceCount);
+
+  itemsToRender.forEach(l => {
+    const wantInfo = state.wants.find(w => String(w.id) === String(l.releaseId)) || {};
+    const coverRaw = wantInfo.image || wantInfo.cover || wantInfo.thumb || wantInfo.coverImage || wantInfo.cover_image || l.image || '';
+    const coverImg = upgradeDiscogsImageUrl(coverRaw);
+    const condTag = (l.mediaCondition || 'VG+').toUpperCase();
+    const condColor = condTag.includes('M') && !condTag.includes('NM') 
+      ? 'bg-emerald-600' 
+      : (condTag.includes('NM') ? 'bg-blue-600' : 'bg-amber-600');
+    
+    const imgHtml = coverImg 
+      ? `<img alt="${escapeHTML(wantInfo.title || 'Vinyl')}" referrerpolicy="no-referrer" class="w-full h-full object-cover select-none group-hover/cover:scale-105 transition-transform duration-300" src="${escapeHTML(coverImg)}" loading="lazy"/>
+         <div class="w-full h-full hidden items-center justify-center bg-stone-100 text-stone-400"><span class="material-symbols-outlined text-lg">album</span></div>`
+      : `<div class="w-full h-full flex items-center justify-center bg-stone-100 text-stone-400"><span class="material-symbols-outlined text-lg">album</span></div>`;
+    
+    galleryHtml += `
+      <div class="aspect-square bg-stone-100 border border-hairline-dark relative group/cover overflow-hidden ${theme.coverHover} transition-all shadow-xs" title="${escapeHTML((wantInfo.artist ? wantInfo.artist + ' - ' : '') + (wantInfo.title || 'Vinilo'))}">
+        ${imgHtml}
+        <span class="absolute bottom-1 right-1 ${condColor} text-pure-white text-[9px] font-mono font-bold px-1.5 py-0.5 shadow-sm">${escapeHTML(condTag)}</span>
+      </div>
+    `;
+  });
+
+  if (showOverflow) {
+    const overflowCount = totalListings - 5;
+    galleryHtml += `
+      <div class="aspect-square ${theme.overflowBox} hover:text-white transition-all cursor-pointer shadow-xs btn-scroll-to-seller group/more" data-scroll-to="${escapeHTML(seller.name)}" title="Ver todos los ${totalListings} discos de este vendedor">
+        <span class="font-extrabold text-lg leading-none group-hover/more:scale-110 transition-transform">+${overflowCount}</span>
+        <span class="text-[9px] uppercase tracking-wider font-bold mt-1">DISCOS</span>
+      </div>
+    `;
+  }
+  return galleryHtml;
+}
+
 function renderSmartPurchase(filteredSellers) {
   const smartPurchaseCard = document.getElementById('smart-purchase-card');
   if (!smartPurchaseCard) return;
@@ -32,83 +80,8 @@ function renderSmartPurchase(filteredSellers) {
   const shippingCostB = candidates.sellerB.shippingCost;
   const avgCostPerPieceB = candidates.sellerB.avgCostPerPiece;
 
-  // 6 visual covers for Option A (up to 5 covers + 1 overflow tile if > 6)
-  let galleryAHtml = '';
-  const totalListingsA = sellerA.listings.length;
-  const showOverflowA = totalListingsA > 6;
-  const sliceCountA = showOverflowA ? 5 : Math.min(totalListingsA, 6);
-  const itemsToRenderA = sellerA.listings.slice(0, sliceCountA);
-
-  itemsToRenderA.forEach(l => {
-    const wantInfo = state.wants.find(w => String(w.id) === String(l.releaseId)) || {};
-    const coverRaw = wantInfo.image || wantInfo.cover || wantInfo.thumb || wantInfo.coverImage || wantInfo.cover_image || l.image || '';
-    const coverImg = upgradeDiscogsImageUrl(coverRaw);
-    const condTag = (l.mediaCondition || 'VG+').toUpperCase();
-    const condColor = condTag.includes('M') && !condTag.includes('NM') 
-      ? 'bg-emerald-600' 
-      : (condTag.includes('NM') ? 'bg-blue-600' : 'bg-amber-600');
-    
-    const imgHtml = coverImg 
-      ? `<img alt="${escapeHTML(wantInfo.title || 'Vinyl')}" referrerpolicy="no-referrer" class="w-full h-full object-cover select-none group-hover/cover:scale-105 transition-transform duration-300" src="${escapeHTML(coverImg)}" loading="lazy"/>
-         <div class="w-full h-full hidden items-center justify-center bg-stone-100 text-stone-400"><span class="material-symbols-outlined text-lg">album</span></div>`
-      : `<div class="w-full h-full flex items-center justify-center bg-stone-100 text-stone-400"><span class="material-symbols-outlined text-lg">album</span></div>`;
-    
-    galleryAHtml += `
-      <div class="aspect-square bg-stone-100 border border-hairline-dark relative group/cover overflow-hidden hover:border-prada-red transition-all shadow-xs" title="${escapeHTML((wantInfo.artist ? wantInfo.artist + ' - ' : '') + (wantInfo.title || 'Vinilo'))}">
-        ${imgHtml}
-        <span class="absolute bottom-1 right-1 ${condColor} text-pure-white text-[9px] font-mono font-bold px-1.5 py-0.5 shadow-sm">${escapeHTML(condTag)}</span>
-      </div>
-    `;
-  });
-
-  if (showOverflowA) {
-    const overflowCount = totalListingsA - 5;
-    galleryAHtml += `
-      <div class="aspect-square border-2 border-prada-red bg-prada-red-bg flex flex-col items-center justify-center text-prada-red font-mono hover:bg-prada-red hover:text-white transition-all cursor-pointer shadow-xs btn-scroll-to-seller group/more" data-scroll-to="${escapeHTML(sellerA.name)}" title="Ver todos los ${totalListingsA} discos de este vendedor">
-        <span class="font-extrabold text-lg leading-none group-hover/more:scale-110 transition-transform">+${overflowCount}</span>
-        <span class="text-[9px] uppercase tracking-wider font-bold mt-1">DISCOS</span>
-      </div>
-    `;
-  }
-
-  // 6 visual covers for Option B (up to 5 covers + 1 overflow tile if > 6)
-  let galleryBHtml = '';
-  const totalListingsB = sellerB.listings.length;
-  const showOverflowB = totalListingsB > 6;
-  const sliceCountB = showOverflowB ? 5 : Math.min(totalListingsB, 6);
-  const itemsToRenderB = sellerB.listings.slice(0, sliceCountB);
-
-  itemsToRenderB.forEach(l => {
-    const wantInfo = state.wants.find(w => String(w.id) === String(l.releaseId)) || {};
-    const coverRaw = wantInfo.image || wantInfo.cover || wantInfo.thumb || wantInfo.coverImage || wantInfo.cover_image || l.image || '';
-    const coverImg = upgradeDiscogsImageUrl(coverRaw);
-    const condTag = (l.mediaCondition || 'VG+').toUpperCase();
-    const condColor = condTag.includes('M') && !condTag.includes('NM') 
-      ? 'bg-emerald-600' 
-      : (condTag.includes('NM') ? 'bg-blue-600' : 'bg-amber-600');
-    
-    const imgHtml = coverImg 
-      ? `<img alt="${escapeHTML(wantInfo.title || 'Vinyl')}" referrerpolicy="no-referrer" class="w-full h-full object-cover select-none group-hover/cover:scale-105 transition-transform duration-300" src="${escapeHTML(coverImg)}" loading="lazy"/>
-         <div class="w-full h-full hidden items-center justify-center bg-stone-100 text-stone-400"><span class="material-symbols-outlined text-lg">album</span></div>`
-      : `<div class="w-full h-full flex items-center justify-center bg-stone-100 text-stone-400"><span class="material-symbols-outlined text-lg">album</span></div>`;
-    
-    galleryBHtml += `
-      <div class="aspect-square bg-stone-100 border border-hairline-dark relative group/cover overflow-hidden hover:border-prada-blue transition-all shadow-xs" title="${escapeHTML((wantInfo.artist ? wantInfo.artist + ' - ' : '') + (wantInfo.title || 'Vinilo'))}">
-        ${imgHtml}
-        <span class="absolute bottom-1 right-1 ${condColor} text-pure-white text-[9px] font-mono font-bold px-1.5 py-0.5 shadow-sm">${escapeHTML(condTag)}</span>
-      </div>
-    `;
-  });
-
-  if (showOverflowB) {
-    const overflowCountB = totalListingsB - 5;
-    galleryBHtml += `
-      <div class="aspect-square border-2 border-prada-blue bg-blue-50 flex flex-col items-center justify-center text-prada-blue font-mono hover:bg-prada-blue hover:text-white transition-all cursor-pointer shadow-xs btn-scroll-to-seller group/more" data-scroll-to="${escapeHTML(sellerB.name)}" title="Ver todos los ${totalListingsB} discos de este vendedor">
-        <span class="font-extrabold text-lg leading-none group-hover/more:scale-110 transition-transform">+${overflowCountB}</span>
-        <span class="text-[9px] uppercase tracking-wider font-bold mt-1">DISCOS</span>
-      </div>
-    `;
-  }
+  const galleryAHtml = buildSmartPurchaseGalleryHtml(sellerA, SMART_PURCHASE_GALLERY_THEMES.red);
+  const galleryBHtml = buildSmartPurchaseGalleryHtml(sellerB, SMART_PURCHASE_GALLERY_THEMES.blue);
 
   const bentoGridHtml = `
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full">
