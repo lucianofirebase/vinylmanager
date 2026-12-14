@@ -7,7 +7,7 @@ La extensión corre en **dos modos**: como extensión (con `chrome.storage`) y c
 ## Qué corre de verdad (leer antes de editar)
 `dashboard.html` carga ~35 scripts clásicos que comparten globales de `window`. **El orden de carga es contrato**:
 un archivo nuevo va en `dashboard.html` en la posición correcta. `facade.js` se carga casi al final y
-**reasigna globales** sobre funciones legacy (lista en `tools/globals-baseline.json`).
+**expone las APIs de dominio en `window`**; no debe pisar funciones legacy (`npm run check:globals` lo detecta).
 
 Flujo real: `app.js` → `scanner.js:startMarketplaceScan` → `parser.js` (delega en `DiscogsParser`/`ShippingEngine`)
 → `parser.js:groupListingsBySeller` → `renderers.js:renderResults` + `optimizer.js:renderSmartPurchase`.
@@ -35,4 +35,4 @@ Sí se usan, como librerías: `ShippingEngine`, `DiscogsParser`, `CurrencyServic
 - No buscar con lecturas completas de `dashboard.html` (150 KB) ni `xlsx.full.min.js`: usar `grep`.
 - Una tarea = un objetivo. Listar los archivos a tocar antes de editar.
 - Prohibido editar: `*.zip`, `xlsx.full.min.js`, `_metadata/`, `dashboard.css` (generado por Tailwind), `scripts/config.json`.
-- Prohibido `git push`. Commits solo cuando el usuario lo pide.
+- Push a `origin` pre-aprobado por el usuario (2026-12-14): pushear sin preguntar después de cada commit con tests en verde. Nunca `--force`.
