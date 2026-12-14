@@ -263,6 +263,7 @@ function renderLocalMappingTable(matrix) {
           <option value="discogs_id" ${selectedType === 'discogs_id' ? 'selected' : ''}>🆔 ID / Link Discogs</option>
           <option value="condition" ${selectedType === 'condition' ? 'selected' : ''}>⭐ Estado / Grado</option>
           <option value="format" ${selectedType === 'format' ? 'selected' : ''}>💿 Formato</option>
+          <option value="favorite" ${selectedType === 'favorite' ? 'selected' : ''}>★ Favorito</option>
         </select>
       </th>
     `;
@@ -302,7 +303,8 @@ function renderLocalMappingTable(matrix) {
 
 function autoDetectColumnTypes(matrix) {
   if (!matrix || matrix.length === 0) return {};
-  const header = matrix[0].map(h => String(h || '').toLowerCase().trim());
+  // Sin tildes: "Título" debe coincidir con 'titulo'.
+  const header = matrix[0].map(h => String(h || '').toLowerCase().trim().normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
   const colCount = Math.max(...matrix.slice(0, 5).map(r => r.length));
   const mapping = {};
   
@@ -313,9 +315,11 @@ function autoDetectColumnTypes(matrix) {
     const hasDiscogsLink = sampleData.some(r => String(r[c] || '').includes('discogs.com/release/'));
     const hasUrl = sampleData.some(r => String(r[c] || '').startsWith('http'));
     
-    if (h.includes('artist') || h.includes('banda') || h.includes('autor') || h.includes('interprete')) {
+    if (LocalMatcher.isFavoriteHeader(h)) {
+      mapping[c] = 'favorite';
+    } else if (h.includes('artist') || h.includes('banda') || h.includes('autor') || h.includes('interprete')) {
       mapping[c] = 'artist';
-    } else if (h.includes('title') || h.includes('titulo') || h.includes('album') || h.includes('disco')) {
+    } else if (h.includes('title') || h.includes('titulo') || h.includes('album') || (h.includes('disco') && !h.includes('discogs'))) {
       mapping[c] = 'title';
     } else if (h.includes('link') || h.includes('url') || hasDiscogsLink) {
       mapping[c] = 'discogs_id';
@@ -367,6 +371,7 @@ function handleRunLocalMatch() {
       let format = '';
       let condition = '';
       let discogsId = null;
+      let isPriority = false;
       
       Object.keys(mapping).forEach(colIdx => {
         const idx = parseInt(colIdx, 10);
@@ -377,6 +382,7 @@ function handleRunLocalMatch() {
         else if (field === 'price') price = val;
         else if (field === 'format') format = val;
         else if (field === 'condition') condition = val;
+        else if (field === 'favorite') isPriority = LocalMatcher.isFavoriteMark(val);
         else if (field === 'discogs_id') {
           const idMatch = val.match(/\d{4,9}/);
           if (idMatch) discogsId = parseInt(idMatch[0], 10);
@@ -394,7 +400,7 @@ function handleRunLocalMatch() {
         condition: condition || '',
         priceLimit: price || '',
         notes: 'Importado de planilla',
-        isPriority: false,
+        isPriority,
         thumb: '',
         forSaleCount: 0
       });
@@ -407,6 +413,8 @@ function handleRunLocalMatch() {
 
     state.wants = importedWants;
     localStorage.setItem('discogs_wants', JSON.stringify(importedWants));
+    // Favoritos marcados en la planilla: se guardan como los marcados con la estrella.
+    if (importedWants.some(w => w.isPriority)) cacheRepository.savePriorityFromWants(state.username, importedWants);
     if (metricWantsCount) metricWantsCount.textContent = state.wants.length;
     
     closeLocalSheetModal();
