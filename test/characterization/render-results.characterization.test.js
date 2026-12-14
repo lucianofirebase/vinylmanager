@@ -49,7 +49,8 @@ const CASES = [
   { name: 'solo-favoritos', f: { ...OPEN, priority: true } },
   { name: 'busqueda', html: true, f: { ...OPEN, search: 'disco 4' } },
   { name: 'con-envio', f: { ...OPEN, hasShipping: true } },
-  { name: 'envio-gratis', f: { ...OPEN, freeShipping: true } }
+  { name: 'envio-gratis', f: { ...OPEN, freeShipping: true } },
+  { name: 'sin-resultados', f: { ...OPEN, search: 'zzz-no-existe' } }
 ];
 
 describe('caracterización: renderResults', () => {
@@ -93,6 +94,16 @@ describe('caracterización: renderResults', () => {
         const order = [...resultsGrid.querySelectorAll('.seller-card')].map(el => el.id);
         const res = { order };
         if (wantHtml) res.html = resultsGrid.innerHTML.replace(/\s+/g, ' ').replace(/> </g, '>\n<');
+        // Estado de vistas e indicadores (no incluye los contadores animados metric-*)
+        const disp = (el) => (el ? el.style.display : null);
+        const byId = (id) => document.getElementById(id);
+        res.view = {
+          app: currentAppView,
+          display: Object.fromEntries([['emptyState', emptyState], ['noResultsState', noResultsState], ['resultsGrid', resultsGrid],
+            ...['results-view-wrapper', 'smart-purchase-card', 'header-nav-row', 'tab-navigation', 'filter-toolbar', 'stats-view', 'local-view', 'refresh-wants-btn']
+              .map(id => [id, byId(id)])].map(([k, el]) => [k, disp(el)])),
+          tickers: ['ticker-wants-count', 'ticker-sellers-count', 'ticker-matches-count', 'selection-sellers-summary'].map(id => byId(id)?.textContent ?? null)
+        };
         return res;
       }, [c.f, !!c.html]);
     }
@@ -104,6 +115,7 @@ describe('caracterización: renderResults', () => {
     const expected = JSON.parse(fs.readFileSync(SNAP, 'utf8'));
     for (const c of CASES) {
       assert.deepStrictEqual(out[c.name].order, expected[c.name].order, `orden distinto en "${c.name}"`);
+      assert.deepStrictEqual(out[c.name].view, expected[c.name].view, `vistas/indicadores distintos en "${c.name}"`);
       if (c.html) assert.strictEqual(out[c.name].html, expected[c.name].html, `HTML distinto en "${c.name}"`);
     }
   });
