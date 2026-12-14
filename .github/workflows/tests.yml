@@ -1,0 +1,47 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      # Smoke y caracterización usan el Chrome instalado (playwright-core, canal "chrome").
+      # El runner de Ubuntu ya trae Google Chrome; esto solo lo confirma.
+      - name: Verificar Chrome
+        run: google-chrome --version
+
+      - name: Sintaxis de los scripts del dashboard
+        run: npm run check:syntax
+
+      - name: Tests (unit + globales + smoke + caracterización)
+        run: npm test
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Sintaxis del auditor Python
+        run: python -m py_compile scripts/*.py
