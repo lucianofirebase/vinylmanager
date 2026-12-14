@@ -131,17 +131,6 @@ function buildSmartPurchaseHtml(candidates) {
             </div>
           </div>
 
-          <!-- Wantlist Coverage Architectural Gauge -->
-          <div class="border border-hairline-light p-3.5 bg-ivory-warm">
-            <div class="flex justify-between items-center text-[11px] font-mono tracking-wider mb-2 uppercase">
-              <span class="text-muted-graphite font-semibold">RESOLUCIÓN DE ARCHIVO (${sellerA.listings.length} / ${state.wants.length} LANZAMIENTOS)</span>
-              <span class="text-prada-red font-bold">${coveragePercentA}% RESUELTO</span>
-            </div>
-            <div class="w-full h-2.5 bg-surface-low overflow-hidden border border-hairline-dark">
-              <div class="h-full bg-prada-red transition-all duration-500" style="width: ${Math.min(coveragePercentA, 100)}%;" title="${coveragePercentA}% de tu Wantlist resuelta (${sellerA.listings.length} de ${state.wants.length} discos en stock)"></div>
-            </div>
-          </div>
-
           <!-- Covers Gallery -->
           <div class="flex flex-col gap-2.5">
             <div class="flex justify-between text-[11px] font-mono tracking-wider uppercase text-muted-graphite font-semibold">
@@ -261,13 +250,6 @@ function buildSmartPurchaseHtml(candidates) {
             </div>
           </div>
 
-          <!-- Museum Condition Guarantee Note -->
-          <div class="border border-emerald-300 bg-prada-emerald-bg p-3.5 flex items-start gap-2.5">
-            <span class="material-symbols-outlined text-[20px] text-prada-emerald shrink-0 mt-0.5">verified</span>
-            <p class="font-mono text-xs text-emerald-950 leading-relaxed font-medium">
-              ESTADO CERTIFICADO: VINILOS VERIFICADOS CON GARANTÍA DIRECTA Y PROTECCIÓN DE COMPRA EN DISCOGS MARKETPLACE.
-            </p>
-          </div>
         </div>
 
         <div class="flex items-center gap-3 pt-5 mt-4">
