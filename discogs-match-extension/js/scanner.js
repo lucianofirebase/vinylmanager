@@ -978,11 +978,9 @@ function finishScanUI(interrupted = false) {
   if (refreshWantsBtn) refreshWantsBtn.disabled = false;
   if (logoVinyl) logoVinyl.classList.remove('spinning');
   stopRadarShaderCanvas();
-  if (window.Motion) {
-    window.Motion.hideScanCard();
-  } else {
-    statusCard.style.display = 'none';
-  }
+  // Cierre suave: si terminó bien, el panel muestra "Análisis completo" un momento y después entran los resultados.
+  const completedOk = !interrupted && !state.cancelRequested && state.groupedSellers.length > 0;
+  closeScanPanelSmoothly({ hold: completedOk, reveal: true });
   if (scanLoggerDock) scanLoggerDock.style.display = 'none';
   
   // Reset cover art preview
@@ -1046,6 +1044,7 @@ function finishScanUI(interrupted = false) {
 // Escaneo terminado: agrupa por vendedor, verifica políticas oficiales de envío de las 30 mejores tiendas, cierra pestañas proxy, dibuja y guarda.
 async function finalizeScanResults() {
   log('Escaneo completado. Procesando y agrupando resultados...', 'success');
+  setScanPanelPhase('verifying', 'Verificando envíos de las mejores tiendas…');
   
   // Group and show results
   groupListingsBySeller();
@@ -1071,9 +1070,13 @@ async function finalizeScanResults() {
     state.proxyTabId = null;
   }
 
+  holdResultsBehindScanPanel();
   renderResults();
   saveCompletedScanResults();
   dismissScanNotice();
+  const offers = state.groupedSellers.reduce((n, s) => n + (s.listings ? s.listings.length : 0), 0);
+  const plural = (n, one, many) => `${n.toLocaleString('es-UY')} ${n === 1 ? one : many}`;
+  setScanPanelPhase('done', `${plural(state.groupedSellers.length, 'tienda', 'tiendas')} · ${plural(offers, 'oferta', 'ofertas')}`);
 }
 
 async function startMarketplaceScan(startIndex = 0) {

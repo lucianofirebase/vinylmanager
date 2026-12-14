@@ -893,3 +893,25 @@ html.js-tooltips [data-tooltip]::after { content: none !important; display: none
 #tooltip-layer[data-pos="left"] .tooltip-layer-arrow { left: 100%; margin-top: -4px; border-left-color: #0B0B0C; }
 #tooltip-layer[data-pos="right"] .tooltip-layer-arrow { right: 100%; margin-top: -4px; border-right-color: #0B0B0C; }
 @media (prefers-reduced-motion: reduce) { #tooltip-layer { transition: none; } }
+
+/* ── Cierre del panel de escaneo (js/ui/scan-finish.js) ── */
+body.is-finishing-scan #header-nav-row,
+body.is-finishing-scan #filter-toolbar,
+body.is-finishing-scan .results-container {
+  display: none !important;
+}
+.scan-station-card.is-finishing #progress-bar { transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.4s ease; }
+.scan-station-card.is-done #progress-bar { background: var(--prada-emerald) !important; }
+.scan-station-card.is-done .animate-ping { display: none; }
+.scan-station-card.is-done #status-title { color: var(--prada-emerald); }
+.scan-station-card.is-finishing #scanning-eta-badge,
+.scan-station-card.is-finishing #cancel-scan-btn { opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
+.scan-station-card.is-closing {
+  animation: scanPanelOut 0.42s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+@keyframes scanPanelOut {
+  to { opacity: 0; transform: translateY(-14px) scale(0.985); filter: blur(2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scan-station-card.is-closing { animation: none; }
+}
