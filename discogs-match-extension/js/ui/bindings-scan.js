@@ -176,7 +176,8 @@ function bindWantlistManagerAndScan() {
       e.preventDefault();
       const sellers = state.visibleSellers || [];
       runRescanFromButton(btnRescanResults, wantsOfSellers(sellers),
-        (n) => `${n} discos actualizados de ${sellers.length} tiendas`);
+        (n) => `${n} discos actualizados de ${sellers.length} tiendas`,
+        [document.getElementById('results-grid'), document.getElementById('smart-purchase-card')]);
     });
   }
 

@@ -476,7 +476,7 @@ function calculateAndRenderStats() {
               </div>
               ${wantsNotForSale.length > 0 ? `<button type="button" id="btn-rescan-not-for-sale" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 shadow-2xs cursor-pointer ml-auto disabled:opacity-60 disabled:cursor-wait" data-tooltip="Volver a consultar Discogs solo para estos ${wantsNotForSale.length} discos, sin usar el caché" data-tooltip-pos="top">
                 <span class="material-symbols-outlined text-[14px]">refresh</span>
-                <span class="btn-rescan-text">REESCANEAR (${wantsNotForSale.length})</span>
+                <span class="btn-rescan-text" data-progress-label data-progress-text="REESCANEANDO">REESCANEAR (${wantsNotForSale.length})</span>
               </button>` : ''}
               <button type="button" id="btn-toggle-not-for-sale-height" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 shadow-2xs cursor-pointer ml-auto" data-tooltip="Alternar entre ajustar la lista al alto del bloque o desplegar todos los discos hacia abajo" data-tooltip-pos="top">
                 <span class="material-symbols-outlined text-[14px]">unfold_more</span>
@@ -511,17 +511,9 @@ function calculateAndRenderStats() {
     const rescanBtn = statsView.querySelector('#btn-rescan-not-for-sale');
     if (rescanBtn) {
       rescanBtn.disabled = !!state.isScanning;
-      rescanBtn.addEventListener('click', async () => {
-        if (state.isScanning) return;
-        rescanBtn.disabled = true;
-        const label = rescanBtn.querySelector('.btn-rescan-text');
-        label.textContent = `REESCANEANDO 0/${wantsNotForSale.length}`;
-        try {
-          await rescanReleases(wantsNotForSale, (done, total) => { label.textContent = `REESCANEANDO ${done}/${total}`; });
-        } catch (e) {
-          log(`Error al reescanear: ${e.message}`, 'error');
-        }
-        calculateAndRenderStats();
+      rescanBtn.addEventListener('click', () => {
+        runRescanFromButton(rescanBtn, wantsNotForSale, (n) => `${n} discos sin stock directo actualizados`,
+          [statsView.querySelector('.not-for-sale-list')]);
       });
     }
 

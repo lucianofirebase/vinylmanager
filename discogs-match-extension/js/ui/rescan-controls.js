@@ -18,7 +18,8 @@ function wantsOfSeller(sellerName) {
   return wantsOfSellers((state.groupedSellers || []).filter(s => s.name === sellerName));
 }
 
-async function runRescanFromButton(btn, items, doneMessage) {
+// targets: elementos que se están actualizando; se ven desenfocados con un barrido animado mientras dura.
+async function runRescanFromButton(btn, items, doneMessage, targets = []) {
   if (state.isScanning) {
     showToast('Ya hay un escaneo en curso. Esperá a que termine.', 'info', 3000);
     return;
@@ -31,6 +32,13 @@ async function runRescanFromButton(btn, items, doneMessage) {
     if (labelEl) labelEl.textContent = `${labelEl.dataset.progressText || 'REESCANEANDO'} ${d}/${total}`;
     else btn.innerHTML = `<span class="font-mono text-[9px] font-bold pointer-events-none">${d}/${total}</span>`;
   };
+  const refreshing = targets.filter(Boolean);
+  const icon = btn.querySelector('.material-symbols-outlined');
+  refreshing.forEach(el => {
+    el.classList.add('is-refreshing');
+    el.setAttribute('aria-busy', 'true');
+  });
+  if (icon && labelEl) icon.classList.add('is-spinning');
   btn.disabled = true;
   showProgress(0, items.length);
   try {
@@ -40,6 +48,17 @@ async function runRescanFromButton(btn, items, doneMessage) {
     log(`Error al reescanear: ${e.message}`, 'error');
     showToast(`No se pudo reescanear: ${e.message}`, 'error', 4000);
   } finally {
+    refreshing.forEach(el => {
+      el.classList.remove('is-refreshing');
+      el.removeAttribute('aria-busy');
+      if (el.isConnected) {
+        el.classList.remove('restore-reveal');
+        void el.offsetWidth;
+        el.classList.add('restore-reveal');
+        setTimeout(() => el.classList.remove('restore-reveal'), 700);
+      }
+    });
+    if (icon) icon.classList.remove('is-spinning');
     // Las tarjetas se vuelven a dibujar solas; los botones fijos (RE-ANALIZAR) hay que restaurarlos.
     if (btn.isConnected) {
       if (labelEl) labelEl.textContent = original;
@@ -47,8 +66,7 @@ async function runRescanFromButton(btn, items, doneMessage) {
       btn.disabled = false;
     }
   }
-  const statsView = document.getElementById('stats-view');
-  if (statsView && statsView.style.display !== 'none') calculateAndRenderStats();
+  if (state.currentTab === 'stats') calculateAndRenderStats();
 }
 
 if (typeof document !== 'undefined') {
@@ -62,10 +80,12 @@ if (typeof document !== 'undefined') {
     if (releaseBtn) {
       const id = releaseBtn.getAttribute('data-release-id');
       const want = (state.wants || []).find(w => String(w.id) === String(id));
-      runRescanFromButton(releaseBtn, want ? [want] : [], () => `Disco actualizado: ${want.artist} — ${want.title}`);
+      runRescanFromButton(releaseBtn, want ? [want] : [], () => `Disco actualizado: ${want.artist} — ${want.title}`,
+        [releaseBtn.closest('.seller-listing-row, .not-for-sale-row')]);
     } else {
       const name = sellerBtn.getAttribute('data-seller-name');
-      runRescanFromButton(sellerBtn, wantsOfSeller(name), (n) => `${name}: ${n} discos actualizados`);
+      runRescanFromButton(sellerBtn, wantsOfSeller(name), (n) => `${name}: ${n} discos actualizados`,
+        [sellerBtn.closest('.seller-card')]);
     }
   }, true);
 }
