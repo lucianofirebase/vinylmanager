@@ -84,7 +84,7 @@ describe('caracterización: startMarketplaceScan', () => {
     const out = {};
     for (const c of CASES) {
       out[c.name] = await ctx.page.evaluate(async ([wants, results, opts]) => {
-        const rec = { calls: [], sessions: [], cleared: 0, completedSaves: 0, alerts: [], toasts: [], policies: [], radar: [] };
+        const rec = { calls: [], sessions: [], cleared: 0, completedSaves: 0, alerts: [], toasts: [], policies: [], radar: [], resumeOffered: 0 };
         Object.keys(localStorage).filter(k => k.startsWith('discogs_asp_banner_')).forEach(k => localStorage.removeItem(k));
         window.getDiscogsAuthHeader = () => 'Discogs token=test';
         window.alert = (m) => rec.alerts.push(String(m).split('\n')[0]);
@@ -94,6 +94,7 @@ describe('caracterización: startMarketplaceScan', () => {
         window.closeAllProxyTabs = () => {};
         window.saveScanSession = (i) => rec.sessions.push(i);
         window.clearScanSession = () => { rec.cleared++; };
+        window.checkScanSession = () => { rec.resumeOffered++; };
         window.saveCompletedScanResults = () => { rec.completedSaves++; };
         window.loadSellerShippingPolicies = async (sellers, country) => { rec.policies.push([sellers.map(s => s.name), country]); };
         window.verifyDisplayedSellersAsp = () => {};
@@ -131,6 +132,7 @@ describe('caracterización: startMarketplaceScan', () => {
           toasts: rec.toasts,
           policies: rec.policies,
           radar: rec.radar,
+          resumeOffered: rec.resumeOffered,
           wants: state.wants.map(w => {
             const o = {};
             for (const k of ['id', 'isPriority', 'forSaleCount', 'totalWorldListings', 'unshippableCount', 'unshippableLocations',

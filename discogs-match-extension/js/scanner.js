@@ -949,7 +949,17 @@ function reportScanError(error) {
 }
 
 // Al terminar (bien, cancelado o con error): libera botones y radar, y muestra resultados o vuelve a la lista de deseos.
-function finishScanUI() {
+// Escaneo cortado por un error (p. ej. sesión de Discogs expirada): muestra lo que ya se encontró.
+// No lo guarda como escaneo completo; la sesión guardada queda para reanudar.
+function showPartialScanResults() {
+  if (!state.allListings || state.allListings.length === 0) return;
+  log(`Mostrando resultados parciales: ${state.allListings.length} ofertas encontradas antes de la interrupción.`, 'info');
+  groupListingsBySeller();
+  renderResults();
+}
+
+// interrupted: el escaneo se cortó por un error; se conserva la sesión y se ofrece reanudar.
+function finishScanUI(interrupted = false) {
   if (typeof closeAllProxyTabs === 'function') {
     closeAllProxyTabs();
   }
@@ -978,8 +988,8 @@ function finishScanUI() {
   // Enable filters back if results exist
   if (state.allListings.length > 0 && state.groupedSellers.length > 0) {
     toggleFiltersState(true);
-    // Clear session only if finished completely without cancellation
-    if (!state.cancelRequested) {
+    // Clear session only if finished completely without cancellation or interruption
+    if (!state.cancelRequested && !interrupted) {
       clearScanSession();
     }
     currentAppView = 'results-sellers';
@@ -989,7 +999,8 @@ function finishScanUI() {
           username: state.username,
           sellersFound: state.groupedSellers.length,
           listingsFound: state.allListings.length,
-          cancelled: state.cancelRequested
+          cancelled: state.cancelRequested,
+          interrupted
         });
       }
     } catch (e) {}
@@ -1001,7 +1012,7 @@ function finishScanUI() {
       navigateToView('wizard-1', false);
     }
 
-    if (typeof showToast === 'function' && !state.cancelRequested) {
+    if (typeof showToast === 'function' && !state.cancelRequested && !interrupted) {
       if (!IS_EXTENSION) {
         showToast('Análisis finalizado. En la web móvil, Discogs restringe peticiones en vivo por CORS. Para cruzar vendedores en vivo ilimitado, usa la extensión de Chrome.', 'info', 6000);
       } else {
@@ -1010,7 +1021,7 @@ function finishScanUI() {
     }
 
     try {
-      if (window.Telemetry?.track && !state.cancelRequested) {
+      if (window.Telemetry?.track && !state.cancelRequested && !interrupted) {
         window.Telemetry.track('SCAN_ZERO_RESULTS', `Escaneo finalizado sin resultados para ${state.wants ? state.wants.length : 0} discos`, {
           username: state.username,
           wantsCount: state.wants ? state.wants.length : 0
@@ -1019,6 +1030,9 @@ function finishScanUI() {
     } catch (e) {}
   }
   updateForwardAndBackButtons();
+
+  // Ofrecer "Reanudar Búsqueda" ahora (antes solo aparecía al recargar la página).
+  if (interrupted) checkScanSession();
 }
 
 // Escaneo terminado: agrupa por vendedor, verifica políticas oficiales de envío de las 30 mejores tiendas, cierra pestañas proxy, dibuja y guarda.
@@ -1082,6 +1096,7 @@ async function startMarketplaceScan(startIndex = 0) {
   let liveScannedCount = 0;
   let currentBatchSize = 3;
   let cooldownItemsLeft = 0;
+  let scanInterrupted = false;
   
   try {
     for (let i = startIndex; i < state.wants.length; i += currentBatchSize) {
@@ -1132,9 +1147,11 @@ async function startMarketplaceScan(startIndex = 0) {
     
     await finalizeScanResults();
   } catch (error) {
+    scanInterrupted = true;
     reportScanError(error);
+    showPartialScanResults();
   } finally {
-    finishScanUI();
+    finishScanUI(scanInterrupted);
   }
 }
 
