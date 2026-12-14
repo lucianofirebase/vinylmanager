@@ -1252,8 +1252,8 @@
 
       <div class="space-y-4 mb-6">
         <div class="bg-ivory-warm p-4 border border-hairline-dark space-y-3">
-          <label class="font-bold text-xs uppercase tracking-wider text-pitch-black block">1. ALCANCE DE EXPORTACIÓN:</label>
-          <div class="space-y-2 text-xs">
+          <span id="export-scope-title" class="font-bold text-xs uppercase tracking-wider text-pitch-black block">1. ALCANCE DE EXPORTACIÓN:</span>
+          <div class="space-y-2 text-xs" role="radiogroup" aria-labelledby="export-scope-title">
             <label class="flex items-center gap-2 cursor-pointer" data-tooltip="Exportar todos los vinilos de tu lista de deseos actual" data-tooltip-pos="top">
               <input type="radio" name="export-scope" value="all" checked class="accent-prada-red">
               <span class="text-pitch-black">TODA LA WANTLIST (<strong id="export-count-all" class="text-prada-red">0</strong> DISCOS)</span>
@@ -1353,8 +1353,8 @@
 
           <!-- Default Cache Mode -->
           <div class="space-y-1.5">
-            <label class="font-bold text-pitch-black uppercase text-[10.5px] block">Modo de Búsqueda Predeterminado:</label>
-            <div class="grid grid-cols-2 gap-2">
+            <span id="settings-cache-mode-title" class="font-bold text-pitch-black uppercase text-[10.5px] block">Modo de Búsqueda Predeterminado:</span>
+            <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-labelledby="settings-cache-mode-title">
               <label class="border border-hairline-dark p-2.5 flex items-start gap-2 bg-pure-white cursor-pointer hover:border-prada-red transition-colors"
                 data-tooltip="Búsqueda 5x más rápida reutilizando precios recientes guardados en memoria" data-tooltip-pos="top">
                 <input type="radio" name="settings-cache-mode" value="cache" id="settings-cache-turbo" checked class="mt-0.5 accent-prada-red">
