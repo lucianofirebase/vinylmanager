@@ -1,0 +1,894 @@
+{
+  "completo": {
+    "calls": [
+      [
+        5,
+        0,
+        8,
+        " • ⏱️ Restan ~3 seg"
+      ],
+      [
+        7,
+        1,
+        8,
+        " • ⏱️ Restan ~3 seg"
+      ],
+      [
+        1,
+        2,
+        8,
+        " • ⏱️ Restan ~3 seg"
+      ],
+      [
+        2,
+        3,
+        8,
+        " • ⏱️ Restan ~2 seg"
+      ],
+      [
+        3,
+        4,
+        8,
+        " • ⏱️ Restan ~2 seg"
+      ],
+      [
+        4,
+        5,
+        8,
+        " • ⏱️ Restan ~2 seg"
+      ],
+      [
+        6,
+        6,
+        8,
+        " • ⏱️ Restan ~1 seg"
+      ],
+      [
+        8,
+        7,
+        8,
+        " • ⏱️ Restan ~1 seg"
+      ]
+    ],
+    "sessions": [
+      2,
+      5,
+      6,
+      7
+    ],
+    "cleared": 1,
+    "completedSaves": 1,
+    "alerts": [],
+    "toasts": [],
+    "policies": [
+      [
+        [
+          "ny_records",
+          "vinylhaus",
+          "london_wax",
+          "madrid_vinilos"
+        ],
+        "Uruguay"
+      ],
+      [
+        [
+          "ny_records",
+          "vinylhaus"
+        ],
+        "Uruguay"
+      ]
+    ],
+    "radar": [
+      "start",
+      "stop"
+    ],
+    "wants": [
+      {
+        "id": 5,
+        "isPriority": true,
+        "forSaleCount": 4,
+        "totalWorldListings": 4,
+        "unshippableCount": 2,
+        "unshippableLocations": [],
+        "hasShippingBlockNotice": false,
+        "isBlockedByShipping": false
+      },
+      {
+        "id": 7,
+        "isPriority": true,
+        "forSaleCount": 1,
+        "totalWorldListings": 1,
+        "unshippableCount": 0,
+        "unshippableLocations": [],
+        "hasShippingBlockNotice": false,
+        "isBlockedByShipping": false,
+        "wantCount": 0,
+        "haveCount": 9
+      },
+      {
+        "id": 1,
+        "isPriority": false,
+        "forSaleCount": 5,
+        "totalWorldListings": 5,
+        "unshippableCount": 0,
+        "unshippableLocations": [],
+        "hasShippingBlockNotice": false,
+        "isBlockedByShipping": false,
+        "wantCount": 120,
+        "lowPrice": "$20",
+        "ratingValue": "4.5",
+        "catalogNumber": "ABC-1",
+        "recordLabel": "Sello"
+      },
+      {
+        "id": 2,
+        "isPriority": false,
+        "forSaleCount": 1,
+        "totalWorldListings": 1,
+        "unshippableCount": 0,
+        "unshippableLocations": [],
+        "hasShippingBlockNotice": false,
+        "isBlockedByShipping": false
+      },
+      {
+        "id": 3,
+        "isPriority": false,
+        "forSaleCount": 1,
+        "totalWorldListings": 1,
+        "unshippableCount": 0,
+        "unshippableLocations": [],
+        "hasShippingBlockNotice": false,
+        "isBlockedByShipping": false
+      },
+      {
+        "id": 4,
+        "isPriority": false,
+        "forSaleCount": 3,
+        "totalWorldListings": 3,
+        "unshippableCount": 3,
+        "unshippableLocations": [
+          "Japan"
+        ],
+        "hasShippingBlockNotice": true,
+        "isBlockedByShipping": true
+      },
+      {
+        "id": 6,
+        "isPriority": false,
+        "forSaleCount": 1,
+        "totalWorldListings": 1,
+        "unshippableCount": 0,
+        "unshippableLocations": [],
+        "hasShippingBlockNotice": false,
+        "isBlockedByShipping": true
+      },
+      {
+        "id": 8,
+        "isPriority": false,
+        "forSaleCount": 0,
+        "totalWorldListings": 0,
+        "unshippableCount": 0,
+        "unshippableLocations": [],
+        "hasShippingBlockNotice": false,
+        "isBlockedByShipping": false
+      }
+    ],
+    "listings": [
+      "5:london_wax",
+      "5:vinylhaus",
+      "7:madrid_vinilos",
+      "1:vinylhaus",
+      "1:ny_records",
+      "2:vinylhaus",
+      "3:ny_records",
+      "6:ny_records"
+    ],
+    "sellers": [
+      "ny_records:3:81",
+      "vinylhaus:3:128.92",
+      "london_wax:1:39.16",
+      "madrid_vinilos:1:55.24"
+    ],
+    "ui": {
+      "isScanning": false,
+      "app": "results-sellers",
+      "startDisabled": false,
+      "loadDisabled": false,
+      "filtersDisabled": false,
+      "metricSellers": "4",
+      "metricMatches": "8",
+      "display": {
+        "results-grid": "flex",
+        "wantlist-manager": "none",
+        "empty-state": "none",
+        "scan-logger-dock": "none",
+        "tab-navigation": "flex",
+        "filter-toolbar": "block"
+      }
+    }
+  },
+  "reanudar": {
+    "calls": [
+      [
+        3,
+        4,
+        8,
+        " • ⏱️ Restan ~2 seg"
+      ],
+      [
+        4,
+        5,
+        8,
+        " • ⏱️ Restan ~2 seg"
+      ],
+      [
+        6,
+        6,
+        8,
+        " • ⏱️ Restan ~2 seg"
+      ],
+      [
+        8,
+        7,
+        8,
+        " • ⏱️ Restan ~1 seg"
+      ]
+    ],
+    "sessions": [
+      6,
+      7
+    ],
+    "cleared": 1,
+    "completedSaves": 1,
+    "alerts": [],
+    "toasts": [],
+    "policies": [
+      [
+        [
+          "ny_records",
+          "vinylhaus"
+        ],
+        "Uruguay"
+      ],
+      [
+        [
+          "ny_records"
+        ],
+        "Uruguay"
+      ]
+    ],
+    "radar": [
+      "start",
+      "stop"
+    ],
+    "wants": [
+      {
+        "id": 5,
+        "isPriority": true,
+        "forSaleCount": 1
+      },
+      {
+        "id": 7,
+        "isPriority": true,
+        "forSaleCount": 1
+      },
+      {
+        "id": 1,
+        "isPriority": false,
+        "forSaleCount": 1
+      },
+      {
+        "id": 2,
+        "isPriority": false,
+        "forSaleCount": 1
+      },
+      {
+        "id": 3,
+        "isPriority": false,
+        "forSaleCount": 1,
+        "totalWorldListings": 1,
+        "unshippableCount": 0,
+        "unshippableLocations": [],
+        "hasShippingBlockNotice": false,
+        "isBlockedByShipping": false
+      },
+      {
+        "id": 4,
+        "isPriority": false,
+        "forSaleCount": 3,
+        "totalWorldListings": 3,
+        "unshippableCount": 3,
+        "unshippableLocations": [
+          "Japan"
+        ],
+        "hasShippingBlockNotice": true,
+        "isBlockedByShipping": true
+      },
+      {
+        "id": 6,
+        "isPriority": false,
+        "forSaleCount": 1,
+        "totalWorldListings": 1,
+        "unshippableCount": 0,
+        "unshippableLocations": [],
+        "hasShippingBlockNotice": false,
+        "isBlockedByShipping": true
+      },
+      {
+        "id": 8,
+        "isPriority": false,
+        "forSaleCount": 0,
+        "totalWorldListings": 0,
+        "unshippableCount": 0,
+        "unshippableLocations": [],
+        "hasShippingBlockNotice": false,
+        "isBlockedByShipping": false
+      }
+    ],
+    "listings": [
+      "1:vinylhaus",
+      "3:ny_records",
+      "6:ny_records"
+    ],
+    "sellers": [
+      "ny_records:2:54",
+      "vinylhaus:1:60.24"
+    ],
+    "ui": {
+      "isScanning": false,
+      "app": "results-sellers",
+      "startDisabled": false,
+      "loadDisabled": false,
+      "filtersDisabled": false,
+      "metricSellers": "2",
+      "metricMatches": "3",
+      "display": {
+        "results-grid": "flex",
+        "wantlist-manager": "none",
+        "empty-state": "none",
+        "scan-logger-dock": "none",
+        "tab-navigation": "flex",
+        "filter-toolbar": "block"
+      }
+    }
+  },
+  "cancelar": {
+    "calls": [
+      [
+        5,
+        0,
+        8,
+        " • ⏱️ Restan ~3 seg"
+      ],
+      [
+        7,
+        1,
+        8,
+        " • ⏱️ Restan ~3 seg"
+      ],
+      [
+        1,
+        2,
+        8,
+        " • ⏱️ Restan ~3 seg"
+      ],
+      [
+        2,
+        3,
+        8,
+        " • ⏱️ Restan ~2 seg"
+      ],
+      [
+        3,
+        4,
+        8,
+        " • ⏱️ Restan ~2 seg"
+      ],
+      [
+        4,
+        5,
+        8,
+        " • ⏱️ Restan ~2 seg"
+      ]
+    ],
+    "sessions": [
+      2,
+      5
+    ],
+    "cleared": 0,
+    "completedSaves": 1,
+    "alerts": [],
+    "toasts": [],
+    "policies": [
+      [
+        [
+          "vinylhaus",
+          "ny_records",
+          "london_wax",
+          "madrid_vinilos"
+        ],
+        "Uruguay"
+      ],
+      [
+        [
+          "vinylhaus",
+          "ny_records"
+        ],
+        "Uruguay"
+      ]
+    ],
+    "radar": [
+      "start",
+      "stop"
+    ],
+    "wants": [
+      {
+        "id": 5,
+        "isPriority": true,
+        "forSaleCount": 4,
+        "totalWorldListings": 4,
+        "unshippableCount": 2,
+        "unshippableLocations": [],
+        "hasShippingBlockNotice": false,
+        "isBlockedByShipping": false
+      },
+      {
+        "id": 7,
+        "isPriority": true,
+        "forSaleCount": 1,
+        "totalWorldListings": 1,
+        "unshippableCount": 0,
+        "unshippableLocations": [],
+        "hasShippingBlockNotice": false,
+        "isBlockedByShipping": false,
+        "wantCount": 0,
+        "haveCount": 9
+      },
+      {
+        "id": 1,
+        "isPriority": false,
+        "forSaleCount": 5,
+        "totalWorldListings": 5,
+        "unshippableCount": 0,
+        "unshippableLocations": [],
+        "hasShippingBlockNotice": false,
+        "isBlockedByShipping": false,
+        "wantCount": 120,
+        "lowPrice": "$20",
+        "ratingValue": "4.5",
+        "catalogNumber": "ABC-1",
+        "recordLabel": "Sello"
+      },
+      {
+        "id": 2,
+        "isPriority": false,
+        "forSaleCount": 1,
+        "totalWorldListings": 1,
+        "unshippableCount": 0,
+        "unshippableLocations": [],
+        "hasShippingBlockNotice": false,
+        "isBlockedByShipping": false
+      },
+      {
+        "id": 3,
+        "isPriority": false,
+        "forSaleCount": 1,
+        "totalWorldListings": 1,
+        "unshippableCount": 0,
+        "unshippableLocations": [],
+        "hasShippingBlockNotice": false,
+        "isBlockedByShipping": false
+      },
+      {
+        "id": 4,
+        "isPriority": false,
+        "forSaleCount": 3,
+        "totalWorldListings": 3,
+        "unshippableCount": 3,
+        "unshippableLocations": [
+          "Japan"
+        ],
+        "hasShippingBlockNotice": true,
+        "isBlockedByShipping": true
+      },
+      {
+        "id": 6,
+        "isPriority": false,
+        "forSaleCount": 1
+      },
+      {
+        "id": 8,
+        "isPriority": false,
+        "forSaleCount": 0
+      }
+    ],
+    "listings": [
+      "5:london_wax",
+      "5:vinylhaus",
+      "7:madrid_vinilos",
+      "1:vinylhaus",
+      "1:ny_records",
+      "2:vinylhaus",
+      "3:ny_records"
+    ],
+    "sellers": [
+      "vinylhaus:3:128.92",
+      "ny_records:2:67",
+      "london_wax:1:39.16",
+      "madrid_vinilos:1:55.24"
+    ],
+    "ui": {
+      "isScanning": false,
+      "app": "results-sellers",
+      "startDisabled": false,
+      "loadDisabled": false,
+      "filtersDisabled": false,
+      "metricSellers": "4",
+      "metricMatches": "7",
+      "display": {
+        "results-grid": "flex",
+        "wantlist-manager": "none",
+        "empty-state": "none",
+        "scan-logger-dock": "none",
+        "tab-navigation": "flex",
+        "filter-toolbar": "block"
+      }
+    }
+  },
+  "sesion-expirada": {
+    "calls": [
+      [
+        5,
+        0,
+        8,
+        " • ⏱️ Restan ~3 seg"
+      ],
+      [
+        7,
+        1,
+        8,
+        " • ⏱️ Restan ~3 seg"
+      ],
+      [
+        1,
+        2,
+        8,
+        " • ⏱️ Restan ~3 seg"
+      ],
+      [
+        2,
+        3,
+        8,
+        " • ⏱️ Restan ~2 seg"
+      ],
+      [
+        3,
+        4,
+        8,
+        " • ⏱️ Restan ~2 seg"
+      ],
+      [
+        4,
+        5,
+        8,
+        " • ⏱️ Restan ~2 seg"
+      ],
+      [
+        6,
+        6,
+        8,
+        " • ⏱️ Restan ~1 seg"
+      ],
+      [
+        8,
+        7,
+        8,
+        " • ⏱️ Restan ~1 seg"
+      ]
+    ],
+    "sessions": [
+      2,
+      5
+    ],
+    "cleared": 0,
+    "completedSaves": 0,
+    "alerts": [
+      "Tu sesión en Discogs ha expirado o requiere resolver una verificación de navegador."
+    ],
+    "toasts": [
+      [
+        "error",
+        "Sesión de Discogs expirada. Inicia sesión en Discogs y presiona \"Reanudar\"."
+      ],
+      [
+        "info",
+        "No se encontraron copias en venta para los filtros seleccionados."
+      ]
+    ],
+    "policies": [],
+    "radar": [
+      "start",
+      "stop"
+    ],
+    "wants": [
+      {
+        "id": 5,
+        "isPriority": true,
+        "forSaleCount": 4,
+        "totalWorldListings": 4,
+        "unshippableCount": 2,
+        "unshippableLocations": [],
+        "hasShippingBlockNotice": false,
+        "isBlockedByShipping": false
+      },
+      {
+        "id": 7,
+        "isPriority": true,
+        "forSaleCount": 1,
+        "totalWorldListings": 1,
+        "unshippableCount": 0,
+        "unshippableLocations": [],
+        "hasShippingBlockNotice": false,
+        "isBlockedByShipping": false,
+        "wantCount": 0,
+        "haveCount": 9
+      },
+      {
+        "id": 1,
+        "isPriority": false,
+        "forSaleCount": 5,
+        "totalWorldListings": 5,
+        "unshippableCount": 0,
+        "unshippableLocations": [],
+        "hasShippingBlockNotice": false,
+        "isBlockedByShipping": false,
+        "wantCount": 120,
+        "lowPrice": "$20",
+        "ratingValue": "4.5",
+        "catalogNumber": "ABC-1",
+        "recordLabel": "Sello"
+      },
+      {
+        "id": 2,
+        "isPriority": false,
+        "forSaleCount": 1,
+        "totalWorldListings": 1,
+        "unshippableCount": 0,
+        "unshippableLocations": [],
+        "hasShippingBlockNotice": false,
+        "isBlockedByShipping": false
+      },
+      {
+        "id": 3,
+        "isPriority": false,
+        "forSaleCount": 1,
+        "totalWorldListings": 1,
+        "unshippableCount": 0,
+        "unshippableLocations": [],
+        "hasShippingBlockNotice": false,
+        "isBlockedByShipping": false
+      },
+      {
+        "id": 4,
+        "isPriority": false,
+        "forSaleCount": 3,
+        "totalWorldListings": 3,
+        "unshippableCount": 3,
+        "unshippableLocations": [
+          "Japan"
+        ],
+        "hasShippingBlockNotice": true,
+        "isBlockedByShipping": true
+      },
+      {
+        "id": 6,
+        "isPriority": false,
+        "forSaleCount": 1
+      },
+      {
+        "id": 8,
+        "isPriority": false,
+        "forSaleCount": 0
+      }
+    ],
+    "listings": [
+      "5:london_wax",
+      "5:vinylhaus",
+      "7:madrid_vinilos",
+      "1:vinylhaus",
+      "1:ny_records",
+      "2:vinylhaus",
+      "3:ny_records"
+    ],
+    "sellers": [],
+    "ui": {
+      "isScanning": false,
+      "app": "wantlist",
+      "startDisabled": false,
+      "loadDisabled": false,
+      "filtersDisabled": true,
+      "metricSellers": "4",
+      "metricMatches": "7",
+      "display": {
+        "results-grid": "none",
+        "wantlist-manager": "block",
+        "empty-state": "none",
+        "scan-logger-dock": "none",
+        "tab-navigation": "none",
+        "filter-toolbar": "none"
+      }
+    }
+  },
+  "sin-resultados": {
+    "calls": [
+      [
+        5,
+        0,
+        8,
+        " • ⏱️ Restan ~3 seg"
+      ],
+      [
+        7,
+        1,
+        8,
+        " • ⏱️ Restan ~3 seg"
+      ],
+      [
+        1,
+        2,
+        8,
+        " • ⏱️ Restan ~3 seg"
+      ],
+      [
+        2,
+        3,
+        8,
+        " • ⏱️ Restan ~2 seg"
+      ],
+      [
+        3,
+        4,
+        8,
+        " • ⏱️ Restan ~2 seg"
+      ],
+      [
+        4,
+        5,
+        8,
+        " • ⏱️ Restan ~2 seg"
+      ],
+      [
+        6,
+        6,
+        8,
+        " • ⏱️ Restan ~1 seg"
+      ],
+      [
+        8,
+        7,
+        8,
+        " • ⏱️ Restan ~1 seg"
+      ]
+    ],
+    "sessions": [
+      2,
+      5,
+      7
+    ],
+    "cleared": 0,
+    "completedSaves": 1,
+    "alerts": [],
+    "toasts": [
+      [
+        "info",
+        "No se encontraron copias en venta para los filtros seleccionados."
+      ]
+    ],
+    "policies": [],
+    "radar": [
+      "start",
+      "stop"
+    ],
+    "wants": [
+      {
+        "id": 5,
+        "isPriority": true,
+        "forSaleCount": 1,
+        "totalWorldListings": 1,
+        "unshippableCount": 1,
+        "unshippableLocations": [],
+        "hasShippingBlockNotice": false,
+        "isBlockedByShipping": true
+      },
+      {
+        "id": 7,
+        "isPriority": true,
+        "forSaleCount": 1,
+        "totalWorldListings": 1,
+        "unshippableCount": 1,
+        "unshippableLocations": [],
+        "hasShippingBlockNotice": false,
+        "isBlockedByShipping": true
+      },
+      {
+        "id": 1,
+        "isPriority": false,
+        "forSaleCount": 1,
+        "totalWorldListings": 1,
+        "unshippableCount": 1,
+        "unshippableLocations": [],
+        "hasShippingBlockNotice": false,
+        "isBlockedByShipping": true
+      },
+      {
+        "id": 2,
+        "isPriority": false,
+        "forSaleCount": 1,
+        "totalWorldListings": 1,
+        "unshippableCount": 1,
+        "unshippableLocations": [],
+        "hasShippingBlockNotice": false,
+        "isBlockedByShipping": true
+      },
+      {
+        "id": 3,
+        "isPriority": false,
+        "forSaleCount": 1,
+        "totalWorldListings": 1,
+        "unshippableCount": 1,
+        "unshippableLocations": [],
+        "hasShippingBlockNotice": false,
+        "isBlockedByShipping": true
+      },
+      {
+        "id": 4,
+        "isPriority": false,
+        "forSaleCount": 3,
+        "totalWorldListings": 3,
+        "unshippableCount": 3,
+        "unshippableLocations": [],
+        "hasShippingBlockNotice": false,
+        "isBlockedByShipping": true
+      },
+      {
+        "id": 6,
+        "isPriority": false,
+        "forSaleCount": 1,
+        "totalWorldListings": 1,
+        "unshippableCount": 1,
+        "unshippableLocations": [],
+        "hasShippingBlockNotice": false,
+        "isBlockedByShipping": true
+      },
+      {
+        "id": 8,
+        "isPriority": false,
+        "forSaleCount": 0,
+        "totalWorldListings": 0,
+        "unshippableCount": 0,
+        "unshippableLocations": [],
+        "hasShippingBlockNotice": false,
+        "isBlockedByShipping": false
+      }
+    ],
+    "listings": [],
+    "sellers": [],
+    "ui": {
+      "isScanning": false,
+      "app": "wantlist",
+      "startDisabled": false,
+      "loadDisabled": false,
+      "filtersDisabled": true,
+      "metricSellers": "0",
+      "metricMatches": "0",
+      "display": {
+        "results-grid": "none",
+        "wantlist-manager": "block",
+        "empty-state": "none",
+        "scan-logger-dock": "none",
+        "tab-navigation": "none",
+        "filter-toolbar": "none"
+      }
+    }
+  }
+}
