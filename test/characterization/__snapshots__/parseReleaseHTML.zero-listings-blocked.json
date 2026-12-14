@@ -6,6 +6,7 @@
     "unshippableLocations": [],
     "isBlockedByShipping": true,
     "hasShippingBlockNotice": true,
+    "worldCountExact": false,
     "communityStats": {
       "haveCount": 88,
       "wantCount": 640,
@@ -24,6 +25,7 @@
     "unshippableLocations": [],
     "isBlockedByShipping": true,
     "hasShippingBlockNotice": true,
+    "worldCountExact": false,
     "communityStats": {
       "haveCount": 88,
       "wantCount": 640,

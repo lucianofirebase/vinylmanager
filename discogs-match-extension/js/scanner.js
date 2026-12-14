@@ -718,7 +718,8 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '') {
       totalWorldListings: totalWorldListings,
       unshippableCount: unshippableCount,
       unshippableLocations: unshippableLocations,
-      isBlockedByShipping: (unshippableCount > 0 || totalWorldListings > 0) && parsedListings.length === 0
+      isBlockedByShipping: (unshippableCount > 0 || totalWorldListings > 0) && parsedListings.length === 0,
+      worldCountExact: !!cacheData.worldCountExact
     };
   }
   
@@ -730,9 +731,8 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '') {
     const result = parseReleaseHTML(html, item.id, buyerCountryVal, item.forSaleCount);
     parsedListings = result.listings;
     communityStats = result.communityStats;
-    const initialForSale = typeof item.forSaleCount === 'number' ? item.forSaleCount : 0;
-    const parsedWorld = typeof result.totalWorldListings === 'number' ? result.totalWorldListings : 0;
-    totalWorldListings = Math.max(parsedWorld, initialForSale, (parsedListings ? parsedListings.length : 0));
+    totalWorldListings = ScanPlan.effectiveWorldCount(item, result);
+    const worldCountExact = !!result.worldCountExact;
     unshippableCount = result.unshippableCount || (totalWorldListings > 0 && (!parsedListings || parsedListings.length === 0) ? totalWorldListings : 0);
     unshippableLocations = result.unshippableLocations || [];
     const isBlocked = !!result.isBlockedByShipping || (totalWorldListings > 0 && (!parsedListings || parsedListings.length === 0));
@@ -747,7 +747,8 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '') {
       totalWorldListings: totalWorldListings,
       unshippableCount: unshippableCount,
       unshippableLocations: unshippableLocations,
-      isBlockedByShipping: isBlocked
+      isBlockedByShipping: isBlocked,
+      worldCountExact: worldCountExact
     };
     const cacheKey = `release_${item.id}_${buyerCountryVal}`;
     if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
@@ -765,7 +766,8 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '') {
       totalWorldListings: totalWorldListings,
       unshippableCount: unshippableCount,
       unshippableLocations: unshippableLocations,
-      isBlockedByShipping: isBlocked
+      isBlockedByShipping: isBlocked,
+      worldCountExact: worldCountExact
     };
   } catch (e) {
     // If Discogs session is expired or requires human verification, bubble up immediately

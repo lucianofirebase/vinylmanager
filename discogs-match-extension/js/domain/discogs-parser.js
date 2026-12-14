@@ -228,6 +228,16 @@
       return wants;
     },
 
+    /** Total de copias que informa la paginación del listado ("1 – 10 de 10", "0 – 0 of 0"), o null si no está. */
+    parsePaginationTotal(doc) {
+      const el = doc && doc.querySelector('.pagination_total');
+      if (!el) return null;
+      const m = el.textContent.replace(/\s+/g, ' ').match(/(?:de|of)\s+([\d.,]+)\s*$/i);
+      if (!m) return null;
+      const n = parseInt(m[1].replace(/[^\d]/g, ''), 10);
+      return Number.isNaN(n) ? null : n;
+    },
+
     parseReleaseHTML(html, releaseId, buyerCountryVal = 'Uruguay', cacheRepo = null) {
       if (!html) return { listings: [], totalWorldListings: 0, unshippableCount: 0, unshippableLocations: [], communityStats: {} };
 
@@ -369,6 +379,7 @@
       }
 
       const rawRowsCount = rows.length;
+      const pageTotal = DiscogsParser.parsePaginationTotal(doc);
       let unshippableCount = 0;
       const unshippableLocations = [];
 
@@ -702,13 +713,17 @@
         } catch (e) {}
       }
 
-      let totalWorldListings = Math.max(
-        rawRowsCount,
-        unshippableCount,
-        jsonLdOffersCount || 0,
-        textOffersCount || 0,
-        nextDataForSaleCount || 0
-      );
+      // Si la página trae su total ("1 – 10 de 10"), ese número manda: las heurísticas de texto
+      // y los contadores externos pueden estar desactualizados (p. ej. la última copia ya se vendió).
+      let totalWorldListings = pageTotal !== null
+        ? Math.max(pageTotal, rawRowsCount)
+        : Math.max(
+          rawRowsCount,
+          unshippableCount,
+          jsonLdOffersCount || 0,
+          textOffersCount || 0,
+          nextDataForSaleCount || 0
+        );
 
       // If Discogs explicitly reported that copies exist but don't ship to buyer's country,
       // or if we detected unshippable rows/locations while having 0 valid listings:
@@ -737,6 +752,7 @@
         unshippableLocations,
         isBlockedByShipping: isBlocked,
         hasShippingBlockNotice: hasShippingBlockNotice,
+        worldCountExact: pageTotal !== null,
         communityStats: {
           haveCount,
           wantCount,

@@ -45,11 +45,21 @@
    * Vuelca en el want (item) el resultado de scanSingleRelease: conteos de oferta mundial,
    * bloqueo por envío y estadísticas de comunidad. Muta item.
    */
+  /**
+   * Copias en el mundo para un disco tras escanearlo. Si la página dio su total exacto
+   * (worldCountExact), manda ese número; si no, no se baja del contador previo del disco.
+   */
+  function effectiveWorldCount(item, result) {
+    const listingsCount = result.listings ? result.listings.length : 0;
+    const parsedWorld = typeof result.totalWorldListings === 'number' ? result.totalWorldListings : 0;
+    if (result.worldCountExact) return Math.max(parsedWorld, listingsCount);
+    const initialForSale = typeof item.forSaleCount === 'number' ? item.forSaleCount : 0;
+    return Math.max(parsedWorld, initialForSale, listingsCount);
+  }
+
   function applyScanResult(item, result) {
     const listings = result.listings;
-    const initialForSale = typeof item.forSaleCount === 'number' ? item.forSaleCount : 0;
-    const parsedWorld = typeof result.totalWorldListings === 'number' ? result.totalWorldListings : 0;
-    const effectiveWorld = Math.max(parsedWorld, initialForSale, (listings ? listings.length : 0));
+    const effectiveWorld = effectiveWorldCount(item, result);
     const noneShippable = effectiveWorld > 0 && (!listings || listings.length === 0);
 
     item.totalWorldListings = effectiveWorld;
@@ -71,7 +81,7 @@
     return item;
   }
 
-  const ScanPlan = { DEFAULT_BATCH_SIZE, COOLDOWN_ITEMS, nextBatchSize, estimateRemainingText, applyScanResult };
+  const ScanPlan = { DEFAULT_BATCH_SIZE, COOLDOWN_ITEMS, nextBatchSize, estimateRemainingText, effectiveWorldCount, applyScanResult };
 
   if (typeof global !== 'undefined') global.ScanPlan = ScanPlan;
   if (typeof module !== 'undefined' && module.exports) module.exports = ScanPlan;

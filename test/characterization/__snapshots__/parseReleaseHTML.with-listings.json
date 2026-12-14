@@ -83,6 +83,7 @@
     ],
     "isBlockedByShipping": true,
     "hasShippingBlockNotice": true,
+    "worldCountExact": false,
     "communityStats": {
       "haveCount": 1204,
       "wantCount": 2310,
@@ -178,6 +179,7 @@
     ],
     "isBlockedByShipping": true,
     "hasShippingBlockNotice": true,
+    "worldCountExact": false,
     "communityStats": {
       "haveCount": 1204,
       "wantCount": 2310,
