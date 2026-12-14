@@ -177,7 +177,6 @@ function escapeHTML(str) {
   );
 }
 
-const getCountryFlag = (country) => window.currencyService.getCountryFlag(country);
 
 function renderGoldmineTag(cond, isSleeve) {
   const c = (cond || '').toUpperCase().trim();
@@ -343,7 +342,6 @@ window.getCurrencyUnitsPerUSD = getCurrencyUnitsPerUSD;
 window.setCustomCurrencyRate = setCustomCurrencyRate;
 window.syncCacheState = syncCacheState;
 window.escapeHTML = escapeHTML;
-window.getCountryFlag = getCountryFlag;
 window.renderGoldmineTag = renderGoldmineTag;
 window.normalizeText = normalizeText;
 window.loadUserCollection = loadUserCollection;

@@ -270,38 +270,7 @@ async function checkSellerAspBanner(sellerName, buyerCountryVal = null, sellerId
   return threshold;
 }
 
-const OFFICIAL_MODAL_SHIPPING_REGEX = /(?:free\s+shipping|env[íi]o\s+(?:gratuito|gratis)|kostenloser\s+versand|frais\s+de\s+port\s+gratuits?|livraison\s+gratuite|spedizione\s+gratuita)\s*:\s*[\s\S]{0,100}?\b(?:subtotal|zwischensumme|sous-total|subtotale|pedido|order)\b[\s\S]{0,80}?(?:debe\s+ser|must\s+be|doit\s+[êe]tre|muss\s+mindestens|deve\s+essere|al\s+menos|at\s+least|mindestens)[\s\S]{0,40}?(?:de\s+|d'au\s+moins\s+)?(?:[€$£¥]\s*|\b(?:eur|usd|gbp|cad|aud)\b\s*)?([0-9]+(?:[.,][0-9]{1,2})?)/i;
 
-const GENERAL_FREE_SHIP_REGEX = /(?:free\s+(?:(?:worldwide|international|domestic|airmail|standard|express)\s+)?(?:shipping|delivery|postage)|env[íi]o\s+(?:(?:internacional|dom[ée]stico|est[áa]ndar|express)\s+)?(?:gratis|gratuito)|port\s+gratuit|livraison\s+gratuite|kostenloser\s+versand|spedizione\s+gratuita)\s*(?:on\s+orders\s+over|for\s+orders\s+over|orders\s+over|orders\s+from|over|from|a\s+partir\s+de|en\s+pedidos\s+(?:de\s+m[áa]s\s+de|superiores\s+a|a\s+partir\s+de)?|superando\s+(?:los\s+)?|en\s+compras\s+mayores\s+a|ab|d[èe]s|oltre)\s*(?:[€$£¥]\s*|\b(?:eur|usd|gbp|cad|aud)\b\s*)?([0-9]+(?:[.,][0-9]{1,2})?)/i;
-
-function doesRegionMatchBuyer(regionName, buyerCountryVal) {
-  if (!regionName || !buyerCountryVal) return false;
-  const reg = regionName.toLowerCase().trim();
-  const buyer = buyerCountryVal.toLowerCase().trim();
-
-  // Worldwide indicators
-  if (/\b(worldwide|international|internacional|all\s+countries|rest\s+of\s+(?:the\s+)?world|global|everywhere|cualquier\s+pa[íi]s|todos\s+los\s+pa[íi]ses)\b/i.test(reg)) {
-    return true;
-  }
-
-  // Exact or substring match
-  if (reg.includes(buyer) || buyer.includes(reg)) {
-    return true;
-  }
-
-  // Common aliases
-  if (buyer === 'uruguay' && /\b(uruguay|sudam[ée]rica|south\s+america|am[ée]rica\s+del\s+sur|mercosur)\b/i.test(reg)) return true;
-  if ((buyer === 'united states' || buyer === 'usa' || buyer === 'us') && /\b(united\s+states|usa|u\.s\.a\.|u\.s\.|us|domestic)\b/i.test(reg)) return true;
-  if ((buyer === 'united kingdom' || buyer === 'uk') && /\b(united\s+kingdom|uk|great\s+britain|gb|england)\b/i.test(reg)) return true;
-  if ((buyer === 'germany' || buyer === 'deutschland') && /\b(germany|deutschland|de)\b/i.test(reg)) return true;
-  if ((buyer === 'spain' || buyer === 'españa') && /\b(spain|españa|es)\b/i.test(reg)) return true;
-
-  // Europe / EU
-  const isBuyerEU = typeof isCountryEU === 'function' ? isCountryEU(buyerCountryVal) : false;
-  if (isBuyerEU && /\b(europe|europa|eu|european\s+union)\b/i.test(reg)) return true;
-
-  return false;
-}
 
 function parseReleaseHTML(html, releaseId, buyerCountry = 'Uruguay', knownForSaleCount = 0) {
   if (typeof DiscogsParser !== 'undefined' && typeof DiscogsParser.parseReleaseHTML === 'function') {
@@ -331,14 +300,7 @@ function groupListingsBySeller() {
   const sellersMap = {};
   const buyerCountryVal = (buyerCountry ? buyerCountry.value : 'Uruguay') || 'Uruguay';
   
-  // List of European countries to check EU-to-EU shipping
-  const euroCountries = ['spain', 'germany', 'france', 'italy', 'united kingdom', 'uk', 'netherlands', 'belgium', 'austria', 'switzerland', 'sweden', 'norway', 'portugal', 'greece', 'poland', 'ireland', 'spain (es)', 'deutschland', 'de', 'es'];
-  
-  const isCountryEU = (c) => {
-    if (!c || typeof c !== 'string') return false;
-    const lower = c.toLowerCase();
-    return euroCountries.some(eu => lower.includes(eu));
-  };
+  const isCountryEU = (c) => ShippingEngine.isCountryEU(c);
   const isBuyerEU = isCountryEU(buyerCountryVal);
 
   (state.allListings || []).forEach(listing => {

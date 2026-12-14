@@ -7,7 +7,6 @@
 // UNIFIED SCREEN & NAVIGATION MANAGER
 // ==========================================
 
-var currentAppView = window.currentAppView || 'wizard-1';
 
 function closeAllModals() {
   const modals = [
