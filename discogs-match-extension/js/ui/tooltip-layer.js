@@ -71,6 +71,8 @@
   }
 
   function onEnter(e) {
+    // Con el foco solo se muestra si llegó por teclado (un clic también enfoca el botón).
+    if (e.type === 'focusin' && e.target.matches && !e.target.matches(':focus-visible')) return;
     const target = e.target && e.target.closest ? e.target.closest('[data-tooltip]') : null;
     if (target === current) return;
     hide();

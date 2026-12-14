@@ -765,10 +765,7 @@ body.is-restoring #restored-scan-strip {
   gap: 0.75rem;
   flex-wrap: wrap;
   margin: 0 0 1rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--hairline-light);
-  border-left: 3px solid var(--prada-blue);
-  background: var(--ivory-warm);
+  padding: 0;
   color: var(--muted-graphite);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11px;
@@ -790,7 +787,7 @@ body.is-restoring #restored-scan-strip {
   color: var(--prada-blue);
 }
 .restored-scan-strip__text {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
 }
 .restored-scan-strip__action,
@@ -798,20 +795,20 @@ body.is-restoring #restored-scan-strip {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  border: 1px solid var(--hairline-light);
-  background: var(--pure-white);
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: none;
   color: var(--pitch-black);
   cursor: pointer;
   font: inherit;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  padding: 0.3rem 0.6rem;
+  padding: 0.15rem 0;
   transition: border-color 0.2s ease;
 }
 .restored-scan-strip__close {
-  padding: 0.3rem;
+  padding: 0.15rem;
+  color: var(--muted-graphite);
 }
 .restored-scan-strip__action:hover,
 .restored-scan-strip__close:hover {

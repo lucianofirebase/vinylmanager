@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Maqueta · header limpio</title>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#F7F5F0; --card:#fff; --ink:#0B0B0C; --muted:#6B6A66; --line:#E4E2DD; --red:#E02B20; --soft:#F0EEE9; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--ink); font-family:"Hanken Grotesk",system-ui,sans-serif; width:1456px; }
+  .mono { font-family:"JetBrains Mono",ui-monospace,monospace; }
+  svg { width:15px; height:15px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
+  .label { font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:28px 40px 10px; }
+
+  /* 1 · header */
+  header { background:var(--card); border-bottom:1px solid var(--line); height:72px; display:flex; align-items:center; padding:0 40px; gap:28px; }
+  .back { width:34px; height:34px; border:1px solid var(--line); display:grid; place-items:center; color:var(--muted); }
+  .brand { display:flex; align-items:center; gap:12px; }
+  .logo { width:34px; height:34px; background:var(--ink); color:#fff; display:grid; place-items:center; font-weight:800; }
+  .brand b { font-size:19px; font-weight:800; letter-spacing:.06em; }
+  .stats { display:flex; gap:22px; font-size:12px; color:var(--muted); padding-left:28px; border-left:1px solid var(--line); height:34px; align-items:center; }
+  .stats strong { color:var(--ink); font-weight:600; margin-right:4px; }
+  .stats .hot strong { color:var(--red); }
+  .spacer { flex:1; }
+  .btn { height:40px; padding:0 18px; display:inline-flex; align-items:center; gap:9px; font-size:12.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; border:1px solid var(--ink); background:var(--card); }
+  .btn.primary { background:var(--red); border-color:var(--red); color:#fff; }
+  .btn .caret { margin-left:2px; opacity:.6; }
+  .icon-btn { width:40px; height:40px; border:1px solid var(--line); display:grid; place-items:center; position:relative; }
+  .icon-btn svg { width:18px; height:18px; }
+
+  /* 2 · pestañas */
+  nav { display:flex; gap:34px; padding:0 40px; border-bottom:1px solid var(--line); height:54px; align-items:stretch; }
+  nav a { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:var(--muted); letter-spacing:.04em; border-bottom:2px solid transparent; }
+  nav a.on { color:var(--ink); border-bottom-color:var(--red); }
+  nav .count { font-size:11px; background:var(--soft); color:var(--muted); padding:2px 7px; border-radius:10px; }
+
+  /* 3 · filtros */
+  .filters { display:flex; align-items:center; gap:7px; padding:16px 40px; }
+  .chip { height:34px; padding:0 13px; display:inline-flex; align-items:center; gap:7px; font-size:12.5px; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:17px; }
+  .chip span { color:var(--muted); }
+  .chip.on { background:var(--ink); border-color:var(--ink); color:#fff; }
+  .chip.on span { color:#B9B7B2; }
+  .chip svg { width:13px; height:13px; opacity:.6; }
+  .sep { width:1px; height:22px; background:var(--line); margin:0 6px; }
+  .reset { font-size:12px; color:var(--red); margin-left:4px; text-decoration:underline; text-underline-offset:3px; }
+  .search { margin-left:auto; height:34px; width:230px; border:1px solid var(--line); border-radius:17px; background:var(--card); display:flex; align-items:center; gap:8px; padding:0 14px; font-size:12.5px; color:#A8A6A1; }
+
+  /* resultados */
+  .results { margin:12px 40px 0; }
+  .results h2 { font-size:26px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; }
+  .meta { display:flex; align-items:center; gap:10px; font-size:12.5px; color:var(--muted); margin-top:6px; }
+  .meta a { color:var(--ink); font-weight:600; display:inline-flex; align-items:center; gap:5px; }
+  .meta svg { width:13px; height:13px; }
+  .ghost { height:120px; margin:18px 40px 0; background:var(--card); border:1px solid var(--line); }
+
+  /* menús abiertos */
+  .menus { display:flex; gap:40px; padding:0 40px 40px; align-items:flex-start; }
+  .menu { width:300px; background:var(--card); border:1px solid var(--line); box-shadow:0 12px 30px rgba(0,0,0,.08); padding:8px 0; }
+  .menu h4 { font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); padding:10px 18px 6px; font-weight:600; }
+  .row { display:flex; align-items:center; gap:12px; padding:10px 18px; font-size:13.5px; }
+  .row small { margin-left:auto; color:var(--muted); font-size:12px; }
+  .row.danger { color:var(--red); }
+  .hr { height:1px; background:var(--line); margin:6px 0; }
+  .ok { width:7px; height:7px; border-radius:50%; background:#1F9D5B; }
+  .cap { font-size:12px; color:var(--muted); max-width:300px; margin-top:10px; line-height:1.5; }
+</style>
+</head>
+<body>
+<div class="label">Propuesta · 3 franjas en lugar de 5</div>
+
+<header>
+  <div class="back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></div>
+  <div class="brand"><div class="logo">D</div><b>DISCOGS MATCHER</b></div>
+  <div class="stats mono">
+    <div><strong>876</strong>discos</div>
+    <div><strong>5</strong>tiendas</div>
+    <div class="hot"><strong>73</strong>coincidencias</div>
+  </div>
+  <div class="spacer"></div>
+  <button class="btn"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 000-7.8z"/></svg>Cargar deseos<svg class="caret" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+  <button class="btn primary"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>Iniciar análisis</button>
+  <div class="icon-btn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></div>
+</header>
+
+<nav class="mono">
+  <a class="on">Vendedores</a>
+  <a>Coincidencias locales</a>
+  <a>Estadísticas</a>
+  <a>Comprados <span class="count">98</span></a>
+  <a>Lista de deseos</a>
+</nav>
+
+<div class="filters">
+  <div class="chip on"><span>Lote</span>10+ vinilos<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>
+  <div class="chip on"><span>Estado</span>VG o superior<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>
+  <div class="chip"><span>Origen</span>Cualquiera<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>
+  <div class="chip"><span>Reputación</span>Cualquiera<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>
+  <div class="sep"></div>
+  <div class="chip on"><svg viewBox="0 0 24 24" style="opacity:1"><path d="M5 12l5 5L20 7"/></svg>Envía a Uruguay</div>
+  <div class="chip on"><svg viewBox="0 0 24 24" style="opacity:1"><path d="M5 12l5 5L20 7"/></svg>Envío gratis</div>
+  <div class="chip"><svg viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg>Favoritos</div>
+  <a class="reset">Limpiar filtros</a>
+  <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Buscar disco o artista…</div>
+</div>
+
+<div class="results">
+  <h2>Compra inteligente</h2>
+  <div class="meta mono">
+    <span>Análisis de hace 15 min · 2.106 tiendas · 5.133 ofertas</span>
+    <span>·</span><span>Orden: mayor coincidencia</span>
+    <span>·</span><a><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Escanear de nuevo</a>
+  </div>
+</div>
+<div class="ghost"></div>
+
+<div class="label" style="margin-top:44px">Menús desplegados</div>
+<div class="menus">
+  <div>
+    <div class="menu">
+      <h4>Cargar deseos desde</h4>
+      <div class="row"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/></svg>Discogs (Wantlist)<small>sincronizar</small></div>
+      <div class="row"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16"/><path d="M4 10h16M10 4v16"/></svg>Google Sheets</div>
+      <div class="row"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Archivo local</div>
+    </div>
+    <p class="cap">Botón "Cargar deseos ▾": junta las tres fuentes que hoy son tres botones separados.</p>
+  </div>
+  <div>
+    <div class="menu">
+      <h4>Envío</h4>
+      <div class="row"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>País<small>Uruguay</small></div>
+      <div class="row"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/></svg>Moneda<small>UYU ($U)</small></div>
+      <div class="hr"></div>
+      <h4>Cuenta</h4>
+      <div class="row"><span class="ok"></span>coutoff7<small>activo</small></div>
+      <div class="row"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>Tema oscuro (Noir)</div>
+      <div class="hr"></div>
+      <div class="row danger"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Limpiar caché</div>
+    </div>
+    <p class="cap">Engranaje ⚙: lo que se configura una vez queda a un clic, sin ocupar el header.</p>
+  </div>
+  <div style="max-width:420px">
+    <h4 class="mono" style="font-size:11px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin-bottom:12px">Qué cambia</h4>
+    <ul style="font-size:13.5px;line-height:1.7;padding-left:18px">
+      <li>Sin la barra negra: "Motor de mercado", "Radar sónico" y "Edición Pro" se van; los 3 contadores pasan al header.</li>
+      <li>Header: de 11 controles a 4.</li>
+      <li>Pestañas solas, sin casillas ni "Limpiar caché" al lado.</li>
+      <li>Filtros neutros: <b>se pintan de negro solo los que cambiaste</b>. Las 3 casillas pasan a ser chips en la misma fila.</li>
+      <li>El aviso del análisis restaurado es una línea bajo el título, no una franja.</li>
+      <li>El orden se elige en esa línea, junto a los resultados que ordena.</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>

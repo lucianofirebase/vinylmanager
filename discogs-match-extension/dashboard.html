@@ -19,133 +19,84 @@
   <link rel="stylesheet" href="utility-gaps.css">
   <link rel="stylesheet" href="motion.css">
   <link rel="stylesheet" href="type-scale.css">
+  <link rel="stylesheet" href="header.css">
   <link rel="stylesheet" href="theme-noir.css">
   <script src="js/ui/theme-toggle.js"></script>
   <script src="js/ui/tooltip-layer.js" defer></script>
+  <script src="js/ui/header-chrome.js" defer></script>
 </head>
 
 <body class="bg-bone text-pitch-black selection:bg-prada-red selection:text-white min-h-screen flex flex-col font-sans">
 
-  <!-- TOP LUXURY UTILITY TICKER (Archival Runway Style - Prada Linea Rossa Accent) -->
-  <aside
-    class="w-full bg-pitch-black text-pure-white text-[11px] tracking-wider uppercase border-b-2 border-prada-red px-6 py-2">
-    <div class="max-w-[1780px] mx-auto flex flex-wrap items-center justify-between gap-4 font-mono font-medium">
-      <div class="flex items-center gap-3 sm:gap-6 flex-wrap">
-        <span class="flex items-center gap-2">
-          <span class="inline-block w-2 h-2 bg-prada-red shadow-sm shadow-prada-red/50"></span>
-          DISCOGS MATCHER / CATÁLOGO PRINCIPAL
-        </span>
-        <span class="text-neutral-600">|</span>
-        <span class="text-neutral-300">MOTOR DE MERCADO DISCOGS: <span class="text-prada-ochre font-semibold">33⅓ RPM
-            ALTA RESOLUCIÓN</span></span>
-        <span class="text-neutral-600 hidden md:inline">|</span>
-        <span class="text-neutral-400 hidden md:inline">RADAR SÓNICO: <span class="text-emerald-400 font-semibold"
-            id="ticker-radar-status">CACHÉ ACTIVO</span></span>
-      </div>
-      <div class="flex items-center gap-3 sm:gap-6 text-neutral-300 flex-wrap">
-        <span>COLECCIÓN: <strong class="text-pure-white" id="ticker-wants-count">0 DISCOS</strong></span>
-        <span class="text-neutral-600">/</span>
-        <span>TIENDAS GLOBALES: <strong class="text-pure-white" id="ticker-sellers-count">0</strong></span>
-        <span class="text-neutral-600">/</span>
-        <span>COINCIDENCIAS: <strong
-            class="text-prada-ochre bg-prada-ochre/15 px-1.5 py-0.5 border border-prada-ochre/40"
-            id="ticker-matches-count">0</strong></span>
-      </div>
-    </div>
-  </aside>
-
-  <!-- MASTER LUXURY HEADER (Prada Archetype) -->
-  <header id="top-navbar" class="sticky top-0 z-50 bg-ivory-warm/95 backdrop-blur-md border-b border-hairline-light">
-    <!-- Top row: Brand Monogram, Editorial Title & Global Controls -->
-    <div
-      class="max-w-[1780px] mx-auto px-4 sm:px-6 pt-3 pb-3 flex flex-wrap items-center justify-between gap-3 border-b border-hairline-subtle">
-      <!-- Brand Logo / Wordmark -->
-      <div class="flex items-center gap-4">
-        <button id="nav-back-btn"
-          class="border border-hairline-dark px-2.5 py-1 hover:bg-surface-low text-pitch-black flex items-center gap-1 text-[11px] font-mono uppercase tracking-wider transition-colors cursor-pointer"
-          style="display: none;" data-tooltip="Volver a la vista anterior" data-tooltip-pos="bottom">
-          <span class="material-symbols-outlined text-[15px]">arrow_back</span>
-          <span class="hidden sm:inline">ATRÁS</span>
+  <!-- HEADER: marca, contadores, acciones principales y menú ⚙ (js/ui/header-chrome.js, header.css) -->
+  <header id="top-navbar" class="app-header">
+    <div class="hdr-bar">
+      <div class="hdr-left">
+        <button id="nav-back-btn" class="hdr-back" style="display: none;" aria-label="Volver a la vista anterior"
+          data-tooltip="Volver a la vista anterior" data-tooltip-pos="bottom">
+          <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
         </button>
-
-        <a class="group flex items-center gap-3 tracking-tighter shrink-0" href="#">
-          <!-- Prada Linea Rossa Inspired Geometric Badge -->
-          <div id="logo-vinyl"
-            class="relative w-8 h-8 bg-pitch-black text-pure-white flex items-center justify-center font-mono font-extrabold text-sm tracking-normal shadow-sm overflow-hidden shrink-0">
-            <div class="absolute left-0 top-0 bottom-0 w-1 bg-prada-red"></div>
-            D
-          </div>
-          <div class="flex flex-col">
-            <div class="flex items-center gap-2">
-              <span
-                class="font-extrabold text-base sm:text-lg tracking-widest uppercase font-sans text-pitch-black whitespace-nowrap">DISCOGS MATCHER</span>
-              <span class="h-1.5 w-5 bg-prada-red inline-block hidden sm:inline-block"></span>
-            </div>
-            <span class="font-mono text-[9px] tracking-widest text-muted-graphite uppercase -mt-0.5 hidden sm:block">CRATE DIGGING INTELIGENTE</span>
-          </div>
+        <a class="hdr-brand" href="#">
+          <span id="logo-vinyl" class="hdr-logo">D</span>
+          <span class="hdr-wordmark">DISCOGS MATCHER</span>
         </a>
-        <span class="hidden sm:inline-block border-l border-hairline-light h-6"></span>
-        <span
-          class="hidden sm:inline-block text-[10px] font-mono tracking-widest uppercase text-prada-blue font-semibold px-2.5 py-0.5 border border-prada-blue/30 bg-blue-50/60">
-          EDICIÓN PRO v2.4.1
-        </span>
+        <div class="hdr-stats" aria-label="Resumen">
+          <span><b id="ticker-wants-count">0 DISCOS</b></span>
+          <span><b id="ticker-sellers-count">0</b> tiendas</span>
+          <span class="hdr-stats__hot"><b id="ticker-matches-count">0</b> coincidencias</span>
+        </div>
       </div>
 
-      <!-- Main Workflow Triggers (Desktop) -->
-      <div class="hidden lg:flex items-center gap-2 font-mono text-xs">
-        <div class="flex items-center border border-hairline-dark bg-pure-white shadow-xs overflow-hidden">
-          <button id="load-wants-btn"
-            class="bg-pitch-black text-pure-white hover:bg-prada-red px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider transition-colors flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+      <div class="hdr-actions">
+        <div class="hdr-split hdr-desktop-only" data-menu-root>
+          <button id="load-wants-btn" class="hdr-btn hdr-split__main"
             data-tooltip="Descargar o sincronizar tu Wantlist de Discogs" data-tooltip-pos="bottom">
-            <span class="material-symbols-outlined text-[15px]">favorite</span>
-            <span>1. CARGAR DESEOS</span>
+            <span class="material-symbols-outlined" aria-hidden="true">favorite</span>
+            <span>Cargar deseos</span>
           </button>
-          <button id="refresh-wants-btn"
-            class="px-2 py-1.5 bg-surface-low text-pitch-black hover:bg-prada-red hover:text-pure-white transition-colors border-l border-hairline-light cursor-pointer"
-            data-tooltip="Actualizar lista de deseos incrementalmente" data-tooltip-pos="bottom">
-            <span class="material-symbols-outlined text-[14px]">sync</span>
+          <button type="button" class="hdr-btn hdr-split__caret" data-menu-toggle="hdr-wants-menu"
+            aria-haspopup="true" aria-expanded="false" aria-label="Más opciones de la lista de deseos">
+            <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
           </button>
+          <div id="hdr-wants-menu" class="hdr-menu hdr-menu--wide" role="menu" hidden>
+            <div class="hdr-menu__title">Lista de deseos</div>
+            <button id="refresh-wants-btn" type="button" class="hdr-menu__row" role="menuitem">
+              <span class="material-symbols-outlined" aria-hidden="true">sync</span>
+              <span>Actualizar desde Discogs</span><small>solo lo nuevo</small>
+            </button>
+            <button id="export-sheets-sidebar-btn" type="button" class="hdr-menu__row" role="menuitem">
+              <span class="material-symbols-outlined" aria-hidden="true">grid_on</span>
+              <span>Exportar a Google Sheets</span>
+            </button>
+            <button id="import-local-sheet-sidebar-btn" type="button" class="hdr-menu__row" role="menuitem">
+              <span class="material-symbols-outlined" aria-hidden="true">storefront</span>
+              <span>Comparar con disquerías locales</span>
+            </button>
+          </div>
         </div>
 
-        <button id="start-scan-btn"
-          class="bg-prada-red hover:bg-prada-red-dark text-pure-white px-4 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors flex items-center gap-1.5 shadow-sm disabled:opacity-50 cursor-pointer"
+        <button id="start-scan-btn" class="hdr-btn hdr-btn--primary hdr-desktop-only"
           data-tooltip="Escanear ofertas de vendedores en Discogs para tu lista" data-tooltip-pos="bottom">
-          <span class="material-symbols-outlined text-[15px]">radar</span>
-          <span>2. INICIAR ANÁLISIS</span>
+          <span class="material-symbols-outlined" aria-hidden="true">radar</span>
+          <span>Iniciar análisis</span>
         </button>
-
-        <div class="flex items-center gap-1 ml-1 border-l border-hairline-light pl-2">
-          <button id="export-sheets-sidebar-btn"
-            class="px-2.5 py-1.5 border border-hairline-light bg-pure-white hover:border-hairline-dark text-[11px] font-medium text-pitch-black flex items-center gap-1 transition-colors cursor-pointer"
-            data-tooltip="Exportar tu Wantlist a Google Sheets / Excel" data-tooltip-pos="bottom">
-            <span class="material-symbols-outlined text-prada-emerald text-[14px]">grid_on</span>
-            <span class="hidden xl:inline">SHEETS</span>
-          </button>
-          <button id="import-local-sheet-sidebar-btn"
-            class="px-2.5 py-1.5 border border-hairline-light bg-pure-white hover:border-hairline-dark text-[11px] font-medium text-pitch-black flex items-center gap-1 transition-colors cursor-pointer"
-            data-tooltip="Comparar con catálogo de disquerías locales (Google Drive)" data-tooltip-pos="bottom">
-            <span class="material-symbols-outlined text-prada-blue text-[14px]">cloud_download</span>
-            <span class="hidden xl:inline">LOCAL</span>
-          </button>
-        </div>
 
         <!-- Hidden cache checkbox kept for script compatibility -->
         <input type="checkbox" id="use-cache-checkbox" checked class="hidden" aria-label="Usar datos de caché de escaneo">
-      </div>
 
-      <!-- User Locale & Profile Meta -->
-      <div class="flex items-center gap-3 text-xs font-mono">
-      <!-- Country + Currency selectors: hidden on mobile, shown sm+ -->
-        <div
-          class="hidden sm:flex items-center border border-hairline-light bg-pure-white divide-x divide-hairline-light shadow-sm">
-          <div
-            class="px-2.5 py-1 flex items-center gap-1 uppercase text-[10px] tracking-wider text-pitch-black"
-            data-tooltip="País del comprador para calcular tarifas de envío y aduanas" data-tooltip-pos="bottom">
-            <label for="buyer-country" class="sr-only">País de envío</label>
-            <span class="material-symbols-outlined text-[13px] text-prada-blue shrink-0">location_on</span>
-            <select id="buyer-country" aria-label="País de envío"
-              class="bg-transparent text-[10px] font-bold uppercase focus:outline-none cursor-pointer outline-none appearance-none">
-              <option value="" selected disabled>Selecciona tu país...</option>
+        <div class="hdr-gear" data-menu-root>
+          <button type="button" class="hdr-icon-btn" data-menu-toggle="hdr-settings-menu" aria-haspopup="true"
+            aria-expanded="false" aria-label="Ajustes: país, moneda, cuenta y tema"
+            data-tooltip="Ajustes: país, moneda, cuenta y tema" data-tooltip-pos="bottom">
+            <span class="material-symbols-outlined" aria-hidden="true">settings</span>
+          </button>
+          <div id="hdr-settings-menu" class="hdr-menu hdr-menu--wide" role="menu" hidden>
+            <div class="hdr-menu__title">Envío</div>
+            <label class="hdr-menu__row hdr-menu__row--select" for="buyer-country">
+              <span class="material-symbols-outlined" aria-hidden="true">location_on</span>
+              <span>País</span>
+              <select id="buyer-country" aria-label="País de envío">
+              <option value="" selected disabled>Elegí tu país</option>
               <option value="Uruguay">Uruguay (UY)</option>
               <option value="Argentina">Argentina (AR)</option>
               <option value="Brazil">Brasil (BR)</option>
@@ -165,15 +116,12 @@
               <option value="Switzerland">Suiza (CH)</option>
               <option value="Sweden">Suecia (SE)</option>
               <option value="Other">Otro (Internacional)</option>
-            </select>
-            <span class="material-symbols-outlined text-[12px] pointer-events-none text-muted-graphite shrink-0 ml-0.5">expand_more</span>
-          </div>
-          <div
-            class="px-2.5 py-1 flex items-center gap-1 uppercase text-[10px] tracking-wider text-prada-emerald font-bold bg-prada-emerald-bg"
-            data-tooltip="Moneda de visualización para conversión de precios" data-tooltip-pos="bottom">
-            <label for="display-currency" class="sr-only">Moneda de visualización</label>
-            <select id="display-currency" aria-label="Moneda de visualización"
-              class="bg-transparent text-[10px] font-bold uppercase focus:outline-none cursor-pointer outline-none text-emerald-900 appearance-none">
+              </select>
+            </label>
+            <label class="hdr-menu__row hdr-menu__row--select" for="display-currency">
+              <span class="material-symbols-outlined" aria-hidden="true">payments</span>
+              <span>Moneda</span>
+              <select id="display-currency" aria-label="Moneda de visualización">
               <option value="USD" selected>$ USD</option>
               <option value="UYU">UYU ($U)</option>
               <option value="ARS">ARS ($)</option>
@@ -188,275 +136,230 @@
               <option value="AUD">AUD (A$)</option>
               <option value="CHF">CHF</option>
               <option value="SEK">SEK (kr)</option>
-              <option value="original">ORIGINAL</option>
-            </select>
-            <span class="material-symbols-outlined text-[12px] pointer-events-none text-emerald-700 shrink-0 ml-0.5">expand_more</span>
-          </div>
-        </div>
-
-        <div class="flex items-center gap-1.5">
-          <div class="relative">
-            <div
-              class="flex items-center gap-2 border border-hairline-light bg-pure-white px-3 py-1 shadow-sm cursor-pointer hover:border-hairline-dark transition-colors"
-              id="user-card" title="Gestionar cuenta de Discogs (Testing y Sesión)"
-              data-tooltip="Gestionar usuario y sesión activa de Discogs" data-tooltip-pos="bottom">
-              <span class="w-1.5 h-1.5 bg-prada-red" id="connection-status-dot"></span>
-              <span class="text-[10px] tracking-widest uppercase font-semibold text-pitch-black truncate max-w-[95px]"
-                id="username-display">—</span>
-              <span class="text-[9px] text-emerald-700 bg-emerald-50 px-1 font-medium hidden sm:inline"
-                id="connection-status">ACTIVO</span>
-              <span class="material-symbols-outlined text-[12px] text-muted-graphite pointer-events-none">expand_more</span>
-              <div id="user-avatar" style="display: none;">?</div>
+              <option value="original">Original</option>
+              </select>
+            </label>
+            <div class="hdr-menu__sep"></div>
+            <div class="hdr-menu__title">Cuenta</div>
+            <div class="relative">
+              <div class="hdr-menu__row" id="user-card" role="menuitem" tabindex="0" title="Gestionar cuenta de Discogs">
+                <span class="hdr-dot" id="connection-status-dot"></span>
+                <span id="username-display" class="hdr-user">—</span>
+                <small id="connection-status">ACTIVO</small>
+                <div id="user-avatar" style="display: none;">?</div>
+              </div>
+              <div style="display: none;"><input type="password" id="discogs-token-input" aria-label="Token personal de Discogs"></div>
             </div>
-
-            <!-- Account Management / Testing Dropdown Popover -->
-            <div
-              class="input-fallback p-5 bg-pure-white border border-hairline-dark font-mono"
-              id="input-fallback" style="display: none;">
-              <!-- Prada Linea Rossa Accent Stripe -->
-              <div class="absolute top-0 left-0 right-0 h-1 bg-prada-red"></div>
-
-              <div class="flex items-center justify-between pb-3 mb-3 border-b border-hairline-light">
-                <span class="text-[10px] font-bold tracking-widest text-prada-red uppercase">[ CUENTA &amp; SESIÓN ]</span>
-                <button id="btn-close-user-dropdown" type="button" class="w-5 h-5 flex items-center justify-center text-muted-graphite hover:text-pitch-black cursor-pointer text-sm font-bold"
-                  data-tooltip="Cerrar menú de cuenta" data-tooltip-pos="left">✕</button>
-              </div>
-
-              <!-- Current Session Info Card -->
-              <div class="bg-ivory-warm p-3 border border-hairline-light mb-3">
-                <div class="flex items-center justify-between mb-1.5">
-                  <span class="text-[9px] uppercase tracking-wider text-muted-graphite font-bold">ESTADO ACTUAL:</span>
-                  <span id="user-dropdown-status-badge" class="text-[9px] px-1.5 py-0.5 font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-300">
-                    CONECTADO
-                  </span>
-                </div>
-                <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 bg-pitch-black text-pure-white flex items-center justify-center font-bold text-xs" id="user-dropdown-avatar">
-                    ?
-                  </div>
-                  <div class="overflow-hidden">
-                    <span class="text-xs font-bold text-pitch-black truncate block" id="user-dropdown-username">—</span>
-                    <span class="text-[9px] text-muted-graphite block truncate" id="user-dropdown-method">Detectado automáticamente</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Manual Username Switcher -->
-              <div class="space-y-2 mb-3">
-                <label for="manual-username" class="text-[9px] uppercase tracking-wider text-muted-graphite font-bold block">CAMBIAR USUARIO (MODO TESTING):</label>
-                <div class="flex gap-1.5">
-                  <input
-                    class="border border-hairline-light px-2.5 py-1.5 text-xs bg-surface-low focus:border-pitch-black focus:outline-none flex-1 font-mono text-pitch-black"
-                    id="manual-username" placeholder="ej. mi_usuario_discogs" type="text" aria-label="Nombre de usuario de Discogs"
-                    data-tooltip="Ingresa el usuario de cualquier cuenta pública de Discogs para analizar sus vinilos" data-tooltip-pos="bottom" />
-                  <button id="save-username-btn" type="button"
-                    class="bg-pitch-black hover:bg-prada-red text-pure-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer shrink-0"
-                    data-tooltip="Vincular este usuario y cargar su catálogo de deseos" data-tooltip-pos="bottom">
-                    VINCULAR
-                  </button>
-                </div>
-                <p class="text-[9px] text-muted-graphite leading-tight">Podés ingresar cualquier usuario público de Discogs para probar su Wantlist.</p>
-              </div>
-
-              <!-- Session Actions -->
-              <div class="pt-2 border-t border-hairline-light flex flex-col gap-2">
-                <button id="btn-disconnect-session" type="button"
-                  class="w-full border border-prada-red/40 bg-prada-red-bg text-prada-red hover:bg-prada-red hover:text-pure-white py-2 px-3 text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-1.5"
-                  data-tooltip="Desconectar la cuenta activa y volver al asistente inicial" data-tooltip-pos="top">
-                  <span class="material-symbols-outlined text-[14px]">logout</span>
-                  <span>DESCONECTAR CUENTA (MODO TESTING)</span>
-                </button>
-
-                <button id="btn-reconnect-session" type="button"
-                  class="w-full border border-hairline-light bg-surface-low hover:border-pitch-black text-pitch-black py-1.5 px-3 text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-1.5"
-                  style="display: none;"
-                  data-tooltip="Reconectar y autodetectar tu sesión iniciada en Discogs.com" data-tooltip-pos="top">
-                  <span class="material-symbols-outlined text-[14px]">autorenew</span>
-                  <span>AUTODETECTAR SESIÓN DISCOGS</span>
-                </button>
-              </div>
-            </div>
-            <div style="display: none;"><input type="password" id="discogs-token-input" aria-label="Token personal de Discogs"></div>
+            <button id="btn-theme-toggle" type="button" class="hdr-menu__row" role="menuitem" aria-pressed="false"
+              title="Cambiar a tema oscuro" aria-label="Cambiar tema claro u oscuro">
+              <span class="material-symbols-outlined" aria-hidden="true">dark_mode</span>
+              <span>Tema oscuro (Noir)</span>
+            </button>
+            <button id="btn-open-settings" type="button" class="hdr-menu__row" role="menuitem" title="Personalización y Configuración">
+              <span class="material-symbols-outlined" aria-hidden="true">tune</span>
+              <span>Personalización</span>
+            </button>
+            <div class="hdr-menu__sep"></div>
+            <button id="clear-cache-btn" type="button" class="hdr-menu__row hdr-menu__row--danger" role="menuitem">
+              <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+              <span>Limpiar caché</span><small>borra datos guardados</small>
+            </button>
           </div>
-
-          <!-- Theme Toggle (claro / Noir) -->
-          <button id="btn-theme-toggle" type="button" class="theme-toggle-btn" aria-pressed="false"
-            title="Cambiar a tema oscuro" aria-label="Cambiar tema claro u oscuro">
-            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">dark_mode</span>
-          </button>
-
-          <!-- Settings Gear Button (Personalización) -->
-          <button id="btn-open-settings"
-            class="flex items-center justify-center border border-hairline-light bg-pure-white hover:border-hairline-dark hover:bg-surface-low text-pitch-black p-1.5 shadow-sm transition-all cursor-pointer group"
-            title="Personalización y Configuración"
-            data-tooltip="Personalización y Ajustes" data-tooltip-pos="bottom">
-            <span class="material-symbols-outlined text-[16px] text-muted-graphite group-hover:text-pitch-black transition-transform group-hover:rotate-45 duration-300">settings</span>
-          </button>
         </div>
       </div>
     </div>
 
-    <!-- Second row: Navigation Runway & Curated Filters -->
-    <div id="header-nav-row"
-      class="max-w-[1780px] mx-auto px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs uppercase tracking-wider font-mono relative z-40"
-      style="display: none;">
-      <nav class="flex items-center gap-1.5 flex-wrap min-w-0" id="tab-navigation">
-        <button id="tab-btn-sellers"
-          class="shrink-0 whitespace-nowrap bg-prada-blue-night text-pure-white px-3.5 py-1.5 font-bold border-b-2 border-prada-red tracking-wider cursor-pointer shadow-xs"
-          data-tooltip="Ver tiendas y vendedores ordenados por mayor stock de tu lista" data-tooltip-pos="top">
-          VENDEDORES MARKETPLACE
+    <!-- Menú de cuenta (position: fixed, se ubica junto a #user-card) -->
+      <div
+        class="input-fallback p-5 bg-pure-white border border-hairline-dark font-mono"
+        id="input-fallback" style="display: none;">
+        <!-- Prada Linea Rossa Accent Stripe -->
+        <div class="absolute top-0 left-0 right-0 h-1 bg-prada-red"></div>
+
+        <div class="flex items-center justify-between pb-3 mb-3 border-b border-hairline-light">
+          <span class="text-[10px] font-bold tracking-widest text-prada-red uppercase">[ CUENTA &amp; SESIÓN ]</span>
+          <button id="btn-close-user-dropdown" type="button" class="w-5 h-5 flex items-center justify-center text-muted-graphite hover:text-pitch-black cursor-pointer text-sm font-bold"
+            data-tooltip="Cerrar menú de cuenta" data-tooltip-pos="left">✕</button>
+        </div>
+
+        <!-- Current Session Info Card -->
+        <div class="bg-ivory-warm p-3 border border-hairline-light mb-3">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[9px] uppercase tracking-wider text-muted-graphite font-bold">ESTADO ACTUAL:</span>
+            <span id="user-dropdown-status-badge" class="text-[9px] px-1.5 py-0.5 font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-300">
+              CONECTADO
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 bg-pitch-black text-pure-white flex items-center justify-center font-bold text-xs" id="user-dropdown-avatar">
+              ?
+            </div>
+            <div class="overflow-hidden">
+              <span class="text-xs font-bold text-pitch-black truncate block" id="user-dropdown-username">—</span>
+              <span class="text-[9px] text-muted-graphite block truncate" id="user-dropdown-method">Detectado automáticamente</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Manual Username Switcher -->
+        <div class="space-y-2 mb-3">
+          <label for="manual-username" class="text-[9px] uppercase tracking-wider text-muted-graphite font-bold block">CAMBIAR USUARIO (MODO TESTING):</label>
+          <div class="flex gap-1.5">
+            <input
+              class="border border-hairline-light px-2.5 py-1.5 text-xs bg-surface-low focus:border-pitch-black focus:outline-none flex-1 font-mono text-pitch-black"
+              id="manual-username" placeholder="ej. mi_usuario_discogs" type="text" aria-label="Nombre de usuario de Discogs"
+              data-tooltip="Ingresa el usuario de cualquier cuenta pública de Discogs para analizar sus vinilos" data-tooltip-pos="bottom" />
+            <button id="save-username-btn" type="button"
+              class="bg-pitch-black hover:bg-prada-red text-pure-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer shrink-0"
+              data-tooltip="Vincular este usuario y cargar su catálogo de deseos" data-tooltip-pos="bottom">
+              VINCULAR
+            </button>
+          </div>
+          <p class="text-[9px] text-muted-graphite leading-tight">Podés ingresar cualquier usuario público de Discogs para probar su Wantlist.</p>
+        </div>
+
+        <!-- Session Actions -->
+        <div class="pt-2 border-t border-hairline-light flex flex-col gap-2">
+          <button id="btn-disconnect-session" type="button"
+            class="w-full border border-prada-red/40 bg-prada-red-bg text-prada-red hover:bg-prada-red hover:text-pure-white py-2 px-3 text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+            data-tooltip="Desconectar la cuenta activa y volver al asistente inicial" data-tooltip-pos="top">
+            <span class="material-symbols-outlined text-[14px]">logout</span>
+            <span>DESCONECTAR CUENTA (MODO TESTING)</span>
+          </button>
+
+          <button id="btn-reconnect-session" type="button"
+            class="w-full border border-hairline-light bg-surface-low hover:border-pitch-black text-pitch-black py-1.5 px-3 text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+            style="display: none;"
+            data-tooltip="Reconectar y autodetectar tu sesión iniciada en Discogs.com" data-tooltip-pos="top">
+            <span class="material-symbols-outlined text-[14px]">autorenew</span>
+            <span>AUTODETECTAR SESIÓN DISCOGS</span>
+          </button>
+        </div>
+      </div>
+
+    <!-- Pestañas -->
+    <div id="header-nav-row" class="hdr-tabs" style="display: none;">
+      <nav id="tab-navigation">
+        <button id="tab-btn-sellers" class="active"
+          data-tooltip="Ver tiendas y vendedores ordenados por mayor stock de tu lista" data-tooltip-pos="bottom">
+          Vendedores
         </button>
         <button id="tab-btn-local"
-          class="shrink-0 whitespace-nowrap px-3.5 py-1.5 text-muted-graphite hover:text-pitch-black hover:border-hairline-dark border border-transparent transition-all font-semibold cursor-pointer"
-          data-tooltip="Ver coincidencias encontradas en planillas de disquerías locales (Google Drive)" data-tooltip-pos="top">
-          COINCIDENCIAS LOCAL (SHEETS) <span id="badge-local-count"
-            class="ml-1.5 px-2 py-0.5 text-[10px] font-mono font-bold rounded-full bg-prada-red/10 text-prada-red border border-prada-red/30 shadow-2xs transition-colors"
-            style="display: none;">0</span>
+          data-tooltip="Ver coincidencias encontradas en planillas de disquerías locales (Google Drive)" data-tooltip-pos="bottom">
+          Coincidencias locales <span id="badge-local-count" class="hdr-count" style="display: none;">0</span>
         </button>
         <button id="tab-btn-stats"
-          class="shrink-0 whitespace-nowrap px-3.5 py-1.5 text-muted-graphite hover:text-pitch-black hover:border-hairline-dark border border-transparent transition-all font-semibold cursor-pointer"
-          data-tooltip="Ver estadísticas globales, vinilos sin envío y objetos de deseo" data-tooltip-pos="top">
-          ESTADÍSTICAS DE LISTA
+          data-tooltip="Ver estadísticas globales, vinilos sin envío y objetos de deseo" data-tooltip-pos="bottom">
+          Estadísticas
         </button>
         <button id="tab-btn-collection"
-          class="shrink-0 whitespace-nowrap px-3.5 py-1.5 text-muted-graphite hover:text-pitch-black hover:border-hairline-dark border border-transparent transition-all font-semibold cursor-pointer"
-          data-tooltip="Ver tu colección de discos comprados y biblioteca personal" data-tooltip-pos="top">
-          DISCOS COMPRADOS <span id="badge-collection-count"
-            class="ml-1.5 px-2 py-0.5 text-[10px] font-mono font-bold rounded-full bg-stone-100 text-stone-800 border border-stone-300 shadow-2xs transition-colors"
-            style="display: none;">0</span>
+          data-tooltip="Ver tu colección de discos comprados y biblioteca personal" data-tooltip-pos="bottom">
+          Comprados <span id="badge-collection-count" class="hdr-count" style="display: none;">0</span>
         </button>
         <button id="btn-back-to-wants"
-          class="shrink-0 whitespace-nowrap px-3.5 py-1.5 text-muted-graphite hover:text-pitch-black hover:border-hairline-dark border border-transparent transition-all font-semibold cursor-pointer"
-          data-tooltip="Volver al catálogo para marcar o desmarcar favoritos ★" data-tooltip-pos="top">
-          LISTA DE DESEOS
+          data-tooltip="Volver al catálogo para marcar o desmarcar favoritos ★" data-tooltip-pos="bottom">
+          Lista de deseos
         </button>
       </nav>
-
-      <div class="flex items-center flex-wrap gap-x-4 gap-y-1.5 text-xs font-mono text-muted-graphite ml-auto">
-        <label id="label-filter-priority" class="flex items-center gap-1.5 cursor-pointer hover:text-pitch-black transition-opacity"
-          data-tooltip="Mostrar únicamente tiendas con discos prioritarios ★" data-tooltip-pos="top">
-          <input id="filter-priority-only"
-            class="h-3.5 w-3.5 border-hairline-dark text-prada-red focus:ring-0 cursor-pointer accent-prada-red" type="checkbox" />
-          <span class="font-semibold text-pitch-black text-[11px]">SOLO FAVORITOS</span>
-        </label>
-        <label class="flex items-center gap-1.5 cursor-pointer hover:text-pitch-black"
-          data-tooltip="Filtrar por tiendas con envío directo confirmado a tu país" data-tooltip-pos="top">
-          <input checked="" id="filter-has-shipping"
-            class="h-3.5 w-3.5 border-hairline-dark text-prada-red focus:ring-0 cursor-pointer accent-prada-red" type="checkbox" />
-          <span class="font-semibold text-emerald-800 text-[11px]">CON ENVÍO APROBADO</span>
-        </label>
-        <label class="flex items-center gap-1.5 cursor-pointer hover:text-pitch-black"
-          data-tooltip="Mostrar solo vendedores que ofrecen envío gratuito directo o por umbral de compra" data-tooltip-pos="top">
-          <input id="filter-free-shipping"
-            class="h-3.5 w-3.5 border-hairline-dark text-blue-600 focus:ring-0 cursor-pointer accent-blue-600" type="checkbox" />
-          <span class="font-semibold text-blue-900 flex items-center gap-1 text-[11px]">
-            <span class="material-symbols-outlined text-[14px] text-blue-600">local_shipping</span>
-            ENVÍO GRATIS
-          </span>
-        </label>
-        <button id="clear-cache-btn"
-          class="text-prada-red hover:text-prada-red-dark underline uppercase font-bold cursor-pointer text-[11px] ml-1"
-          type="button" data-tooltip="Eliminar datos locales guardados y forzar recarga"
-          data-tooltip-pos="top">LIMPIAR CACHÉ</button>
-      </div>
-    </div>
-
-    <!-- HARDWARE CRATE FILTERS (Architectural Line Bar) -->
-    <section id="filter-toolbar" class="border-t border-hairline-light bg-surface-low/95 px-3 sm:px-6 py-2 relative z-10"
-      style="display: none;">
-    <div
-      class="max-w-[1780px] mx-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-xs font-mono uppercase tracking-wider">
-      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-        <span class="text-pitch-black font-bold mr-1 tracking-wider flex items-center gap-1.5 text-xs shrink-0">
-          <span class="w-2 h-2 bg-prada-red inline-block shadow-xs"></span>
-          FILTROS:
-        </span>
-        <!-- Dropdown 1: Min Discs -->
-        <div class="border border-hairline-dark bg-pure-white px-2 py-1 flex items-center gap-1 shadow-xs"
-          data-tooltip="Mostrar solo tiendas que tengan como mínimo esta cantidad de tus vinilos" data-tooltip-pos="bottom">
-          <label for="filter-min-matches" class="text-muted-graphite font-semibold text-[11px] shrink-0 cursor-pointer">LOTE:</label>
-          <select id="filter-min-matches" aria-label="Cantidad mínima de vinilos coincidentes"
-            class="bg-transparent text-pitch-black font-bold uppercase focus:outline-none cursor-pointer text-[11px] appearance-none">
-            <option value="1">1+ VINILOS</option>
-            <option value="2" selected>2+ VINILOS</option>
-            <option value="3">3+ VINILOS</option>
-            <option value="4">4+ VINILOS</option>
-            <option value="5">5+ VINILOS</option>
-            <option value="7">7+ VINILOS</option>
-            <option value="10">10+ VINILOS</option>
-          </select>
-          <span class="material-symbols-outlined text-[13px] pointer-events-none text-muted-graphite shrink-0">expand_more</span>
-        </div>
-        <!-- Dropdown 2: Condition -->
-        <div
-          class="border border-emerald-600 bg-prada-emerald-bg px-2 py-1 flex items-center gap-1 shadow-xs"
-          data-tooltip="Filtrar por estado del vinilo según escala Goldmine (VG+, NM, Mint)" data-tooltip-pos="bottom">
-          <label for="filter-min-condition" class="text-emerald-800 font-semibold text-[11px] shrink-0 cursor-pointer">ESTADO:</label>
-          <select id="filter-min-condition" aria-label="Estado mínimo del vinilo según escala Goldmine"
-            class="bg-transparent text-emerald-950 font-bold uppercase focus:outline-none cursor-pointer text-[11px] appearance-none">
-            <option value="any">CUALQUIER CONDICIÓN</option>
-            <option value="VG+" selected>VG+ O SUPERIOR</option>
-            <option value="NM">MINT / UNPLAYED ONLY</option>
-            <option value="M">MINT (NUEVO)</option>
-            <option value="VG">VG O SUPERIOR</option>
-          </select>
-          <span class="material-symbols-outlined text-[13px] pointer-events-none text-emerald-700 shrink-0">expand_more</span>
-        </div>
-        <!-- Dropdown 3: Origin -->
-        <div class="border border-blue-600 bg-blue-50 px-2 py-1 flex items-center gap-1 shadow-xs"
-          data-tooltip="Filtrar por país de origen del vendedor o región" data-tooltip-pos="bottom">
-          <label for="filter-country" class="text-prada-blue font-semibold text-[11px] shrink-0 cursor-pointer">ORIGEN:</label>
-          <select id="filter-country" aria-label="País u origen del vendedor"
-            class="bg-transparent text-prada-blue-night font-bold uppercase focus:outline-none cursor-pointer text-[11px] appearance-none">
-            <option value="all" selected>GLOBAL ARCHIVE</option>
-            <option value="Europe">UNIÓN EUROPEA &amp; UK</option>
-            <option value="United States">ESTADOS UNIDOS (USA)</option>
-            <option value="Spain">ESPAÑA (ES)</option>
-            <option value="United Kingdom">REINO UNIDO (UK)</option>
-            <option value="Germany">ALEMANIA (DE)</option>
-          </select>
-          <span class="material-symbols-outlined text-[13px] pointer-events-none text-prada-blue shrink-0">expand_more</span>
-        </div>
-        <!-- Dropdown 4: Merchant Reputation -->
-        <div class="border border-amber-600 bg-prada-ochre-bg px-2 py-1 flex items-center gap-1 shadow-xs"
-          data-tooltip="Filtrar por reputación y valoraciones positivas del vendedor" data-tooltip-pos="bottom">
-          <label for="filter-rating" class="text-amber-900 font-semibold text-[11px] shrink-0 cursor-pointer">REPUTACIÓN:</label>
-          <select id="filter-rating" aria-label="Reputación mínima del vendedor"
-            class="bg-transparent text-amber-950 font-bold uppercase focus:outline-none cursor-pointer text-[11px] appearance-none">
-            <option value="0">CUALQUIERA</option>
-            <option value="98">≥ 98% POSITIVO</option>
-            <option value="99" selected>≥ 99% POSITIVO</option>
-            <option value="100">100% IMPECABLE</option>
-          </select>
-          <span class="material-symbols-outlined text-[13px] pointer-events-none text-amber-700 shrink-0">expand_more</span>
-        </div>
-        <!-- Dropdown 5: Sort Order -->
-        <div
-          class="border-2 border-hairline-dark bg-pure-white px-2 py-1 flex items-center gap-1 shadow-xs"
+      <div class="hdr-filters__end">
+        <label class="hdr-chip hdr-chip--sort" data-fit-select for="sort-by"
           data-tooltip="Criterio de ordenación de los resultados de vendedores" data-tooltip-pos="bottom">
-          <label for="sort-by" class="text-prada-blue font-bold text-[11px] shrink-0 cursor-pointer">ORDEN:</label>
-          <select id="sort-by" aria-label="Criterio de ordenación de resultados"
-            class="bg-transparent text-pitch-black font-bold uppercase focus:outline-none cursor-pointer text-[11px] appearance-none">
-            <option value="matches-desc" selected>MAYOR COINCIDENCIA</option>
-            <option value="price-asc">MENOR PRECIO PROMEDIO</option>
-            <option value="rating-desc">CALIFICACIÓN MERCANTE</option>
+          <span class="material-symbols-outlined hdr-chip__icon" aria-hidden="true">swap_vert</span>
+          <select id="sort-by" aria-label="Criterio de ordenación de resultados">
+            <option value="matches-desc" selected>Mayor coincidencia</option>
+            <option value="price-asc">Menor precio promedio</option>
+            <option value="rating-desc">Mejor calificación</option>
           </select>
-          <span class="material-symbols-outlined text-[13px] pointer-events-none text-prada-red shrink-0">expand_more</span>
-        </div>
-      </div>
-
-      <div class="flex items-center ml-auto">
-        <div class="relative flex items-center border border-hairline-dark bg-pure-white px-2.5 py-1 shadow-xs"
-          data-tooltip="Filtrar en vivo por título de disco o nombre de artista" data-tooltip-pos="bottom">
-          <label for="filter-search-release" class="sr-only">Buscar disco o artista</label>
-          <span class="material-symbols-outlined text-[15px] text-prada-red mr-1.5 shrink-0">search</span>
-          <input id="filter-search-release" type="text" placeholder="BUSCAR DISCO O ARTISTA..." aria-label="Buscar disco o artista"
-            class="bg-transparent text-[11px] font-mono tracking-wide uppercase placeholder:text-muted-graphite focus:outline-none text-pitch-black w-40 sm:w-52 lg:w-64">
-        </div>
+          <span class="material-symbols-outlined hdr-chip__caret" aria-hidden="true">expand_more</span>
+        </label>
+        <label class="hdr-search" for="filter-search-release">
+          <span class="material-symbols-outlined" aria-hidden="true">search</span>
+          <input id="filter-search-release" type="text" placeholder="Buscar disco o artista…" aria-label="Buscar disco o artista">
+        </label>
       </div>
     </div>
-  </section>
-</header>
+
+    <!-- Filtros: neutros; se marcan los que cambiaste de su valor inicial -->
+    <section id="filter-toolbar" class="hdr-filters" style="display: none;">
+      <div class="hdr-filters__row">
+        <label class="hdr-chip" data-filter-chip for="filter-min-matches"
+          data-tooltip="Mostrar solo tiendas que tengan como mínimo esta cantidad de tus vinilos" data-tooltip-pos="bottom">
+          <span class="hdr-chip__label">Lote</span>
+          <select id="filter-min-matches" aria-label="Cantidad mínima de vinilos coincidentes">
+            <option value="1">1+ vinilos</option>
+            <option value="2" selected>2+ vinilos</option>
+            <option value="3">3+ vinilos</option>
+            <option value="4">4+ vinilos</option>
+            <option value="5">5+ vinilos</option>
+            <option value="7">7+ vinilos</option>
+            <option value="10">10+ vinilos</option>
+          </select>
+          <span class="material-symbols-outlined hdr-chip__caret" aria-hidden="true">expand_more</span>
+        </label>
+        <label class="hdr-chip" data-filter-chip for="filter-min-condition"
+          data-tooltip="Filtrar por estado del vinilo según escala Goldmine (VG+, NM, Mint)" data-tooltip-pos="bottom">
+          <span class="hdr-chip__label">Estado</span>
+          <select id="filter-min-condition" aria-label="Estado mínimo del vinilo según escala Goldmine">
+            <option value="any">Cualquiera</option>
+            <option value="VG+" selected>VG+ o superior</option>
+            <option value="NM">Mint / unplayed only</option>
+            <option value="M">Mint (nuevo)</option>
+            <option value="VG">VG o superior</option>
+          </select>
+          <span class="material-symbols-outlined hdr-chip__caret" aria-hidden="true">expand_more</span>
+        </label>
+        <label class="hdr-chip" data-filter-chip for="filter-country"
+          data-tooltip="Filtrar por país de origen del vendedor o región" data-tooltip-pos="bottom">
+          <span class="hdr-chip__label">Origen</span>
+          <select id="filter-country" aria-label="País u origen del vendedor">
+            <option value="all" selected>Cualquier país</option>
+            <option value="Europe">Unión Europea y UK</option>
+            <option value="United States">Estados Unidos</option>
+            <option value="Spain">España</option>
+            <option value="United Kingdom">Reino Unido</option>
+            <option value="Germany">Alemania</option>
+          </select>
+          <span class="material-symbols-outlined hdr-chip__caret" aria-hidden="true">expand_more</span>
+        </label>
+        <label class="hdr-chip" data-filter-chip for="filter-rating"
+          data-tooltip="Filtrar por reputación y valoraciones positivas del vendedor" data-tooltip-pos="bottom">
+          <span class="hdr-chip__label">Reputación</span>
+          <select id="filter-rating" aria-label="Reputación mínima del vendedor">
+            <option value="0">Cualquiera</option>
+            <option value="98">≥ 98% positivo</option>
+            <option value="99" selected>≥ 99% positivo</option>
+            <option value="100">100% impecable</option>
+          </select>
+          <span class="material-symbols-outlined hdr-chip__caret" aria-hidden="true">expand_more</span>
+        </label>
+
+        <span class="hdr-filters__sep" aria-hidden="true"></span>
+
+        <label class="hdr-chip hdr-chip--toggle"
+          data-tooltip="Filtrar por tiendas con envío directo confirmado a tu país" data-tooltip-pos="bottom">
+          <input checked="" id="filter-has-shipping" type="checkbox" />
+          <span class="material-symbols-outlined hdr-chip__check hdr-chip__check--tick" aria-hidden="true">check</span>
+          <span>Envía a mi país</span>
+        </label>
+        <label class="hdr-chip hdr-chip--toggle"
+          data-tooltip="Mostrar solo vendedores que ofrecen envío gratuito directo o por umbral de compra" data-tooltip-pos="bottom">
+          <input id="filter-free-shipping" type="checkbox" />
+          <span class="material-symbols-outlined hdr-chip__check hdr-chip__check--tick" aria-hidden="true">check</span>
+          <span>Envío gratis</span>
+        </label>
+        <label id="label-filter-priority" class="hdr-chip hdr-chip--toggle"
+          data-tooltip="Mostrar únicamente tiendas con discos prioritarios ★" data-tooltip-pos="bottom">
+          <input id="filter-priority-only" type="checkbox" />
+          <span class="material-symbols-outlined hdr-chip__check" aria-hidden="true">star</span>
+          <span>Favoritos</span>
+        </label>
+
+        <button type="button" id="btn-reset-filters" class="hdr-filters__reset" hidden
+          data-tooltip="Volver los filtros a sus valores iniciales" data-tooltip-pos="bottom">Restablecer filtros</button>
+
+      </div>
+    </section>
+  </header>
 
 
 
