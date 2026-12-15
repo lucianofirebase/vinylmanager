@@ -36,6 +36,7 @@ function saveCompletedScanResults() {
     allListings: state.allListings,
     groupedSellers: state.groupedSellers,
     buyerCountry: state.buyerCountry || (buyerCountry ? buyerCountry.value : 'Uruguay'),
+    scanCountry: state.scanCountry || null,
     wantsCount: state.wants ? state.wants.length : 0,
     wants: state.wants || []
   };
@@ -996,6 +997,9 @@ async function finalizeScanResults() {
   log('Escaneo completado. Procesando y agrupando resultados...', 'success');
   setScanPanelPhase('verifying', 'Verificando envíos de las mejores tiendas…');
   
+  // País con el que se leyeron ofertas y envíos de Discogs (onLocationChange avisa si después cambia).
+  state.scanCountry = state.buyerCountry || buyerCountry.value || null;
+
   // Group and show results
   groupListingsBySeller();
 
@@ -1478,10 +1482,10 @@ async function checkManualSellerShipping(sellerName, sellerId = null, shipsFrom 
     if (typeof renderResults === 'function') renderResults();
   } else {
     const origin = shipsFrom || seller.shipsFrom || 'el exterior';
-    if (typeof showToast === 'function') {
-      showToast(`⚠️ ${clean} no tiene tarifa fija a Uruguay en Discogs. Para comprarle este disco, Discogs solicita consultar el envío al vendedor por mensaje privado. El monto actual ($U ${seller.estimatedShipping || 0}) es un estimado referencial desde ${origin}.`, 'warning', 7500);
-    }
-    console.info(`[Shipping Verification] ${clean} no tiene política ASP automatizada hacia Uruguay en Discogs.`);
+    const destination = state.buyerCountry || buyerCountry.value || 'tu país';
+    const estimate = formatPrice(seller.estimatedShipping || 0, seller.currency);
+    showToast(`⚠️ ${clean} no tiene tarifa fija a ${destination} en Discogs. Para comprarle este disco, Discogs solicita consultar el envío al vendedor por mensaje privado. El monto actual (${estimate}) es un estimado referencial desde ${origin}.`, 'warning', 7500);
+    console.info(`[Shipping Verification] ${clean} no tiene política ASP automatizada hacia ${destination} en Discogs.`);
   }
 }
 

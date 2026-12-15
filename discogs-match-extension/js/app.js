@@ -370,6 +370,16 @@ function goToWizardStep(stepNum) {
   }
 }
 
+// Las ofertas, los envíos de cada oferta y los umbrales de envío gratis se leyeron de Discogs con el país del
+// análisis: al cambiar de país solo se recalculan los estimados. Avisa que hay que volver a analizar.
+function warnIfScanCountryDiffers(newCountry) {
+  const scanned = state.scanCountry;
+  if (!scanned || !newCountry || !state.allListings || state.allListings.length === 0) return;
+  if (scanned.trim().toLowerCase() === newCountry.trim().toLowerCase()) return;
+  showToast(`Los envíos se recalcularon para ${newCountry}, pero las ofertas y los costos de envío leídos de Discogs son del análisis hecho con ${scanned}. Volvé a analizar para verlos con envío a ${newCountry}.`, 'warning', 8000);
+}
+window.warnIfScanCountryDiffers = warnIfScanCountryDiffers;
+
 // Shipping Location destination country update listener
 function onLocationChange() {
   const selectedCountry = (buyerCountry ? buyerCountry.value : null) ||
@@ -426,6 +436,7 @@ function onLocationChange() {
       saveCompletedScanResults();
     }
     renderResults();
+    warnIfScanCountryDiffers(selectedCountry);
   }
   if (typeof calculateAndRenderStats === 'function') {
     calculateAndRenderStats();
@@ -671,6 +682,7 @@ async function restoreCompletedScanIfAvailable(savedUser, savedData = null) {
     // Paso 1: cargar los datos guardados en el estado.
     await advanceRestoreStep(0, () => {
       state.allListings = data.allListings || [];
+      state.scanCountry = data.scanCountry || null;
       if (data.buyerCountry) {
         state.buyerCountry = data.buyerCountry;
         if (buyerCountry) buyerCountry.value = data.buyerCountry;

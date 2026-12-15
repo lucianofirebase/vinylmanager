@@ -343,6 +343,7 @@ function applySettingsFromModal() {
   }
 
   showToast('Ajustes y preferencias guardados con éxito', 'success');
+  if (countryChanged) warnIfScanCountryDiffers(selectedCountry);
 
   closeSettingsModal();
 }

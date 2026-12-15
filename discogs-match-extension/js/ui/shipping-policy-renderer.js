@@ -52,9 +52,19 @@ function updateSellerShippingBadgeInDOM(sellerName, policy, country) {
 }
 
 let isPolicyBatchLoading = false;
+// Último pedido que llegó con un lote en curso (p. ej. el usuario cambió de país): se atiende al terminar.
+let pendingPolicyRequest = null;
+
+function activePolicyCountry() {
+  return ((typeof state !== 'undefined' && state?.buyerCountry) || (buyerCountry && buyerCountry.value) || '').trim();
+}
 
 async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
-  if (isPolicyBatchLoading || !sellers || sellers.length === 0) return;
+  if (!sellers || sellers.length === 0) return;
+  if (isPolicyBatchLoading) {
+    pendingPolicyRequest = { sellers, buyerCountryVal };
+    return;
+  }
   const policyService = (typeof discogsShippingService !== 'undefined' && discogsShippingService) || (typeof window !== 'undefined' && window.discogsShippingService);
   if (!policyService || typeof policyService.getSellerShippingPolicy !== 'function') return;
 
@@ -69,7 +79,10 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
   try {
     const batch = candidates.slice(0, 20); // Top 20 sellers in view
 
+    // Si el país cambia a mitad del lote, se corta: sus respuestas ya no corresponden a las tarjetas.
+    const countryChanged = () => { const now = activePolicyCountry(); return Boolean(now) && now !== targetCountry; };
     for (const seller of batch) {
+      if (countryChanged()) break;
       let sId = seller.sellerId;
       if (!sId && typeof resolveSellerId === 'function') {
         try {
@@ -93,6 +106,7 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
 
       try {
         const policy = await policyService.getSellerShippingPolicy(sId, targetCountry);
+        if (countryChanged()) break;
         seller.shippingPolicy = policy;
 
         // If free shipping is officially confirmed, link to seller properties for threshold math
@@ -141,6 +155,9 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
     }
   } finally {
     isPolicyBatchLoading = false;
+    const pending = pendingPolicyRequest;
+    pendingPolicyRequest = null;
+    if (pending) loadSellerShippingPolicies(pending.sellers, pending.buyerCountryVal);
     if (updatedFreeShipping && typeof filterFreeShipping !== 'undefined' && filterFreeShipping && filterFreeShipping.checked && typeof renderResults === 'function') {
       renderResults();
     }

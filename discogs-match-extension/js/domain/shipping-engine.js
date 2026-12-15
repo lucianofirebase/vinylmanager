@@ -44,8 +44,9 @@
   const ShippingEngine = {
     isCountryEU(country) {
       if (!country || typeof country !== 'string') return false;
-      const lower = country.toLowerCase();
-      return EURO_COUNTRIES.some(eu => lower.includes(eu));
+      // Palabra entera: con includes, "united states" contaba como europeo por "es".
+      const words = ` ${country.toLowerCase().replace(/[^a-záéíóúüñ]+/g, ' ').trim()} `;
+      return EURO_COUNTRIES.some(eu => words.includes(` ${eu.replace(/[^a-záéíóúüñ]+/g, ' ').trim()} `));
     },
 
     isDomesticSeller(shipsFrom, buyerCountry) {
