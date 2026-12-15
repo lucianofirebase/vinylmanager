@@ -403,6 +403,7 @@ function onLocationChange() {
   // Automatically adapt the currency to the buyer's country
   if (typeof getCurrencyForCountry === 'function') {
     const matchingCurrency = getCurrencyForCountry(selectedCountry);
+    const displayCurrencySelect = document.getElementById('display-currency');
     if (displayCurrencySelect && displayCurrencySelect.value !== 'original') {
       displayCurrencySelect.value = matchingCurrency;
       localStorage.setItem('display_currency', matchingCurrency);
