@@ -19,3 +19,6 @@ test-results/
 
 # Configuración local del auditor Python (puede tener claves de Discogs). Plantilla: scripts/config.example.json
 scripts/config.json
+
+# Clave privada de la extensión (fija su ID; solo para empaquetar o publicar). No se sube.
+keys/

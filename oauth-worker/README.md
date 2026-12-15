@@ -63,21 +63,37 @@ Requiere Node (ya está) y una cuenta gratuita de Cloudflare. Los comandos se co
    No reutilizar la app cuyas credenciales quedaron en el historial público de `scripts/config.json` (ver abajo).
    - Nombre: `Vinyl Stock Manager` (Discogs lo muestra al autorizar).
    - Callback URL: `https://vsm-discogs-oauth.<tu-subdominio>.workers.dev/oauth/callback`
-     (el subdominio lo ves en el paso 5; se puede editar después).
+     (el subdominio lo ves en el paso 4; se puede editar después).
    - Anotar **Consumer Key** y **Consumer Secret**.
 2. **Entrar a Cloudflare**: `npx wrangler login`
-3. **ID de la extensión** (en `chrome://extensions`): reemplazar `REEMPLAZAR_ID_EXTENSION` en `wrangler.toml`
-   (aparece dos veces). Una extensión cargada "sin empaquetar" cambia de ID si cambia la carpeta.
-4. **Secretos** (se escriben directo en Cloudflare; no quedan en archivos):
+3. **Secretos** (se escriben directo en Cloudflare; no quedan en archivos):
    - `npx wrangler secret put DISCOGS_CONSUMER_KEY`
    - `npx wrangler secret put DISCOGS_CONSUMER_SECRET`
    - `npx wrangler secret put TOKEN_ENC_KEY` con el valor de
      `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`
-5. **Publicar**: `npx wrangler deploy` → muestra la URL `https://vsm-discogs-oauth.<subdominio>.workers.dev`.
+4. **Publicar**: `npx wrangler deploy` → muestra la URL `https://vsm-discogs-oauth.<subdominio>.workers.dev`.
    (Para revisar sin publicar: `npx wrangler deploy --dry-run`.)
-6. **Activar en la app**: poner esa URL (sin barra final) en `BACKEND_URL` de
+5. **Activar en la app**: poner esa URL (sin barra final) en `BACKEND_URL` de
    `discogs-match-extension/js/infrastructure/discogs-oauth.js`, recargar la extensión y probar
    *Ajustes → Conectar con Discogs* (y en el asistente de inicio).
+
+## ID fijo de la extensión
+
+La extensión se instala "sin empaquetar", y en ese caso Chrome le da a cada instalación un ID distinto (sale de
+la carpeta). La vuelta de Discogs va a `https://<ID>.chromiumapp.org/discogs`, así que con IDs distintos el
+Worker rechazaría la vuelta de cada amigo. Por eso `manifest.json` tiene un `"key"` (clave pública) que fija el
+ID en **`kakkfindfpnbdppeekefacbnbjbejlio`** en cualquier computadora, y `wrangler.toml` ya lo tiene cargado
+(un test verifica que coincidan).
+
+- La clave privada quedó en `keys/discogs-match-extension.pem`, fuera del repositorio (`.gitignore`). Solo
+  hace falta para empaquetar un `.crx` o publicar en la Chrome Web Store con el mismo ID: guardala en un lugar
+  seguro. Para cargar la extensión sin empaquetar no se usa.
+- **Tu instalación actual cambia de ID** la primera vez: en `chrome://extensions` quitá la extensión y volvé a
+  cargar la carpeta ("Cargar descomprimida"). Lo guardado por la versión anterior (ajustes, país, token, caché,
+  análisis guardado) queda con el ID viejo, así que hay que volver a elegir el país y conectar la cuenta.
+- **Para tus amigos**: compartiles la carpeta `discogs-match-extension` actualizada (o un zip nuevo hecho desde
+  ella; el `.zip` viejo del repositorio no tiene el `"key"`). Cargan la carpeta en `chrome://extensions` con el
+  modo de desarrollador, tocan **Conectar con Discogs**, autorizan en la página de Discogs y listo.
 
 ## Mantenimiento
 

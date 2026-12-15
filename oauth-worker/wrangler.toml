@@ -17,11 +17,12 @@ new_sqlite_classes = ["OAuthRecord"]
 
 [vars]
 # Orígenes que pueden llamar al Worker (CORS), separados por coma:
-# la web en GitHub Pages y la extensión (chrome-extension://<id de la extensión>).
-ALLOWED_ORIGINS = "https://lucianofirebase.github.io,chrome-extension://REEMPLAZAR_ID_EXTENSION"
+# la web en GitHub Pages y la extensión. El ID de la extensión es fijo: sale del "key" de manifest.json
+# (test/oauth-worker.test.js verifica que coincidan).
+ALLOWED_ORIGINS = "https://lucianofirebase.github.io,chrome-extension://kakkfindfpnbdppeekefacbnbjbejlio"
 # Páginas a las que se puede volver después de autorizar (origen + ruta exactos), separadas por coma:
 # el dashboard de la web y la URL de chrome.identity de la extensión.
-ALLOWED_RETURN_URLS = "https://lucianofirebase.github.io/vinylmanager/discogs-match-extension/dashboard.html,https://REEMPLAZAR_ID_EXTENSION.chromiumapp.org/discogs"
+ALLOWED_RETURN_URLS = "https://lucianofirebase.github.io/vinylmanager/discogs-match-extension/dashboard.html,https://kakkfindfpnbdppeekefacbnbjbejlio.chromiumapp.org/discogs"
 
 # Secretos (NO van en este archivo; se cargan con `npx wrangler secret put <NOMBRE>`):
 #   DISCOGS_CONSUMER_KEY     Consumer Key de la app registrada en Discogs

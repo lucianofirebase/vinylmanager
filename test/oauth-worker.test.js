@@ -320,4 +320,19 @@ describe('backend OAuth 1.0a de Discogs', () => {
     assert.strictEqual(broken.status, 500);
     assert.strictEqual(await broken.text(), 'Error interno');
   });
+
+  test('el ID fijo de la extensión (manifest "key") coincide con los permitidos en wrangler.toml', () => {
+    const fs = require('fs');
+    const crypto = require('crypto');
+    const root = path.join(__dirname, '..');
+    const manifest = JSON.parse(fs.readFileSync(path.join(root, 'discogs-match-extension', 'manifest.json'), 'utf8'));
+    assert.ok(manifest.key, 'manifest.json tiene "key": el ID es el mismo en todas las instalaciones');
+    const id = [...crypto.createHash('sha256').update(Buffer.from(manifest.key, 'base64')).digest('hex').slice(0, 32)]
+      .map(c => String.fromCharCode(97 + parseInt(c, 16))).join('');
+    const toml = fs.readFileSync(path.join(root, 'oauth-worker', 'wrangler.toml'), 'utf8');
+    const v = (name) => (new RegExp('^' + name + ' = "([^"]*)"', 'm').exec(toml) || [])[1] || '';
+    assert.ok(v('ALLOWED_ORIGINS').split(',').includes('chrome-extension://' + id));
+    assert.ok(v('ALLOWED_RETURN_URLS').split(',').includes(`https://${id}.chromiumapp.org/discogs`));
+    assert.ok(!/REEMPLAZAR/.test(toml.replace(/^#.*$/gm, '')), 'no quedan valores por completar');
+  });
 });
