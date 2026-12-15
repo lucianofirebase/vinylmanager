@@ -1763,7 +1763,7 @@ video {
 /* Smart Purchase Candidates & Bento Grid */
 
 .smart-purchase-card {
-  background: var(--surface-container-lowest, #ffffff);
+  background: var(--surface-container-lowest, var(--pure-white));
   border: 1px solid var(--outline-variant, #d7c3ae);
   border-radius: 12px;
   padding: 24px;
@@ -1774,7 +1774,7 @@ video {
 
 
 .smart-candidate-card {
-  background: var(--surface-container-lowest, #ffffff);
+  background: var(--surface-container-lowest, var(--pure-white));
   border: 1px solid var(--outline-variant, #d7c3ae);
   border-radius: 12px;
   padding: 14px 16px;
@@ -1826,7 +1826,7 @@ body.dark .smart-candidate-card {
 /* Seller Cards */
 
 .seller-card {
-  background: var(--surface-container-lowest, #ffffff);
+  background: var(--surface-container-lowest, var(--pure-white));
   border: 1px solid var(--outline-variant, #d7c3ae);
   border-radius: 12px;
   padding: 20px;
@@ -1920,8 +1920,8 @@ body.dark .smart-candidate-card {
 
 
 .stats-card-rich {
-  background: #FFFFFF !important;
-  border: 1px solid #1A1A1A !important;
+  background: var(--pure-white) !important;
+  border: 1px solid var(--hairline-dark) !important;
   border-radius: 0px !important;
   padding: 20px !important;
   box-shadow: 4px 4px 0px rgba(0, 0, 0, 0.05) !important;
@@ -1954,7 +1954,7 @@ body.dark .smart-candidate-card {
   width: 44px !important;
   height: 44px !important;
   border-radius: 0px !important;
-  border: 1px solid #1A1A1A !important;
+  border: 1px solid var(--hairline-dark) !important;
   background-size: cover !important;
   background-position: center !important;
   background-color: #F8F8F7 !important;
@@ -1974,8 +1974,8 @@ body.dark .smart-candidate-card {
 .not-for-sale-tab-btn {
   padding: 6px 14px !important;
   border-radius: 0px !important;
-  border: 1px solid #1A1A1A !important;
-  background: #FFFFFF !important;
+  border: 1px solid var(--hairline-dark) !important;
+  background: var(--pure-white) !important;
   color: #1A1A1A !important;
   font-family: "JetBrains Mono", monospace !important;
   font-size: 11px !important;
@@ -1991,8 +1991,8 @@ body.dark .smart-candidate-card {
 
 .not-for-sale-tab-btn:hover {
   background: #F4F4F5 !important;
-  border-color: #E02B20 !important;
-  color: #E02B20 !important;
+  border-color: var(--prada-red) !important;
+  color: var(--prada-red) !important;
 }
 
 .not-for-sale-tab-btn.active {
@@ -2026,9 +2026,9 @@ body.dark .smart-candidate-card {
   font-size: 10px !important;
   font-weight: 700 !important;
   text-transform: uppercase !important;
-  color: #E02B20 !important;
+  color: var(--prada-red) !important;
   background: #fee2e2 !important;
-  border: 1px solid #E02B20 !important;
+  border: 1px solid var(--prada-red) !important;
   border-radius: 0px !important;
   padding: 2px 6px !important;
   margin-top: 3px !important;
@@ -2080,7 +2080,7 @@ body.dark .smart-candidate-card {
   align-items: center !important;
   justify-content: space-between !important;
   padding: 10px 12px !important;
-  background: #FFFFFF !important;
+  background: var(--pure-white) !important;
   border-radius: 0px !important;
   border: 1px solid #E5E5E5 !important;
   transition: all 0.2s ease !important;
@@ -2092,7 +2092,7 @@ body.dark .smart-candidate-card {
 }
 
 .not-for-sale-row:hover {
-  border-color: #1A1A1A !important;
+  border-color: var(--hairline-dark) !important;
   box-shadow: 3px 3px 0px rgba(0, 0, 0, 0.06) !important;
   background: #FAFAFA !important;
 }
@@ -2102,7 +2102,7 @@ body.dark .smart-candidate-card {
   width: 44px !important;
   height: 44px !important;
   border-radius: 0px !important;
-  border: 1px solid #1A1A1A !important;
+  border: 1px solid var(--hairline-dark) !important;
   background-size: cover !important;
   background-position: center !important;
   background-color: #F8F8F7 !important;
@@ -2259,7 +2259,7 @@ body.dark .smart-candidate-card {
   margin: 20px auto 36px auto !important;
   border-radius: 28px !important;
   padding: 32px 40px 28px 40px !important;
-  background: var(--surface-container-lowest, #ffffff) !important;
+  background: var(--surface-container-lowest, var(--pure-white)) !important;
   border: 1px solid rgba(229, 149, 0, 0.28) !important;
   box-shadow: 0 20px 48px -12px rgba(0, 0, 0, 0.16), 0 0 0 1px rgba(229, 149, 0, 0.1) !important;
   position: relative !important;
@@ -2295,7 +2295,7 @@ body.dark .smart-candidate-card {
   overflow: hidden !important;
   z-index: 10 !important;
   background: #111111 !important;
-  border: 2px solid #1A1A1A !important;
+  border: 2px solid var(--hairline-dark) !important;
   box-shadow: 4px 4px 0px rgba(0, 0, 0, 0.15) !important;
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease !important;
 }
@@ -2407,7 +2407,7 @@ body.dark .smart-candidate-card {
   right: 0 !important;
   z-index: 60 !important;
   background: #111111 !important;
-  border-top: 2px solid #E02B20 !important;
+  border-top: 2px solid var(--prada-red) !important;
   box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.4) !important;
   transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
@@ -2427,7 +2427,7 @@ body.dark .smart-candidate-card {
 
 .scan-logger-toggle:hover {
   background: #27272a !important;
-  border-color: #E02B20 !important;
+  border-color: var(--prada-red) !important;
 }
 
 .scan-logs-console {
@@ -2443,7 +2443,7 @@ body.dark .smart-candidate-card {
   border: 1px solid #27272a !important;
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5) !important;
   scrollbar-width: thin !important;
-  scrollbar-color: #E02B20 #18181b !important;
+  scrollbar-color: var(--prada-red) #18181b !important;
 }
 
 .scan-logs-console::-webkit-scrollbar {
@@ -2456,7 +2456,7 @@ body.dark .smart-candidate-card {
 }
 
 .scan-logs-console::-webkit-scrollbar-thumb {
-  background: #E02B20;
+  background: var(--prada-red);
   border-radius: 0px;
 }
 
@@ -2626,7 +2626,7 @@ body.dark .smart-candidate-card {
 /* Smart Purchase Card in 35% Sidebar */
 .smart-purchase-card {
   border: 1px solid rgba(245, 158, 11, 0.35) !important;
-  background: var(--surface-container-lowest, #ffffff);
+  background: var(--surface-container-lowest, var(--pure-white));
   border-radius: 16px;
   padding: 20px;
   box-shadow: 0 4px 20px -2px rgba(245, 158, 11, 0.07);
@@ -2642,8 +2642,8 @@ body.dark .smart-candidate-card {
    ========================================================================== */
 .record-card {
   border-radius: 0px !important;
-  background-color: #FFFFFF !important;
-  border: 1px solid #1A1A1A !important;
+  background-color: var(--pure-white) !important;
+  border: 1px solid var(--hairline-dark) !important;
   box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.04) !important;
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease !important;
   position: relative !important;
@@ -2651,16 +2651,16 @@ body.dark .smart-candidate-card {
 
 .record-card:hover {
   transform: translateY(-2px) !important;
-  border-color: #0B0B0C !important;
+  border-color: var(--pitch-black) !important;
   box-shadow: 4px 4px 0px rgba(0, 0, 0, 0.12) !important;
 }
 
 /* Active Priority: Prada Linea Rossa Red Top Stripe & Sharp Accent */
 .record-card.active-priority {
-  border-color: #0B0B0C !important;
-  border-top: 3px solid #E02B20 !important;
+  border-color: var(--pitch-black) !important;
+  border-top: 3px solid var(--prada-red) !important;
   box-shadow: 3px 3px 0px rgba(224, 43, 32, 0.14), 0 2px 8px rgba(0, 0, 0, 0.05) !important;
-  background-color: #FFFFFF !important;
+  background-color: var(--pure-white) !important;
 }
 
 .record-cover-wrapper {
@@ -2714,7 +2714,7 @@ body.dark .smart-candidate-card {
 .record-star-btn:hover {
   transform: scale(1.1) !important;
   background: #0B0B0C !important;
-  border-color: #E02B20 !important;
+  border-color: var(--prada-red) !important;
 }
 
 .record-star-btn:hover .star-icon {
@@ -2722,7 +2722,7 @@ body.dark .smart-candidate-card {
 }
 
 .record-star-btn.active {
-  background: #E02B20 !important;
+  background: var(--prada-red) !important;
   border-color: #B81B12 !important;
   box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.3) !important;
 }
@@ -2838,8 +2838,8 @@ body, .font-sans {
 
 /* Base Body Luxury Palette & Strict Viewport Confinement */
 html, body {
-  background-color: #F8F7F4 !important;
-  color: #0B0B0C !important;
+  background-color: var(--bone) !important;
+  color: var(--pitch-black) !important;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden !important;
@@ -2856,48 +2856,48 @@ html, body {
 }
 
 /* Custom Color Utilities matching Stitch Mockup */
-.bg-bone { background-color: #F8F7F4 !important; }
-.bg-ivory-warm { background-color: #FAF9F5 !important; }
-.bg-pure-white { background-color: #FFFFFF !important; }
+.bg-bone { background-color: var(--bone) !important; }
+.bg-ivory-warm { background-color: var(--ivory-warm) !important; }
+.bg-pure-white { background-color: var(--pure-white) !important; }
 .bg-pitch-black { background-color: #0B0B0C !important; }
-.text-pitch-black { color: #0B0B0C !important; }
+.text-pitch-black { color: var(--pitch-black) !important; }
 .text-pure-white { color: #FFFFFF !important; }
 
-.bg-prada-red { background-color: #E02B20 !important; }
-.hover\:bg-prada-red-dark:hover { background-color: #C01F15 !important; }
-.text-prada-red { color: #E02B20 !important; }
-.text-prada-red-dark { color: #C01F15 !important; }
-.bg-prada-red-bg { background-color: #FDF2F1 !important; }
-.border-prada-red { border-color: #E02B20 !important; }
+.bg-prada-red { background-color: var(--prada-red) !important; }
+.hover\:bg-prada-red-dark:hover { background-color: var(--prada-red-dark) !important; }
+.text-prada-red { color: var(--prada-red) !important; }
+.text-prada-red-dark { color: var(--prada-red-dark) !important; }
+.bg-prada-red-bg { background-color: var(--prada-red-bg) !important; }
+.border-prada-red { border-color: var(--prada-red) !important; }
 
 .bg-prada-blue { background-color: #0F4C81 !important; }
-.text-prada-blue { color: #0F4C81 !important; }
+.text-prada-blue { color: var(--prada-blue) !important; }
 
 .bg-prada-blue-night { background-color: #0B1D3A !important; }
 
 .bg-prada-emerald { background-color: #1B5E3C !important; }
-.text-prada-emerald { color: #1B5E3C !important; }
+.text-prada-emerald { color: var(--prada-emerald) !important; }
 .border-prada-emerald { border-color: #1B5E3C !important; }
-.bg-prada-emerald-bg { background-color: #EDF7F1 !important; }
+.bg-prada-emerald-bg { background-color: var(--prada-emerald-bg) !important; }
 
-.text-prada-ochre { color: #C28B14 !important; }
-.bg-prada-ochre-bg { background-color: #FEF8E7 !important; }
+.text-prada-ochre { color: var(--prada-ochre) !important; }
+.bg-prada-ochre-bg { background-color: var(--prada-ochre-bg) !important; }
 .border-prada-ochre { border-color: #C28B14 !important; }
 
-.border-hairline-dark { border-color: #1A1A1A !important; }
-.border-hairline-light { border-color: #E5E3DC !important; }
+.border-hairline-dark { border-color: var(--hairline-dark) !important; }
+.border-hairline-light { border-color: var(--hairline-light) !important; }
 
-.text-muted-graphite { color: #5D5C58 !important; }
-.bg-surface-low { background-color: #F2F0E8 !important; }
+.text-muted-graphite { color: var(--muted-graphite) !important; }
+.bg-surface-low { background-color: var(--surface-low) !important; }
 
 /* Selection & Checkboxes */
 ::selection {
-  background-color: #E02B20 !important;
+  background-color: var(--prada-red) !important;
   color: #FFFFFF !important;
 }
 
 input[type="checkbox"] {
-  accent-color: #E02B20 !important;
+  accent-color: var(--prada-red) !important;
   border-radius: 0px !important;
 }
 
@@ -2907,13 +2907,13 @@ input[type="checkbox"] {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #F8F7F4;
+  background: var(--bone);
 }
 ::-webkit-scrollbar-thumb {
   background: #E5E3DC;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #E02B20;
+  background: var(--prada-red);
 }
 
 
@@ -2923,8 +2923,8 @@ input[type="checkbox"] {
 
 /* Seller Card Strips (Selection 02) */
 .seller-card {
-  border: 1px solid #E5E3DC !important;
-  background-color: #FFFFFF !important;
+  border: 1px solid var(--hairline-light) !important;
+  background-color: var(--pure-white) !important;
   border-radius: 0px !important;
   box-shadow: 0 1px 2px rgba(0,0,0,0.03) !important;
   transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
@@ -2933,18 +2933,18 @@ input[type="checkbox"] {
 }
 
 .seller-card:hover {
-  border-color: #E02B20 !important;
+  border-color: var(--prada-red) !important;
 }
 
 .seller-card.is-expanded {
-  border: 2px solid #E02B20 !important;
+  border: 2px solid var(--prada-red) !important;
   box-shadow: 0 4px 14px rgba(224, 43, 32, 0.1) !important;
 }
 
 /* Crate Catalog Table inside Expanded Seller Strip */
 .listings-details {
-  border-top: 1px solid #E5E3DC !important;
-  background-color: #FFFFFF !important;
+  border-top: 1px solid var(--hairline-light) !important;
+  background-color: var(--pure-white) !important;
   padding: 20px 24px !important;
   margin-top: 0 !important;
 }
@@ -2959,24 +2959,24 @@ input[type="checkbox"] {
 /* Luxury Architectural Station & Wizard Overrides */
 .scan-station-card {
   border-radius: 0px !important;
-  background: #FFFFFF !important;
-  border: 1px solid #1A1A1A !important;
-  border-top: 3px solid #E02B20 !important;
+  background: var(--pure-white) !important;
+  border: 1px solid var(--hairline-dark) !important;
+  border-top: 3px solid var(--prada-red) !important;
   box-shadow: 4px 4px 0px rgba(0,0,0,0.05) !important;
 }
 
 .empty-state {
   border-radius: 0px !important;
-  background: #FFFFFF !important;
-  border: 1px solid #1A1A1A !important;
-  border-top: 3px solid #E02B20 !important;
+  background: var(--pure-white) !important;
+  border: 1px solid var(--hairline-dark) !important;
+  border-top: 3px solid var(--prada-red) !important;
   box-shadow: 4px 4px 0px rgba(0,0,0,0.05) !important;
 }
 
 .modal-content {
   border-radius: 0px !important;
-  background: #FFFFFF !important;
-  border: 1px solid #1A1A1A !important;
+  background: var(--pure-white) !important;
+  border: 1px solid var(--hairline-dark) !important;
   box-shadow: 6px 6px 0px rgba(0,0,0,0.12) !important;
 }
 
@@ -2986,16 +2986,16 @@ input[type="checkbox"] {
 /* Wantlist Manager & States Styling */
 .wantlist-manager {
   border-radius: 0px !important;
-  background-color: #FFFFFF !important;
-  border: 1px solid #1A1A1A !important;
-  border-top: 3px solid #E02B20 !important;
+  background-color: var(--pure-white) !important;
+  border: 1px solid var(--hairline-dark) !important;
+  border-top: 3px solid var(--prada-red) !important;
   box-shadow: 4px 4px 0px rgba(0,0,0,0.05) !important;
 }
 
 .no-results-state {
   border-radius: 0px !important;
-  background-color: #FFFFFF !important;
-  border: 1px solid #1A1A1A !important;
+  background-color: var(--pure-white) !important;
+  border: 1px solid var(--hairline-dark) !important;
   box-shadow: 4px 4px 0px rgba(0,0,0,0.05) !important;
 }
 
@@ -3059,8 +3059,8 @@ input[type="checkbox"] {
   position: relative !important;
   display: flex !important;
   align-items: center !important;
-  border: 1px solid #1A1A1A !important;
-  background-color: #FFFFFF !important;
+  border: 1px solid var(--hairline-dark) !important;
+  background-color: var(--pure-white) !important;
   padding: 0 14px !important;
   height: 40px !important;
   flex: 1 1 280px !important;
@@ -3072,7 +3072,7 @@ input[type="checkbox"] {
 }
 
 .wantlist-search-wrapper:focus-within {
-  border-color: #E02B20 !important;
+  border-color: var(--prada-red) !important;
 }
 
 .wantlist-actions-group {
@@ -3093,7 +3093,7 @@ input[type="checkbox"] {
   background: rgba(255, 255, 255, 0.97) !important;
   backdrop-filter: blur(10px) !important;
   -webkit-backdrop-filter: blur(10px) !important;
-  border: 1px solid #1A1A1A !important;
+  border: 1px solid var(--hairline-dark) !important;
   padding: 12px 18px !important;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08) !important;
   display: flex !important;
@@ -3204,8 +3204,8 @@ input[type="checkbox"] {
 }
 
 #wizard-buyer-country option {
-  background-color: #FFFFFF !important;
-  color: #0B0B0C !important;
+  background-color: var(--pure-white) !important;
+  color: var(--pitch-black) !important;
   font-family: "Hanken Grotesk", -apple-system, sans-serif !important;
   font-size: 13px !important;
   font-weight: 700 !important;
@@ -3223,8 +3223,8 @@ select {
 
 select option {
   font-family: "Hanken Grotesk", -apple-system, BlinkMacSystemFont, sans-serif !important;
-  background-color: #FFFFFF !important;
-  color: #0B0B0C !important;
+  background-color: var(--pure-white) !important;
+  color: var(--pitch-black) !important;
 }
 
 #buyer-country,
@@ -3242,7 +3242,7 @@ select option {
    ======================================================== */
 .choice-card {
   position: relative !important;
-  background-color: #FFFFFF !important;
+  background-color: var(--pure-white) !important;
   border: 2px solid #D1D1D6 !important;
   border-radius: 0px !important;
   cursor: pointer !important;
@@ -3258,36 +3258,36 @@ select option {
 
 /* Choice Card Discogs Hover */
 .choice-card-discogs:hover {
-  border-color: #E02B20 !important;
+  border-color: var(--prada-red) !important;
   box-shadow: 0 16px 32px -6px rgba(224, 43, 32, 0.22), 4px 4px 0px rgba(224, 43, 32, 0.15) !important;
   background-color: #FFFDFD !important;
 }
 
 .choice-card-discogs:hover .choice-stripe {
-  background-color: #E02B20 !important;
+  background-color: var(--prada-red) !important;
   opacity: 1 !important;
 }
 
 .choice-card-discogs:hover .choice-badge {
   background-color: #FDEDED !important;
   border-color: rgba(224, 43, 32, 0.5) !important;
-  color: #E02B20 !important;
+  color: var(--prada-red) !important;
 }
 
 .choice-card-discogs:hover .choice-title {
-  color: #E02B20 !important;
+  color: var(--prada-red) !important;
 }
 
 .choice-card-discogs:hover .choice-icon-box {
   transform: scale(1.1) rotate(-3deg) !important;
   box-shadow: 0 8px 20px rgba(224, 43, 32, 0.3) !important;
-  border-color: #E02B20 !important;
+  border-color: var(--prada-red) !important;
 }
 
 .choice-card-discogs:hover .choice-cta {
-  background-color: #E02B20 !important;
+  background-color: var(--prada-red) !important;
   color: #FFFFFF !important;
-  border-color: #E02B20 !important;
+  border-color: var(--prada-red) !important;
   box-shadow: 0 4px 12px rgba(224, 43, 32, 0.35) !important;
 }
 
@@ -3355,8 +3355,8 @@ select option {
   position: fixed !important;
   width: 320px !important;
   max-width: calc(100vw - 28px) !important;
-  background-color: #FFFFFF !important;
-  border: 1px solid #1A1A1A !important;
+  background-color: var(--pure-white) !important;
+  border: 1px solid var(--hairline-dark) !important;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.2), 4px 4px 0px rgba(0, 0, 0, 0.08) !important;
   z-index: 9999 !important;
   box-sizing: border-box !important;
@@ -3394,8 +3394,8 @@ select option {
   left: 0 !important;
   right: 0 !important;
   z-index: 9999 !important;
-  background-color: #FAF9F5 !important;
-  border-top: 2px solid #E02B20 !important;
+  background-color: var(--ivory-warm) !important;
+  border-top: 2px solid var(--prada-red) !important;
   padding: 10px 16px !important;
   padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
   align-items: center !important;
@@ -3627,7 +3627,7 @@ select option {
     text-align: left !important;
     min-width: 0 !important;
     border: none !important;
-    background-color: #FFFFFF !important;
+    background-color: var(--pure-white) !important;
   }
 
   .seller-card [id^="header-strip-"] > div:last-child {
@@ -3669,9 +3669,9 @@ select option {
 
 #tab-btn-local.active #badge-local-count,
 button.active #badge-local-count {
-  background-color: #E02B20 !important;
+  background-color: var(--prada-red) !important;
   color: #FFFFFF !important;
-  border-color: #E02B20 !important;
+  border-color: var(--prada-red) !important;
 }
 
 

@@ -1,6 +1,6 @@
 # Propuesta: limpieza futura de `dashboard.css`
 
-> **Estado: etapas 0, 1 y 2 hechas (2026-12-15, autorizadas por el usuario); etapas 3–4 pendientes.** `dashboard.css` es CSS legacy protegido; cualquier cambio requiere
+> **Estado: etapas 0 a 3 hechas (2026-12-15, autorizadas por el usuario); etapa 4 (opcional) pendiente.** `dashboard.css` es CSS legacy protegido; cualquier cambio requiere
 > autorización explícita del usuario (ver `CLAUDE.md` y `.claude/rules/ui.md`). Escrita el 2026-12-14.
 
 ## Hecho
@@ -27,6 +27,14 @@
     sueltas (pueden aplicar en pantallas no cubiertas), reglas de transición/animación (la comparación las apaga) ni
     selectores repetidos en varias reglas (`.smart-purchase-card`: apagar una sola daba un falso "sin cambios").
   - `compare-styles diff` contra el original: solo las dos diferencias de arriba.
+- **Etapa 3:** 97 colores fijos de `dashboard.css` pasaron a variables, según la propiedad (fondos blancos →
+  `--pure-white`, bordes `#1A1A1A` → `--hairline-dark`, rojo → `--prada-red`, tinta en texto/bordes →
+  `--pitch-black`…). Un blanco de texto o un negro de fondo no se tocan: son texto sobre botones de color.
+  - Modo claro: 0 diferencias. Noir: se arreglan superficies claras que se colaban (barra inferior del celular,
+    celdas de totales del vendedor en celular, opciones de los desplegables, bordes del panel de escaneo).
+  - Después se borraron 20 reglas de `theme-noir.css` que ya daban lo mismo que las variables (se apagó cada una
+    en las 16 pantallas Noir). Las dos de `.not-for-sale-tab-btn` se quedan: cada una sobraba solo con la otra.
+    0 diferencias.
 
 Las tablas de abajo describen el archivo **antes** de la etapa 1.
 
