@@ -1,0 +1,74 @@
+/**
+ * El análisis guardado no se restaura solo al abrir: se ofrece ("Hay un análisis guardado del …")
+ * y se restaura solo si el usuario toca "Restaurar". "Ahora no" lo oculta sin borrarlo, y empezar
+ * un escaneo también lo retira.
+ */
+const { test, describe, before, after } = require('node:test');
+const assert = require('node:assert');
+const { openDashboard } = require('../helpers/load-dashboard');
+
+describe('ofrecer restaurar el análisis guardado', () => {
+  let ctx;
+  before(async () => { ctx = await openDashboard({ mode: 'extension' }); });
+  after(async () => { if (ctx) await ctx.close(); });
+
+  const seedAndInit = () => ctx.page.evaluate(async () => {
+    const L = (releaseId, sellerName) => ({ releaseId, sellerName, shipsFrom: 'Germany', currency: 'EUR', priceVal: 20, shippingVal: 5,
+      mediaCondition: 'NM', sleeveCondition: 'VG+', rating: 99, ratingCount: 10, thresholds: {}, listingId: releaseId + sellerName });
+    state.username = 'prueba';
+    localStorage.setItem('discogs_username', 'prueba');
+    state.wants = [1, 2].map(id => ({ id, title: 'Disco ' + id, artist: 'A' }));
+    state.allListings = [L(1, 'vinylhaus'), L(2, 'vinylhaus'), L(2, 'otra')];
+    groupListingsBySeller();
+    saveCompletedScanResults();
+    await new Promise(r => setTimeout(r, 50));
+    // Arranque limpio: como al abrir la app, sin resultados cargados.
+    state.allListings = [];
+    state.groupedSellers = [];
+    hideRestoreOffer();
+    await initApp();
+    await new Promise(r => setTimeout(r, 100));
+  });
+
+  const read = () => ctx.page.evaluate(() => {
+    const offer = document.getElementById('restore-offer-strip');
+    return {
+      offerShown: getComputedStyle(offer).display !== 'none',
+      offerText: offer.querySelector('.restored-scan-strip__text').textContent.replace(/\s+/g, ' ').trim(),
+      restoring: document.body.classList.contains('is-restoring'),
+      sellers: state.groupedSellers.length,
+      resultsShown: getComputedStyle(document.getElementById('results-view-wrapper')).display !== 'none'
+    };
+  });
+
+  test('al abrir se ofrece y no se restaura solo', async () => {
+    await seedAndInit();
+    const r = await read();
+    assert.strictEqual(r.offerShown, true);
+    assert.match(r.offerText, /^Hay un análisis guardado del .+ · hace .+ · 2 tiendas · 3 ofertas$/);
+    assert.strictEqual(r.restoring, false);
+    assert.strictEqual(r.sellers, 0, 'no cargó el análisis por su cuenta');
+  });
+
+  test('"Restaurar" lo carga; "Ahora no" lo oculta sin borrarlo', async () => {
+    await ctx.page.click('#btn-restore-offer-dismiss');
+    let r = await read();
+    assert.strictEqual(r.offerShown, false);
+    assert.strictEqual(r.sellers, 0);
+    assert.ok(await ctx.page.evaluate(() => getSavedCompletedScan('prueba').then(Boolean)), 'sigue guardado');
+
+    await seedAndInit();
+    await ctx.page.click('#btn-restore-offer-accept');
+    await ctx.page.waitForFunction(() => !document.body.classList.contains('is-restoring') && state.groupedSellers.length > 0, null, { timeout: 15000 });
+    r = await read();
+    assert.strictEqual(r.offerShown, false);
+    assert.strictEqual(r.sellers, 2);
+  });
+
+  test('empezar un escaneo retira la oferta', async () => {
+    await seedAndInit();
+    assert.strictEqual((await read()).offerShown, true);
+    await ctx.page.evaluate(() => { state.isScanning = true; state.isScanning = false; });
+    assert.strictEqual((await read()).offerShown, false);
+  });
+});

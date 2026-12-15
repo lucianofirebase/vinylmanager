@@ -830,8 +830,8 @@ if (document.readyState === 'loading') {
 // Position the account dropdown using fixed coordinates computed from the user card's
 // bounding rect. This ensures the panel is never clipped by any parent overflow
 
-// Check and restore completed scan results if available for instant display
-async function restoreCompletedScanIfAvailable(savedUser) {
+// Análisis completo guardado para ese usuario, si existe y tiene menos de 48 h (si no, null).
+async function getSavedCompletedScan(savedUser) {
   try {
     const repo = typeof cacheRepository !== 'undefined' ? cacheRepository : (window.cacheRepository || null);
     let data = null;
@@ -850,16 +850,32 @@ async function restoreCompletedScanIfAvailable(savedUser) {
     const ageHours = (Date.now() - (data.timestamp || 0)) / (1000 * 60 * 60);
     if (ageHours > 48) {
       console.log(`[ScanPersistence] Análisis previo expirado (${ageHours.toFixed(1)} horas)`);
-      return false;
+      return null;
     }
+    return data;
+  } catch (err) {
+    console.warn('Error reading completed scan:', err);
+    return null;
+  }
+}
 
-    // Calculate friendly relative age and exact formatted datetime
-    const diffMin = Math.round((Date.now() - (data.timestamp || Date.now())) / 60000);
-    const ageStr = diffMin < 1 ? 'menos de 1 minuto' : (diffMin < 60 ? `${diffMin} min` : (diffMin < 120 ? '1 hora' : `${Math.round(diffMin / 60)} horas`));
-    const scanDate = new Date(data.timestamp || Date.now());
-    const dateFormatted = scanDate.toLocaleDateString([], { day: '2-digit', month: 'short' });
-    const timeFormatted = scanDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const fullTimeStr = `${dateFormatted}, ${timeFormatted} hs`;
+// Antigüedad legible del análisis guardado: "35 min" y "14 dic, 18:20 hs".
+function describeSavedScanAge(timestamp) {
+  const diffMin = Math.round((Date.now() - (timestamp || Date.now())) / 60000);
+  const ageStr = diffMin < 1 ? 'menos de 1 minuto' : (diffMin < 60 ? `${diffMin} min` : (diffMin < 120 ? '1 hora' : `${Math.round(diffMin / 60)} horas`));
+  const scanDate = new Date(timestamp || Date.now());
+  const dateFormatted = scanDate.toLocaleDateString([], { day: '2-digit', month: 'short' });
+  const timeFormatted = scanDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return { ageStr, fullTimeStr: `${dateFormatted}, ${timeFormatted} hs` };
+}
+
+// Restaura el análisis guardado (el que se pasa, o el que haya guardado). Devuelve si lo restauró.
+async function restoreCompletedScanIfAvailable(savedUser, savedData = null) {
+  try {
+    const data = savedData || await getSavedCompletedScan(savedUser);
+    if (!data) return false;
+
+    const { ageStr, fullTimeStr } = describeSavedScanAge(data.timestamp);
 
     console.log(`[ScanPersistence] Restaurando análisis previo para ${savedUser}: ${data.groupedSellers.length} vendedores (guardado hace ${ageStr}).`);
 
@@ -936,7 +952,7 @@ async function restoreCompletedScanIfAvailable(savedUser) {
       sellers: state.groupedSellers.length,
       offers: state.allListings.length
     });
-    log(`✓ Análisis previo cargado automáticamente (${data.groupedSellers.length} tiendas • guardado hace ${ageStr} • ${fullTimeStr}).`, 'success');
+    log(`✓ Análisis previo restaurado (${data.groupedSellers.length} tiendas • guardado hace ${ageStr} • ${fullTimeStr}).`, 'success');
 
     return true;
   } catch (err) {
@@ -948,6 +964,7 @@ async function restoreCompletedScanIfAvailable(savedUser) {
   }
 }
 window.restoreCompletedScanIfAvailable = restoreCompletedScanIfAvailable;
+window.getSavedCompletedScan = getSavedCompletedScan;
 
 // Initialize Application and detect user session
 async function initApp() {
@@ -1023,12 +1040,19 @@ async function initApp() {
       ensureDiscogsClientToken().catch(() => {});
     }
 
-    // Check if there is a previous completed scan for this user to restore directly without re-scanning
-    const restoredScan = await restoreCompletedScanIfAvailable(savedUser);
-    if (!restoredScan) {
-      if (state.wants && state.wants.length > 0) {
-        showWantlistManager(false);
-      }
+    // Si hay un análisis completo guardado, se ofrece restaurarlo (no se restaura solo: lo elige el usuario).
+    if (state.wants && state.wants.length > 0) {
+      showWantlistManager(false);
+    }
+    const savedScan = await getSavedCompletedScan(savedUser);
+    if (savedScan) {
+      const { ageStr, fullTimeStr } = describeSavedScanAge(savedScan.timestamp);
+      showRestoreOffer({
+        dateText: fullTimeStr,
+        ageText: ageStr,
+        sellers: savedScan.groupedSellers.length,
+        offers: (savedScan.allListings || []).length
+      }, () => restoreCompletedScanIfAvailable(savedUser, savedScan));
     }
   } catch (error) {
     console.error('Session detection error:', error);

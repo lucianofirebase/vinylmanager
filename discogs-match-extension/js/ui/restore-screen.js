@@ -74,6 +74,33 @@ function hideRestoredScanStrip(immediate = false) {
   else setTimeout(() => { if (!strip.classList.contains('is-visible')) strip.style.display = 'none'; }, 250);
 }
 
+// Oferta de restaurar: el análisis guardado no se carga solo; se ofrece y el usuario elige.
+// onAccept: lo restaura. Se retira sola si empieza un escaneo (ya no tendría sentido restaurar encima).
+function showRestoreOffer({ dateText, ageText, sellers, offers }, onAccept) {
+  const strip = document.getElementById('restore-offer-strip');
+  if (!strip) return;
+  const set = (key, text) => { const el = strip.querySelector(`[data-offer="${key}"]`); if (el) el.textContent = text; };
+  set('date', dateText);
+  set('age', ageText);
+  set('sellers', Number(sellers).toLocaleString('es-UY'));
+  set('offers', Number(offers).toLocaleString('es-UY'));
+  strip.querySelector('#btn-restore-offer-accept').onclick = () => { hideRestoreOffer(); onAccept(); };
+  strip.querySelector('#btn-restore-offer-dismiss').onclick = () => hideRestoreOffer();
+  strip.style.display = 'flex';
+  setTimeout(() => strip.classList.add('is-visible'), 16);
+}
+
+function hideRestoreOffer() {
+  const strip = document.getElementById('restore-offer-strip');
+  if (!strip) return;
+  strip.classList.remove('is-visible');
+  strip.style.display = 'none';
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('vsm:scanning-change', e => { if (e.detail.scanning) hideRestoreOffer(); });
+}
+
 if (typeof window !== 'undefined') {
-  Object.assign(window, { setRestoreStep, advanceRestoreStep, finishRestoreSteps, revealRestoredResults, showRestoredScanStrip, hideRestoredScanStrip, restoreMotionDelay });
+  Object.assign(window, { showRestoreOffer, hideRestoreOffer, setRestoreStep, advanceRestoreStep, finishRestoreSteps, revealRestoredResults, showRestoredScanStrip, hideRestoredScanStrip, restoreMotionDelay });
 }
