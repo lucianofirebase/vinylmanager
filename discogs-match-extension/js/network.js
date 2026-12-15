@@ -63,16 +63,6 @@ async function fetchDirect(url, options = {}) {
       const headers = {
         'Accept': 'application/json, text/html, */*'
       };
-      if (url.includes('api.discogs.com')) {
-        let authHeader = (options.headers && options.headers['Authorization']) || 
-          (typeof getDiscogsAuthHeader === 'function' ? getDiscogsAuthHeader() : null);
-        if (!authHeader && typeof ensureDiscogsClientToken === 'function') {
-          authHeader = await ensureDiscogsClientToken();
-        }
-        if (authHeader) {
-          headers['Authorization'] = authHeader;
-        }
-      }
       if (options.headers) {
         Object.assign(headers, options.headers);
       }
@@ -83,8 +73,8 @@ async function fetchDirect(url, options = {}) {
         const waited = await discogsRateLimiter.waitTurn();
         if (waited > 0) console.log(`[RateLimit] Quedaban pocos pedidos a la API de Discogs: espera de ${(waited / 1000).toFixed(1)}s`);
       }
-      // Con la cuenta conectada por OAuth, el backend firma el pedido (js/infrastructure/discogs-oauth.js);
-      // si no, sigue el token personal de siempre.
+      // Con la cuenta conectada, el backend firma el pedido (js/infrastructure/discogs-oauth.js);
+      // sin cuenta, el pedido sale sin identificar (solo datos públicos, con el límite más bajo de Discogs).
       const viaOAuth = isDiscogsApi && (options.method || 'GET') === 'GET' && DiscogsOAuth.isConnected();
       const response = viaOAuth
         ? await DiscogsOAuth.fetchApi(url)
@@ -240,11 +230,9 @@ if (typeof window !== 'undefined') {
 
 // Fetch helper using the content script proxy to bypass Cloudflare
 async function fetchThroughTab(url, options = {}) {
-  // If requesting api.discogs.com in an extension context with a valid token, direct fetch works immediately and natively!
+  // API de Discogs con la cuenta conectada: pedido directo firmado (la extensión tiene permiso para api.discogs.com).
   if (url.includes('api.discogs.com')) {
-    const authHeader = (options.headers && options.headers['Authorization']) || 
-      (typeof getDiscogsAuthHeader === 'function' ? getDiscogsAuthHeader() : null);
-    if (authHeader || DiscogsOAuth.isConnected()) {
+    if (DiscogsOAuth.isConnected()) {
       try {
         const res = await fetchDirect(url, options);
         if (res && res.length > 0) return res;

@@ -5,8 +5,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const popupUsername = document.getElementById('popup-username');
   const popupStatusLabel = document.getElementById('popup-status-label');
 
-  // Detect username from cookies or saved localStorage
-  detectUserSession(popupUsername, popupStatusLabel);
+  // Cuenta conectada con "Conectar con Discogs" (la guarda js/infrastructure/discogs-oauth.js)
+  showConnectedAccount(popupUsername, popupStatusLabel);
 
   // Main Dashboard Action (re-uses existing tab or opens new one)
   if (openDashboardBtn) {
@@ -37,84 +37,21 @@ function openOrFocusTab(targetPath) {
   }
 }
 
-async function detectUserSession(userEl, statusEl) {
+function showConnectedAccount(userEl, statusEl) {
   const dot = document.getElementById('popup-status-dot');
-
-  // Check if user explicitly disconnected for testing
+  let username = '';
   try {
-    const isDisconnected = localStorage.getItem('discogs_session_disconnected') === 'true';
-    if (isDisconnected) {
-      if (userEl) userEl.textContent = 'INVITADO';
-      if (statusEl) {
-        statusEl.textContent = 'MODO PRUEBA';
-        statusEl.style.color = '#71717A';
-      }
-      if (dot) {
-        dot.style.background = '#A1A1AA';
-        dot.style.boxShadow = 'none';
-      }
-      return;
-    }
+    const saved = JSON.parse(localStorage.getItem('discogs_oauth'));
+    username = (saved && saved.session && saved.username) || '';
   } catch (e) {}
 
-  // 1. Try chrome.storage / localStorage
-  try {
-    const saved = localStorage.getItem('discogs_username');
-    if (saved && userEl) {
-      userEl.textContent = saved;
-      if (statusEl) statusEl.textContent = 'ACTIVO';
-      if (dot) {
-        dot.style.background = '#10B981';
-        dot.style.boxShadow = '0 0 6px rgba(16, 185, 129, 0.4)';
-      }
-      return;
-    }
-  } catch (e) {
-    // Ignore localStorage sandbox restrictions
+  if (userEl) userEl.textContent = username || 'SIN CONECTAR';
+  if (statusEl) {
+    statusEl.textContent = username ? 'ACTIVO' : 'DESCONECTADO';
+    statusEl.style.color = username ? '' : '#E02B20';
   }
-
-  // 2. Try chrome.cookies for active Discogs session
-  if (typeof chrome !== 'undefined' && chrome.cookies) {
-    try {
-      chrome.cookies.getAll({ domain: 'discogs.com' }, (cookies) => {
-        if (!cookies || !cookies.length) {
-          if (userEl) userEl.textContent = 'SIN SESIÓN';
-          if (statusEl) {
-            statusEl.textContent = 'DESCONECTADO';
-            statusEl.style.color = '#E02B20';
-          }
-          if (dot) {
-            dot.style.background = '#E02B20';
-            dot.style.boxShadow = 'none';
-          }
-          return;
-        }
-        for (const cookie of cookies) {
-          if (cookie.name === 'username' || cookie.name === 'discogs_user') {
-            const username = decodeURIComponent(cookie.value);
-            if (username && userEl) {
-              userEl.textContent = username;
-              if (statusEl) statusEl.textContent = 'ACTIVO';
-              if (dot) {
-                dot.style.background = '#10B981';
-                dot.style.boxShadow = '0 0 6px rgba(16, 185, 129, 0.4)';
-              }
-              return;
-            }
-          }
-        }
-        if (userEl) userEl.textContent = 'SIN SESIÓN';
-        if (statusEl) {
-          statusEl.textContent = 'DESCONECTADO';
-          statusEl.style.color = '#E02B20';
-        }
-        if (dot) {
-          dot.style.background = '#E02B20';
-          dot.style.boxShadow = 'none';
-        }
-      });
-    } catch (e) {
-      console.warn('Cookie access error:', e);
-    }
+  if (dot) {
+    dot.style.background = username ? '#10B981' : '#E02B20';
+    dot.style.boxShadow = username ? '0 0 6px rgba(16, 185, 129, 0.4)' : 'none';
   }
 }

@@ -51,7 +51,7 @@ describe('caracterización: startMarketplaceScan', () => {
   before(async () => { ctx = await openDashboard({ mode: 'extension' }); });
   after(async () => { if (ctx) await ctx.close(); });
 
-  test('sin país o sin token no escanea y avisa; con ambos escanea', async () => {
+  test('sin país o sin cuenta conectada no escanea y avisa; con ambos escanea', async () => {
     const r = await ctx.page.evaluate(async () => {
       const alerts = []; let calls = 0;
       window.alert = (m) => alerts.push(String(m));
@@ -62,24 +62,23 @@ describe('caracterización: startMarketplaceScan', () => {
       window.scanSingleRelease = async () => { calls++; return { isFromCache: true, listings: [] }; };
       state.wants = [{ id: 1, title: 'x' }];
       const sel = document.getElementById('buyer-country');
-      const run = async (country, token) => {
+      const run = async (country, connected) => {
         if (country && ![...sel.options].some(o => o.value === country)) sel.add(new Option(country, country));
         sel.value = country; localStorage.removeItem('buyer_country');
-        window.getDiscogsAuthHeader = () => token;
+        DiscogsOAuth.isConnected = () => connected;
         const before = calls; await startMarketplaceScan(0);
         return { scanned: calls - before, isScanning: state.isScanning };
       };
-      const noCountry = await run('', 'Discogs token=x');
-      const noToken = await run('Uruguay', '');
-      const ok = await run('Uruguay', 'Discogs token=x');
-      return { noCountry, noToken, ok, alerts };
+      const noCountry = await run('', true);
+      const noAccount = await run('Uruguay', false);
+      const ok = await run('Uruguay', true);
+      return { noCountry, noAccount, ok, alerts };
     });
     assert.deepStrictEqual(r.noCountry, { scanned: 0, isScanning: false });
-    assert.deepStrictEqual(r.noToken, { scanned: 0, isScanning: false });
-    assert.strictEqual(r.ok.scanned, 1, 'con país y token escanea');
-    // Sin chrome.identity (como acá) no se ofrece "Conectar con Discogs" y se pide el token personal;
-    // con la conexión disponible, el aviso pide conectar la cuenta (test/regression/discogs-connect.test.js).
-    assert.deepStrictEqual(r.alerts, ['Por favor selecciona tu país de destino antes de escanear.', 'Configura tu Personal Access Token de Discogs antes de escanear.']);
+    assert.deepStrictEqual(r.noAccount, { scanned: 0, isScanning: false });
+    assert.strictEqual(r.ok.scanned, 1, 'con país y cuenta conectada escanea');
+    // Ya no hay token personal: la única forma es la cuenta conectada ("Conectar con Discogs").
+    assert.deepStrictEqual(r.alerts, ['Por favor selecciona tu país de destino antes de escanear.', 'Conectá tu cuenta de Discogs antes de escanear: en Ajustes, tocá "Conectar con Discogs".']);
   });
 
   test('lotes, discos, ofertas, vendedores, sesión e interfaz por escenario', async () => {
@@ -88,7 +87,9 @@ describe('caracterización: startMarketplaceScan', () => {
       out[c.name] = await ctx.page.evaluate(async ([wants, results, opts]) => {
         const rec = { calls: [], sessions: [], cleared: 0, completedSaves: 0, alerts: [], toasts: [], policies: [], radar: [], resumeOffered: 0 };
         Object.keys(localStorage).filter(k => k.startsWith('discogs_asp_banner_')).forEach(k => localStorage.removeItem(k));
-        window.getDiscogsAuthHeader = () => 'Discogs token=test';
+        // Cuenta conectada; los pedidos firmados fallan como cualquier pedido a la red en el arnés (bloqueada).
+        DiscogsOAuth.isConnected = () => true;
+        DiscogsOAuth.fetchApi = async () => { throw new TypeError('Failed to fetch'); };
         window.alert = (m) => rec.alerts.push(String(m).split('\n')[0]);
         window.showToast = (m, type) => rec.toasts.push([type, m]);
         window.startRadarShaderCanvas = () => rec.radar.push('start');

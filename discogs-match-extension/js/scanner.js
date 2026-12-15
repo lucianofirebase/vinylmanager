@@ -314,12 +314,7 @@ async function loadWantlist() {
     if (wizardSyncBtn) wizardSyncBtn.style.display = 'flex';
     if (wizardSyncLoader) wizardSyncLoader.style.display = 'none';
     
-    showToast('No hay una cuenta de Discogs conectada. Ingresa un usuario o autodetecta tu sesión para continuar.', 'warning');
-    if (inputFallback) {
-      inputFallback.style.display = 'block';
-      updateUserDropdownInfo();
-      if (manualUsername) manualUsername.focus();
-    }
+    showToast('Conectá tu cuenta de Discogs para cargar tu lista de deseos: tocá "Conectar con Discogs".', 'warning');
     return;
   }
 
@@ -355,16 +350,13 @@ async function loadWantlist() {
         log(`Cargando página ${page} de la API de Discogs...`);
         if (wizardSyncText) wizardSyncText.textContent = `Cargando página ${page} (API)...`;
         
-        const savedToken = localStorage.getItem('discogs_token') || (discogsTokenInput ? discogsTokenInput.value.trim() : '');
-        const authOptions = discogsAuthOptions(savedToken); // token en el encabezado, no en la URL
-        
         let jsonText = '';
         try {
           console.log(`[WantlistAPI] Solicitando API vía tab proxy...`);
-          jsonText = await fetchThroughTab(`https://api.discogs.com/users/${state.username}/wants?page=${page}&per_page=100`, authOptions);
+          jsonText = await fetchThroughTab(`https://api.discogs.com/users/${state.username}/wants?page=${page}&per_page=100`);
         } catch (eProxy) {
           console.log(`[WantlistAPI] Tab proxy devolvió error, intentando fetchDirect...`, eProxy.message);
-          jsonText = await fetchDirect(`https://api.discogs.com/users/${state.username}/wants?page=${page}&per_page=100`, authOptions);
+          jsonText = await fetchDirect(`https://api.discogs.com/users/${state.username}/wants?page=${page}&per_page=100`);
         }
         
         console.log(`[WantlistAPI] Respuesta recibida para página ${page}. Parseando JSON...`);
@@ -817,15 +809,10 @@ function checkScanPrerequisites() {
     return false;
   }
 
-  // Alcanza con la cuenta conectada (OAuth) o con un token personal guardado.
-  if (typeof getDiscogsAuthHeader === 'function' && !getDiscogsAuthHeader() && !DiscogsOAuth.isConnected()) {
-    if (DiscogsOAuth.isConfigured()) {
-      log('Falta conectar tu cuenta de Discogs.', 'error');
-      alert('Conectá tu cuenta de Discogs antes de escanear: en Ajustes, tocá "Conectar con Discogs".');
-    } else {
-      log('Falta configurar tu Personal Access Token de Discogs en Configuración.', 'error');
-      alert('Configura tu Personal Access Token de Discogs antes de escanear.');
-    }
+  // Los pedidos a la API van firmados con la cuenta conectada ("Conectar con Discogs").
+  if (!DiscogsOAuth.isConnected()) {
+    log('Falta conectar tu cuenta de Discogs.', 'error');
+    alert('Conectá tu cuenta de Discogs antes de escanear: en Ajustes, tocá "Conectar con Discogs".');
     if (typeof openSettingsModal === 'function') openSettingsModal();
     return false;
   }
@@ -1450,7 +1437,6 @@ async function syncDiscogsCollection(silent = false) {
   }
 
   let fetchedReleases = [];
-  const authOptions = discogsAuthOptions(localStorage.getItem('discogs_token')); // token en el encabezado, no en la URL
 
   try {
     let page = 1;
@@ -1462,10 +1448,10 @@ async function syncDiscogsCollection(silent = false) {
       
       let jsonText = '';
       try {
-        jsonText = await fetchThroughTab(endpoint, authOptions);
+        jsonText = await fetchThroughTab(endpoint);
       } catch (proxyErr) {
         console.log(`[CollectionAPI] Proxy error, intentando fetchDirect...`, proxyErr.message);
-        jsonText = await fetchDirect(endpoint, authOptions);
+        jsonText = await fetchDirect(endpoint);
       }
 
       const data = JSON.parse(jsonText);

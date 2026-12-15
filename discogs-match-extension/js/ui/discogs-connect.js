@@ -1,7 +1,7 @@
 /**
  * "Conectar con Discogs" (OAuth): botón, estado conectado / desconectar y errores.
- * Se dibuja en cada [data-discogs-connect] (asistente de inicio y Ajustes). Solo en la extensión y con el
- * backend configurado (DiscogsOAuth.isConfigured()); si no, no se muestra nada y queda el token personal.
+ * Se dibuja en cada [data-discogs-connect] (asistente de inicio y Ajustes). Es la única forma de conectar la
+ * cuenta: solo existe en la extensión (DiscogsOAuth.isConfigured()); en otro contexto se avisa eso.
  * La lógica de la conexión está en js/infrastructure/discogs-oauth.js.
  */
 (function () {
@@ -21,7 +21,10 @@
   function render() {
     const slots = document.querySelectorAll('[data-discogs-connect]');
     if (!DiscogsOAuth.isConfigured()) {
-      slots.forEach(el => { el.hidden = true; el.innerHTML = ''; });
+      slots.forEach(el => {
+        el.hidden = false;
+        el.innerHTML = '<p class="discogs-connect__hint">Para conectar tu cuenta de Discogs, usá la extensión de Chrome.</p>';
+      });
       return;
     }
     const connected = DiscogsOAuth.isConnected();
@@ -62,6 +65,7 @@
       onConnected(username);
     } catch (e) {
       lastError = ERRORS[e && e.reason] || ERRORS.request_token;
+      showToast(lastError, 'error', 5000);
       log(`[Discogs] No se completó la conexión (${(e && e.reason) || 'error'}${e && e.status ? ', Discogs ' + e.status : ''}).`, 'error');
     } finally {
       busy = false;
@@ -69,9 +73,9 @@
     }
   }
 
-  async function disconnect() {
-    await DiscogsOAuth.disconnect();
-    showToast('Cuenta de Discogs desconectada. Si tenías un token personal, se sigue usando ese.', 'info', 4000);
+  // Desconectar: borra la sesión y vuelve al asistente inicial (js/app.js).
+  function disconnect() {
+    return disconnectUserSession(true);
   }
 
   document.addEventListener('click', e => {

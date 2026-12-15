@@ -40,7 +40,6 @@ function bindUserMenu() {
         positionUserDropdown();
         inputFallback.style.display = 'block';
         updateUserDropdownInfo();
-        if (manualUsername) manualUsername.focus();
       } else {
         inputFallback.style.display = 'none';
       }
@@ -63,11 +62,12 @@ function bindUserMenu() {
       });
     }
 
-    const btnReconnectSession = document.getElementById('btn-reconnect-session');
-    if (btnReconnectSession) {
-      btnReconnectSession.addEventListener('click', async (e) => {
+    const btnConnectSession = document.getElementById('btn-connect-session');
+    if (btnConnectSession) {
+      btnConnectSession.addEventListener('click', (e) => {
         e.stopPropagation();
-        await reconnectUserSession();
+        inputFallback.style.display = 'none';
+        DiscogsConnectUI.connect();
       });
     }
 
@@ -86,41 +86,14 @@ function bindUserMenu() {
 function bindWizard() {
   // Onboarding Portal & Wizard Navigation
   if (wizardNext1Btn) {
-    wizardNext1Btn.addEventListener('click', () => {
-      const manualVal = wizardManualUsername ? wizardManualUsername.value.trim() : '';
-      if (manualVal && !state.username) {
-        localStorage.setItem('discogs_username', manualVal);
-        setLoggedInUser(manualVal);
-        log(`Usuario '${manualVal}' guardado automáticamente al continuar.`, 'success');
-      }
-      navigateToView('wizard-2');
-    });
+    wizardNext1Btn.addEventListener('click', () => navigateToView('wizard-2'));
   }
   if (wizardNext2Btn) wizardNext2Btn.addEventListener('click', () => navigateToView('wizard-3'));
   if (wizardBack2Btn) wizardBack2Btn.addEventListener('click', () => navigateToView('wizard-1'));
   if (wizardBack3Btn) wizardBack3Btn.addEventListener('click', () => navigateToView('wizard-2'));
   
   if (wizardSyncBtn) {
-    wizardSyncBtn.addEventListener('click', () => {
-      const manualVal = wizardManualUsername ? wizardManualUsername.value.trim() : '';
-      if (manualVal && !state.username) {
-        localStorage.setItem('discogs_username', manualVal);
-        setLoggedInUser(manualVal);
-      }
-      loadWantlist();
-    });
-  }
-
-  if (wizardSaveUsernameBtn) wizardSaveUsernameBtn.addEventListener('click', saveWizardManualUsername);
-
-  if (btnChangeUsernameToggle) {
-    btnChangeUsernameToggle.addEventListener('click', () => {
-      if (wizardInputFallback) {
-        const isHidden = wizardInputFallback.style.display === 'none';
-        wizardInputFallback.style.display = isHidden ? 'flex' : 'none';
-        if (isHidden && wizardManualUsername) wizardManualUsername.focus();
-      }
-    });
+    wizardSyncBtn.addEventListener('click', () => loadWantlist());
   }
 
   // Onboarding Sheet Paste & Upload
@@ -238,16 +211,6 @@ function bindModalDismiss() {
     }
   });
   
-  if (wizardManualUsername) {
-    wizardManualUsername.addEventListener('input', () => {
-      const username = wizardManualUsername.value.trim();
-      if (username || state.username) {
-        wizardNext1Btn.disabled = false;
-      } else {
-        wizardNext1Btn.disabled = true;
-      }
-    });
-  }
 }
 
 // Sincroniza el país de destino entre la barra y el wizard.

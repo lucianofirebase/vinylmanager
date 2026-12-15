@@ -154,7 +154,6 @@
                 <small id="connection-status">ACTIVO</small>
                 <div id="user-avatar" style="display: none;">?</div>
               </div>
-              <div style="display: none;"><input type="password" id="discogs-token-input" aria-label="Token personal de Discogs"></div>
             </div>
             <button id="btn-theme-toggle" type="button" class="hdr-menu__row" role="menuitem" aria-pressed="false"
               title="Cambiar a tema oscuro" aria-label="Cambiar tema claro u oscuro">
@@ -207,38 +206,21 @@
           </div>
         </div>
 
-        <!-- Manual Username Switcher -->
-        <div class="space-y-2 mb-3">
-          <label for="manual-username" class="text-[9px] uppercase tracking-wider text-muted-graphite font-bold block">CAMBIAR USUARIO (MODO TESTING):</label>
-          <div class="flex gap-1.5">
-            <input
-              class="border border-hairline-light px-2.5 py-1.5 text-xs bg-surface-low focus:border-pitch-black focus:outline-none flex-1 font-mono text-pitch-black"
-              id="manual-username" placeholder="ej. mi_usuario_discogs" type="text" aria-label="Nombre de usuario de Discogs"
-              data-tooltip="Ingresa el usuario de cualquier cuenta pública de Discogs para analizar sus vinilos" data-tooltip-pos="bottom" />
-            <button id="save-username-btn" type="button"
-              class="bg-pitch-black hover:bg-prada-red text-pure-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer shrink-0"
-              data-tooltip="Vincular este usuario y cargar su catálogo de deseos" data-tooltip-pos="bottom">
-              VINCULAR
-            </button>
-          </div>
-          <p class="text-[9px] text-muted-graphite leading-tight">Podés ingresar cualquier usuario público de Discogs para probar su Wantlist.</p>
-        </div>
-
         <!-- Session Actions -->
         <div class="pt-2 border-t border-hairline-light flex flex-col gap-2">
           <button id="btn-disconnect-session" type="button"
             class="w-full border border-prada-red/40 bg-prada-red-bg text-prada-red hover:bg-prada-red hover:text-pure-white py-2 px-3 text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-1.5"
-            data-tooltip="Desconectar la cuenta activa y volver al asistente inicial" data-tooltip-pos="top">
+            data-tooltip="Desconectar tu cuenta de Discogs y volver al inicio" data-tooltip-pos="top">
             <span class="material-symbols-outlined text-[14px]">logout</span>
-            <span>DESCONECTAR CUENTA (MODO TESTING)</span>
+            <span>DESCONECTAR CUENTA DE DISCOGS</span>
           </button>
 
-          <button id="btn-reconnect-session" type="button"
+          <button id="btn-connect-session" type="button"
             class="w-full border border-hairline-light bg-surface-low hover:border-pitch-black text-pitch-black py-1.5 px-3 text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-1.5"
             style="display: none;"
-            data-tooltip="Reconectar y autodetectar tu sesión iniciada en Discogs.com" data-tooltip-pos="top">
-            <span class="material-symbols-outlined text-[14px]">autorenew</span>
-            <span>AUTODETECTAR SESIÓN DISCOGS</span>
+            data-tooltip="Autorizar el acceso a tu cuenta en la página oficial de Discogs" data-tooltip-pos="top">
+            <span class="material-symbols-outlined text-[14px]">link</span>
+            <span>CONECTAR CON DISCOGS</span>
           </button>
         </div>
       </div>
@@ -707,33 +689,14 @@
             </div>
 
             <div class="border-2 border-prada-red bg-pure-white p-6 shadow-sm mb-6 space-y-4">
-              <!-- Conectar con Discogs por OAuth (js/ui/discogs-connect.js; oculto si no está configurado) -->
-              <div data-discogs-connect="wizard" hidden></div>
-              <!-- Session status box -->
+              <!-- Paso 1: Conectar con Discogs por OAuth (js/ui/discogs-connect.js) -->
               <div>
-                <span class="text-[9px] font-bold uppercase tracking-wider text-muted-graphite block mb-1">USUARIO / SESIÓN EN ESTE NAVEGADOR:</span>
-                <div class="flex items-center justify-between gap-2 text-xs font-bold text-pitch-black p-2.5 bg-ivory-warm border border-hairline-dark" id="wizard-detection-status">
-                  <span class="flex items-center gap-1.5" id="wizard-detection-text">
-                    <span class="material-symbols-outlined text-[15px] text-prada-red animate-spin">sync</span>
-                    Detectando sesión...
-                  </span>
-                  <button id="btn-change-username-toggle" type="button" class="text-[9px] text-prada-blue underline uppercase cursor-pointer hover:text-pitch-black"
-                    data-tooltip="Cambiar manualmente de usuario para pruebas" data-tooltip-pos="left">Cambiar</button>
-                </div>
-                <div id="wizard-input-fallback" class="mt-2 flex flex-col gap-1.5" style="display: none;">
-                  <label for="wizard-manual-username" class="sr-only">Nombre de usuario de Discogs</label>
-                  <input type="text" id="wizard-manual-username" placeholder="NOMBRE DE USUARIO" aria-label="Nombre de usuario de Discogs"
-                    class="w-full bg-pure-white border border-hairline-dark p-2 text-xs font-mono font-bold uppercase outline-none text-pitch-black focus:border-prada-red"
-                    data-tooltip="Escribe el nombre de usuario de Discogs a conectar" data-tooltip-pos="top">
-                  <button id="wizard-save-username-btn" type="button"
-                    class="bg-pitch-black hover:bg-prada-red text-pure-white py-1.5 text-[10px] font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer"
-                    data-tooltip="Guardar y vincular este usuario" data-tooltip-pos="top">Guardar Usuario</button>
-                </div>
+                <span class="text-[9px] font-bold uppercase tracking-wider text-muted-graphite block mb-1">1 · TU CUENTA DE DISCOGS:</span>
+                <div data-discogs-connect="wizard" hidden></div>
               </div>
-
               <!-- Shipping destination country -->
               <div>
-                <label for="wizard-buyer-country" class="text-[9px] font-bold uppercase tracking-wider text-muted-graphite block mb-1 cursor-pointer">PAÍS DE DESTINO (CALCULAR ENVÍO COMBINADO):</label>
+                <label for="wizard-buyer-country" class="text-[9px] font-bold uppercase tracking-wider text-muted-graphite block mb-1 cursor-pointer">2 · PAÍS DE DESTINO (CALCULAR ENVÍO COMBINADO):</label>
                 <div class="relative border border-hairline-dark bg-pure-white px-2.5 py-2 flex items-center justify-between"
                   data-tooltip="Elige el país de destino para calcular envío combinado y aduanas" data-tooltip-pos="top">
                   <div class="flex items-center gap-2 w-full">
@@ -765,10 +728,11 @@
                 </div>
               </div>
 
-              <!-- Sync action button -->
+              <!-- Paso 3: cargar la lista (se habilita con la cuenta conectada) -->
               <div class="pt-2 flex flex-col gap-2">
+                <span class="text-[9px] font-bold uppercase tracking-wider text-muted-graphite block">3 · CARGAR TU LISTA DE DESEOS:</span>
                 <button id="wizard-sync-btn" type="button"
-                  class="w-full bg-prada-red hover:bg-prada-red-dark text-pure-white font-mono text-xs font-bold uppercase tracking-widest py-3 px-4 transition-colors shadow-sm cursor-pointer flex items-center justify-center gap-2"
+                  class="w-full bg-prada-red hover:bg-prada-red-dark text-pure-white font-mono text-xs font-bold uppercase tracking-widest py-3 px-4 transition-colors shadow-sm cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                   data-tooltip="Descargar carátulas, precios y lista completa de deseos desde Discogs" data-tooltip-pos="top">
                   <span class="material-symbols-outlined text-[16px]">sync</span>
                   <span>SINCRONIZAR Y CARGAR DISCOS</span>
@@ -1244,26 +1208,17 @@
       <!-- Scrollable Settings Body -->
       <div class="flex-1 overflow-y-auto pr-1 space-y-5 text-xs">
         
-        <!-- Setting Group 0: Autenticación & API Oficial -->
+        <!-- Setting Group 0: Cuenta de Discogs -->
         <div class="border border-hairline-light bg-surface-low p-4 space-y-3">
           <div class="flex items-center justify-between text-pitch-black font-bold uppercase text-[11px] border-b border-hairline-light pb-2">
             <span class="flex items-center gap-1.5">
               <span class="material-symbols-outlined text-[16px] text-prada-blue">key</span>
-              CREDENCIALES &amp; API OFICIAL DISCOGS
+              CUENTA DE DISCOGS
             </span>
             <span class="text-[9px] bg-prada-blue text-pure-white px-1.5 py-0.5 rounded font-mono">AUTENTICACIÓN</span>
           </div>
-          <!-- Conectar con Discogs por OAuth (js/ui/discogs-connect.js; oculto si no está configurado) -->
+          <!-- Conectar con Discogs por OAuth (js/ui/discogs-connect.js) -->
           <div data-discogs-connect="settings" hidden></div>
-          <div class="space-y-1.5">
-            <label for="settings-discogs-token" class="font-bold text-pitch-black uppercase text-[10.5px] block">Token de Acceso Personal (opcional si conectás tu cuenta):</label>
-            <input type="password" id="settings-discogs-token" placeholder="Ej: WzExMTcw... o tu Personal Access Token"
-              class="w-full border border-hairline-dark bg-pure-white px-3 py-2 font-mono text-[11px] text-pitch-black focus:border-pitch-black outline-none shadow-xs">
-            <span class="text-[10px] text-muted-graphite block">
-              Permite consultar tarifas oficiales de envío y sincronizar la Wantlist directamente vía API sin bloqueos 401. 
-              <a href="https://www.discogs.com/settings/developers" target="_blank" rel="noopener noreferrer" class="text-prada-blue underline hover:text-pitch-black">Generar Token en Discogs &rarr;</a>
-            </span>
-          </div>
         </div>
 
         <!-- Setting Group 1: Motor de Escaneo & Rendimiento -->

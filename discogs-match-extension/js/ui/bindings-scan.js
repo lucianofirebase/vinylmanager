@@ -24,13 +24,6 @@ function bindMainControls() {
   }
   // startScanBtn and mobileStartScanBtn listeners are wired below to openScanCacheModal
   cancelScanBtn.addEventListener('click', cancelScan);
-  if (saveUsernameBtn) saveUsernameBtn.addEventListener('click', saveManualUsername);
-  // Also allow pressing Enter inside the username field to confirm
-  if (manualUsername) {
-    manualUsername.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); saveManualUsername(); }
-    });
-  }
   clearCacheBtn.addEventListener('click', clearScanCache);
 }
 

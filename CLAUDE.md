@@ -3,6 +3,8 @@
 Extensión MV3 "Discogs Wishlist Matcher" (`discogs-match-extension/`) + auditor Python independiente (`scripts/`).
 La extensión corre en **dos modos**: como extensión (con `chrome.storage`) y como web estática
 (GitHub Pages / iPhone: `index.html` → `dashboard.html`, sin objeto `chrome`, todo en `localStorage`).
+Se usa **solo la extensión** (decisión del usuario, 2026-12-15): la web no puede conectar una cuenta de Discogs.
+GitHub Pages sigue sirviendo `yt-relay.html`, que la extensión usa para la pre-escucha.
 
 ## Qué corre de verdad (leer antes de editar)
 `dashboard.html` carga ~35 scripts clásicos que comparten globales de `window`. **El orden de carga es contrato**:
@@ -18,7 +20,7 @@ Flujo real: `app.js` → `scanner.js:startMarketplaceScan` → `parser.js` (dele
 
 "Conectar con Discogs" (OAuth 1.0a): `js/infrastructure/discogs-oauth.js` + `js/ui/discogs-connect.js`, con el backend
 `oauth-worker/` (Cloudflare Worker; guarda el Consumer Secret y **solo firma**: los pedidos a Discogs salen de la extensión, porque Discogs responde 429 a Cloudflare). Solo en la extensión (`chrome.identity`). Activo con `BACKEND_URL`
-= https://vsm-discogs-oauth.vinylmanager.workers.dev (vacío = apagado); el token personal sigue como alternativa. Puesta en marcha: `oauth-worker/README.md`.
+= https://vsm-discogs-oauth.vinylmanager.workers.dev (vacío = apagado). Es la **única** forma de conectar la cuenta: no hay token personal, usuario manual ni detección de sesión. Puesta en marcha: `oauth-worker/README.md`.
 
 Sí se usan, como librerías: `ShippingEngine`, `DiscogsParser`, `CurrencyService`, `LocalMatcher`, `FilterEngine`, `OptimizerService`.
 

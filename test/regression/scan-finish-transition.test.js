@@ -14,7 +14,7 @@ describe('transición del escaneo a los resultados', () => {
 
   async function runScan(page, { cancel = false } = {}) {
     await page.evaluate(({ cancel }) => {
-      window.getDiscogsAuthHeader = () => 'Discogs token=test';
+      DiscogsOAuth.isConnected = () => true; // cuenta conectada (requisito para escanear)
       window.closeAllProxyTabs = () => {};
       window.saveScanSession = () => {};
       window.clearScanSession = () => {};

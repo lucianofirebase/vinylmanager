@@ -225,8 +225,6 @@
 
       // Standard browser fetch
       const headers = { 'Accept': 'application/json' };
-      const auth = typeof global.getDiscogsAuthHeader === 'function' ? global.getDiscogsAuthHeader() : null;
-      if (auth) headers['Authorization'] = auth;
 
       // Cuenta conectada por OAuth: el backend firma el pedido (js/infrastructure/discogs-oauth.js).
       const oauth = global.DiscogsOAuth;
@@ -320,7 +318,7 @@
           
           if (is401) {
             this._unauthorized = true;
-            console.warn(`[DiscogsShippingService] 401 Unauthorized: Para verificar políticas oficiales de envío en vivo, ingresa tu Token Personal de Discogs en Ajustes.`);
+            console.warn(`[DiscogsShippingService] 401 Unauthorized: Para verificar políticas oficiales de envío en vivo, conectá tu cuenta de Discogs ("Conectar con Discogs").`);
           } else {
             console.warn(`[DiscogsShippingService] Error en shipping policies para seller ${numSellerId} (${cleanCountry}):`, err.message);
           }

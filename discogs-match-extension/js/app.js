@@ -157,7 +157,7 @@ function updateUserDropdownInfo() {
   const userText = document.getElementById('user-dropdown-username');
   const subtextEl = document.getElementById('user-dropdown-subtext') || document.getElementById('user-dropdown-method');
   const btnDisconnect = document.getElementById('btn-disconnect-session');
-  const btnReconnect = document.getElementById('btn-reconnect-session');
+  const btnConnect = document.getElementById('btn-connect-session');
   
   if (state.username) {
     if (statusBadge) {
@@ -172,17 +172,17 @@ function updateUserDropdownInfo() {
       userText.textContent = state.username;
     }
     if (subtextEl) {
-      subtextEl.textContent = DiscogsOAuth.isConnected() ? 'Cuenta conectada con Discogs' : 'Sesión vinculada a Discogs';
+      subtextEl.textContent = 'Cuenta conectada con Discogs';
     }
     if (btnDisconnect) {
       btnDisconnect.style.display = 'flex';
     }
-    if (btnReconnect) {
-      btnReconnect.style.display = 'none';
+    if (btnConnect) {
+      btnConnect.style.display = 'none';
     }
   } else {
     if (statusBadge) {
-      statusBadge.textContent = 'DESCONECTADO (MODO TESTING)';
+      statusBadge.textContent = 'SIN CONECTAR';
       statusBadge.className = 'text-[9px] px-1.5 py-0.5 font-bold uppercase tracking-wider bg-stone-100 text-stone-700 border border-stone-300';
     }
     if (avatarEl) {
@@ -190,16 +190,16 @@ function updateUserDropdownInfo() {
       avatarEl.className = 'w-8 h-8 bg-stone-300 text-stone-700 flex items-center justify-center font-bold text-xs shrink-0 shadow-xs';
     }
     if (userText) {
-      userText.textContent = 'INVITADO (SIN SESIÓN)';
+      userText.textContent = 'SIN CUENTA';
     }
     if (subtextEl) {
-      subtextEl.textContent = 'Modo de prueba sin cuenta activa';
+      subtextEl.textContent = 'Conectá tu cuenta para empezar';
     }
     if (btnDisconnect) {
       btnDisconnect.style.display = 'none';
     }
-    if (btnReconnect) {
-      btnReconnect.style.display = 'flex';
+    if (btnConnect) {
+      btnConnect.style.display = 'flex';
     }
   }
 }
@@ -218,7 +218,7 @@ function setDisconnectedUser() {
     dot.className = 'w-1.5 h-1.5 bg-stone-400';
   }
   if (usernameDisplay) {
-    usernameDisplay.textContent = 'INVITADO';
+    usernameDisplay.textContent = 'SIN CUENTA';
   }
   if (userAvatar) {
     userAvatar.textContent = '?';
@@ -228,45 +228,16 @@ function setDisconnectedUser() {
   updateUserDropdownInfo();
   updateMobileBar();
   
-  // Update wizard detection status with clear options to reconnect or enter username
-  if (wizardDetectionStatus) {
-    wizardDetectionStatus.innerHTML = `
-      <span class="flex items-center gap-1.5 text-muted-graphite font-bold">
-        <span class="w-2 h-2 rounded-full bg-stone-400 inline-block"></span>
-        <span>Sin sesión activa (Modo pruebas)</span>
-      </span>
-      <div class="flex items-center gap-2">
-        <button id="btn-change-username-toggle" type="button" class="text-[9px] text-prada-blue underline uppercase cursor-pointer hover:text-pitch-black font-semibold">Ingresar usuario</button>
-        <span class="text-hairline-light select-none">|</span>
-        <button id="btn-wizard-reconnect" type="button" class="text-[9px] text-emerald-700 underline uppercase cursor-pointer hover:text-pitch-black font-semibold">Autodetectar</button>
-      </div>
-    `;
-    const toggle = document.getElementById('btn-change-username-toggle');
-    if (toggle) {
-      toggle.addEventListener('click', () => {
-        if (wizardInputFallback) {
-          const isHidden = wizardInputFallback.style.display === 'none';
-          wizardInputFallback.style.display = isHidden ? 'flex' : 'none';
-          if (isHidden && wizardManualUsername) wizardManualUsername.focus();
-        }
-      });
-    }
-    const wizardReconnect = document.getElementById('btn-wizard-reconnect');
-    if (wizardReconnect) {
-      wizardReconnect.addEventListener('click', reconnectUserSession);
-    }
-  }
-  
-  if (wizardInputFallback) {
-    wizardInputFallback.style.display = 'flex';
-  }
+  // Sin cuenta conectada no se puede cargar la lista: el asistente muestra "Conectar con Discogs".
+  if (wizardSyncBtn) wizardSyncBtn.disabled = true;
 }
 
-// Disconnect user session (clears username and prevents auto-relogin for testing)
+// Desconecta la cuenta de Discogs y vuelve al asistente inicial. La sesión se borra acá en el acto;
+// el aviso al Worker para que la borre allá sigue en segundo plano (js/infrastructure/discogs-oauth.js).
 function disconnectUserSession(showNotification = true) {
+  if (DiscogsOAuth.isConnected()) DiscogsOAuth.disconnect();
   state.username = '';
   localStorage.removeItem('discogs_username');
-  localStorage.setItem('discogs_session_disconnected', 'true');
   
   // Clear lists
   state.wants = [];
@@ -310,61 +281,8 @@ function disconnectUserSession(showNotification = true) {
   }
   
   if (showNotification) {
-    showToast('Sesión desconectada. Modo testing sin cuenta activado.', 'info');
-    log('Sesión desconectada por el usuario (Modo Testing).', 'info');
-  }
-}
-
-// Reconnect to active session by detecting cookies
-async function reconnectUserSession() {
-  localStorage.removeItem('discogs_session_disconnected');
-  log('Intentando autodetectar sesión de Discogs...', 'info');
-  showToast('Buscando sesión activa en Discogs...', 'info');
-  
-  const detectedUser = await detectDiscogsSession();
-  if (detectedUser) {
-    setLoggedInUser(detectedUser);
-    showToast(`Sesión detectada y vinculada: ${detectedUser}`, 'success');
-  } else {
-    showToast('No se detectó sesión abierta en discogs.com. Ingresa un usuario manualmente.', 'warning');
-    showFallbackLogin();
-  }
-}
-
-// Show manual input fallback if session detection fails
-function showFallbackLogin() {
-  // If user explicitly disconnected for testing, do not restore previous username
-  if (localStorage.getItem('discogs_session_disconnected') === 'true') {
-    setDisconnectedUser();
-    return;
-  }
-
-  // Try retrieving from local storage
-  const saved = localStorage.getItem('discogs_username');
-  if (saved) {
-    if (manualUsername) manualUsername.value = saved;
-    if (wizardManualUsername) {
-      wizardManualUsername.value = saved;
-    }
-    setLoggedInUser(saved);
-    return;
-  }
-
-  setDisconnectedUser();
-}
-
-// Save manual username configuration
-function saveManualUsername() {
-  const username = manualUsername ? manualUsername.value.trim() : '';
-  if (username) {
-    localStorage.removeItem('discogs_session_disconnected');
-    localStorage.setItem('discogs_username', username);
-    setLoggedInUser(username);
-    log(`Usuario '${username}' guardado manualmente.`, 'success');
-    showToast(`Sesión cambiada al usuario: ${username}`, 'success');
-    if (inputFallback) inputFallback.style.display = 'none';
-  } else {
-    showToast('Por favor escribe un nombre de usuario de Discogs válido.', 'warning');
+    showToast('Cuenta de Discogs desconectada.', 'info');
+    log('Cuenta de Discogs desconectada por el usuario.', 'info');
   }
 }
 
@@ -372,7 +290,7 @@ function saveManualUsername() {
 function updateMobileBar() {
   const mobileUsername = document.getElementById('mobile-username');
   const mobileDot = document.getElementById('mobile-status-dot');
-  if (mobileUsername) mobileUsername.textContent = state.username || 'INVITADO';
+  if (mobileUsername) mobileUsername.textContent = state.username || 'SIN CUENTA';
   if (mobileDot) {
     mobileDot.className = state.username
       ? 'w-1.5 h-1.5 bg-prada-red'
@@ -383,7 +301,6 @@ function updateMobileBar() {
 // Set user layout as logged in
 function setLoggedInUser(username) {
   state.username = username;
-  localStorage.removeItem('discogs_session_disconnected');
   localStorage.setItem('discogs_username', username);
   
   if (connectionStatus) {
@@ -402,106 +319,12 @@ function setLoggedInUser(username) {
     userAvatar.textContent = username.substring(0, 2).toUpperCase();
     userAvatar.style.background = 'linear-gradient(135deg, var(--color-purple) 0%, var(--color-purple-dark) 100%)';
   }
-  if (manualUsername) {
-    manualUsername.value = username;
-  }
-  if (wizardManualUsername) {
-    wizardManualUsername.value = username;
-  }
-  
   loadWantsBtn.disabled = false;
   updateUserDropdownInfo();
   updateMobileBar();
   
-  // Enable onboarding next step
-  if (wizardDetectionStatus) {
-    wizardDetectionStatus.innerHTML = `
-      <span class="flex items-center gap-1.5 text-emerald-700 font-bold">
-        <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
-        <span>Sesión activa: ${escapeHTML(username)}</span>
-      </span>
-      <div class="flex items-center gap-2">
-        <button id="btn-change-username-toggle" type="button" class="text-[9px] text-prada-blue underline uppercase cursor-pointer hover:text-pitch-black font-semibold">Cambiar</button>
-        <span class="text-hairline-light select-none">|</span>
-        <button id="btn-wizard-disconnect" type="button" class="text-[9px] text-prada-red underline uppercase cursor-pointer hover:text-pitch-black font-semibold">Desconectar</button>
-      </div>
-    `;
-    const toggle = document.getElementById('btn-change-username-toggle');
-    if (toggle) {
-      toggle.addEventListener('click', () => {
-        if (wizardInputFallback) {
-          const isHidden = wizardInputFallback.style.display === 'none';
-          wizardInputFallback.style.display = isHidden ? 'flex' : 'none';
-          if (isHidden && wizardManualUsername) wizardManualUsername.focus();
-        }
-      });
-    }
-    const wizardDisconnect = document.getElementById('btn-wizard-disconnect');
-    if (wizardDisconnect) {
-      wizardDisconnect.addEventListener('click', () => disconnectUserSession(true));
-    }
-  }
   if (wizardNext1Btn) wizardNext1Btn.disabled = false;
   if (wizardSyncBtn) wizardSyncBtn.disabled = false;
-  
-  if (wizardInputFallback) {
-    wizardInputFallback.style.display = 'none';
-  }
-}
-
-// Find username in cookies or fetch home page
-async function detectDiscogsSession() {
-  log('Buscando cookies de sesión en el navegador...');
-  
-  // 1. Try retrieving via cookies if chrome.cookies is available
-  if (typeof chrome !== 'undefined' && chrome.cookies) {
-    try {
-      const cookies = await new Promise((resolve) => {
-        chrome.cookies.getAll({ domain: 'discogs.com' }, (cookiesList) => {
-          resolve(cookiesList || []);
-        });
-      });
-      
-      // Look for custom username cookies or matching patterns
-      for (const cookie of cookies) {
-        if (cookie.name === 'username' || cookie.name === 'discogs_user') {
-          const username = decodeURIComponent(cookie.value);
-          if (username) {
-            log(`¡Sesión detectada vía cookies! Usuario: ${username}`, 'success');
-            return username;
-          }
-        }
-      }
-    } catch (e) {
-      console.warn('Error reading cookies:', e);
-    }
-  }
-
-  // 2. Try fetching the discogs.com main page to extract user
-  log('Intentando verificar sesión a través del portal de Discogs...');
-  try {
-    const html = await fetchDirect('https://www.discogs.com/');
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(html, 'text/html');
-    
-    // Scan for profile links
-    const userLinks = doc.querySelectorAll('a[href^="/user/"]');
-    for (const link of userLinks) {
-      const href = link.getAttribute('href');
-      const parts = href.split('/');
-      const u = parts[parts.length - 1].trim();
-      
-      // Filter out utility URLs
-      if (u && u !== 'login' && u !== 'create' && u !== 'inbox' && u !== 'notifications' && u !== 'settings') {
-        log(`¡Sesión detectada vía portal! Usuario: ${u}`, 'success');
-        return u;
-      }
-    }
-  } catch (error) {
-    console.warn('Direct fetch on portal failed or user is not logged in:', error.message);
-  }
-  
-  return null;
 }
 
 function goToWizardStep(stepNum) {
@@ -608,20 +431,6 @@ function onLocationChange() {
   }
   if (typeof calculateAndRenderStats === 'function') {
     calculateAndRenderStats();
-  }
-}
-
-// Save manual username inside onboarding wizard
-function saveWizardManualUsername() {
-  const wizardUsernameInput = document.getElementById('wizard-manual-username');
-  const username = wizardUsernameInput ? wizardUsernameInput.value.trim() : '';
-  if (username) {
-    localStorage.setItem('discogs_username', username);
-    setLoggedInUser(username);
-    log(`Usuario '${username}' configurado manualmente.`, 'success');
-    showToast(`Usuario '${username}' guardado con éxito`, 'success');
-  } else {
-    alert('Por favor ingresa un nombre de usuario de Discogs válido.');
   }
 }
 
@@ -973,20 +782,11 @@ async function initApp() {
   checkScanSession();
   
   try {
-    const isDisconnectedTesting = localStorage.getItem('discogs_session_disconnected') === 'true';
-    if (isDisconnectedTesting) {
-      log('Iniciando en modo desconectado para pruebas...', 'info');
-      setDisconnectedUser();
-    } else if (DiscogsOAuth.isConnected()) {
-      // Cuenta conectada por OAuth: su usuario manda (js/infrastructure/discogs-oauth.js).
+    // La cuenta es la conectada con "Conectar con Discogs" (js/infrastructure/discogs-oauth.js).
+    if (DiscogsOAuth.isConnected()) {
       setLoggedInUser(DiscogsOAuth.getUsername());
     } else {
-      const detectedUser = await detectDiscogsSession();
-      if (detectedUser) {
-        setLoggedInUser(detectedUser);
-      } else {
-        showFallbackLogin();
-      }
+      setDisconnectedUser();
     }
     // Load saved wants cache if available for this user
     const savedUser = state.username || localStorage.getItem('discogs_username');
@@ -1013,11 +813,6 @@ async function initApp() {
 
     updateForwardAndBackButtons();
 
-    // Proactively warm up Discogs API token from open Discogs tabs
-    if (typeof ensureDiscogsClientToken === 'function') {
-      ensureDiscogsClientToken().catch(() => {});
-    }
-
     // Si hay un análisis completo guardado, se ofrece restaurarlo (no se restaura solo: lo elige el usuario).
     if (state.wants && state.wants.length > 0) {
       showWantlistManager(false);
@@ -1034,7 +829,7 @@ async function initApp() {
     }
   } catch (error) {
     console.error('Session detection error:', error);
-    showFallbackLogin();
+    setDisconnectedUser();
   }
 }
 
@@ -1042,14 +837,6 @@ async function initApp() {
 
 document.addEventListener('DOMContentLoaded', () => {
   initApp();
-  
-  // Restore saved Discogs API Token if present
-  if (discogsTokenInput) {
-    discogsTokenInput.value = localStorage.getItem('discogs_token') || '';
-    discogsTokenInput.addEventListener('input', () => {
-      localStorage.setItem('discogs_token', discogsTokenInput.value.trim());
-    });
-  }
   
   // Bindings por área (etapa 3.4): ui/bindings-navigation.js, ui/bindings-tools.js, ui/bindings-scan.js.
   // El orden es el original y importa (p. ej. bindFilters restaura valores guardados antes de conectar eventos).

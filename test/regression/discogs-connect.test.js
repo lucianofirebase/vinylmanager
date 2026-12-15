@@ -112,9 +112,10 @@ describe('conectar con Discogs (OAuth, la extensión hace los pedidos)', () => {
   });
   after(async () => { if (ctx) await ctx.close(); });
 
-  test('sin backend, o en la web (sin chrome.identity), no se ofrece', async () => {
+  test('sin backend, o en la web (sin chrome.identity), no se ofrece el botón y se avisa que es para la extensión', async () => {
     const r = await ctx.page.evaluate((backend) => {
-      const hiddenAll = () => [...document.querySelectorAll('[data-discogs-connect]')].map(el => el.hidden && el.innerHTML === '');
+      const hiddenAll = () => [...document.querySelectorAll('[data-discogs-connect]')].map(el =>
+        !el.hidden && !el.querySelector('[data-discogs-action]') && /usá la extensión de Chrome/.test(el.textContent));
       DiscogsOAuth.configure({ backendUrl: '' });
       DiscogsConnectUI.render();
       const noBackend = { configured: DiscogsOAuth.isConfigured(), slots: hiddenAll() };
@@ -128,6 +129,17 @@ describe('conectar con Discogs (OAuth, la extensión hace los pedidos)', () => {
       return { noBackend, web, extension: DiscogsOAuth.isConfigured() };
     }, BACKEND);
     assert.deepStrictEqual(r, { noBackend: { configured: false, slots: [true, true] }, web: { configured: false, slots: [true, true] }, extension: true });
+  });
+
+  test('el primer inicio no tiene token ni usuario manual, y sin cuenta no deja cargar la lista', async () => {
+    const r = await ctx.page.evaluate(() => ({
+      tokenFields: document.querySelectorAll('#settings-discogs-token, #discogs-token-input').length,
+      manualUser: document.querySelectorAll('#wizard-manual-username, #manual-username, #wizard-detection-status').length,
+      syncDisabled: document.getElementById('wizard-sync-btn').disabled,
+      user: state.username,
+      header: document.getElementById('username-display') ? document.getElementById('username-display').textContent : 'SIN CUENTA'
+    }));
+    assert.deepStrictEqual(r, { tokenFields: 0, manualUser: 0, syncDisabled: true, user: '', header: 'SIN CUENTA' });
   });
 
   test('conectar: Discogs recibe los pedidos desde la app, firmados por el Worker, y vuelve conectado', async () => {
@@ -144,11 +156,13 @@ describe('conectar con Discogs (OAuth, la extensión hace los pedidos)', () => {
     const r = await ctx.page.evaluate(() => ({
       authorizeUrl: window.__identity.urls.at(-1),
       username: state.username,
+      syncEnabled: !document.getElementById('wizard-sync-btn').disabled,
       toast: window.__toasts.at(-1),
       stored: JSON.stringify(localStorage) + JSON.stringify(sessionStorage)
     }));
     assert.strictEqual(r.authorizeUrl, 'https://www.discogs.com/oauth/authorize?oauth_token=REQTOKEN1234');
     assert.strictEqual(r.username, 'Lucho');
+    assert.strictEqual(r.syncEnabled, true, 'con la cuenta conectada se puede cargar la lista');
     assert.match(r.toast, /Cuenta de Discogs conectada: Lucho/);
     for (const s of SECRETS) assert.ok(!r.stored.includes(s), `la app no guarda ${s}`);
     assert.match((await slotText(ctx.page, 'wizard')).text, /Conectado con Discogs como Lucho Desconectar/);
@@ -172,15 +186,14 @@ describe('conectar con Discogs (OAuth, la extensión hace los pedidos)', () => {
     assert.ok(!logText.includes(SESSION));
   });
 
-  test('con la cuenta conectada se puede escanear sin token personal', async () => {
+  test('con la cuenta conectada se puede escanear', async () => {
     const r = await ctx.page.evaluate(() => {
-      ['discogs_token', 'discogs_client_token'].forEach(k => localStorage.removeItem(k));
       localStorage.setItem('buyer_country', 'Uruguay');
       window.__alerts = [];
       window.alert = (m) => window.__alerts.push(String(m));
-      return { personal: getDiscogsAuthHeader(), ok: checkScanPrerequisites(), alerts: window.__alerts };
+      return { ok: checkScanPrerequisites(), alerts: window.__alerts };
     });
-    assert.deepStrictEqual(r, { personal: null, ok: true, alerts: [] });
+    assert.deepStrictEqual(r, { ok: true, alerts: [] });
   });
 
   test('si Discogs rechaza la cuenta (acceso revocado), se desconecta, avisa y borra la sesión del Worker', async () => {
@@ -233,6 +246,8 @@ describe('conectar con Discogs (OAuth, la extensión hace los pedidos)', () => {
     assert.strictEqual(svc.calls.find(c => c.path === '/oauth/logout').auth, `Bearer ${SESSION}`);
     assert.strictEqual(await ctx.page.evaluate(() => localStorage.getItem('discogs_oauth')), null);
     assert.match((await slotText(ctx.page, 'wizard')).text, /Conectar con Discogs/);
+    const after = await ctx.page.evaluate(() => ({ user: state.username, syncDisabled: document.getElementById('wizard-sync-btn').disabled }));
+    assert.deepStrictEqual(after, { user: '', syncDisabled: true });
     const pre = await ctx.page.evaluate(() => { window.__alerts = []; const ok = checkScanPrerequisites(); return { ok, alert: window.__alerts[0] }; });
     assert.strictEqual(pre.ok, false);
     assert.match(pre.alert, /Conectá tu cuenta de Discogs/);

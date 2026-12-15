@@ -12,7 +12,7 @@
  *   opaca y el secreto del usuario se descarta) → identity (Discogs) para el nombre de usuario.
  * Cada conexión lleva un nonce (state): solo se acepta la vuelta con el nonce que generó esta conexión.
  *
- * Sin backend configurado, o en la web, no se ofrece y sigue el token personal.
+ * Sin backend configurado, o en la web, no se ofrece: la cuenta solo se conecta desde la extensión.
  */
 (function (global) {
   // URL del Worker desplegado (sin barra final). Vacía = conexión por OAuth desactivada. Ver oauth-worker/README.md.

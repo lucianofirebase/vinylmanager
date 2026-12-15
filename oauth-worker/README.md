@@ -22,7 +22,7 @@ Uso: POST /oauth/sign {url} (Bearer sesión) → firma → la extensión hace el
 ```
 
 **Solo en la extensión.** Discogs no permite los pasos de request_token / access_token desde una página web
-(su CORS no acepta POST), así que la versión web no ofrece el botón y sigue con el token personal.
+(su CORS no acepta POST), así que la versión web no puede conectar una cuenta.
 
 - Código: `src/worker.js` (rutas y seguridad), `src/store.js` (almacenamiento) y `src/oauth1.js` (firma
   HMAC-SHA1, RFC 5849). Sin dependencias.
@@ -136,9 +136,9 @@ sigue en el historial. Hay que dar por comprometidas esas credenciales: borrar e
 https://www.discogs.com/settings/developers (o regenerar su secreto si Discogs lo permite) y poner las nuevas
 solo en el `scripts/config.json` local. Reescribir el historial no alcanza (pudo haberse copiado) y no se hizo.
 
-## Compatibilidad
+## Sin token personal
 
-El token personal (Ajustes → Token de Acceso Personal) sigue funcionando cuando no hay cuenta conectada; va en
-el encabezado `Authorization`, no en la URL, y los registros ocultan tokens. Con la cuenta conectada, los pedidos
-a la API se firman con la cuenta conectada y el token personal no se usa ni se envía. No hay token por defecto en el código.
-Cuando OAuth esté validado, se puede retirar el campo del token personal en un cambio aparte.
+Desde 2026-12-15 la cuenta conectada es la única forma de usar la API: se quitaron el campo del token personal,
+el usuario manual y la detección de la sesión de discogs.com. Al abrir la app se borran los tokens que hubieran
+quedado guardados de versiones anteriores. Sin cuenta conectada, los pedidos a la API salen sin identificar y
+la app no deja cargar la lista ni escanear. Los registros ocultan tokens y claves de las URL.
