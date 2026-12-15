@@ -30,6 +30,7 @@
   <script src="js/ui/select-popover.js" defer></script>
   <script src="js/ui/preview-volume.js" defer></script>
   <script src="js/ui/preview-player.js" defer></script>
+  <script src="js/ui/app-footer.js" defer></script>
   <script src="js/ui/app-dialog.js"></script>
 </head>
 
@@ -854,13 +855,11 @@
 
           <!-- CENTERED EDITORIAL HERO TITLE -->
           <div class="text-center max-w-2xl mx-auto pt-6 pb-4">
-            <span class="font-mono text-[10px] font-bold tracking-widest text-prada-red uppercase mb-1.5 block">[
-              GESTIÓN DE CATÁLOGO ]</span>
             <h2 class="font-sans font-extrabold text-2xl md:text-3xl uppercase tracking-tight text-pitch-black mb-2">
-              Marca tus discos favoritos / prioritarios</h2>
+              Marcá tus favoritos</h2>
             <p class="font-mono text-xs text-muted-graphite leading-relaxed">
-              Usa la estrella (<strong class="text-prada-red">★</strong>) para destacar los vinilos que más deseas. El
-              motor de búsqueda priorizará los vendedores con mayor stock de tus favoritos.
+              Tocá la estrella (<strong class="text-prada-red">★</strong>) en los discos que más querés. Al buscar,
+              tienen prioridad las tiendas que venden tus favoritos.
             </p>
           </div>
 
@@ -925,7 +924,7 @@
               </button>
               <div class="flex items-center gap-1.5 text-[11px] text-muted-graphite uppercase">
                 <span class="text-prada-red text-sm">★</span>
-                <span>MARCA FAVORITOS PARA PRIORIZAR EN EL ESCANEO</span>
+                <span>MARCÁ FAVORITOS PARA PRIORIZARLOS AL BUSCAR</span>
               </div>
             </div>
             <div class="flex items-center gap-3">
@@ -944,19 +943,20 @@
 
           <!-- SECTION 1: CRATE OPTIMIZER / RUNWAY BENTO (High-End Editorial Consolidation) -->
           <section class="flex flex-col gap-4">
-            <div class="flex flex-wrap items-baseline justify-between border-b-2 border-pitch-black pb-2">
-              <div class="flex items-baseline gap-4">
-                <span class="font-mono text-xs font-bold tracking-widest text-prada-red uppercase">[ SELECCIÓN 01
-                  ]</span>
-                <h1 class="font-sans font-extrabold text-2xl uppercase tracking-widest text-pitch-black">Compra inteligente consolidada</h1>
-                <span class="text-prada-blue text-xs font-mono tracking-wider font-semibold">// dónde te conviene comprar</span>
+            <div class="flex flex-wrap items-end justify-between gap-3 border-b-2 border-pitch-black pb-3">
+              <div class="flex items-start gap-3 min-w-0">
+                <span class="inline-flex items-center justify-center w-8 h-8 shrink-0 mt-0.5 bg-pitch-black text-pure-white font-mono font-bold text-sm" aria-hidden="true">1</span>
+                <div class="flex flex-col gap-1 min-w-0">
+                  <h1 class="font-sans font-extrabold text-2xl text-pitch-black">Dónde te conviene comprar</h1>
+                  <p class="text-sm text-muted-graphite">Las tiendas donde conseguís más discos de tu lista por menos plata, con el envío incluido.</p>
+                </div>
               </div>
               <div class="flex items-center gap-3">
                 <button id="btn-scroll-to-results" type="button"
                   class="font-mono text-[11px] font-bold uppercase tracking-wider text-pitch-black hover:text-prada-red bg-pure-white border border-hairline-dark hover:border-pitch-black px-3 py-1 flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
-                  data-tooltip="Desplazarse hacia abajo al ranking completo de tiendas evaluadas" data-tooltip-pos="bottom">
+                  data-tooltip="Bajar a la lista de todas las tiendas" data-tooltip-pos="bottom">
                   <span class="material-symbols-outlined text-[14px]">arrow_downward</span>
-                  <span>VER RANKING COMPLETO</span>
+                  <span>VER TODAS LAS TIENDAS</span>
                 </button>
               </div>
             </div>
@@ -968,18 +968,16 @@
           </section>
 
           <!-- SECTION 2: RANKED SELLER DIRECTORY & ACCORDION (High Fashion Architectural Table) -->
-          <section class="flex flex-col gap-4 mt-2">
-            <div class="flex flex-wrap items-baseline justify-between border-b-2 border-pitch-black pb-2">
-              <div class="flex items-baseline gap-4">
-                <span class="font-mono text-xs font-bold tracking-widest text-prada-red uppercase">[ SELECCIÓN 02
-                  ]</span>
-                <h2 class="font-sans font-extrabold text-2xl uppercase tracking-widest text-pitch-black">Ranking de vendedores por coincidencias</h2>
-                <span class="text-prada-blue text-xs font-mono tracking-wider font-semibold"
-                  id="selection-sellers-summary">// TIENDAS EVALUADAS CON ALGORITMO LOGÍSTICO</span>
+          <section class="flex flex-col gap-4 pt-6 border-t border-hairline-dark">
+            <div class="flex flex-wrap items-end justify-between gap-3 border-b-2 border-pitch-black pb-3">
+              <div class="flex items-start gap-3 min-w-0">
+                <span class="inline-flex items-center justify-center w-8 h-8 shrink-0 mt-0.5 bg-pitch-black text-pure-white font-mono font-bold text-sm" aria-hidden="true">2</span>
+                <div class="flex flex-col gap-1 min-w-0">
+                  <h2 class="font-sans font-extrabold text-2xl text-pitch-black">Todas las tiendas</h2>
+                  <p class="text-sm text-muted-graphite" id="selection-sellers-summary">Cada tienda con los discos de tu lista que tiene a la venta.</p>
+                </div>
               </div>
-              <div class="flex items-center gap-4 text-xs font-mono uppercase tracking-wider text-muted-graphite">
-                <span>MODO: <strong class="text-pitch-black">ALTA PRECISIÓN DE ARCHIVO</strong></span>
-                <span>|</span>
+              <div class="flex flex-wrap items-center gap-4 text-xs font-mono uppercase tracking-wider text-muted-graphite">
                 <button id="btn-rescan-results"
                   class="text-prada-blue hover:text-pitch-black uppercase font-bold cursor-pointer flex items-center gap-1 transition-colors"
                   type="button"
@@ -1852,27 +1850,18 @@
     </div>
   </div>
 
-  <!-- LUXURY EDITORIAL ARCHIVAL FOOTER (Prada Heritage Finish with Linea Rossa Strip) -->
-  <footer class="mt-12 bg-pitch-black border-t-2 border-prada-red py-6 px-6 text-neutral-300">
-    <div
-      class="max-w-[1780px] mx-auto flex flex-wrap items-center justify-between gap-6 font-mono text-[10px] uppercase tracking-widest">
-      <div class="flex flex-wrap items-center gap-6">
-        <span class="text-pure-white font-bold flex items-center gap-1.5">
-          <span class="w-1.5 h-1.5 bg-prada-red"></span>
-          DISCOGS MATCHER PRO v2.4.1
-        </span>
-        <span class="text-neutral-600">/</span>
-        <span>BERLÍN • LONDRES • DETROIT • TOKIO • MONTEVIDEO</span>
-        <span class="text-neutral-600">/</span>
-        <span class="text-prada-ochre font-semibold">DISCOGS API v2.0 (OAUTH 1.0A)</span>
+  <!-- FOOTER: nombre, versión (la completa js/ui/app-footer.js desde el manifest) y links. -->
+  <footer class="app-footer mt-12 bg-pitch-black border-t-2 border-prada-red py-6 px-6 text-neutral-300">
+    <div class="max-w-[1780px] mx-auto flex flex-wrap items-center justify-between gap-4 text-xs">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-pure-white font-bold">Discogs Wishlist Matcher</span>
+        <span id="app-footer-version" class="font-mono text-neutral-400" hidden></span>
+        <span class="text-neutral-400">No es un producto oficial de Discogs.</span>
       </div>
-      <div class="flex items-center gap-6 text-neutral-400">
-        <span>PROXY REGIONAL LATAM: <strong class="text-emerald-400 font-semibold">SINCRONIZADO</strong></span>
-        <span class="text-neutral-600">/</span>
-        <span>AMORTIGUADOR ROTATIVO: <strong class="text-blue-400 font-semibold">100% SEGURO</strong></span>
-        <span class="text-neutral-600">/</span>
-        <span class="text-pure-white">© 2025 TODOS LOS DERECHOS RESERVADOS</span>
-      </div>
+      <nav class="flex flex-wrap items-center gap-4" aria-label="Enlaces">
+        <a class="text-neutral-300 hover:text-pure-white underline" href="https://lucianofirebase.github.io/vinylmanager/privacidad.html" target="_blank" rel="noopener noreferrer">Política de privacidad</a>
+        <a class="text-neutral-300 hover:text-pure-white underline" href="https://github.com/lucianofirebase/vinylmanager" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
     </div>
   </footer>
 
