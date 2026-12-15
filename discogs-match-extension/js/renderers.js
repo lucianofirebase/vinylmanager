@@ -775,9 +775,10 @@ function updateResultsTickers(filtered) {
 
 // Conecta los eventos de las tarjetas de la grilla (expandir, paginar, ordenar columnas, abrir inspector)
 // y restaura la página en la que estaba cada vendedor. Extraída de renderResults (etapa 3.1).
-function bindResultsGridEvents() {
+// root: dónde buscar (cada tanda de tarjetas se enlaza sola antes de agregarse a la grilla).
+function bindResultsGridEvents(root = document) {
   // Attach expand / collapse event listeners to cards with Prada styling
-  document.querySelectorAll('.btn-collapse').forEach(btn => {
+  root.querySelectorAll('.btn-collapse').forEach(btn => {
     btn.addEventListener('click', (e) => {
       const sName = e.currentTarget.getAttribute('data-seller');
       const detailsDiv = document.getElementById(`details-${sName}`);
@@ -791,7 +792,7 @@ function bindResultsGridEvents() {
   });
 
   // Attach pagination event listeners inside seller cards
-  document.querySelectorAll('.seller-pagination').forEach(paginationEl => {
+  root.querySelectorAll('.seller-pagination').forEach(paginationEl => {
     const sName = paginationEl.getAttribute('data-seller');
     const prevBtn = paginationEl.querySelector('.btn-seller-prev');
     const nextBtn = paginationEl.querySelector('.btn-seller-next');
@@ -835,7 +836,7 @@ function bindResultsGridEvents() {
   }
 
   // Attach in-card column sort event listeners
-  document.querySelectorAll('.btn-sort-col').forEach(btn => {
+  root.querySelectorAll('.btn-sort-col').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const sName = btn.getAttribute('data-seller');
@@ -847,7 +848,7 @@ function bindResultsGridEvents() {
   });
 
   // Handle click on listing row to inspect and listen to audio in modal
-  document.querySelectorAll('.seller-listing-row').forEach(row => {
+  root.querySelectorAll('.seller-listing-row').forEach(row => {
     row.addEventListener('click', (e) => {
       // Do nothing if user is clicking on checkbox or the external Discogs arrow link
       if (e.target.closest('input[type="checkbox"], a')) return;
@@ -926,6 +927,7 @@ function renderResults() {
   
   // UI Display
   if (filtered.length === 0) {
+    cancelSellerCardsJob();
     showNoResultsView();
 
     // Only verify ASP if free shipping filter is active
@@ -944,21 +946,11 @@ function renderResults() {
 
   rememberExpandedSellers(resultsGrid);
 
-  resultsGrid.innerHTML = '';
-  
-  // Render cards with isolated Error Boundary per seller
-  filtered.forEach((seller, idx) => {
-    try {
-      if (!seller || !seller.name) return;
-      resultsGrid.appendChild(createSellerCard(seller, idx, { searchQuery, priorityIds }));
-    } catch (cardErr) {
-      console.error('Error rendering seller card for:', seller?.name, cardErr);
-    }
-  });
+  // Tarjetas: las primeras al instante, el resto en tandas (ui/seller-card-renderer.js); cada tarjeta con su
+  // propio manejo de errores y sus eventos enlazados.
+  renderSellerCardsProgressively(resultsGrid, filtered, { searchQuery, priorityIds });
 
   updateResultsTickers(filtered);
-
-  bindResultsGridEvents();
 
   // Trigger background ASP banner verification for visible sellers that don't have it yet
   if (typeof verifyDisplayedSellersAsp === 'function') {
@@ -1062,6 +1054,8 @@ function goToSellerPage(sellerName, newPage) {
 
 // Function to expand a seller card and reveal its vinyl inventory
 function expandSellerCard(sName) {
+  // Desde la compra inteligente se puede pedir un vendedor que todavía no se dibujó.
+  if (!document.getElementById(`seller-card-${sName}`)) flushSellerCards();
   if (typeof state !== 'undefined' && state) {
     if (!state.expandedSellers) state.expandedSellers = new Set();
     state.expandedSellers.add(sName);

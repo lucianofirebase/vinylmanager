@@ -288,3 +288,57 @@ function createSellerCard(seller, idx, ctx) {
 
   return card;
 }
+
+// ── Dibujo progresivo del ranking ──
+// Con cientos de vendedores, armar todas las tarjetas de una vez trababa la página 1-2 s en cada cambio de
+// filtro (casi todo el tiempo es crear el DOM de cada tarjeta). Las primeras se dibujan al instante y el resto
+// en tandas que no bloquean; un render nuevo cancela las tandas pendientes del anterior.
+const SELLER_CARDS_FIRST_BATCH = 30;
+const SELLER_CARDS_BATCH = 60;
+let sellerCardsJob = null;
+
+function cancelSellerCardsJob() {
+  if (!sellerCardsJob) return;
+  clearTimeout(sellerCardsJob.timer);
+  sellerCardsJob.grid.style.minHeight = '';
+  sellerCardsJob = null;
+}
+
+function appendSellerCardsBatch(job, count) {
+  const fragment = document.createDocumentFragment();
+  const end = Math.min(job.next + count, job.sellers.length);
+  for (; job.next < end; job.next++) {
+    const seller = job.sellers[job.next];
+    try {
+      if (!seller || !seller.name) continue;
+      fragment.appendChild(createSellerCard(seller, job.next, job.ctx));
+    } catch (cardErr) {
+      console.error('Error rendering seller card for:', seller?.name, cardErr);
+    }
+  }
+  bindResultsGridEvents(fragment);
+  job.grid.appendChild(fragment);
+  if (job.next >= job.sellers.length) cancelSellerCardsJob();
+}
+
+function renderSellerCardsProgressively(grid, sellers, ctx) {
+  cancelSellerCardsJob();
+  // Mientras faltan tandas, la grilla conserva su alto: así no salta el scroll de quien está más abajo.
+  const previousHeight = grid.offsetHeight;
+  grid.innerHTML = '';
+  const job = sellerCardsJob = { grid, sellers, ctx, next: 0, timer: null };
+  if (sellers.length > SELLER_CARDS_FIRST_BATCH) grid.style.minHeight = previousHeight + 'px';
+  appendSellerCardsBatch(job, SELLER_CARDS_FIRST_BATCH);
+  const step = () => {
+    if (sellerCardsJob !== job) return;
+    appendSellerCardsBatch(job, SELLER_CARDS_BATCH);
+    if (sellerCardsJob === job) job.timer = setTimeout(step, 0);
+  };
+  if (sellerCardsJob === job) job.timer = setTimeout(step, 0);
+}
+
+// Dibuja ya las tarjetas que faltan (p. ej. para ir a un vendedor que todavía no se dibujó).
+function flushSellerCards() {
+  const job = sellerCardsJob;
+  if (job) appendSellerCardsBatch(job, job.sellers.length);
+}
