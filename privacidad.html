@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Discogs Wishlist Matcher · Política de privacidad</title>
+  <meta name="description" content="Qué datos usa la extensión Discogs Wishlist Matcher, dónde quedan y cómo borrarlos.">
+  <link rel="icon" href="discogs-match-extension/icons/icon48.png">
+  <!-- Política de privacidad para la ficha de la Chrome Web Store. Si cambia qué datos usa la extensión
+       (servicios externos, qué se guarda, permisos), actualizar esta página en el mismo commit. -->
+  <style>
+    :root { --ink: #0B0B0C; --paper: #FAF9F5; --red: #E02B20; --muted: #5C5C60; --line: #D9D6CF; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.6; }
+    .top-rule { height: 4px; background: var(--red); }
+    main { max-width: 720px; margin: 0 auto; padding: 48px 20px 64px; }
+    .label { font-family: ui-monospace, Consolas, monospace; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--red); }
+    h1 { font-size: clamp(28px, 5vw, 38px); line-height: 1.15; margin: 6px 0 8px; letter-spacing: -.02em; }
+    h2 { font-size: 20px; margin: 36px 0 10px; letter-spacing: -.01em; }
+    .updated { color: var(--muted); font-size: 14px; margin: 0 0 24px; }
+    .summary { border: 1px solid var(--ink); background: #fff; padding: 16px 20px; }
+    .summary p { margin: 0; }
+    ul { padding-left: 20px; } li { margin: 6px 0; }
+    code { font-family: ui-monospace, Consolas, monospace; font-size: .9em; background: #EFEDE7; padding: 1px 5px; }
+    hr { border: 0; border-top: 1px solid var(--line); margin: 48px 0 0; }
+    a { color: var(--ink); }
+  </style>
+</head>
+<body>
+  <div class="top-rule"></div>
+  <main>
+    <span class="label">Discogs Wishlist Matcher</span>
+    <h1>Política de privacidad</h1>
+    <p class="updated">Vigente desde el 15 de diciembre de 2026.</p>
+
+    <div class="summary">
+      <p><strong>En resumen:</strong> la extensión lee tu lista de deseos y el marketplace de Discogs para buscar
+      vendedores. Todo lo que calcula queda en tu navegador. No vende datos, no muestra publicidad y no usa analítica
+      ni rastreo. Lo único que sale de tu navegador hacia un servidor propio es lo necesario para conectar tu cuenta de
+      Discogs, y se borra cuando la desconectás.</p>
+    </div>
+
+    <h2>Qué datos usa</h2>
+    <ul>
+      <li><strong>Tu cuenta de Discogs</strong> (nombre de usuario y la autorización OAuth que das en discogs.com).
+        Sirve para leer tu lista de deseos. La extensión nunca ve tu contraseña: la escribís en discogs.com.</li>
+      <li><strong>Datos públicos de Discogs:</strong> los discos de tu lista, las ofertas del marketplace, los vendedores,
+        sus precios, envíos y reputación.</li>
+      <li><strong>Tus preferencias:</strong> país de envío, moneda, filtros, tema claro u oscuro y los discos que marcás
+        como prioritarios.</li>
+      <li>Opcional: una <strong>planilla</strong> (Excel o CSV) que elijas cargar para comparar con tu stock. Se lee en tu
+        navegador y no se envía a ningún lado.</li>
+    </ul>
+
+    <h2>Dónde quedan</h2>
+    <ul>
+      <li><strong>En tu navegador</strong> (almacenamiento local de la extensión): la lista de deseos, el último análisis,
+        tus preferencias y un identificador de sesión al azar.</li>
+      <li><strong>En el servidor de conexión</strong> (un Cloudflare Worker del proyecto): el token de acceso de Discogs,
+        cifrado y asociado a ese identificador de sesión. El servidor solo <em>firma</em> los pedidos de lectura que la
+        extensión le hace a Discogs, porque el protocolo OAuth 1.0a necesita un secreto que no puede ir dentro de la
+        extensión. No recibe tu lista de deseos ni los resultados, y no guarda registros con tokens.</li>
+    </ul>
+
+    <h2>Con quién se comparte</h2>
+    <ul>
+      <li><strong>Discogs</strong> (discogs.com y api.discogs.com): los pedidos salen de tu navegador, como si navegaras
+        el sitio.</li>
+      <li><strong>Cloudflare</strong>, que aloja el servidor de conexión.</li>
+      <li><strong>YouTube</strong>, solo si usás la pre-escucha de un disco: el video se carga desde youtube-nocookie.com
+        a través de una página de este proyecto en GitHub Pages.</li>
+      <li><strong>Google Fonts</strong>, para las tipografías de la interfaz.</li>
+    </ul>
+    <p>No se venden ni se transfieren datos a terceros con otros fines, y no se usan para publicidad, crédito ni
+      perfiles.</p>
+
+    <h2>Cuánto tiempo se guardan y cómo borrarlos</h2>
+    <ul>
+      <li><strong>Desconectar la cuenta</strong> (menú de la cuenta → Desconectar) borra la sesión en tu navegador y en el
+        servidor en el momento.</li>
+      <li>Una sesión sin uso durante 180 días vence y se borra sola. Los códigos temporales de la conexión vencen en 5 a
+        15 minutos y sirven una sola vez.</li>
+      <li><strong>Desinstalar la extensión</strong> borra todo lo guardado en tu navegador. También podés revocar el
+        acceso en discogs.com → Settings → Applications.</li>
+    </ul>
+
+    <h2>Permisos de la extensión</h2>
+    <ul>
+      <li><code>storage</code>, <code>unlimitedStorage</code>: guardar tu lista y el último análisis en tu navegador.</li>
+      <li><code>identity</code>: abrir la ventana de autorización de Discogs.</li>
+      <li><code>tabs</code>, <code>scripting</code> y acceso a discogs.com: leer las páginas del marketplace de Discogs
+        desde una pestaña de discogs.com, que es donde está esa información.</li>
+      <li><code>declarativeNetRequest</code>: enviar a Discogs el encabezado <code>Referer</code> de discogs.com en esos
+        pedidos.</li>
+    </ul>
+
+    <h2>Contacto</h2>
+    <p>Preguntas o pedidos sobre tus datos: <a href="https://github.com/lucianofirebase/vinylmanager/issues">abrí un
+      issue en GitHub</a>. Si esta política cambia, se actualiza esta página y su fecha.</p>
+
+    <hr>
+    <h2 lang="en">Summary in English</h2>
+    <div lang="en">
+      <p>Discogs Wishlist Matcher reads your Discogs wantlist and the public Discogs marketplace to find sellers who have
+        the most records from your list. Results, your wantlist copy and your settings stay in your browser. To connect
+        your Discogs account (OAuth 1.0a), the project's Cloudflare Worker keeps your Discogs access token encrypted and
+        only signs read-only requests that the extension sends to Discogs; it never sees your password, wantlist or
+        results. Data is shared only with Discogs, Cloudflare (hosting), YouTube (optional previews) and Google Fonts.
+        No data is sold, used for advertising, analytics or tracking. Disconnecting deletes the session immediately;
+        unused sessions expire after 180 days; uninstalling removes all local data. Contact: GitHub issues at
+        github.com/lucianofirebase/vinylmanager.</p>
+    </div>
+  </main>
+</body>
+</html>

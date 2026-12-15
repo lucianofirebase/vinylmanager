@@ -95,22 +95,7 @@ async function fetchDirect(url, options = {}) {
       return text;
     } catch (error) {
       console.warn(`[DirectFetch] Error en fetch directo para URL: ${redactUrl(url)}:`, error.message);
-      // In web mode without extension privileges, browser blocks cross-origin requests.
-      // Attempt proxy fallback for API requests:
-      if (!IS_EXTENSION && (error.message?.includes('Failed to fetch') || error.name === 'TypeError')) {
-        try {
-          console.log(`[DirectFetch] Intentando proxy CORS para: ${redactUrl(url)}`);
-          const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
-          const proxyResp = await fetch(proxyUrl);
-          if (proxyResp.ok) {
-            const proxyText = await proxyResp.text();
-            console.log(`[DirectFetch] Éxito vía proxy CORS. ${proxyText.length} bytes.`);
-            return proxyText;
-          }
-        } catch (proxyErr) {
-          console.error(`[DirectFetch] Proxy CORS falló:`, proxyErr.message);
-        }
-      }
+      // Sin proxys de terceros: los pedidos van solo a Discogs (política de privacidad, privacidad.html).
       throw error;
     }
   });
