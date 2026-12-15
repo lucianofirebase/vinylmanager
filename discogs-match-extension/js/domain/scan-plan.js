@@ -81,7 +81,65 @@
     return item;
   }
 
-  const ScanPlan = { DEFAULT_BATCH_SIZE, COOLDOWN_ITEMS, nextBatchSize, estimateRemainingText, effectiveWorldCount, applyScanResult };
+  // Copias en venta de un disco: Discogs muestra hasta 250 por página (limit=250) y pagina con page=N.
+  const RELEASE_PAGE_SIZE = 250;
+  // Tope de páginas por disco (2000 copias), para no hacer decenas de pedidos con un disco masivo.
+  const MAX_RELEASE_PAGES = 8;
+
+  /** URL de la página `page` de copias en venta de un disco. */
+  function releasePageUrl(releaseId, page = 1) {
+    const base = `https://www.discogs.com/sell/release/${releaseId}?limit=${RELEASE_PAGE_SIZE}`;
+    return page > 1 ? `${base}&page=${page}` : base;
+  }
+
+  /**
+   * Páginas que faltan leer después de la primera (2, 3, …). Solo si la página informó su total
+   * exacto y no entra en una; con el aviso "no se envía a tu país" no hay filas que leer.
+   */
+  function remainingReleasePages(firstResult) {
+    if (!firstResult || !firstResult.worldCountExact || firstResult.hasShippingBlockNotice) return [];
+    const total = firstResult.totalWorldListings || 0;
+    const pages = Math.min(Math.ceil(total / RELEASE_PAGE_SIZE), MAX_RELEASE_PAGES);
+    const out = [];
+    for (let p = 2; p <= pages; p++) out.push(p);
+    return out;
+  }
+
+  /**
+   * Junta la primera página de un disco con las siguientes: todas las copias (sin repetir una
+   * publicación que se corrió de página mientras se leía) y las que no se envían, sumadas.
+   * El total, las estadísticas y el aviso de envío salen de la primera página.
+   */
+  function mergeReleasePages(first, rest) {
+    const pages = [first].concat(rest || []);
+    const seen = new Set();
+    const listings = [];
+    pages.forEach(r => (r.listings || []).forEach(l => {
+      const id = l && l.listingId ? String(l.listingId) : '';
+      if (id) {
+        if (seen.has(id)) return;
+        seen.add(id);
+      }
+      listings.push(l);
+    }));
+    const unshippableLocations = [];
+    pages.forEach(r => (r.unshippableLocations || []).forEach(loc => {
+      if (!unshippableLocations.includes(loc)) unshippableLocations.push(loc);
+    }));
+    const unshippableSum = pages.reduce((sum, r) => sum + (r.unshippableCount || 0), 0);
+    return Object.assign({}, first, {
+      listings,
+      unshippableCount: Math.min(unshippableSum, first.totalWorldListings || unshippableSum),
+      unshippableLocations,
+      isBlockedByShipping: listings.length > 0 ? false : !!first.isBlockedByShipping
+    });
+  }
+
+  const ScanPlan = {
+    DEFAULT_BATCH_SIZE, COOLDOWN_ITEMS, RELEASE_PAGE_SIZE, MAX_RELEASE_PAGES,
+    nextBatchSize, estimateRemainingText, effectiveWorldCount, applyScanResult,
+    releasePageUrl, remainingReleasePages, mergeReleasePages
+  };
 
   if (typeof global !== 'undefined') global.ScanPlan = ScanPlan;
   if (typeof module !== 'undefined' && module.exports) module.exports = ScanPlan;

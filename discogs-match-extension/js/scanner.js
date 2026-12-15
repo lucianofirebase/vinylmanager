@@ -571,6 +571,30 @@ async function loadWantlist() {
 }
 
 
+// Si un disco tiene más copias en venta de las que entran en una página, lee las páginas siguientes
+// y las junta con la primera (ScanPlan decide cuántas y cómo se combinan). Si una página falla, se
+// queda con lo leído hasta ahí; una sesión vencida corta el escaneo como en la primera página.
+async function readRemainingReleasePages(item, firstResult, buyerCountryVal) {
+  const pages = ScanPlan.remainingReleasePages(firstResult);
+  if (pages.length === 0) return firstResult;
+  log(`${item.artist} - ${item.title}: ${firstResult.totalWorldListings} copias en venta, leyendo ${pages.length} página(s) más...`);
+  const rest = [];
+  for (const page of pages) {
+    try {
+      const html = await fetchThroughTab(ScanPlan.releasePageUrl(item.id, page));
+      const pageResult = parseReleaseHTML(html, item.id, buyerCountryVal, 0);
+      if (!pageResult.listings.length && !pageResult.unshippableCount) break;
+      rest.push(pageResult);
+    } catch (e) {
+      if (e && (e.isSessionExpired || (e.message && (e.message.includes('401') || e.message.toLowerCase().includes('session expired'))))) throw e;
+      if (e && (e.isRateLimited || (e.message && e.message.includes('429')))) state.rateLimitTriggered = true;
+      log(`No se pudo leer la página ${page} de copias de ${item.artist} - ${item.title}: ${e.message}`, 'warning');
+      break;
+    }
+  }
+  return ScanPlan.mergeReleasePages(firstResult, rest);
+}
+
 // Step 2: Scan Single Release (Utility)
 async function scanSingleRelease(item, index, totalWants, timeEstText = '', options = {}) {
   const buyerCountryVal = (buyerCountry ? buyerCountry.value : 'Uruguay').trim().toLowerCase();
@@ -733,9 +757,8 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
   log(`Escaneando en vivo (${index + 1}/${totalWants}${timeEstText}): ${item.artist} - ${item.title}...`);
   
   try {
-    const url = `https://www.discogs.com/sell/release/${item.id}?limit=100`;
-    const html = await fetchThroughTab(url);
-    const result = parseReleaseHTML(html, item.id, buyerCountryVal, item.forSaleCount);
+    const html = await fetchThroughTab(ScanPlan.releasePageUrl(item.id));
+    const result = await readRemainingReleasePages(item, parseReleaseHTML(html, item.id, buyerCountryVal, item.forSaleCount), buyerCountryVal);
     parsedListings = result.listings;
     communityStats = result.communityStats;
     totalWorldListings = ScanPlan.effectiveWorldCount(item, result);
