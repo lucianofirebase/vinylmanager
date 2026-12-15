@@ -27,12 +27,43 @@ function updateForwardAndBackButtons() {
     if (text3) text3.textContent = `Ir a mi lista cargada (${state.wants.length} discos)`;
   }
 
-  // Top navbar back button
+  // Flecha <- del header: sube un nivel (ver getParentView). En la base no aparece.
   const navBackBtn = document.getElementById('nav-back-btn');
   if (navBackBtn) {
-    const isRoot = currentAppView === 'wizard-1' && !hasWants;
-    navBackBtn.style.display = isRoot ? 'none' : 'inline-flex';
+    const parent = getParentView(currentAppView, hasWants);
+    navBackBtn.style.display = parent ? 'inline-flex' : 'none';
+    if (parent) {
+      const label = `Volver a ${VIEW_BACK_LABELS[parent.startsWith('wizard-') ? 'wizard' : parent]}`;
+      navBackBtn.setAttribute('aria-label', label);
+      navBackBtn.setAttribute('data-tooltip', label);
+    }
   }
+}
+
+/*
+ * Modelo de navegación (una sola regla para la flecha <-, Escape y el atrás sin historial):
+ *   Lista de deseos = la base cuando hay lista (sin flecha).
+ *   Resultados      = un nivel arriba de la lista: otra pestaña -> Vendedores -> Lista de deseos.
+ *   Bienvenida      = "¿Dónde está tu wishlist?": la base si todavía no hay lista; con lista es un
+ *                     desvío para cambiar de dónde sale ("Cambiar origen") y la flecha vuelve a la lista.
+ * El atrás/adelante del navegador recorre el historial real (cada pantalla nueva es una entrada).
+ */
+const VIEW_BACK_LABELS = {
+  'results-sellers': 'Vendedores',
+  wantlist: 'tu lista de deseos',
+  wizard: 'el paso anterior'
+};
+
+function getParentView(view, hasWants) {
+  if (view.startsWith('results-')) {
+    return view === 'results-sellers' || view === 'results-no-results' ? 'wantlist' : 'results-sellers';
+  }
+  if (view.startsWith('wizard-')) {
+    const step = parseInt(view.split('-')[1] || '1', 10);
+    if (step > 1) return `wizard-${step - 1}`;
+    return hasWants ? 'wantlist' : null;
+  }
+  return null; // wantlist: la base
 }
 
 function navigateToView(viewName, pushHistory = true) {
@@ -111,39 +142,31 @@ function navigateToView(viewName, pushHistory = true) {
 
   updateForwardAndBackButtons();
 
-  if (pushHistory) {
-    try {
-      window.history.pushState({ view: currentAppView }, '', '');
-    } catch (e) {
-      // Ignore in sandboxed environment
-    }
+  recordViewInHistory(pushHistory);
+}
+
+// Cada pantalla nueva es una entrada del historial; sin push, la entrada actual pasa a ser esta vista
+// (así el atrás del navegador siempre sabe a qué vista volver, también la primera).
+function recordViewInHistory(push) {
+  try {
+    const entry = { view: currentAppView };
+    if (push) window.history.pushState(entry, '', '');
+    else window.history.replaceState(entry, '', '');
+  } catch (e) {
+    // Ignore in sandboxed environment
   }
 }
 
 function handleHierarchicalBack(pushHistory = true) {
   if (closeAllModals()) return;
 
-  if (currentAppView.startsWith('results-') && currentAppView !== 'results-sellers') {
-    switchTab('sellers', pushHistory);
+  const parent = getParentView(currentAppView, Boolean(state.wants && state.wants.length > 0));
+  if (!parent) return;
+  if (currentAppView.startsWith('results-') && parent.startsWith('results-')) {
+    switchTab(parent.split('-')[1], pushHistory);
     return;
   }
-  if (currentAppView.startsWith('results')) {
-    if (state.wants && state.wants.length > 0) {
-      navigateToView('wantlist', pushHistory);
-    } else {
-      navigateToView('wizard-1', pushHistory);
-    }
-    return;
-  }
-  if (currentAppView === 'wantlist') {
-    navigateToView('wizard-1', pushHistory);
-    return;
-  }
-  if (currentAppView === 'wizard-1') {
-    if (state.wants && state.wants.length > 0) {
-      navigateToView('wantlist', pushHistory);
-    }
-  }
+  navigateToView(parent, pushHistory);
 }
 
 // Note: log(message, type) and logEventCount are declared in elements.js for global availability across all modules.
@@ -802,6 +825,7 @@ async function initApp() {
     }
 
     updateForwardAndBackButtons();
+    if (!window.history.state) recordViewInHistory(false);
 
     // Si hay un análisis completo guardado, se ofrece restaurarlo (no se restaura solo: lo elige el usuario).
     // Mientras se ofrece, se muestra solo la oferta: la lista de deseos (para marcar favoritos) aparece si

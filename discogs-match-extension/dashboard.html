@@ -58,9 +58,9 @@
       <div class="hdr-actions">
         <div class="hdr-split hdr-desktop-only" data-menu-root>
           <button id="load-wants-btn" class="hdr-btn hdr-split__main"
-            data-tooltip="Descargar o sincronizar tu Wantlist de Discogs" data-tooltip-pos="bottom">
-            <span class="material-symbols-outlined" aria-hidden="true">favorite</span>
-            <span>Cargar deseos</span>
+            data-tooltip="Vuelve a descargar tu lista de deseos de Discogs: suma lo que agregaste y saca lo que quitaste. Empieza de cero (borra los resultados del último análisis)." data-tooltip-pos="bottom">
+            <span class="material-symbols-outlined" aria-hidden="true">sync</span>
+            <span>Actualizar lista</span>
           </button>
           <button type="button" class="hdr-btn hdr-split__caret" data-menu-toggle="hdr-wants-menu"
             aria-haspopup="true" aria-expanded="false" aria-label="Más opciones de la lista de deseos">
@@ -70,7 +70,7 @@
             <div class="hdr-menu__title">Lista de deseos</div>
             <button id="refresh-wants-btn" type="button" class="hdr-menu__row" role="menuitem">
               <span class="material-symbols-outlined" aria-hidden="true">sync</span>
-              <span>Actualizar desde Discogs</span><small>solo lo nuevo</small>
+              <span>Sumar solo lo nuevo</span><small>analiza los discos nuevos y conserva los resultados</small>
             </button>
             <button id="export-sheets-sidebar-btn" type="button" class="hdr-menu__row" role="menuitem">
               <span class="material-symbols-outlined" aria-hidden="true">grid_on</span>
@@ -819,14 +819,14 @@
             <div class="flex items-center gap-2">
               <button id="btn-back-to-wizard"
                 class="px-3 py-1.5 border border-hairline-dark hover:bg-surface-low text-pitch-black font-semibold uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
-                data-tooltip="Volver a la selección de usuario y país" data-tooltip-pos="bottom">
-                <span class="material-symbols-outlined text-[15px]">arrow_back</span>
-                <span>Volver al Inicio</span>
+                data-tooltip="Elegir otra vez de dónde sale tu lista (Discogs o una planilla)" data-tooltip-pos="bottom">
+                <span class="material-symbols-outlined text-[15px]">swap_horiz</span>
+                <span>Cambiar origen</span>
               </button>
               <button id="btn-forward-to-results"
                 class="px-3.5 py-1.5 border border-prada-blue/40 bg-blue-50/60 text-prada-blue font-bold uppercase tracking-wider hover:bg-prada-blue hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer"
                 style="display: none;" data-tooltip="Ir a los resultados del último análisis" data-tooltip-pos="bottom">
-                <span>Ver Resultados</span>
+                <span>Ver resultados</span>
                 <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
               </button>
             </div>
@@ -912,14 +912,14 @@
             <div class="flex items-center gap-3">
               <button id="bottom-btn-back-to-wizard"
                 class="px-3 py-1.5 border border-hairline-dark hover:bg-surface-low text-pitch-black font-semibold uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
-                data-tooltip="Volver a la pantalla de bienvenida" data-tooltip-pos="top">
-                <span class="material-symbols-outlined text-[15px]">arrow_back</span>
-                <span>Inicio</span>
+                data-tooltip="Elegir otra vez de dónde sale tu lista (Discogs o una planilla)" data-tooltip-pos="top">
+                <span class="material-symbols-outlined text-[15px]">swap_horiz</span>
+                <span>Cambiar origen</span>
               </button>
               <button id="bottom-btn-forward-to-results"
                 class="px-3.5 py-1.5 border border-prada-blue/40 bg-blue-50/60 text-prada-blue font-bold uppercase tracking-wider hover:bg-prada-blue hover:text-white transition-colors flex items-center gap-1.5 cursor-pointer"
-                style="display: none;" data-tooltip="Ver resultados del análisis" data-tooltip-pos="top">
-                <span>Resultados</span>
+                style="display: none;" data-tooltip="Ir a los resultados del último análisis" data-tooltip-pos="top">
+                <span>Ver resultados</span>
                 <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
               </button>
               <div class="flex items-center gap-1.5 text-[11px] text-muted-graphite uppercase">
@@ -1870,9 +1870,9 @@
     <!-- Load wantlist -->
     <button id="mobile-load-wants-btn"
       class="flex-1 bg-pitch-black hover:bg-prada-red text-pure-white font-mono font-bold text-[11px] uppercase tracking-wider py-2.5 flex items-center justify-center gap-1.5 transition-colors shadow-xs cursor-pointer disabled:opacity-40"
-      data-tooltip="Cargar o sincronizar catálogo de deseos de Discogs" data-tooltip-pos="top">
-      <span class="material-symbols-outlined text-[16px]">favorite</span>
-      <span>CARGAR</span>
+      data-tooltip="Volver a descargar tu lista de deseos de Discogs" data-tooltip-pos="top">
+      <span class="material-symbols-outlined text-[16px]">sync</span>
+      <span>ACTUALIZAR</span>
     </button>
     <!-- Start scan -->
     <button id="mobile-start-scan-btn"
@@ -1927,6 +1927,7 @@
   <script src="js/domain/scan-plan.js"></script>
   <script src="js/domain/release-tracks.js"></script>
   <script src="js/domain/wantlist-stats.js"></script>
+  <script src="js/domain/wantlist-sync.js"></script>
 
   <!-- Layer 4: Orchestration & Domain Services -->
 
