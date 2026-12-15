@@ -133,11 +133,12 @@
 .hdr-chip__label { color: var(--muted-graphite); }
 .hdr-chip select {
   appearance: none; -webkit-appearance: none; background: transparent !important; border: 0 !important; padding: 0 !important; margin: 0; box-shadow: none !important;
-  font: inherit; font-weight: 600; color: inherit; cursor: pointer;
+  font: inherit; font-weight: 600; line-height: 1.2; color: inherit; cursor: pointer;
 }
 .hdr-chip select:focus { outline: none; }
 .hdr-chip:focus-within { box-shadow: 0 0 0 2px color-mix(in srgb, var(--pitch-black) 25%, transparent); }
 .hdr-chip select option { color: #0B0B0C; background: #fff; }
+.hdr-filters .hdr-chip select option { padding: 6px 10px; }
 .hdr-chip__caret, .hdr-chip__icon { font-size: 16px !important; color: var(--muted-graphite); pointer-events: none; }
 .hdr-chip.is-set { background: var(--pitch-black); border-color: var(--pitch-black); color: var(--pure-white); }
 .hdr-chip.is-set .hdr-chip__label, .hdr-chip.is-set .hdr-chip__caret { color: color-mix(in srgb, var(--pure-white) 65%, transparent); }
@@ -190,10 +191,3 @@
 }
 @media (prefers-reduced-motion: reduce) { .hdr-menu { animation: none; } }
 
-/* dashboard.css trae reglas viejas con id + !important para estos selects: se neutralizan acá. */
-#top-navbar #filter-toolbar .hdr-chip select,
-#top-navbar .hdr-chip select {
-  padding: 0 !important; height: auto !important; border-radius: 0 !important;
-  font-size: 12.5px !important; line-height: 1.2 !important; color: inherit !important; font-weight: 600 !important;
-}
-#top-navbar #sort-by { color: inherit !important; }

@@ -962,9 +962,7 @@ html[data-theme="noir"] .is-refreshing::after {
 }
 
 /* ── Cartelitos [data-tooltip] en capa propia (js/ui/tooltip-layer.js) ──
-   Los pseudo-elementos de dashboard.css quedaban recortados por contenedores con overflow. */
-html.js-tooltips [data-tooltip]::before,
-html.js-tooltips [data-tooltip]::after { content: none !important; display: none !important; }
+   Antes eran ::before/::after de dashboard.css y quedaban recortados por contenedores con overflow. */
 #tooltip-layer {
   position: fixed; left: 0; top: 0; z-index: 2147483000;
   max-width: 320px; padding: 5px 9px;

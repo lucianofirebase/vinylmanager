@@ -1613,11 +1613,6 @@ video {
   box-shadow: 0 12px 24px -6px rgba(131, 85, 0, 0.14), 0 4px 10px rgba(0, 0, 0, 0.04);
 }
 
-.record-card .record-cover-wrapper {
-  position: relative;
-  overflow: hidden;
-  border-radius: 8px;
-}
 
 .record-card .record-cover-wrapper img {
   width: 100%;
@@ -1923,11 +1918,6 @@ body.dark .smart-candidate-card {
   gap: 24px;
 }
 
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-  gap: 24px;
-}
 
 .stats-card-rich {
   background: #FFFFFF !important;
@@ -1972,11 +1962,6 @@ body.dark .smart-candidate-card {
   box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.05) !important;
 }
 
-.stats-album-info {
-  margin-left: 12px !important;
-  flex: 1 !important;
-  min-width: 0 !important;
-}
 
 
 .not-for-sale-tabs {
@@ -2058,21 +2043,7 @@ body.dark .smart-candidate-card {
   text-transform: uppercase !important;
 }
 
-.not-for-sale-list {
-  flex: 1 1 0% !important;
-  min-height: 0 !important;
-  overflow-y: auto !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 8px !important;
-  padding-right: 4px !important;
-}
 
-#stats-not-for-sale-card {
-  min-height: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-}
 
 @media (max-width: 1023px) {
   .not-for-sale-list:not(.is-expanded) {
@@ -2126,13 +2097,6 @@ body.dark .smart-candidate-card {
   background: #FAFAFA !important;
 }
 
-.not-for-sale-info {
-  display: flex !important;
-  align-items: center !important;
-  gap: 12px !important;
-  min-width: 0 !important;
-  flex: 1 !important;
-}
 
 .not-for-sale-cover {
   width: 44px !important;
@@ -2146,10 +2110,6 @@ body.dark .smart-candidate-card {
   box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.05) !important;
 }
 
-.not-for-sale-text {
-  min-width: 0 !important;
-  flex: 1 !important;
-}
 
 .not-for-sale-title {
   font-family: "Hanken Grotesk", sans-serif !important;
@@ -2545,19 +2505,6 @@ body.dark .smart-candidate-card {
 .py-1\.5 { padding-top: 0.375rem !important; padding-bottom: 0.375rem !important; }
 .py-2\.5 { padding-top: 0.625rem !important; padding-bottom: 0.625rem !important; }
 
-/* Filter Toolbar Selects */
-#filter-toolbar select {
-  padding-left: 10px !important;
-  padding-right: 24px !important;
-  padding-top: 6px !important;
-  padding-bottom: 6px !important;
-  font-size: 12px !important;
-  height: 32px !important;
-  border-radius: 8px !important;
-  cursor: pointer !important;
-  line-height: 1.2 !important;
-}
-
 /* ==========================================================================
    COLOR & CONTRAST UTILITIES (PREVENT BLACK ON BLACK / INVISIBLE TEXT)
    ========================================================================== */
@@ -2613,9 +2560,6 @@ body.dark .smart-candidate-card {
   align-items: center !important;
 }
 
-#log-latest-ticker {
-  color: #a3a3a3 !important;
-}
 
 #log-chevron {
   color: #a3a3a3 !important;
@@ -2662,13 +2606,6 @@ body.dark .smart-candidate-card {
   transform: translateX(-2px);
 }
 
-#btn-back-to-wants,
-#btn-back-to-wizard,
-#bottom-btn-back-to-wizard,
-#btn-forward-to-results,
-#bottom-btn-forward-to-results {
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
 
 #btn-back-to-wants:hover,
 #btn-back-to-wizard:hover,
@@ -3063,62 +3000,10 @@ input[type="checkbox"] {
 }
 
 /* ==========================================================================
-   ARCHIVAL LUXURY MICRO-TOOLTIP SYSTEM (PRADA SPECIFICATION)
-   Appears after a brief pause ("un ratito") on hover
+   ELEMENTOS CON [data-tooltip]: el cartelito lo dibuja js/ui/tooltip-layer.js (motion.css #tooltip-layer)
    ========================================================================== */
 [data-tooltip] {
   position: relative;
-}
-
-/* Tooltip Bubble */
-[data-tooltip]::after {
-  content: attr(data-tooltip);
-  position: absolute;
-  bottom: calc(100% + 7px);
-  left: 50%;
-  transform: translateX(-50%) translateY(4px);
-  background-color: #0B0B0C;
-  color: #FFFFFF !important;
-  font-family: "JetBrains Mono", monospace !important;
-  font-size: 10px !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.05em !important;
-  text-transform: uppercase !important;
-  line-height: 1.3 !important;
-  padding: 5px 9px;
-  max-width: 320px;
-  white-space: normal;
-  text-align: center;
-  word-wrap: break-word;
-  display: block;
-  pointer-events: none;
-  opacity: 0;
-  visibility: hidden;
-  z-index: 99999;
-  border: 1px solid #2B2B2C;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-  transition: opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1) 0s,
-              transform 0.18s cubic-bezier(0.16, 1, 0.3, 1) 0s,
-              visibility 0.18s cubic-bezier(0.16, 1, 0.3, 1) 0s;
-}
-
-/* Tooltip Arrow */
-[data-tooltip]::before {
-  content: "";
-  position: absolute;
-  bottom: calc(100% + 3px);
-  left: 50%;
-  transform: translateX(-50%) translateY(4px);
-  border-width: 4px 4px 0 4px;
-  border-style: solid;
-  border-color: #0B0B0C transparent transparent transparent;
-  pointer-events: none;
-  opacity: 0;
-  visibility: hidden;
-  z-index: 100000;
-  transition: opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1) 0s,
-              transform 0.18s cubic-bezier(0.16, 1, 0.3, 1) 0s,
-              visibility 0.18s cubic-bezier(0.16, 1, 0.3, 1) 0s;
 }
 
 /* Elevate hovered element stacking context so tooltips always display in front of siblings */
@@ -3142,77 +3027,6 @@ input[type="checkbox"] {
 #filter-toolbar {
   position: relative !important;
   z-index: 10 !important;
-}
-
-/* Pause on hover (0.32s delay) before showing tooltip */
-[data-tooltip]:hover::after,
-[data-tooltip]:hover::before {
-  opacity: 1;
-  visibility: visible;
-  transform: translateX(-50%) translateY(0);
-  transition-delay: 0.32s;
-}
-
-/* Bottom Position */
-[data-tooltip-pos="bottom"]::after {
-  bottom: auto;
-  top: calc(100% + 7px);
-  transform: translateX(-50%) translateY(-4px);
-}
-[data-tooltip-pos="bottom"]::before {
-  bottom: auto;
-  top: calc(100% + 3px);
-  border-width: 0 4px 4px 4px;
-  border-color: transparent transparent #0B0B0C transparent;
-  transform: translateX(-50%) translateY(-4px);
-}
-[data-tooltip-pos="bottom"]:hover::after,
-[data-tooltip-pos="bottom"]:hover::before {
-  transform: translateX(-50%) translateY(0);
-}
-
-/* Left Position */
-[data-tooltip-pos="left"]::after {
-  bottom: auto;
-  top: 50%;
-  left: auto;
-  right: calc(100% + 7px);
-  transform: translateY(-50%) translateX(4px);
-}
-[data-tooltip-pos="left"]::before {
-  bottom: auto;
-  top: 50%;
-  left: auto;
-  right: calc(100% + 3px);
-  border-width: 4px 0 4px 4px;
-  border-color: transparent transparent transparent #0B0B0C;
-  transform: translateY(-50%) translateX(4px);
-}
-[data-tooltip-pos="left"]:hover::after,
-[data-tooltip-pos="left"]:hover::before {
-  transform: translateY(-50%) translateX(0);
-}
-
-/* Right Position */
-[data-tooltip-pos="right"]::after {
-  bottom: auto;
-  top: 50%;
-  left: calc(100% + 7px);
-  right: auto;
-  transform: translateY(-50%) translateX(-4px);
-}
-[data-tooltip-pos="right"]::before {
-  bottom: auto;
-  top: 50%;
-  left: calc(100% + 3px);
-  right: auto;
-  border-width: 4px 4px 4px 0;
-  border-color: transparent #0B0B0C transparent transparent;
-  transform: translateY(-50%) translateX(-4px);
-}
-[data-tooltip-pos="right"]:hover::after,
-[data-tooltip-pos="right"]:hover::before {
-  transform: translateY(-50%) translateX(0);
 }
 
 /* ==========================================================================
@@ -3305,19 +3119,7 @@ input[type="checkbox"] {
   justify-content: center !important;
 }
 
-.modal-overlay[style*="display: flex"],
-.modal-overlay.open {
-  opacity: 1 !important;
-  visibility: visible !important;
-  pointer-events: auto !important;
-}
 
-.modal-overlay[style*="display: flex"] .modal-content,
-.modal-overlay.open .modal-content {
-  opacity: 1 !important;
-  visibility: visible !important;
-  transform: translateY(0) scale(1) !important;
-}
 
 /* Ensure scan buttons have clean, uninhibited pointer cursors across 100% of their area */
 #manager-start-scan-top-btn,
@@ -3365,25 +3167,7 @@ input[type="checkbox"] {
 .col-span-5 { grid-column: span 5 / span 5 !important; }
 .col-span-7 { grid-column: span 7 / span 7 !important; }
 
-/* Filter Bar Form Controls & Native Select Overrides */
-#filter-toolbar select {
-  -webkit-appearance: none !important;
-  -moz-appearance: none !important;
-  appearance: none !important;
-  background-color: transparent !important;
-  color: inherit !important;
-}
 
-#filter-toolbar select option {
-  background-color: #FFFFFF !important;
-  color: #0B0B0C !important;
-  padding: 6px 10px !important;
-}
-
-#sort-by {
-  color: #0B0B0C !important;
-  font-weight: 700 !important;
-}
 
 /* Compra Inteligente Bento Container Spacing */
 .smart-purchase-card {
@@ -3402,10 +3186,6 @@ input[type="checkbox"] {
   box-sizing: border-box !important;
 }
 
-#results-grid {
-  width: 100% !important;
-  box-sizing: border-box !important;
-}
 
 /* Onboarding Wizard Step 2 Controls */
 #wizard-buyer-country {

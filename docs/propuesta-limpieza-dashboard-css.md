@@ -1,6 +1,6 @@
 # Propuesta: limpieza futura de `dashboard.css`
 
-> **Estado: etapas 0 y 1 hechas (2026-12-15, autorizadas por el usuario); etapas 2–4 pendientes.** `dashboard.css` es CSS legacy protegido; cualquier cambio requiere
+> **Estado: etapas 0, 1 y 2 hechas (2026-12-15, autorizadas por el usuario); etapas 3–4 pendientes.** `dashboard.css` es CSS legacy protegido; cualquier cambio requiere
 > autorización explícita del usuario (ver `CLAUDE.md` y `.claude/rules/ui.md`). Escrita el 2026-12-14.
 
 ## Hecho
@@ -13,8 +13,20 @@
   de colección/comprados, las utilidades de Tailwind sin uso (paleta `surface-*`, `on-*`, `neutral-*`…) y
   clases de componentes viejos (`smart-candidate-*`, `listings-table`, `cond-*`, `stitch-bento-*`).
   Resultado de `compare-styles diff`: 0 diferencias.
-- Las reglas `[data-tooltip]::before/::after` **siguen**: usan atributos, no clases, y `motion.css` las apaga.
-  Van con la etapa 2 junto con su parche.
+- **Etapa 2:** pares regla vieja / parche, y reglas que nunca ganan.
+  - Tooltips: se borraron los `[data-tooltip]::before/::after` (12 reglas) y el `content:none` que los apagaba en
+    `motion.css`. Efecto visible: la casilla de cada disco en la tarjeta de vendedor vuelve a mostrar el tilde
+    (el parche también apagaba su `::before`).
+  - Selects de la barra de filtros: se borraron `#filter-toolbar select` (×2), `… option` y `#sort-by`, y el
+    parche de `header.css` que los neutralizaba; `header.css` (`.hdr-chip select`) tiene ahora lo que faltaba
+    (`line-height: 1.2`, padding de las opciones). Efecto visible: un filtro deshabilitado muestra el cursor de
+    "no disponible", igual que su recuadro.
+  - Reglas que nunca ganan: se apagó cada regla en las 32 pantallas y se miró si cambiaba algún estilo computado de
+    los elementos que toca y sus hijos. Se borraron 12 que nunca cambian nada (stats / no disponibles, contenedor de
+    resultados, botones de navegación, `.modal-overlay.open`…). No se tocaron: reglas base de Tailwind, utilidades
+    sueltas (pueden aplicar en pantallas no cubiertas), reglas de transición/animación (la comparación las apaga) ni
+    selectores repetidos en varias reglas (`.smart-purchase-card`: apagar una sola daba un falso "sin cambios").
+  - `compare-styles diff` contra el original: solo las dos diferencias de arriba.
 
 Las tablas de abajo describen el archivo **antes** de la etapa 1.
 
