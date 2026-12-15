@@ -20,14 +20,33 @@
   }
 
   // extractYouTubeId: función que saca el id de 11 caracteres de una URL de YouTube (modals.js).
+  // Discogs suele tener varios videos del mismo tema (subidas distintas, versiones en vivo, el disco
+  // entero): queda uno por tema, en el orden del tracklist. Los videos que no se reconocen como un tema
+  // van al final, sin repetir id ni título.
   function tracksFromRelease(data, extractYouTubeId = global.extractYouTubeId) {
-    return ((data && data.videos) || [])
+    const tracklist = (data && data.tracklist) || [];
+    const byTrack = new Map();   // índice en el tracklist → primer video de ese tema
+    const others = [];
+    const seenIds = new Set();
+    const seenTitles = new Set();
+    ((data && data.videos) || [])
       .filter(v => v && v.embed !== false) // Discogs marca los que YouTube no deja reproducir fuera de su sitio
-      .map(v => {
-        const t = matchTrack(v.title, data.tracklist);
-        return { id: extractYouTubeId(v.uri || ''), title: t ? [t.position, t.title].filter(Boolean).join(' ') : (v.title || '') };
-      })
-      .filter(t => t.id);
+      .forEach(v => {
+        const id = extractYouTubeId(v.uri || '');
+        if (!id || seenIds.has(id)) return;
+        seenIds.add(id);
+        const t = matchTrack(v.title, tracklist);
+        if (t) {
+          const at = tracklist.findIndex(x => x && x.title === t.title && (x.position || '') === t.position);
+          if (!byTrack.has(at)) byTrack.set(at, { id, title: [t.position, t.title].filter(Boolean).join(' ') });
+          return;
+        }
+        const key = norm(v.title);
+        if (key && seenTitles.has(key)) return;
+        if (key) seenTitles.add(key);
+        others.push({ id, title: v.title || '' });
+      });
+    return [...[...byTrack.entries()].sort((x, y) => x[0] - y[0]).map(([, t]) => t), ...others];
   }
 
   const ReleaseTracks = { matchTrack, tracksFromRelease };

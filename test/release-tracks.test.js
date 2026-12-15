@@ -23,3 +23,22 @@ test('tracksFromRelease: saca los no embebibles y los que no son de YouTube', ()
   assert.deepStrictEqual(tracksFromRelease(data, ytId), [{ id: 'AAAAAAAAAAA', title: 'B2 Racket' }]);
   assert.deepStrictEqual(tracksFromRelease(null, ytId), []);
 });
+
+test('tracksFromRelease: un video por tema, en el orden del disco, sin repetidos', () => {
+  const data = {
+    tracklist: [{ position: 'A1', title: 'Exprés' }, { position: 'A2', title: 'Dónde Estay' }, { position: 'B1', title: 'Zephyr' }],
+    videos: [
+      { uri: 'https://youtu.be/ZZZZZZZZZZ1', title: 'Montei - Zephyr' },
+      { uri: 'https://youtu.be/EEEEEEEEEE1', title: 'Montei - Exprés (Original Mix)' },
+      { uri: 'https://youtu.be/EEEEEEEEEE2', title: 'Montei - Expres [live]' },       // otro video del mismo tema
+      { uri: 'https://youtu.be/ZZZZZZZZZZ1', title: 'Montei - Zephyr (repetido)' },  // mismo video
+      { uri: 'https://youtu.be/FFFFFFFFFF1', title: 'Montei - Full EP' },
+      { uri: 'https://youtu.be/FFFFFFFFFF2', title: 'Montei – Full EP' }               // mismo título, otra subida
+    ]
+  };
+  assert.deepStrictEqual(tracksFromRelease(data, ytId), [
+    { id: 'EEEEEEEEEE1', title: 'A1 Exprés' },
+    { id: 'ZZZZZZZZZZ1', title: 'B1 Zephyr' },
+    { id: 'FFFFFFFFFF1', title: 'Montei - Full EP' }
+  ]);
+});
