@@ -7,6 +7,7 @@
 (function () {
   const ERRORS = {
     denied: 'Cancelaste la autorización en Discogs. Podés intentarlo de nuevo cuando quieras.',
+    window: 'La ventana de Discogs se cerró antes de terminar la autorización. Probá de nuevo.',
     request_token: 'No se pudo iniciar la conexión con Discogs. Probá de nuevo en unos minutos.',
     access_token: 'Discogs no confirmó la autorización. Probá de nuevo.',
     code: 'La autorización venció antes de terminar. Probá de nuevo.',
@@ -66,7 +67,7 @@
     } catch (e) {
       lastError = ERRORS[e && e.reason] || ERRORS.request_token;
       showToast(lastError, 'error', 5000);
-      log(`[Discogs] No se completó la conexión (${(e && e.reason) || 'error'}${e && e.status ? ', Discogs ' + e.status : ''}).`, 'error');
+      log(`[Discogs] No se completó la conexión (${(e && e.reason) || 'error'}${e && e.status ? ', Discogs ' + e.status : ''}${e && e.detail ? ': ' + e.detail : ''}).`, 'error');
     } finally {
       busy = false;
       render();

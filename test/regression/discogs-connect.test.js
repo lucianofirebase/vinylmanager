@@ -212,16 +212,20 @@ describe('conectar con Discogs (OAuth, la extensión hace los pedidos)', () => {
   });
 
   test('cancelar, Discogs saturado (429) o un state ajeno muestran el motivo y no conectan', async () => {
+    // La ventana de autorización termina sin volver: no se asume que el usuario canceló, y el registro guarda
+    // el motivo de Chrome y cuánto estuvo abierta.
+    await ctx.page.evaluate(() => { window.__logs = []; const orig = window.log; window.log = (m, t) => { window.__logs.push(String(m)); return orig(m, t); }; });
     await ctx.page.evaluate(() => { window.__identity.next = new Error('The user did not approve access.'); });
     await clickAction(ctx.page, 'connect');
-    await waitSettingsText(ctx.page, /Cancelaste la autorización/);
+    await waitSettingsText(ctx.page, /La ventana de Discogs se cerró antes de terminar/);
+    assert.ok((await ctx.page.evaluate(() => window.__logs)).some(l => /\(window: The user did not approve access\.; \d+ s\)/.test(l)));
 
     await ctx.page.evaluate(() => { window.__identity.next = 'https://abcdefghijklmnop.chromiumapp.org/discogs#vsm_oauth=error&reason=denied&state=STATE'; });
     await clickAction(ctx.page, 'connect');
     await waitSettingsText(ctx.page, /Cancelaste la autorización/);
 
     svc.flags.requestTokenStatus = 429;
-    await ctx.page.evaluate(() => { window.__logs = []; const orig = window.log; window.log = (m, t) => { window.__logs.push(String(m)); return orig(m, t); }; });
+    await ctx.page.evaluate(() => { window.__logs = []; });
     await clickAction(ctx.page, 'connect');
     await waitSettingsText(ctx.page, /No se pudo iniciar la conexión/);
     svc.flags.requestTokenStatus = 200;

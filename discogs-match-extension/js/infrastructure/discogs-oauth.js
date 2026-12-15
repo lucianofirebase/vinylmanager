@@ -157,11 +157,15 @@
       const pend = await backendPost('/oauth/pending', { return: returnUrl, state, token: req.oauth_token, secret: req.oauth_token_secret });
       if (!pend.ok) throw fail('request_token');
       let finalUrl;
+      const openedAt = Date.now();
       try {
         finalUrl = await id.launchWebAuthFlow({ url: pend.data.authorizeUrl, interactive: true });
-      } catch {
-        // Chrome rechaza cuando el usuario cierra la ventana: equivale a cancelar.
-        throw fail('denied');
+      } catch (e) {
+        // Chrome rechaza cuando la ventana termina sin volver a la extensión: si se cierra, o si una página del
+        // proceso (p. ej. el inicio de sesión de Discogs) no carga. Su mensaje y el tiempo quedan para el registro.
+        const err = fail('window');
+        err.detail = `${String((e && e.message) || e).slice(0, 120)}; ${Math.round((Date.now() - openedAt) / 1000)} s`;
+        throw err;
       }
       return finish(finalUrl, state);
     }
