@@ -43,14 +43,17 @@ function finishRestoreSteps() {
   if (bar) bar.style.width = '100%';
 }
 
-// Los resultados aparecen con un fundido corto en lugar de saltar de golpe.
+// La barra de pestañas y los filtros entran con un fundido corto. La lista de resultados NO se anima:
+// con cientos de tiendas es un bloque enorme, y animarlo obligaba al navegador a repintarlo entero
+// mientras se movía (se veían las tarjetas vacías, sin texto ni imágenes, durante más de un segundo).
+// Web Animations en vez de la clase .restore-reveal: no hace falta forzar un reflow para reiniciarla.
 function revealRestoredResults() {
-  const targets = document.querySelectorAll('#header-nav-row, #filter-toolbar, .results-container');
-  targets.forEach(el => {
-    el.classList.remove('restore-reveal');
-    void el.offsetWidth;
-    el.classList.add('restore-reveal');
-    setTimeout(() => el.classList.remove('restore-reveal'), 700);
+  const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) return;
+  document.querySelectorAll('#header-nav-row, #filter-toolbar').forEach(el => {
+    if (typeof el.animate !== 'function') return;
+    el.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 550, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
   });
 }
 

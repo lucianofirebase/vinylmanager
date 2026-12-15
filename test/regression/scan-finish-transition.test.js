@@ -53,11 +53,13 @@ describe('transición del escaneo a los resultados', () => {
     await page.waitForFunction(() => document.getElementById('status-card').style.display === 'none', null, { timeout: 4000 });
     const after = await page.evaluate(() => ({
       held: document.body.classList.contains('is-finishing-scan'),
-      revealing: document.querySelector('.results-container').classList.contains('restore-reveal'),
+      revealing: document.getElementById('filter-toolbar').getAnimations().length > 0,
+      listAnimated: document.querySelector('.results-container').getAnimations().length > 0 || document.querySelector('.results-container').classList.contains('restore-reveal'),
       leftover: document.getElementById('status-card').className
     }));
     assert.strictEqual(after.held, false);
-    assert.strictEqual(after.revealing, true, 'los resultados entran con fundido');
+    assert.strictEqual(after.revealing, true, 'los filtros entran con fundido');
+    assert.strictEqual(after.listAnimated, false, 'la lista no se anima (con cientos de tiendas se veía vacía mientras se repintaba)');
     assert.strictEqual(after.leftover, 'scan-station-card', 'el panel queda limpio para el próximo escaneo');
   });
 
