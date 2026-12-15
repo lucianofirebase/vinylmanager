@@ -24,6 +24,12 @@ const firstUpload = process.argv.includes('--first-upload');
 
 const manifest = JSON.parse(fs.readFileSync(path.join(SRC, 'manifest.json'), 'utf8'));
 delete manifest.key;
+// Límites de la tienda: la subida falla con un error genérico si se pasan.
+const LIMITS = { name: 75, short_name: 12, description: 132 };
+for (const [field, max] of Object.entries(LIMITS)) {
+  const len = [...String(manifest[field] || '')].length;
+  if (len > max) { console.error(`manifest.json: "${field}" tiene ${len} caracteres; la Chrome Web Store acepta hasta ${max}.`); process.exit(1); }
+}
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vsm-store-'));
 const copy = (from, to) => {
