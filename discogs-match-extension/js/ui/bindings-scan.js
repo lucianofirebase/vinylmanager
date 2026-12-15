@@ -67,11 +67,6 @@ function bindWantlistManagerAndScan() {
 
   if (btnScanWithCache) {
     btnScanWithCache.addEventListener('click', () => {
-      try {
-        if (window.Telemetry?.track) {
-          window.Telemetry.track('SCAN_OPTION_CACHE', 'Usuario eligió escanear con Caché Turbo');
-        }
-      } catch (e) {}
       if (scanRememberCacheChoice && scanRememberCacheChoice.checked) {
         localStorage.setItem('remember_scan_cache_choice', 'true');
       }
@@ -83,11 +78,6 @@ function bindWantlistManagerAndScan() {
 
   if (btnScanLiveDirect) {
     btnScanLiveDirect.addEventListener('click', () => {
-      try {
-        if (window.Telemetry?.track) {
-          window.Telemetry.track('SCAN_OPTION_LIVE', 'Usuario eligió escaneo en vivo sin caché');
-        }
-      } catch (e) {}
       if (scanRememberCacheChoice && scanRememberCacheChoice.checked) {
         localStorage.setItem('remember_scan_cache_choice', 'true');
       }

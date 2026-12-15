@@ -130,10 +130,6 @@ function restoreSessionAndResume(session) {
   startMarketplaceScan(session.currentIndex + 1);
 }
 
-
-
-
-
 var radarAnimFrameId = null;
 window.radarAnimFrameId = null;
 
@@ -339,11 +335,6 @@ async function loadWantlist() {
   }
   
   log(`Cargando lista de deseos para '${state.username}'...`);
-  try {
-    if (window.Telemetry?.track) {
-      window.Telemetry.track('WANTLIST_LOAD_START', `Iniciando carga de Wantlist para ${state.username}`, { username: state.username });
-    }
-  } catch (e) {}
   
   try {
     // Clear previous runs
@@ -515,15 +506,6 @@ async function loadWantlist() {
       console.warn('Could not cache wants in localStorage:', cacheErr);
     }
 
-    try {
-      if (window.Telemetry?.track) {
-        window.Telemetry.track('WANTLIST_LOAD_SUCCESS', `Wantlist cargada con éxito: ${loadedWants.length} discos`, {
-          username: state.username,
-          totalWants: loadedWants.length
-        });
-      }
-    } catch (e) {}
-    
     // Pre-calculate and render stats immediately when wantlist finishes loading
     calculateAndRenderStats();
     enrichWantlistStats();
@@ -544,14 +526,6 @@ async function loadWantlist() {
     
   } catch (error) {
     log(`Error al cargar Wantlist: ${error.message}`, 'error');
-    try {
-      if (window.Telemetry?.track) {
-        window.Telemetry.track('WANTLIST_LOAD_ERROR', `Error al cargar Wantlist: ${error.message}`, {
-          username: state.username,
-          error: error.message
-        });
-      }
-    } catch (e) {}
     const privateModal = document.getElementById('private-wantlist-modal');
     if (privateModal) {
       privateModal.style.display = 'flex';
@@ -569,7 +543,6 @@ async function loadWantlist() {
     }
   }
 }
-
 
 // Si un disco tiene más copias en venta de las que entran en una página, lee las páginas siguientes
 // y las junta con la primera (ScanPlan decide cuántas y cómo se combinan). Si una página falla, se
@@ -822,7 +795,6 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
   }
 }
 
-
 // Step 3: Start Marketplace Scan
 // País de destino y token de Discogs son obligatorios para escanear. Devuelve false (y avisa) si falta alguno.
 // Oculta el aviso flotante de "resultados en caché".
@@ -871,25 +843,8 @@ function announceScanStart(startIndex) {
     if (logCountBadge) logCountBadge.textContent = '0 eventos';
     if (logLatestTicker) logLatestTicker.textContent = 'Iniciando escaneo del marketplace...';
     log('Iniciando escaneo del marketplace...');
-    try {
-      if (window.Telemetry?.track) {
-        window.Telemetry.track('SCAN_STARTED', `Iniciando escaneo del marketplace para ${state.wants.length} discos`, {
-          username: state.username,
-          totalWants: state.wants.length,
-          startIndex
-        });
-      }
-    } catch (e) {}
   } else {
     log(`Reanudando escaneo del marketplace desde el disco ${startIndex + 1}...`, 'info');
-    try {
-      if (window.Telemetry?.track) {
-        window.Telemetry.track('SCAN_RESUMED', `Reanudando escaneo desde disco ${startIndex + 1}`, {
-          username: state.username,
-          startIndex
-        });
-      }
-    } catch (e) {}
   }
   
 }
@@ -1028,17 +983,6 @@ function finishScanUI(interrupted = false) {
       clearScanSession();
     }
     currentAppView = 'results-sellers';
-    try {
-      if (window.Telemetry?.track) {
-        window.Telemetry.track('SCAN_COMPLETED', `Escaneo completado: ${state.groupedSellers.length} vendedores con stock, ${state.allListings.length} ofertas`, {
-          username: state.username,
-          sellersFound: state.groupedSellers.length,
-          listingsFound: state.allListings.length,
-          cancelled: state.cancelRequested,
-          interrupted
-        });
-      }
-    } catch (e) {}
   } else {
     toggleFiltersState(false);
     if (state.wants && state.wants.length > 0) {
@@ -1055,14 +999,6 @@ function finishScanUI(interrupted = false) {
       }
     }
 
-    try {
-      if (window.Telemetry?.track && !state.cancelRequested && !interrupted) {
-        window.Telemetry.track('SCAN_ZERO_RESULTS', `Escaneo finalizado sin resultados para ${state.wants ? state.wants.length : 0} discos`, {
-          username: state.username,
-          wantsCount: state.wants ? state.wants.length : 0
-        });
-      }
-    } catch (e) {}
   }
   updateForwardAndBackButtons();
 
@@ -1194,7 +1130,6 @@ async function startMarketplaceScan(startIndex = 0) {
     finishScanUI(scanInterrupted);
   }
 }
-
 
 // Step 4: Incremental Wantlist Refresh
 async function refreshWantlistIncremental() {
@@ -1389,7 +1324,6 @@ async function refreshWantlistIncremental() {
   }
 }
 
-
 // Reescanea en vivo (sin caché) solo los discos indicados y actualiza ofertas, vendedores y resultados.
 // Devuelve cuántos discos se escanearon. onProgress(hechos, total) se llama después de cada lote.
 async function rescanReleases(items, onProgress = null) {
@@ -1431,13 +1365,7 @@ function cancelScan() {
   state.cancelRequested = true;
   cancelScanBtn.textContent = 'Cancelando...';
   log('Solicitando cancelación del escaneo...');
-  try {
-    if (window.Telemetry?.track) {
-      window.Telemetry.track('SCAN_CANCELLED', 'Usuario solicitó cancelar el escaneo', { username: state.username });
-    }
-  } catch (e) {}
 }
-
 
 async function clearScanCache() {
   let localKeysCount = 0;
@@ -1495,9 +1423,6 @@ async function clearScanCache() {
   }
 }
 window.clearScanCache = clearScanCache;
-
-
-
 
 // ==========================================
 // Discogs User Collection (Purchased Records) Sync

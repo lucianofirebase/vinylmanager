@@ -37,11 +37,6 @@ function updateForwardAndBackButtons() {
 
 function navigateToView(viewName, pushHistory = true) {
   closeAllModals();
-  try {
-    if (window.Telemetry?.track) {
-      window.Telemetry.track('NAVIGATE_VIEW', `Navegación a vista: ${viewName}`, { view: viewName, username: state.username });
-    }
-  } catch (e) {}
 
   const emptyState = document.getElementById('empty-state');
   const wantlistManager = document.getElementById('wantlist-manager');
@@ -154,9 +149,7 @@ function handleHierarchicalBack(pushHistory = true) {
   }
 }
 
-
 // Note: log(message, type) and logEventCount are declared in elements.js for global availability across all modules.
-
 
 function updateUserDropdownInfo() {
   const statusBadge = document.getElementById('user-dropdown-status-badge');
@@ -319,11 +312,6 @@ function disconnectUserSession(showNotification = true) {
   if (showNotification) {
     showToast('Sesión desconectada. Modo testing sin cuenta activado.', 'info');
     log('Sesión desconectada por el usuario (Modo Testing).', 'info');
-    try {
-      if (window.Telemetry?.track) {
-        window.Telemetry.track('USER_DISCONNECTED', 'Usuario desconectó la sesión (Modo Invitado / Testing)');
-      }
-    } catch (e) {}
   }
 }
 
@@ -397,11 +385,6 @@ function setLoggedInUser(username) {
   state.username = username;
   localStorage.removeItem('discogs_session_disconnected');
   localStorage.setItem('discogs_username', username);
-  try {
-    if (window.Telemetry?.track) {
-      window.Telemetry.track('USER_LOGGED_IN', `Usuario conectado: ${username}`, { username });
-    }
-  } catch (e) {}
   
   if (connectionStatus) {
     connectionStatus.textContent = 'ACTIVO';
@@ -520,7 +503,6 @@ async function detectDiscogsSession() {
   
   return null;
 }
-
 
 function goToWizardStep(stepNum) {
   const panes = document.querySelectorAll('.wizard-step-pane');
@@ -643,7 +625,6 @@ function saveWizardManualUsername() {
   }
 }
 
-
 function checkHardwareAcceleration() {
   try {
     const canvas = document.createElement('canvas');
@@ -692,7 +673,6 @@ function showGPUWarningBanner() {
   }
 }
 
-
 // ===============================================
 // TAB SWITCHING FUNCTION
 // ===============================================
@@ -701,11 +681,6 @@ function switchTab(tabName, pushHistory = false) {
   state.currentTab = tabName;
   currentAppView = `results-${tabName}`;
   updateForwardAndBackButtons();
-  try {
-    if (window.Telemetry?.track) {
-      window.Telemetry.track('TAB_SWITCH', `Pestaña cambiada a: ${tabName}`, { tab: tabName, username: state.username });
-    }
-  } catch (e) {}
   const tabBtnSellers = document.getElementById('tab-btn-sellers');
   const tabBtnLocal = document.getElementById('tab-btn-local');
   const tabBtnStats = document.getElementById('tab-btn-stats');
@@ -1174,8 +1149,6 @@ document.addEventListener('click', (e) => {
     }
   }
 });
-
-
 
 window.navigateToView = navigateToView;
 window.switchTab = switchTab;

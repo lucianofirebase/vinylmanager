@@ -161,33 +161,18 @@ function bindOnboardingChoice() {
     if (onboardStepChoice) onboardStepChoice.style.display = 'flex';
     if (onboardPaneDiscogs) onboardPaneDiscogs.style.display = 'none';
     if (onboardPaneSheet) onboardPaneSheet.style.display = 'none';
-    try {
-      if (window.Telemetry?.track) {
-        window.Telemetry.track('ONBOARDING_VIEW_CHOICE', 'Usuario volvió al menú de bienvenida');
-      }
-    } catch (e) {}
   };
 
   const showDiscogsPane = () => {
     if (onboardStepChoice) onboardStepChoice.style.display = 'none';
     if (onboardPaneDiscogs) onboardPaneDiscogs.style.display = 'block';
     if (onboardPaneSheet) onboardPaneSheet.style.display = 'none';
-    try {
-      if (window.Telemetry?.track) {
-        window.Telemetry.track('CHOICE_DISCOGS', 'Usuario seleccionó conectar cuenta de Discogs');
-      }
-    } catch (e) {}
   };
 
   const showSheetPane = () => {
     if (onboardStepChoice) onboardStepChoice.style.display = 'none';
     if (onboardPaneDiscogs) onboardPaneDiscogs.style.display = 'none';
     if (onboardPaneSheet) onboardPaneSheet.style.display = 'block';
-    try {
-      if (window.Telemetry?.track) {
-        window.Telemetry.track('CHOICE_SHEET', 'Usuario seleccionó importar catálogo local');
-      }
-    } catch (e) {}
   };
 
   if (choiceBtnDiscogs) choiceBtnDiscogs.addEventListener('click', showDiscogsPane);

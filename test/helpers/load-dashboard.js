@@ -3,7 +3,7 @@
  * (el Chrome/Edge instalado, vía playwright-core: no descarga navegadores).
  *
  * - Sirve los archivos desde disco bajo un origen falso (http://vsm.test/).
- * - Bloquea TODA petición externa (Discogs, Firestore, Google Fonts...): sin red real.
+ * - Bloquea TODA petición externa (Discogs, Google Fonts...): sin red real.
  * - Simula el objeto `chrome` de una extensión MV3 (storage.local en memoria, tabs, runtime).
  * - Junta errores de página (excepciones no capturadas) y console.error.
  */

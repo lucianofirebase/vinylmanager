@@ -446,15 +446,6 @@ function handleRunLocalMatch() {
     : [];
   
   state.localMatches = matches;
-  try {
-    if (window.Telemetry?.track) {
-      window.Telemetry.track('LOCAL_MATCHING_COMPLETED', `Cotejo local finalizado: ${matches.length} coincidencias encontradas`, {
-        totalRows: rows.length,
-        matchCount: matches.length,
-        username: state.username
-      });
-    }
-  } catch (e) {}
   closeLocalSheetModal();
   
   const tabBtnLocal = document.getElementById('tab-btn-local');
@@ -621,14 +612,6 @@ function renderLocalMatches() {
 async function copyLocalMatchesToClipboard() {
   const matches = state.localMatches || [];
   if (matches.length === 0) return;
-  try {
-    if (window.Telemetry?.track) {
-      window.Telemetry.track('ORDER_COPIED_WHATSAPP', `Pedido para WhatsApp copiado: ${matches.length} vinilos coincidentes`, {
-        matchCount: matches.length,
-        username: state.username
-      });
-    }
-  } catch (e) {}
   
   const textLines = ['¡Hola! Me interesan los siguientes vinilos de su catálogo:', ''];
   matches.forEach((m, idx) => {

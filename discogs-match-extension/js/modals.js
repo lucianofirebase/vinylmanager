@@ -7,7 +7,6 @@
 // UNIFIED SCREEN & NAVIGATION MANAGER
 // ==========================================
 
-
 function closeAllModals() {
   const modals = [
     document.getElementById('export-sheets-modal'),
@@ -174,11 +173,6 @@ function openSettingsModal() {
   modal.style.display = 'flex';
   modal.classList.add('open');
 
-  try {
-    if (window.Telemetry?.track) {
-      window.Telemetry.track('SETTINGS_MODAL_OPEN', 'Usuario abrió el panel de personalización');
-    }
-  } catch (e) {}
 }
 
 function updateSettingsExchangeRateUI(currencyCode) {
@@ -374,18 +368,6 @@ function applySettingsFromModal() {
 
   showToast('Ajustes y preferencias guardados con éxito', 'success');
 
-  try {
-    if (window.Telemetry?.track) {
-      window.Telemetry.track('SETTINGS_SAVED', 'Ajustes de personalización actualizados', {
-        cacheMode: isTurbo ? 'turbo' : 'live',
-        currency: currSelect?.value,
-        country: countrySelect?.value,
-        minCondition: minCondSelect?.value,
-        uyuRate: rateInput?.value
-      });
-    }
-  } catch (e) {}
-
   closeSettingsModal();
 }
 
@@ -407,11 +389,6 @@ function clearScanCacheAction() {
     showToast(`Caché liberado: ${keysToRemove.length} elementos eliminados`, 'info');
   }
 
-  try {
-    if (window.Telemetry?.track) {
-      window.Telemetry.track('CACHE_PURGED', 'Caché de escaneo purgado');
-    }
-  } catch (e) {}
 }
 
 function resetDefaultSettingsAction() {
@@ -594,14 +571,6 @@ async function handleCopySheetsAction() {
 function handleDownloadCsvAction() {
   const scopeRadio = document.querySelector('input[name="export-scope"]:checked');
   const scope = scopeRadio ? scopeRadio.value : 'all';
-  try {
-    if (window.Telemetry?.track) {
-      window.Telemetry.track('EXPORT_CSV', `Usuario exportó datos a CSV: tipo '${scope}'`, {
-        scope,
-        username: state.username
-      });
-    }
-  } catch (e) {}
   
   const usernameStr = state.username ? state.username : 'discogs';
   const dateStr = new Date().toISOString().slice(0, 10);
@@ -663,11 +632,6 @@ window.addEventListener('resize', () => {
   }
 });
 
-
-
-
-
-
 function openScanCacheModal(e) {
   if (e && typeof e.preventDefault === 'function') e.preventDefault();
   const scanCacheModal = document.getElementById('scan-cache-modal');
@@ -679,15 +643,6 @@ function openScanCacheModal(e) {
     }
     return;
   }
-
-  try {
-    if (window.Telemetry?.track) {
-      window.Telemetry.track('SCAN_MODAL_OPEN', `Usuario abrió modal de escaneo para ${state.wants.length} vinilos`, {
-        wantsCount: state.wants.length,
-        username: state.username
-      });
-    }
-  } catch (err) {}
 
   const rememberPref = localStorage.getItem('remember_scan_cache_choice') === 'true';
   if (rememberPref) {

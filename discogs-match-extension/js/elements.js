@@ -134,14 +134,6 @@ function log(message, type = 'info') {
     statusLogs.scrollTop = statusLogs.scrollHeight;
   }
 
-  // Forward to remote Firebase Telemetry logger for iPhone / remote devices
-  if (window.Telemetry) {
-    if (type === 'error') {
-      window.Telemetry.error(message);
-    } else if (type === 'success' || message.includes('Iniciando') || message.includes('cargada') || message.includes('Escaneo') || message.includes('Usuario')) {
-      window.Telemetry.info(message);
-    }
-  }
 }
 
 window.log = log;
