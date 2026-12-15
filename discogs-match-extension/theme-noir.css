@@ -728,3 +728,5 @@ html[data-theme="noir"] #input-fallback {
 html[data-theme="noir"] .bg-stone-300 { background-color: var(--noir-elevated) !important; }
 
 html[data-theme="noir"] .stock-check-badge.is-available { color: var(--noir-emerald); border-color: color-mix(in srgb, var(--noir-emerald) 45%, transparent); background: color-mix(in srgb, var(--noir-emerald) 10%, transparent); }
+
+html[data-theme="noir"] .discogs-connect__icon { color: var(--noir-emerald); }

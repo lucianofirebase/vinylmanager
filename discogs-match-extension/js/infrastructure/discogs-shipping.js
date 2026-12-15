@@ -228,10 +228,14 @@
       const auth = typeof global.getDiscogsAuthHeader === 'function' ? global.getDiscogsAuthHeader() : null;
       if (auth) headers['Authorization'] = auth;
 
-      const resp = await fetch(url, {
-        method: 'GET',
-        headers
-      });
+      // Cuenta conectada por OAuth: el backend firma el pedido (js/infrastructure/discogs-oauth.js).
+      const oauth = global.DiscogsOAuth;
+      const resp = (oauth && oauth.isConnected() && url.startsWith('https://api.discogs.com/'))
+        ? await oauth.fetchApi(url)
+        : await fetch(url, {
+          method: 'GET',
+          headers
+        });
 
       if (!resp.ok) {
         const error = new Error(`HTTP Error ${resp.status}`);

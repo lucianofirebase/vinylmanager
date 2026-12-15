@@ -179,7 +179,7 @@ function updateUserDropdownInfo() {
       userText.textContent = state.username;
     }
     if (subtextEl) {
-      subtextEl.textContent = 'Sesión vinculada a Discogs';
+      subtextEl.textContent = DiscogsOAuth.isConnected() ? 'Cuenta conectada con Discogs' : 'Sesión vinculada a Discogs';
     }
     if (btnDisconnect) {
       btnDisconnect.style.display = 'flex';
@@ -1002,6 +1002,9 @@ async function initApp() {
     if (isDisconnectedTesting) {
       log('Iniciando en modo desconectado para pruebas...', 'info');
       setDisconnectedUser();
+    } else if (DiscogsOAuth.isConnected()) {
+      // Cuenta conectada por OAuth: su usuario manda (js/infrastructure/discogs-oauth.js).
+      setLoggedInUser(DiscogsOAuth.getUsername());
     } else {
       const detectedUser = await detectDiscogsSession();
       if (detectedUser) {

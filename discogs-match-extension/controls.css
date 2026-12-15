@@ -117,3 +117,23 @@ select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
 /* Chequeo rápido de stock (lista "sin stock directo", js/ui/rescan-controls.js:stockCheckBadge). */
 .stock-check-badge { display: inline-block; }
 .stock-check-badge.is-available { color: var(--color-green); border-color: color-mix(in srgb, var(--color-green) 45%, transparent); background: color-mix(in srgb, var(--color-green) 8%, transparent); }
+
+/* Conectar con Discogs por OAuth (js/ui/discogs-connect.js) */
+.discogs-connect { display: flex; flex-direction: column; gap: 0.5rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.discogs-connect__btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; height: 42px;
+  border: 1px solid var(--pitch-black); background: var(--pitch-black); color: var(--pure-white);
+  font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.discogs-connect__btn:hover:not(:disabled) { background: var(--prada-red); border-color: var(--prada-red); }
+.discogs-connect__btn:disabled { opacity: 0.7; cursor: wait; }
+.discogs-connect__btn:focus-visible, .discogs-connect__link:focus-visible { outline: 2px solid var(--prada-red); outline-offset: 2px; }
+.discogs-connect__btn .material-symbols-outlined { font-size: 18px; }
+.discogs-connect__hint { margin: 0; color: var(--muted-graphite); font-size: 10px; line-height: 1.5; }
+.discogs-connect__error { margin: 0; padding: 0.5rem 0.65rem; border: 1px solid color-mix(in srgb, var(--prada-red) 40%, transparent); background: var(--prada-red-bg); color: var(--prada-red); font-size: 10.5px; line-height: 1.45; }
+.discogs-connect.is-connected { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 0.5rem; padding: 0.6rem 0.75rem; border: 1px solid var(--hairline-light, #E5E3DC); background: var(--pure-white); font-size: 11px; color: var(--pitch-black); }
+.discogs-connect__icon { font-size: 18px; color: var(--color-green); }
+.discogs-connect__text { flex: 1; min-width: 0; }
+.discogs-connect__link { border: 0; border-bottom: 1px solid currentColor; background: none; padding: 0; color: var(--muted-graphite); font: inherit; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; cursor: pointer; }
+.discogs-connect__link:hover { color: var(--prada-red); }

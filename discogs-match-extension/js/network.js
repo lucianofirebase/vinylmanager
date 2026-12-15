@@ -83,10 +83,15 @@ async function fetchDirect(url, options = {}) {
         const waited = await discogsRateLimiter.waitTurn();
         if (waited > 0) console.log(`[RateLimit] Quedaban pocos pedidos a la API de Discogs: espera de ${(waited / 1000).toFixed(1)}s`);
       }
-      const response = await fetch(url, {
-        method: options.method || 'GET',
-        headers: headers
-      });
+      // Con la cuenta conectada por OAuth, el backend firma el pedido (js/infrastructure/discogs-oauth.js);
+      // si no, sigue el token personal de siempre.
+      const viaOAuth = isDiscogsApi && (options.method || 'GET') === 'GET' && DiscogsOAuth.isConnected();
+      const response = viaOAuth
+        ? await DiscogsOAuth.fetchApi(url)
+        : await fetch(url, {
+          method: options.method || 'GET',
+          headers: headers
+        });
       if (isDiscogsApi) discogsRateLimiter.noteResponse(response.headers);
       console.log(`[DirectFetch] Status respuesta: ${response.status} para URL: ${url}`);
       if (response.status === 429) {
@@ -239,7 +244,7 @@ async function fetchThroughTab(url, options = {}) {
   if (url.includes('api.discogs.com')) {
     const authHeader = (options.headers && options.headers['Authorization']) || 
       (typeof getDiscogsAuthHeader === 'function' ? getDiscogsAuthHeader() : null);
-    if (authHeader) {
+    if (authHeader || DiscogsOAuth.isConnected()) {
       try {
         const res = await fetchDirect(url, options);
         if (res && res.length > 0) return res;
