@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Codificador (WebCodecs) del vídeo</title>
+<script src="soundtrack.js"></script>
+<script>
+'use strict';
+/* Lo maneja render.js: recibe cuadros PNG, los codifica a H.264 y genera el audio AAC. */
+const V = { enc: null, chunks: [], desc: null, err: null };
+const toB64 = u => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+const descBytes = d => new Uint8Array(ArrayBuffer.isView(d) ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : d.slice(0));
+function grab(store) {
+  return (chunk, md) => {
+    const data = new Uint8Array(chunk.byteLength);
+    chunk.copyTo(data);
+    store.chunks.push({ ts: chunk.timestamp, key: chunk.type === 'key', data });
+    if (!store.desc && md && md.decoderConfig && md.decoderConfig.description) store.desc = descBytes(md.decoderConfig.description);
+  };
+}
+const pack = store => ({ desc: toB64(store.desc), chunks: store.chunks.map(c => ({ ts: c.ts, key: c.key, data: toB64(c.data) })) });
+
+window.initVideo = async cfg => {
+  if (!(await VideoEncoder.isConfigSupported(cfg)).supported) throw new Error(`Config de vídeo no soportada: ${cfg.codec}`);
+  V.enc = new VideoEncoder({ output: grab(V), error: e => { V.err = String(e); } });
+  V.enc.configure(cfg);
+};
+window.addFrame = async (b64, i, fps) => {
+  if (V.err) throw new Error(V.err);
+  const blob = await (await fetch(`data:image/png;base64,${b64}`)).blob();
+  const bmp = await createImageBitmap(blob);
+  const frame = new VideoFrame(bmp, { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) });
+  V.enc.encode(frame, { keyFrame: i % fps === 0 });
+  frame.close();
+  bmp.close();
+  while (V.enc.encodeQueueSize > 3) await new Promise(r => setTimeout(r, 4));
+};
+window.finishVideo = async () => {
+  await V.enc.flush();
+  if (V.err) throw new Error(V.err);
+  return pack(V);
+};
+window.makeAudio = async (sr, bitrate) => {
+  const buf = await renderSoundtrack(sr);
+  const A = { chunks: [], desc: null, err: null };
+  const enc = new AudioEncoder({ output: grab(A), error: e => { A.err = String(e); } });
+  enc.configure({ codec: 'mp4a.40.2', sampleRate: sr, numberOfChannels: 2, bitrate });
+  const L = buf.getChannelData(0), R = buf.getChannelData(1);
+  for (let i = 0; i < buf.length; i += 4800) {
+    const n = Math.min(4800, buf.length - i);
+    const data = new Float32Array(n * 2);
+    data.set(L.subarray(i, i + n), 0);
+    data.set(R.subarray(i, i + n), n);
+    const ad = new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round((i * 1e6) / sr), data });
+    enc.encode(ad);
+    ad.close();
+  }
+  await enc.flush();
+  if (A.err) throw new Error(A.err);
+  // Nivel por compás (2 s) para revisar la mezcla sin escucharla
+  const bars = [];
+  let peak = 0;
+  for (let b = 0; b < buf.length / (2 * sr); b++) {
+    let s = 0;
+    for (let i = b * 2 * sr; i < Math.min(buf.length, (b + 1) * 2 * sr); i++) { s += L[i] * L[i] + R[i] * R[i]; peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i])); }
+    bars.push(+(10 * Math.log10(s / (4 * sr))).toFixed(1));
+  }
+  return { sampleRate: sr, ...pack(A), stats: { peak: +peak.toFixed(3), rmsDbPorCompas: bars } };
+};
+</script>
+</head>
+<body></body>
+</html>

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Discogs Wishlist Matcher — vídeo vertical 20 s</title>
+<style>
+:root{
+  --bg:#141413;--card:#1C1C1B;--surface:#222221;--elev:#2A2A28;--line:#302F2D;--line2:#43423F;
+  --ink:#E3E1DA;--muted:#A8A69F;--soft:#8E8C86;--red:#EE6A5F;--redbg:#2C1A18;--yellow:#F2C21B;--green:#7EC79C;
+  --display:"Bahnschrift","Segoe UI Variable Display","Segoe UI",sans-serif;
+  --body:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  --mono:Consolas,"Cascadia Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:var(--bg)}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;color:var(--ink);font-family:var(--body);
+  background:radial-gradient(95% 55% at 50% 40%,#1f1e1b 0%,var(--bg) 62%,#0c0c0b 100%)}
+.el{position:absolute;transform-origin:50% 50%}
+.h{font-family:var(--display);font-weight:700;font-stretch:75%;font-size:118px;line-height:1.02;
+  text-transform:uppercase;white-space:nowrap;letter-spacing:-.004em}
+.center{text-align:center}
+.red{color:var(--red)}.yellow{color:var(--yellow)}.green{color:var(--green)}.soft{color:var(--soft)}
+.kicker{font-family:var(--mono);font-size:28px;letter-spacing:.22em;text-transform:uppercase;color:var(--soft);white-space:nowrap}
+.kicker.yellow{color:var(--yellow)}
+.num{font-family:var(--display);font-weight:700;font-stretch:75%;line-height:1;white-space:nowrap}
+.sub{font-family:var(--body);font-size:44px;line-height:1.28;color:var(--muted)}
+.mask{overflow:hidden}
+.glow{position:absolute;border-radius:50%;pointer-events:none}
+.glow i{position:absolute;inset:0;border-radius:50%}
+
+/* Tapas de disco inventadas (arte abstracto, ningún disco real) */
+.cover{width:160px;height:160px;border-radius:12px;box-shadow:0 22px 44px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.07)}
+.cover.sm{width:130px;height:130px;border-radius:10px}
+.c1{background:radial-gradient(circle at 36% 42%,#EE6A5F 0 27%,transparent 28%),linear-gradient(160deg,#E0B866,#A97B2C)}
+.c2{background:repeating-linear-gradient(0deg,#92B4E8 0 13px,#1B2840 13px 26px)}
+.c3{background:linear-gradient(135deg,#7EC79C 0 50%,#0F2419 50%)}
+.c4{background:radial-gradient(circle at 50% 100%,#F2C21B 0 46%,transparent 47%),#0d0d0c}
+.c5{background:radial-gradient(circle at 70% 30%,#E3E1DA 0 9%,transparent 10%),linear-gradient(180deg,#8AAAE6,#3E2B5E)}
+.city{font-family:var(--mono);font-size:23px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);
+  text-align:center;white-space:nowrap}
+.price{font-family:var(--mono);font-size:27px;font-weight:700;color:var(--red);background:var(--redbg);
+  border:2px solid rgba(238,106,95,.42);border-radius:999px;height:52px;line-height:48px;text-align:center;white-space:nowrap}
+.pill{display:inline-block;font-family:var(--mono);font-size:30px;font-weight:700;letter-spacing:.12em;
+  text-transform:uppercase;padding:14px 30px;border-radius:999px;background:var(--yellow);color:#141413}
+
+/* Vinilo (mismo diseño que el ícono de la extensión) */
+.vinyl .shadow{position:absolute;inset:0;border-radius:50%;box-shadow:0 40px 90px rgba(0,0,0,.6)}
+.vinyl .disc{position:absolute;inset:0;width:100%;height:100%}
+.vinyl .sheen{position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(from 25deg,transparent 0deg,rgba(255,255,255,.12) 28deg,transparent 62deg,transparent 185deg,rgba(255,255,255,.08) 212deg,transparent 245deg);
+  -webkit-mask:radial-gradient(circle,transparent 0 39.5%,#000 40%);mask:radial-gradient(circle,transparent 0 39.5%,#000 40%)}
+.ring{border:6px solid var(--yellow);border-radius:50%}
+
+.card{background:var(--card);border:2px solid var(--line);border-radius:28px}
+.bar{height:12px;border-radius:6px;background:var(--elev);overflow:hidden}
+.bar b{display:block;height:100%;width:0;border-radius:6px;background:var(--yellow)}
+.dot{display:inline-block;width:16px;height:16px;border-radius:50%;background:var(--yellow);margin-right:16px;vertical-align:1px}
+.cols{position:absolute;left:40px;right:40px;top:150px;display:flex;gap:40px}
+.cols>div{flex:1}
+.cols .num{font-size:120px}
+
+.rank .rk{position:absolute;left:34px;top:30px;font-family:var(--display);font-weight:700;font-size:72px;line-height:1;color:var(--soft)}
+.rank .name{position:absolute;left:112px;top:28px;font-family:var(--mono);font-size:34px;font-weight:700;color:var(--ink)}
+.rank .meta{position:absolute;left:112px;top:74px;font-size:26px;color:var(--soft)}
+.rank .score{position:absolute;right:38px;top:24px;font-family:var(--display);font-weight:700;font-stretch:75%;font-size:84px;line-height:1}
+.rank .bar{position:absolute;left:112px;right:38px;bottom:24px;height:10px}
+.rank .tag{position:absolute;right:28px;top:-24px;font-family:var(--mono);font-size:22px;font-weight:700;letter-spacing:.14em;
+  text-transform:uppercase;background:var(--yellow);color:#141413;border-radius:999px;padding:8px 18px}
+
+.receipt .row{position:absolute;left:40px;right:40px;display:flex;justify-content:space-between;
+  font-family:var(--mono);font-size:34px;color:var(--muted)}
+.receipt .row b{color:var(--ink);font-weight:700}
+.receipt .sep{position:absolute;left:40px;right:40px;top:176px;border-top:3px dashed var(--line2)}
+.receipt .total{top:204px;align-items:center}
+.receipt .total .num{font-size:104px;color:var(--ink)}
+
+.parcel{position:absolute;top:52px;width:84px;height:84px;color:var(--soft)}
+.parcel svg{width:100%;height:100%}
+.parcel .x{position:absolute;left:4px;top:76px;width:106px;height:7px;border-radius:4px;background:var(--red);transform-origin:0 50%}
+.strike{position:absolute;left:-10px;right:-10px;top:52%;height:9px;border-radius:5px;background:var(--red);transform-origin:0 50%}
+
+.chips{display:flex;flex-wrap:wrap;gap:16px}
+.chip{display:inline-flex;align-items:center;gap:14px;font-size:31px;color:var(--ink);background:var(--surface);
+  border:2px solid var(--line2);border-radius:999px;padding:14px 28px;white-space:nowrap}
+.chip b{color:var(--yellow);font-family:"Segoe UI Symbol",var(--body)}
+.foot{font-family:var(--mono);font-size:22px;letter-spacing:.12em;text-transform:uppercase;color:#6F6D68}
+
+.urlbox{border:3px solid var(--yellow);border-radius:24px;background:rgba(242,194,27,.06);
+  display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:37px;color:var(--ink);white-space:nowrap}
+.urlbox i{display:inline-block;width:20px;height:44px;margin-left:4px;background:var(--yellow)}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="scene.js"></script>
+</body>
+</html>

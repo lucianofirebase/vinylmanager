@@ -17,6 +17,9 @@ discogs_cache.json
 dist/
 test-results/
 
+# Vídeo promocional renderizado (promo/render.js): pesa MB y entraría al .zip de instalación
+promo/out/
+
 # Configuración local del auditor Python (puede tener claves de Discogs). Plantilla: scripts/config.example.json
 scripts/config.json
 
