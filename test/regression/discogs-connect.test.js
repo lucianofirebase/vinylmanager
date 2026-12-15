@@ -51,7 +51,13 @@ describe('conectar con Discogs (OAuth)', () => {
       window.__identity = { urls: [], next: null };
       chrome.identity = {
         getRedirectURL: (p) => 'https://abcdefghijklmnop.chromiumapp.org/' + p,
-        launchWebAuthFlow: async ({ url }) => { window.__identity.urls.push(url); const n = window.__identity.next; if (n instanceof Error) throw n; return n; }
+        // Como el backend real: devuelve el state que recibió en /oauth/start.
+        launchWebAuthFlow: async ({ url }) => {
+          window.__identity.urls.push(url);
+          const n = window.__identity.next;
+          if (n instanceof Error) throw n;
+          return n.replace('STATE', new URL(url).searchParams.get('state'));
+        }
       };
     });
   });
@@ -72,7 +78,7 @@ describe('conectar con Discogs (OAuth)', () => {
     assert.strictEqual(before.hidden, false);
     assert.match(before.text, /Conectar con Discogs .*No hace falta generar ningún token/);
 
-    await ctx.page.evaluate((code) => { window.__identity.next = 'https://abcdefghijklmnop.chromiumapp.org/discogs#vsm_oauth=ok&code=' + code; }, CODE);
+    await ctx.page.evaluate((code) => { window.__identity.next = 'https://abcdefghijklmnop.chromiumapp.org/discogs#vsm_oauth=ok&code=' + code + '&state=STATE'; }, CODE);
     await ctx.page.evaluate(() => document.querySelector('[data-discogs-connect="settings"] [data-discogs-action="connect"]').click());
     await ctx.page.waitForFunction(() => DiscogsOAuth.isConnected());
     const r = await ctx.page.evaluate(() => ({
@@ -81,7 +87,10 @@ describe('conectar con Discogs (OAuth)', () => {
       stored: localStorage.getItem('discogs_username'),
       toast: window.__toasts.at(-1)
     }));
-    assert.strictEqual(r.startUrl, 'https://oauth.test/oauth/start?return=' + encodeURIComponent('https://abcdefghijklmnop.chromiumapp.org/discogs'));
+    const start = new URL(r.startUrl);
+    assert.strictEqual(start.origin + start.pathname, 'https://oauth.test/oauth/start');
+    assert.strictEqual(start.searchParams.get('return'), 'https://abcdefghijklmnop.chromiumapp.org/discogs');
+    assert.match(start.searchParams.get('state'), /^[A-Za-z0-9_-]{32}$/);
     assert.strictEqual(r.username, 'Lucho');
     assert.strictEqual(r.stored, 'Lucho');
     assert.match(r.toast, /Cuenta de Discogs conectada: Lucho/);
@@ -120,17 +129,44 @@ describe('conectar con Discogs (OAuth)', () => {
     await ctx.page.evaluate(() => { window.__identity.next = new Error('The user did not approve access.'); });
     await ctx.page.evaluate(() => document.querySelector('[data-discogs-connect="settings"] [data-discogs-action="connect"]').click());
     await ctx.page.waitForFunction(() => /Cancelaste la autorización/.test(document.querySelector('[data-discogs-connect="settings"]').textContent));
-    await ctx.page.evaluate(() => { window.__identity.next = 'https://abcdefghijklmnop.chromiumapp.org/discogs#vsm_oauth=error&reason=access_token'; });
+    await ctx.page.evaluate(() => { window.__identity.next = 'https://abcdefghijklmnop.chromiumapp.org/discogs#vsm_oauth=error&reason=access_token&state=STATE'; });
     await ctx.page.evaluate(() => document.querySelector('[data-discogs-connect="settings"] [data-discogs-action="connect"]').click());
     await ctx.page.waitForFunction(() => /Discogs no confirmó la autorización/.test(document.querySelector('[data-discogs-connect="settings"]').textContent));
     assert.strictEqual(await ctx.page.evaluate(() => DiscogsOAuth.isConnected()), false);
   });
 
+  test('extensión: una vuelta con otro state no se acepta ni se canjea', async () => {
+    const before = backend.calls.filter(c => c.path === '/oauth/session').length;
+    await ctx.page.evaluate((code) => { window.__identity.next = 'https://abcdefghijklmnop.chromiumapp.org/discogs#vsm_oauth=ok&code=' + code + '&state=OTRO_STATE_DE_UN_ATACANTE'; }, CODE);
+    await ctx.page.evaluate(() => document.querySelector('[data-discogs-connect="settings"] [data-discogs-action="connect"]').click());
+    await ctx.page.waitForFunction(() => /no se inició desde esta ventana/.test(document.querySelector('[data-discogs-connect="settings"]').textContent));
+    assert.strictEqual(await ctx.page.evaluate(() => DiscogsOAuth.isConnected()), false);
+    assert.strictEqual(backend.calls.filter(c => c.path === '/oauth/session').length, before, 'el código no se canjea');
+  });
+
+  test('web: un enlace con un código ajeno (sin conexión iniciada acá) no conecta otra cuenta', async () => {
+    const r = await ctx.page.evaluate(async (code) => {
+      sessionStorage.removeItem('discogs_oauth_state');
+      history.replaceState(null, '', location.pathname + '#vsm_oauth=ok&code=' + code + '&state=' + 'z'.repeat(32));
+      await DiscogsConnectUI.handleReturn();
+      return { connected: DiscogsOAuth.isConnected(), hash: location.hash };
+    }, CODE);
+    assert.deepStrictEqual(r, { connected: false, hash: '' });
+  });
+
   test('web: al volver de Discogs con #vsm_oauth=ok se conecta y el código desaparece de la URL', async () => {
     const r = await ctx.page.evaluate(async (code) => {
-      history.replaceState(null, '', location.pathname + '#vsm_oauth=ok&code=' + code);
+      // connect() en la web guarda el nonce y navega a Discogs; acá se simula la ida.
+      let went = '';
+      const identity = chrome.identity;
+      delete chrome.identity; // la web no tiene chrome.identity
+      DiscogsOAuth.connect({ webReturnUrl: location.href.split('#')[0], navigate: (u) => { went = u; } });
+      chrome.identity = identity;
+      const state = new URL(went).searchParams.get('state');
+      if (sessionStorage.getItem('discogs_oauth_state') !== state) throw new Error('nonce no guardado');
+      history.replaceState(null, '', location.pathname + '#vsm_oauth=ok&code=' + code + '&state=' + state);
       await DiscogsConnectUI.handleReturn();
-      return { connected: DiscogsOAuth.isConnected(), hash: location.hash, user: state.username };
+      return { connected: DiscogsOAuth.isConnected(), hash: location.hash, user: window.state.username };
     }, CODE);
     assert.deepStrictEqual(r, { connected: true, hash: '', user: 'Lucho' });
   });
@@ -138,6 +174,8 @@ describe('conectar con Discogs (OAuth)', () => {
   test('desconectar borra la sesión acá y en el backend', async () => {
     await ctx.page.evaluate(() => document.querySelector('[data-discogs-connect="settings"] [data-discogs-action="disconnect"]').click());
     await ctx.page.waitForFunction(() => !DiscogsOAuth.isConnected());
+    // El aviso al backend sale después de borrar la sesión local: esperar a que llegue.
+    for (let i = 0; i < 100 && !backend.calls.some(c => c.path === '/oauth/logout'); i++) await new Promise(r => setTimeout(r, 20));
     const logout = backend.calls.filter(c => c.path === '/oauth/logout').at(-1);
     assert.strictEqual(logout.auth, `Bearer ${SESSION}`);
     assert.strictEqual(await ctx.page.evaluate(() => localStorage.getItem('discogs_oauth')), null);

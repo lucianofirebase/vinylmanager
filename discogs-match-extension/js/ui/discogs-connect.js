@@ -12,6 +12,7 @@
     code: 'La autorización venció antes de terminar. Probá de nuevo.',
     network: 'No hay conexión con el servicio de autorización. Revisá tu internet y probá de nuevo.',
     expired: 'Tu conexión con Discogs venció o fue revocada. Conectá de nuevo.',
+    state: 'Esa autorización no se inició desde esta ventana, así que no se usó. Si querés conectar tu cuenta, tocá "Conectar con Discogs".',
     config: 'La conexión con Discogs no está disponible en esta versión.'
   };
   let busy = false;

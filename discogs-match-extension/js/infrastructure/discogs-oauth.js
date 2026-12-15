@@ -8,6 +8,10 @@
  *
  * Mientras BACKEND_URL esté vacío la conexión no se ofrece y todo sigue como antes (token personal).
  * El token personal sigue funcionando si no hay sesión OAuth (compatibilidad hasta validar OAuth).
+ *
+ * Cada conexión lleva un nonce (state) que el backend devuelve en el fragmento: la app solo acepta una
+ * vuelta con el nonce que ella misma generó, así nadie puede conectar a otro a una cuenta ajena con un
+ * enlace preparado (CSRF de login).
  */
 (function (global) {
   // URL del Worker desplegado (sin barra final), p. ej. 'https://vsm-discogs-oauth.<cuenta>.workers.dev'.
@@ -15,11 +19,18 @@
   const BACKEND_URL = '';
 
   const STORAGE_KEY = 'discogs_oauth';
+  const PENDING_KEY = 'discogs_oauth_state'; // nonce de la conexión en curso (web: sobrevive a ir y volver de Discogs)
   const API_ORIGIN = 'https://api.discogs.com';
 
   function createDiscogsOAuth({
     backendUrl = BACKEND_URL,
     storage = global.localStorage,
+    pendingStorage = global.sessionStorage,
+    randomState = () => {
+      const b = new Uint8Array(24);
+      global.crypto.getRandomValues(b);
+      return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    },
     fetchImpl = (...a) => global.fetch(...a),
     identity = () => (global.chrome && global.chrome.identity) || null,
     emit = (detail) => { if (global.document) global.document.dispatchEvent(new CustomEvent('vsm:oauth-change', { detail })); }
@@ -66,8 +77,15 @@
     }
 
     // La URL a la que el backend vuelve: en la extensión, la de chrome.identity; en la web, la página actual.
-    function startUrl(returnUrl) {
-      return `${backend}/oauth/start?return=${encodeURIComponent(returnUrl)}`;
+    function startUrl(returnUrl, state) {
+      return `${backend}/oauth/start?return=${encodeURIComponent(returnUrl)}&state=${encodeURIComponent(state)}`;
+    }
+    function takePending() {
+      try {
+        const v = pendingStorage.getItem(PENDING_KEY);
+        pendingStorage.removeItem(PENDING_KEY);
+        return v || '';
+      } catch { return ''; }
     }
 
     // Lee el resultado que el backend deja en el fragmento (#vsm_oauth=ok&code=… o #vsm_oauth=error&reason=…).
@@ -75,12 +93,16 @@
       const hash = String(url || '').split('#')[1] || '';
       const p = new URLSearchParams(hash);
       if (!p.has('vsm_oauth')) return null;
-      return p.get('vsm_oauth') === 'ok' ? { ok: true, code: p.get('code') || '' } : { ok: false, reason: p.get('reason') || 'unknown' };
+      const state = p.get('state') || '';
+      return p.get('vsm_oauth') === 'ok' ? { ok: true, code: p.get('code') || '', state } : { ok: false, reason: p.get('reason') || 'unknown', state };
     }
 
-    async function completeFromUrl(url) {
+    // expectedState: el nonce de esta conexión; si no se pasa, se usa el guardado al salir hacia Discogs (web).
+    async function completeFromUrl(url, expectedState) {
       const result = parseResult(url);
       if (!result) throw Object.assign(new Error('Sin resultado de autorización'), { reason: 'unknown' });
+      const expected = expectedState === undefined ? takePending() : expectedState;
+      if (!expected || result.state !== expected) throw Object.assign(new Error('La vuelta no corresponde a una conexión iniciada acá'), { reason: 'state' });
       if (!result.ok) throw Object.assign(new Error('Autorización no completada'), { reason: result.reason });
       let resp;
       try {
@@ -101,17 +123,19 @@
     async function connect({ webReturnUrl, navigate } = {}) {
       if (!backend) throw Object.assign(new Error('Conexión con Discogs no configurada'), { reason: 'config' });
       const id = identity();
+      const state = randomState();
       if (id && typeof id.launchWebAuthFlow === 'function' && typeof id.getRedirectURL === 'function') {
         let finalUrl;
         try {
-          finalUrl = await id.launchWebAuthFlow({ url: startUrl(id.getRedirectURL('discogs')), interactive: true });
+          finalUrl = await id.launchWebAuthFlow({ url: startUrl(id.getRedirectURL('discogs'), state), interactive: true });
         } catch {
           // Chrome rechaza cuando el usuario cierra la ventana: equivale a cancelar.
           throw Object.assign(new Error('Ventana de autorización cerrada'), { reason: 'denied' });
         }
-        return completeFromUrl(finalUrl);
+        return completeFromUrl(finalUrl, state);
       }
-      navigate(startUrl(webReturnUrl));
+      try { pendingStorage.setItem(PENDING_KEY, state); } catch { /* sin sessionStorage no se puede validar la vuelta */ }
+      navigate(startUrl(webReturnUrl, state));
       return new Promise(() => {}); // la página se va a Discogs
     }
 

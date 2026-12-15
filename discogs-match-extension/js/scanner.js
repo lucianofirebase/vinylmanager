@@ -365,15 +365,15 @@ async function loadWantlist() {
         if (wizardSyncText) wizardSyncText.textContent = `Cargando página ${page} (API)...`;
         
         const savedToken = localStorage.getItem('discogs_token') || (discogsTokenInput ? discogsTokenInput.value.trim() : '');
-        const tokenParam = savedToken ? `&token=${encodeURIComponent(savedToken)}` : '';
+        const authOptions = discogsAuthOptions(savedToken); // token en el encabezado, no en la URL
         
         let jsonText = '';
         try {
           console.log(`[WantlistAPI] Solicitando API vía tab proxy...`);
-          jsonText = await fetchThroughTab(`https://api.discogs.com/users/${state.username}/wants?page=${page}&per_page=100${tokenParam}`);
+          jsonText = await fetchThroughTab(`https://api.discogs.com/users/${state.username}/wants?page=${page}&per_page=100`, authOptions);
         } catch (eProxy) {
           console.log(`[WantlistAPI] Tab proxy devolvió error, intentando fetchDirect...`, eProxy.message);
-          jsonText = await fetchDirect(`https://api.discogs.com/users/${state.username}/wants?page=${page}&per_page=100${tokenParam}`);
+          jsonText = await fetchDirect(`https://api.discogs.com/users/${state.username}/wants?page=${page}&per_page=100`, authOptions);
         }
         
         console.log(`[WantlistAPI] Respuesta recibida para página ${page}. Parseando JSON...`);
@@ -1496,8 +1496,7 @@ async function syncDiscogsCollection(silent = false) {
   }
 
   let fetchedReleases = [];
-  const savedToken = localStorage.getItem('discogs_token') || '';
-  const tokenParam = savedToken ? `&token=${encodeURIComponent(savedToken)}` : '';
+  const authOptions = discogsAuthOptions(localStorage.getItem('discogs_token')); // token en el encabezado, no en la URL
 
   try {
     let page = 1;
@@ -1505,14 +1504,14 @@ async function syncDiscogsCollection(silent = false) {
 
     do {
       log(`Cargando página ${page} de colección oficial de Discogs...`);
-      const endpoint = `https://api.discogs.com/users/${encodeURIComponent(user)}/collection/folders/0/releases?page=${page}&per_page=100&sort=added&sort_order=desc${tokenParam}`;
+      const endpoint = `https://api.discogs.com/users/${encodeURIComponent(user)}/collection/folders/0/releases?page=${page}&per_page=100&sort=added&sort_order=desc`;
       
       let jsonText = '';
       try {
-        jsonText = await fetchThroughTab(endpoint);
+        jsonText = await fetchThroughTab(endpoint, authOptions);
       } catch (proxyErr) {
         console.log(`[CollectionAPI] Proxy error, intentando fetchDirect...`, proxyErr.message);
-        jsonText = await fetchDirect(endpoint);
+        jsonText = await fetchDirect(endpoint, authOptions);
       }
 
       const data = JSON.parse(jsonText);

@@ -59,24 +59,35 @@ if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
   } catch (e) {}
 }
 
-const DEFAULT_DISCOGS_TOKEN = '';
+// Sin token por defecto en el código: cada usuario usa su cuenta conectada (OAuth) o su propio token.
+// Token guardado (personal o de cliente) → valor del encabezado Authorization.
+function formatDiscogsAuth(token) {
+  const val = String(token || '').trim();
+  if (!val) return null;
+  return (val.startsWith('Client token=') || val.startsWith('Discogs token=') || val.startsWith('Bearer '))
+    ? val
+    : (val.startsWith('Wz') ? `Client token=${val}` : `Discogs token=${val}`);
+}
 
 function getDiscogsAuthHeader() {
   try {
-    const custom = localStorage.getItem('discogs_token') ||
+    return formatDiscogsAuth(localStorage.getItem('discogs_token') ||
                   localStorage.getItem('discogs_client_token') ||
-                  dynamicDiscogsClientToken ||
-                  DEFAULT_DISCOGS_TOKEN;
-    if (custom && custom.trim()) {
-      const val = custom.trim();
-      return (val.startsWith('Client token=') || val.startsWith('Discogs token=') || val.startsWith('Bearer '))
-        ? val
-        : (val.startsWith('Wz') ? `Client token=${val}` : `Discogs token=${val}`);
-    }
+                  dynamicDiscogsClientToken);
   } catch (e) {}
-  return (DEFAULT_DISCOGS_TOKEN && DEFAULT_DISCOGS_TOKEN.trim())
-    ? `Discogs token=${DEFAULT_DISCOGS_TOKEN.trim()}`
-    : null;
+  return null;
+}
+
+// Opciones de pedido con el token en el encabezado (no en la URL, donde queda en registros e historial).
+// Sirven igual para fetchDirect y para la pestaña de Discogs (content.js respeta el Authorization recibido).
+function discogsAuthOptions(token) {
+  const auth = formatDiscogsAuth(token) || getDiscogsAuthHeader();
+  return auth ? { headers: { Authorization: auth } } : {};
+}
+
+// Para registros: oculta valores de token/clave/firma en una URL.
+function redactUrl(url) {
+  return String(url).replace(/([?&#](?:token|key|secret|signature|code|session|oauth_[a-z_]+)=)[^&#\s]*/gi, '$1***');
 }
 window.getDiscogsAuthHeader = getDiscogsAuthHeader;
 

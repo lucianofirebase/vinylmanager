@@ -38,7 +38,8 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   }
 
   if (request.action === "fetchUrl") {
-    console.log("[Discogs Matcher] Proxy fetching URL:", request.url);
+    // Sin valores de token/clave en el registro.
+    console.log("[Discogs Matcher] Proxy fetching URL:", String(request.url).replace(/([?&](?:token|key|secret|signature)=)[^&#]*/gi, '$1***'));
 
     // Perform fetch with credentials inside discogs.com page context (inherits active cookies like __cf_bm & session)
     const headers = {

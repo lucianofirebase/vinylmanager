@@ -58,7 +58,7 @@ async function retryOnRateLimit(fn, retries = 5, initialDelay = 2200) {
 // Direct fetch (no proxy)
 async function fetchDirect(url, options = {}) {
   return retryOnRateLimit(async () => {
-    console.log(`[DirectFetch] Iniciando fetch directo para URL: ${url}`);
+    console.log(`[DirectFetch] Iniciando fetch directo para URL: ${redactUrl(url)}`);
     try {
       const headers = {
         'Accept': 'application/json, text/html, */*'
@@ -93,7 +93,7 @@ async function fetchDirect(url, options = {}) {
           headers: headers
         });
       if (isDiscogsApi) discogsRateLimiter.noteResponse(response.headers);
-      console.log(`[DirectFetch] Status respuesta: ${response.status} para URL: ${url}`);
+      console.log(`[DirectFetch] Status respuesta: ${response.status} para URL: ${redactUrl(url)}`);
       if (response.status === 429) {
         throw new Error(`HTTP Error 429: Too Many Requests`);
       }
@@ -104,12 +104,12 @@ async function fetchDirect(url, options = {}) {
       console.log(`[DirectFetch] Éxito. Descargados ${text.length} bytes.`);
       return text;
     } catch (error) {
-      console.warn(`[DirectFetch] Error en fetch directo para URL: ${url}:`, error.message);
+      console.warn(`[DirectFetch] Error en fetch directo para URL: ${redactUrl(url)}:`, error.message);
       // In web mode without extension privileges, browser blocks cross-origin requests.
       // Attempt proxy fallback for API requests:
       if (!IS_EXTENSION && (error.message?.includes('Failed to fetch') || error.name === 'TypeError')) {
         try {
-          console.log(`[DirectFetch] Intentando proxy CORS para: ${url}`);
+          console.log(`[DirectFetch] Intentando proxy CORS para: ${redactUrl(url)}`);
           const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
           const proxyResp = await fetch(proxyUrl);
           if (proxyResp.ok) {
@@ -257,12 +257,12 @@ async function fetchThroughTab(url, options = {}) {
   // In web mode (no extension context) fall straight through to a direct fetch.
   // api.discogs.com supports CORS so this works fine for API endpoints.
   if (!IS_EXTENSION) {
-    console.log(`[ProxyFetch] No extension context — using fetchDirect for: ${url}`);
+    console.log(`[ProxyFetch] No extension context — using fetchDirect for: ${redactUrl(url)}`);
     return fetchDirect(url, options);
   }
 
   return retryOnRateLimit(async () => {
-    console.log(`[ProxyFetch] Solicitando URL a través de pestaña proxy: ${url}`);
+    console.log(`[ProxyFetch] Solicitando URL a través de pestaña proxy: ${redactUrl(url)}`);
     
     let activeProxyTab;
     try {
@@ -280,7 +280,7 @@ async function fetchThroughTab(url, options = {}) {
     return new Promise((resolve, reject) => {
       let timeoutId = setTimeout(() => {
         timeoutId = null;
-        console.warn(`[ProxyFetch] TIMEOUT (10s) en pestaña proxy para ${url}. Intentando conexión directa...`);
+        console.warn(`[ProxyFetch] TIMEOUT (10s) en pestaña proxy para ${redactUrl(url)}. Intentando conexión directa...`);
         doDirectFallback();
       }, 10000);
 
@@ -295,7 +295,7 @@ async function fetchThroughTab(url, options = {}) {
       };
 
       const sendMessageToTab = (tabId, isRetry = false) => {
-        console.log(`[ProxyFetch] Enviando mensaje fetchUrl a pestaña ${tabId} para URL: ${url}`);
+        console.log(`[ProxyFetch] Enviando mensaje fetchUrl a pestaña ${tabId} para URL: ${redactUrl(url)}`);
         chrome.tabs.sendMessage(tabId, { action: "fetchUrl", url, headers: options.headers }, (response) => {
           if (chrome.runtime.lastError) {
             console.warn(`[ProxyFetch] Error de comunicación con pestaña ${tabId}:`, chrome.runtime.lastError.message);
@@ -319,12 +319,12 @@ async function fetchThroughTab(url, options = {}) {
             }
           } else if (response && response.success) {
             if (timeoutId) clearTimeout(timeoutId);
-            console.log(`[ProxyFetch] Respuesta exitosa recibida de pestaña proxy para URL: ${url} (${response.html ? response.html.length : 0} bytes)`);
+            console.log(`[ProxyFetch] Respuesta exitosa recibida de pestaña proxy para URL: ${redactUrl(url)} (${response.html ? response.html.length : 0} bytes)`);
             resolve(response.html);
           } else {
             if (timeoutId) clearTimeout(timeoutId);
             const errMsg = response ? response.error : "Unknown same-origin fetch error";
-            console.error(`[ProxyFetch] La pestaña proxy retornó error para ${url}:`, errMsg);
+            console.error(`[ProxyFetch] La pestaña proxy retornó error para ${redactUrl(url)}:`, errMsg);
             const err = new Error(errMsg);
             if (response) {
               err.status = response.status;

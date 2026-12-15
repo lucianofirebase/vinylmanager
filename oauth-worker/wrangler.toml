@@ -2,22 +2,29 @@
 name = "vsm-discogs-oauth"
 main = "src/worker.js"
 compatibility_date = "2026-12-01"
+workers_dev = true
 
-# KV donde se guardan (cifrados) los request tokens, los códigos de canje y las sesiones.
-# Crear con:  npx wrangler kv namespace create OAUTH_KV   y pegar acá el id que devuelve.
-[[kv_namespaces]]
-binding = "OAUTH_KV"
-id = "REEMPLAZAR_CON_EL_ID_DEL_KV"
+# Request tokens, códigos de canje y sesiones (cifrados). Durable Objects en vez de Workers KV:
+# canje de un solo uso atómico y borrado inmediato en todas las regiones (ver src/store.js).
+# Se crean solos al publicar; no hay que crear nada a mano. Entran en el plan gratuito (SQLite).
+[[durable_objects.bindings]]
+name = "OAUTH_STORE"
+class_name = "OAuthRecord"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["OAuthRecord"]
 
 [vars]
 # Orígenes que pueden llamar al Worker (CORS), separados por coma:
 # la web en GitHub Pages y la extensión (chrome-extension://<id de la extensión>).
 ALLOWED_ORIGINS = "https://lucianofirebase.github.io,chrome-extension://REEMPLAZAR_ID_EXTENSION"
-# URLs a las que se puede volver después de autorizar (prefijos), separados por coma:
-# la web y la URL de chrome.identity de la extensión (https://<id de la extensión>.chromiumapp.org/).
-ALLOWED_RETURN_URLS = "https://lucianofirebase.github.io/vinylmanager/,https://REEMPLAZAR_ID_EXTENSION.chromiumapp.org/"
+# Páginas a las que se puede volver después de autorizar (origen + ruta exactos), separadas por coma:
+# el dashboard de la web y la URL de chrome.identity de la extensión.
+ALLOWED_RETURN_URLS = "https://lucianofirebase.github.io/vinylmanager/discogs-match-extension/dashboard.html,https://REEMPLAZAR_ID_EXTENSION.chromiumapp.org/discogs"
 
 # Secretos (NO van en este archivo; se cargan con `npx wrangler secret put <NOMBRE>`):
 #   DISCOGS_CONSUMER_KEY     Consumer Key de la app registrada en Discogs
 #   DISCOGS_CONSUMER_SECRET  Consumer Secret de la app registrada en Discogs
-#   TOKEN_ENC_KEY            32 bytes aleatorios en base64 (cifra los tokens de los usuarios en KV)
+#   TOKEN_ENC_KEY            32 bytes aleatorios en base64 (cifra los tokens de los usuarios)
+#   TOKEN_ENC_KEY_PREVIOUS   (opcional) la clave anterior, solo mientras se rota TOKEN_ENC_KEY
