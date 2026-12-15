@@ -115,8 +115,8 @@ ID en **`kakkfindfpnbdppeekefacbnbjbejlio`** en cualquier computadora, y `wrangl
 - **Tu instalación actual cambia de ID** la primera vez: en `chrome://extensions` quitá la extensión y volvé a
   cargar la carpeta ("Cargar descomprimida"). Lo guardado por la versión anterior (ajustes, país, token, caché,
   análisis guardado) queda con el ID viejo, así que hay que volver a elegir el país y conectar la cuenta.
-- **Para tus amigos**: compartiles la carpeta `discogs-match-extension` actualizada (o un zip nuevo hecho desde
-  ella; el `.zip` viejo del repositorio no tiene el `"key"`). Cargan la carpeta en `chrome://extensions` con el
+- **Para tus amigos**: compartiles la carpeta `discogs-match-extension` actualizada, o el zip del repositorio
+  (enlace de descarga en el README principal; la carpeta de la extensión está adentro). Cargan la carpeta en `chrome://extensions` con el
   modo de desarrollador, tocan **Conectar con Discogs**, autorizan en la página de Discogs y listo.
 
 ## Mantenimiento

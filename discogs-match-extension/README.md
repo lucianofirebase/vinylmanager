@@ -21,7 +21,7 @@ La extensión es totalmente compatible con **Brave** y **Google Chrome**.
 Dado que es una extensión personalizada que no está subida a la tienda pública de Google, se instala de forma manual en solo 1 minuto siguiendo estos pasos:
 
 ### Paso 1: Descomprimir el archivo
-1. Descarga el archivo `.zip` que te enviaron.
+1. Descarga el archivo `.zip` que te enviaron, o el del repositorio: https://github.com/lucianofirebase/vinylmanager/archive/refs/heads/main.zip (la carpeta de la extensión está adentro).
 2. Descomprímelo en una carpeta de tu computadora (por ejemplo, en tus Documentos o una carpeta que no vayas a borrar). Debe quedar la carpeta llamada `discogs-match-extension` con los archivos de la extensión adentro.
 
 ### Paso 2: Abrir la pantalla de extensiones

@@ -28,11 +28,11 @@ La extensión no está publicada en Chrome Web Store. Por eso, la instalación s
 
 ### PASO 1 — Descargar la extensión
 
-Hacé clic en el siguiente enlace para descargar el archivo:
+Hacé clic en el siguiente enlace para descargar el archivo (siempre es la última versión):
 
-**[DESCARGAR DISCOGS WISHLIST MATCHER (.ZIP)](./discogs-match-extension.zip)**
+**[DESCARGAR DISCOGS WISHLIST MATCHER (.ZIP)](https://github.com/lucianofirebase/vinylmanager/archive/refs/heads/main.zip)**
 
-Se descargará un archivo comprimido llamado `discogs-match-extension.zip`.
+Se descargará un archivo comprimido llamado `vinylmanager-main.zip`.
 
 Guardalo en un lugar fácil de encontrar, como la carpeta **Descargas** de Windows.
 
@@ -41,12 +41,13 @@ Guardalo en un lugar fácil de encontrar, como la carpeta **Descargas** de Windo
 Antes de instalar la extensión, tenés que extraer los archivos del ZIP.
 
 1. Abrí la carpeta **Descargas** de tu computadora.
-2. Buscá el archivo `discogs-match-extension.zip`.
+2. Buscá el archivo `vinylmanager-main.zip`.
 3. Hacé clic derecho sobre el archivo.
 4. Seleccioná **Extraer todo...**.
 5. En la ventana que aparece, hacé clic en **Extraer**.
 
-Windows creará una carpeta llamada `discogs-match-extension`.
+Windows creará una carpeta llamada `vinylmanager-main`. Adentro está la carpeta de la extensión,
+`discogs-match-extension`: esa es la que vas a instalar.
 
 **Importante:** No borres ni muevas esta carpeta después de instalar la extensión. El navegador necesita acceder a ella para que la extensión funcione.
 
@@ -77,7 +78,7 @@ No te preocupes: esto es necesario para instalar extensiones que no provienen de
 
 1. Hacé clic en el botón **Cargar descomprimida** o **Load unpacked**.
 2. Se abrirá una ventana para buscar carpetas en tu computadora.
-3. Buscá la carpeta `discogs-match-extension` que extrajiste anteriormente.
+3. Entrá a la carpeta `vinylmanager-main` que extrajiste y buscá adentro la carpeta `discogs-match-extension`.
 4. Seleccioná esa carpeta y hacé clic en **Seleccionar carpeta**.
 
 ¡Listo! La extensión quedará instalada en tu navegador.
@@ -91,6 +92,14 @@ Para tenerla siempre a mano:
 3. Hacé clic en el ícono de pin para fijarla a la barra de herramientas.
 
 Ahora vas a poder acceder a ella fácilmente.
+
+### Actualizar a una versión nueva
+
+1. Descargá de nuevo el archivo del PASO 1 y descomprimilo.
+2. Reemplazá el contenido de tu carpeta `discogs-match-extension` por el de la carpeta nueva.
+3. En `chrome://extensions` (o `brave://extensions`), tocá el botón de recargar de **Discogs Matcher**.
+
+No la quites ni la vuelvas a instalar: así conservás tu cuenta conectada, tus ajustes y tus análisis guardados.
 
 ---
 
@@ -106,11 +115,10 @@ La extensión necesita que tengas una sesión activa para acceder a tu informaci
 
 Hacé clic en el ícono de **Discogs Matcher** y seleccioná **Abrir Dashboard**.
 
-### 3. Sincronizar tu cuenta
+### 3. Conectar tu cuenta
 
-La extensión intentará detectar automáticamente tu usuario de Discogs.
-
-Si no lo detecta o tu perfil es privado, podés ingresar tu nombre de usuario manualmente y presionar **Sincronizar**.
+Tocá **Conectar con Discogs**. Se abre la página oficial de Discogs: revisá el permiso y tocá **Autorizar**.
+Volvés a la extensión con tu cuenta conectada. No hace falta generar ningún token.
 
 ### 4. Elegir el país de destino
 
