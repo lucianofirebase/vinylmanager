@@ -18,6 +18,8 @@
   let iframe = null;
   let progress = { current: 0, duration: 0 };
   let errorsInARow = 0;     // errores de YouTube seguidos: a los 3 se frena (no saltear todo en silencio)
+  let volumeSent = false;   // el volumen se manda una vez por video, cuando YouTube ya responde
+  const volume = createPreviewVolume((func, args) => command(func, args));
   const tracksByRelease = new Map(); // releaseId → temas ya leídos (no se vuelven a pedir al rearmar la cola)
 
   const $ = (sel) => bar.querySelector(sel);
@@ -69,6 +71,7 @@
         <div class="preview-player__track" data-pp="seek" role="slider" aria-label="Posición" tabindex="0"><div class="preview-player__fill"></div></div>
         <span class="preview-player__time" data-pp-time="duration">0:00</span>
       </div>
+      ${volume.markup}
       <button type="button" data-pp="queue" class="preview-player__queue-btn" aria-label="Ver cola" aria-expanded="false">
         <span class="material-symbols-outlined">queue_music</span><span class="preview-player__count">0</span>
       </button>
@@ -81,6 +84,7 @@
     iframe = $('iframe');
     iframe.addEventListener('load', () => post({ event: 'listening', id: 'preview-player', channel: 'widget' }));
     bar.addEventListener('click', onBarClick);
+    volume.mount(bar);
     bar.querySelector('[data-pp="seek"]').addEventListener('keydown', e => {
       if (e.key === 'ArrowRight') seekTo(progress.current + 10);
       if (e.key === 'ArrowLeft') seekTo(progress.current - 10);
@@ -103,6 +107,7 @@
     try { if (typeof data === 'string') data = JSON.parse(data); } catch { return; }
     if (!data || typeof data !== 'object') return;
     const info = data.info;
+    if (!volumeSent) { volumeSent = true; volume.apply(); }
     if (data.event === 'infoDelivery' && info) {
       if (typeof info.currentTime === 'number') progress.current = info.currentTime;
       if (typeof info.duration === 'number' && info.duration > 0) progress.duration = info.duration;
@@ -176,6 +181,7 @@
     }
     progress = { current: 0, duration: 0 };
     paintProgress();
+    volumeSent = false;
     iframe.src = buildYouTubeEmbedUrl(track.id);
     setPlaying(true);
     paintInfo();
@@ -287,5 +293,5 @@
     start(one ? [itemFromButton(one)] : itemsFromSeller(lot.getAttribute('data-preview-seller')));
   }, true);
 
-  window.PreviewPlayer = { start, next, prev, stop, get queue() { return queue; }, get index() { return index; } };
+  window.PreviewPlayer = { start, next, prev, stop, volume, get queue() { return queue; }, get index() { return index; } };
 })();

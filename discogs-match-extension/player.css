@@ -80,3 +80,12 @@ body.has-preview-player .main-content { padding-bottom: 72px; }
   .preview-player__video { width: 48px; height: 27px; }
 }
 @media (prefers-reduced-motion: reduce) { .preview-player { animation: none; } }
+
+/* Volumen (js/ui/preview-volume.js): misma barra que la del progreso, más corta. */
+.preview-player__volume { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.preview-player__vol-track { flex: none; width: 84px; touch-action: none; }
+.preview-player__vol-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--pitch-black); }
+.preview-player__vol-track:hover .preview-player__vol-fill,
+.preview-player__vol-track:focus-visible .preview-player__vol-fill { background: var(--prada-red); }
+.preview-player__vol-track:focus-visible { outline: 2px solid var(--prada-red); outline-offset: 6px; }
+@media (max-width: 720px) { .preview-player__vol-track { display: none; } }

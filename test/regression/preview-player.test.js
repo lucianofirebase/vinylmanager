@@ -147,4 +147,43 @@ describe('pre-escucha', () => {
     ]);
     assert.strictEqual(r.title, 'A1 Exprés');
   });
+
+  test('volumen: barra, silencio y teclado mandan el comando a YouTube y se recuerdan', async () => {
+    const r = await ctx.page.evaluate(async () => {
+      // El iframe es de otro origen: se prueba el control con un reproductor simulado.
+      localStorage.removeItem('previewPlayerVolume');
+      const sent = [];
+      const vol = createPreviewVolume((func, args = []) => sent.push(func + (args.length ? ':' + args.join(',') : '')));
+      const host = document.createElement('div');
+      host.innerHTML = vol.markup;
+      host.style.cssText = 'position:fixed;top:0;left:0;width:300px';
+      document.body.appendChild(host);
+      vol.mount(host);
+      const initial = host.querySelector('[data-pp-vol="slider"]').getAttribute('aria-valuetext');
+      const slider = host.querySelector('[data-pp-vol="slider"]');
+      const rect = slider.getBoundingClientRect();
+      slider.dispatchEvent(new PointerEvent('pointerdown', { clientX: rect.left + rect.width * 0.4, pointerId: 1, bubbles: true }));
+      slider.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, bubbles: true }));
+      const afterClick = sent.splice(0);
+      slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      const afterKey = sent.splice(0);
+      host.querySelector('[data-pp-vol="mute"]').click();
+      const afterMute = sent.splice(0);
+      const icon = host.querySelector('[data-pp-vol="mute"]').textContent.trim();
+      const stored = JSON.parse(localStorage.getItem('previewPlayerVolume'));
+      vol.toggleMute();
+      const unmuted = sent.splice(0);
+      host.remove();
+      localStorage.removeItem('previewPlayerVolume');
+      return { initial, unmuted, playerHasVolume: typeof PreviewPlayer.volume.apply === 'function', afterClick, afterKey, afterMute, icon, stored, value: slider.getAttribute('aria-valuetext') };
+    });
+    assert.deepStrictEqual(r.afterClick, ['setVolume:40', 'unMute']);
+    assert.deepStrictEqual(r.afterKey, ['setVolume:45', 'unMute']);
+    assert.deepStrictEqual(r.afterMute, ['setVolume:45', 'mute']);
+    assert.strictEqual(r.icon, 'volume_off');
+    assert.deepStrictEqual(r.stored, { level: 45, muted: true });
+    assert.strictEqual(r.initial, '80%');            // de fábrica
+    assert.deepStrictEqual(r.unmuted, ['setVolume:45', 'unMute']);
+    assert.ok(r.playerHasVolume);
+  });
 });
