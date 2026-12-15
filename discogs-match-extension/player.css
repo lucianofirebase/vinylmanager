@@ -84,3 +84,7 @@ body.has-preview-player .main-content { padding-bottom: 72px; }
 .preview-player__vol-track:focus-visible .preview-player__vol-fill { background: var(--prada-red); }
 .preview-player__vol-track:focus-visible { outline: 2px solid var(--prada-red); outline-offset: 6px; }
 @media (max-width: 720px) { .preview-player__vol-track { display: none; } }
+
+/* Durante un escaneo la pre-escucha no se usa (js/ui/preview-player.js:syncScanLock): ▶ se atenúa y avisa al tocarlo. */
+body.preview-locked [data-preview-release] { opacity: 0.35; cursor: not-allowed; }
+body.preview-locked .preview-btn:hover, body.preview-locked .preview-btn.is-previewing { border-color: var(--hairline-light, #E5E3DC); color: var(--pitch-black); }

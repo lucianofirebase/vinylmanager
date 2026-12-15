@@ -133,6 +133,38 @@ describe('pre-escucha', () => {
     assert.strictEqual(await ctx.page.evaluate(() => document.body.classList.contains('has-preview-player')), false);
   });
 
+  test('durante un escaneo: se cierra al empezar, ▶ avisa sin abrirla y vuelve al terminar', async () => {
+    await ctx.page.click('.seller-listing-row [data-preview-release="1"]');
+    await srcMatches('AAAAAAAAAA1');
+    const r = await ctx.page.evaluate(async () => {
+      const toasts = [];
+      const origToast = window.showToast;
+      window.showToast = (msg) => toasts.push(msg);
+      state.isScanning = true;                       // como lo hacen startMarketplaceScan / rescanReleases
+      const closed = !document.getElementById('preview-player');
+      const locked = document.body.classList.contains('preview-locked');
+      document.querySelector('.seller-listing-row [data-preview-release="3"]').click();
+      await new Promise(r => setTimeout(r, 50));
+      const openedWhileScanning = Boolean(document.getElementById('preview-player'));
+      const inspectedWhileScanning = window.__inspected;
+      state.isScanning = false;
+      const unlocked = !document.body.classList.contains('preview-locked');
+      document.querySelector('.seller-listing-row [data-preview-release="3"]').click();
+      await new Promise(r => setTimeout(r, 50));
+      const openedAfter = Boolean(document.getElementById('preview-player'));
+      window.showToast = origToast;
+      PreviewPlayer.stop();
+      return { closed, locked, openedWhileScanning, inspectedWhileScanning, toasts, unlocked, openedAfter };
+    });
+    assert.strictEqual(r.closed, true, 'al empezar el escaneo se cierra');
+    assert.strictEqual(r.locked, true);
+    assert.strictEqual(r.openedWhileScanning, false);
+    assert.strictEqual(r.inspectedWhileScanning, 0, 'el ▶ bloqueado tampoco abre el inspector de la fila');
+    assert.deepStrictEqual(r.toasts, ['La pre-escucha no está disponible mientras se escanea. Esperá a que termine.']);
+    assert.strictEqual(r.unlocked, true);
+    assert.strictEqual(r.openedAfter, true, 'al terminar el escaneo vuelve a funcionar');
+  });
+
   test('Mi colección tiene ▶ en cada disco con id de Discogs', async () => {
     const n = await ctx.page.evaluate(() => {
       const card = createCollectionVinylCard({ id: 77, title: 'Comprado', artist: 'X', image: '' }, 0);

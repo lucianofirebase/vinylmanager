@@ -23,6 +23,25 @@ let state = {
   sellerSort: new Map()
 };
 
+// isScanning avisa cuando cambia (evento 'vsm:scanning-change' en document), así quien depende de
+// que no haya un escaneo en curso (p. ej. la pre-escucha) no tiene que enterarse en cada lugar que escanea.
+(function () {
+  let scanning = false;
+  Object.defineProperty(state, 'isScanning', {
+    enumerable: true,
+    configurable: true,
+    get() { return scanning; },
+    set(value) {
+      const next = Boolean(value);
+      if (next === scanning) return;
+      scanning = next;
+      if (typeof document !== 'undefined') {
+        document.dispatchEvent(new CustomEvent('vsm:scanning-change', { detail: { scanning } }));
+      }
+    }
+  });
+})();
+
 // Detect whether running inside a Chrome extension context or as a plain web page.
 const IS_EXTENSION = (typeof chrome !== 'undefined' && !!chrome.tabs && !!chrome.runtime?.id);
 

@@ -6,6 +6,8 @@
  * Botones que la usan (delegación, sin listeners por botón):
  *   [data-preview-release="id"] (+ data-preview-title / -artist / -cover): escuchar ese disco.
  * Se escucha en fase de captura para que el click no abra además el inspector de la fila.
+ * Mientras hay un escaneo no se usa: se cierra al empezar y ▶ avisa en vez de abrirla (evita pedidos
+ * a Discogs en paralelo al escaneo y errores; ver 'vsm:scanning-change' en state.js).
  *
  * YouTube se controla por postMessage (la CSP de la extensión no permite cargar iframe_api.js).
  * En la extensión el video pasa por el puente yt-relay.html (ver buildYouTubeEmbedUrl en modals.js).
@@ -253,6 +255,10 @@
   // Pone a sonar un disco desde su primer tema. Si es el disco que ya suena, alterna pausa.
   function start(item) {
     if (!item) return;
+    if (state.isScanning) {
+      showToast('La pre-escucha no está disponible mientras se escanea. Esperá a que termine.', 'info', 3500);
+      return;
+    }
     if (disc && disc.releaseId === item.releaseId) {
       command(playing ? 'pauseVideo' : 'playVideo');
       return setPlaying(!playing);
@@ -273,6 +279,13 @@
       if (icon) icon.textContent = on && playing ? 'pause' : 'play_arrow';
     });
   }
+
+  function syncScanLock(scanning) {
+    document.body.classList.toggle('preview-locked', scanning);
+    if (scanning && disc) stop();
+  }
+  document.addEventListener('vsm:scanning-change', e => syncScanLock(e.detail.scanning));
+  if (state.isScanning) syncScanLock(true);
 
   document.addEventListener('click', e => {
     const btn = e.target.closest('[data-preview-release]');
