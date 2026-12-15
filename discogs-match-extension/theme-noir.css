@@ -730,3 +730,6 @@ html[data-theme="noir"] .bg-stone-300 { background-color: var(--noir-elevated) !
 html[data-theme="noir"] .stock-check-badge.is-available { color: var(--noir-emerald); border-color: color-mix(in srgb, var(--noir-emerald) 45%, transparent); background: color-mix(in srgb, var(--noir-emerald) 10%, transparent); }
 
 html[data-theme="noir"] .discogs-connect__icon { color: var(--noir-emerald); }
+/* Botón "Conectar con Discogs": como los bloques negros (.bg-pitch-black), superficie elevada y no un bloque claro. */
+html[data-theme="noir"] .discogs-connect__btn { background: var(--noir-elevated); border-color: var(--noir-line-strong); color: var(--noir-ink); }
+html[data-theme="noir"] .discogs-connect__btn:hover:not(:disabled) { background: var(--noir-red-dark); border-color: var(--noir-red-dark); color: var(--noir-ink); }

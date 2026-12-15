@@ -16,7 +16,7 @@
 (function (global) {
   // URL del Worker desplegado (sin barra final), p. ej. 'https://vsm-discogs-oauth.<cuenta>.workers.dev'.
   // Vacía = conexión por OAuth desactivada. Ver oauth-worker/README.md.
-  const BACKEND_URL = '';
+  const BACKEND_URL = 'https://vsm-discogs-oauth.vinylmanager.workers.dev';
 
   const STORAGE_KEY = 'discogs_oauth';
   const PENDING_KEY = 'discogs_oauth_state'; // nonce de la conexión en curso (web: sobrevive a ir y volver de Discogs)

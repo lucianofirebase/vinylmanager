@@ -64,10 +64,14 @@ describe('conectar con Discogs (OAuth)', () => {
   after(async () => { if (ctx) await ctx.close(); });
 
   test('sin backend configurado no se ofrece y los pedidos siguen como antes', async () => {
-    const r = await ctx.page.evaluate(() => ({
+    const r = await ctx.page.evaluate(() => {
+      DiscogsOAuth.configure({ backendUrl: '' });
+      DiscogsConnectUI.render();
+      return {
       configured: DiscogsOAuth.isConfigured(),
       slots: [...document.querySelectorAll('[data-discogs-connect]')].map(el => el.hidden && el.innerHTML === '')
-    }));
+      };
+    });
     assert.strictEqual(r.configured, false);
     assert.deepStrictEqual(r.slots, [true, true]);
   });

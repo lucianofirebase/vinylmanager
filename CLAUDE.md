@@ -17,8 +17,8 @@ Flujo real: `app.js` → `scanner.js:startMarketplaceScan` → `parser.js` (dele
 | `AppStore` (salvo `displayCurrency`, que lee `CurrencyService.formatPrice`) | objeto global `state` (`state.js`) = fuente de verdad |
 
 "Conectar con Discogs" (OAuth 1.0a): `js/infrastructure/discogs-oauth.js` + `js/ui/discogs-connect.js`, con el backend
-`oauth-worker/` (Cloudflare Worker; guarda el Consumer Secret y firma los pedidos). Apagado mientras `BACKEND_URL`
-esté vacío; el token personal sigue como alternativa. Puesta en marcha: `oauth-worker/README.md`.
+`oauth-worker/` (Cloudflare Worker; guarda el Consumer Secret y firma los pedidos). Activo con `BACKEND_URL`
+= https://vsm-discogs-oauth.vinylmanager.workers.dev (vacío = apagado); el token personal sigue como alternativa. Puesta en marcha: `oauth-worker/README.md`.
 
 Sí se usan, como librerías: `ShippingEngine`, `DiscogsParser`, `CurrencyService`, `LocalMatcher`, `FilterEngine`, `OptimizerService`.
 
