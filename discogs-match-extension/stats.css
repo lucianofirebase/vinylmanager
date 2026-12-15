@@ -1,0 +1,155 @@
+/*
+ * stats.css — Resumen de la pestaña "Estadísticas" (js/ui/stats-insights.js): disponibilidad,
+ * números clave y gráficos de barras hechos con HTML/CSS (sin librerías: la CSP es script-src 'self').
+ * Solo usa variables de color de dashboard.css, que theme-noir.css reasigna: el tema oscuro sale solo.
+ * Las tarjetas reusan .stats-card-rich (dashboard.css, con padding 20px !important).
+ */
+
+.st-insights { display: flex; flex-direction: column; gap: 16px; }
+
+.st-num { font-family: "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; }
+.st-eyebrow {
+  display: block;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted-graphite);
+}
+
+/* Colores por estado (barras, puntos y números) */
+.st-bg-ok { background: var(--prada-emerald); }
+.st-bg-warn { background: var(--prada-ochre); }
+.st-bg-bad { background: var(--prada-red); }
+.st-bg-pending { background: var(--soft-stone); }
+.st-bg-blue { background: var(--prada-blue); }
+.st-bg-empty { background: var(--surface-low); }
+.st-tone-ok { color: var(--prada-emerald); }
+
+/* ── Disponibilidad ── */
+.st-hero__title {
+  margin: 6px 0 14px;
+  font-family: var(--font-read);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--pitch-black);
+}
+.st-hero__title b { font-size: 34px; font-weight: 800; margin-right: 2px; }
+.st-stack {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  background: var(--surface-low);
+}
+.st-stack__seg { min-width: 6px; }
+.st-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.st-legend__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-read);
+  font-size: 13px;
+  color: var(--muted-graphite);
+}
+.st-legend__item b { color: var(--pitch-black); font-weight: 700; }
+.st-dot { display: inline-block; width: 10px; height: 10px; flex-shrink: 0; }
+
+/* ── Números clave ── */
+.st-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.st-kpi { display: flex; flex-direction: column; gap: 6px; }
+.st-kpi__value { font-size: 26px; font-weight: 800; line-height: 1.1; color: var(--pitch-black); overflow-wrap: anywhere; }
+.st-kpi__note { font-family: var(--font-read); font-size: 12.5px; line-height: 1.45; color: var(--muted-graphite); overflow-wrap: anywhere; }
+
+/* ── Gráficos ── */
+.st-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.st-charts--single { grid-template-columns: minmax(0, 1fr); }
+.st-chart__title {
+  margin: 0;
+  font-family: var(--font-read);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--pitch-black);
+}
+.st-chart__sub, .st-chart__foot {
+  margin: 4px 0 14px;
+  font-family: var(--font-read);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted-graphite);
+}
+.st-chart__foot { margin: 10px 0 0; font-size: 12px; }
+
+.st-bars, .st-discs { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.st-bars { gap: 9px; }
+.st-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 38%) minmax(0, 1fr) 2.5em;
+  align-items: center;
+  gap: 10px;
+}
+.st-bar__label {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: var(--pitch-black);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.st-bar__track { height: 10px; background: var(--surface-low); }
+.st-bar__fill { display: block; height: 100%; }
+.st-bar__value { font-size: 12px; font-weight: 700; text-align: right; color: var(--pitch-black); }
+
+/* Listas cortas de discos (favoritos, copia única) */
+.st-disc {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--hairline-light);
+}
+.st-disc__text { display: flex; flex-direction: column; min-width: 0; }
+.st-disc__title, .st-disc__artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-disc__title { font-family: var(--font-read); font-size: 13px; font-weight: 700; color: var(--pitch-black); }
+.st-disc__artist { font-family: var(--font-read); font-size: 12px; color: var(--muted-graphite); }
+.st-disc__price {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--prada-emerald);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+.st-disc__price:hover { border-bottom-color: currentColor; }
+
+.st-empty {
+  margin: 0;
+  padding: 20px;
+  border: 1px dashed var(--hairline-dark);
+  font-family: var(--font-read);
+  font-size: 13px;
+  color: var(--muted-graphite);
+  text-align: center;
+}
+
+@media (min-width: 1100px) {
+  .st-charts--bars { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 899px) {
+  .st-charts { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 719px) {
+  .st-kpis { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .st-hero__title { font-size: 17px; }
+  .st-hero__title b { font-size: 28px; }
+  .st-kpi__value { font-size: 22px; }
+}

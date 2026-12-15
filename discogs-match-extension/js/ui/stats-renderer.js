@@ -179,215 +179,24 @@ function calculateAndRenderStats() {
       `;
     };
     
-    // Group listings by releaseId for quick cheapest calculation
-    const listingsByRelease = new Map();
-    allListings.forEach(l => {
-      const p = typeof l.priceVal === 'number' ? l.priceVal : (parseFloat(l.priceVal) || 0);
-      if (p <= 0) return;
-      const relIdStr = String(l.releaseId);
-      if (!listingsByRelease.has(relIdStr)) {
-        listingsByRelease.set(relIdStr, []);
-      }
-      listingsByRelease.get(relIdStr).push(l);
-    });
-
-    // For each release in Wantlist with at least one listing, find its CHEAPEST entry copy (fair comparison in USD)
-    const releaseEntryPrices = [];
-    
-    allWants.forEach(w => {
-      const relListings = listingsByRelease.get(String(w.id));
-      if (!relListings || relListings.length === 0) return;
-      
-      let cheapestListing = null;
-      let cheapestUSD = Infinity;
-      
-      relListings.forEach(l => {
-        let rate = CURRENCY_MAP[l.currency]?.rate || 1.0;
-        let priceVal = typeof l.priceVal === 'number' ? l.priceVal : (parseFloat(l.priceVal) || 0);
-        
-        // Auto-heal small JPY values from legacy cache (e.g. 3.92 JPY -> $3.92 USD) so they aren't treated as $0.02 USD
-        if (l.currency === 'JPY' && priceVal < 100) {
-          rate = 1.0;
-        }
-        
-        const priceUSD = priceVal * rate;
-        if (priceUSD > 0 && priceUSD < cheapestUSD) {
-          cheapestUSD = priceUSD;
-          cheapestListing = l;
-        }
-      });
-      
-      if (cheapestListing) {
-        releaseEntryPrices.push({
-          want: w,
-          listing: cheapestListing,
-          priceUSD: cheapestUSD
-        });
-      }
-    });
-
-    // All releases with active listings sorted by lowest entry price (cheapest first)
-    const allCheapestReleases = [...releaseEntryPrices]
-      .sort((a, b) => a.priceUSD - b.priceUSD);
-
-    // Top 5 most expensive releases (Objetos de Lujo) by their lowest entry price
-    const top5Expensive = [...releaseEntryPrices]
-      .sort((a, b) => b.priceUSD - a.priceUSD)
-      .slice(0, 5);
-    
-    // Safe want count extractor
-    const getWantCount = (item) => {
-      if (!item || item.wantCount == null) return 0;
-      const parsed = typeof item.wantCount === 'number'
-        ? item.wantCount
-        : parseFloat(String(item.wantCount).replace(/,/g, ''));
-      return isNaN(parsed) ? 0 : parsed;
+    // Números del resumen (función pura, js/domain/wantlist-stats.js). Mismo criterio de precio que antes:
+    // las copias en JPY con valores chicos vienen de un caché viejo que ya estaba en USD.
+    const listingToUSD = (l) => {
+      const priceVal = typeof l.priceVal === 'number' ? l.priceVal : (parseFloat(l.priceVal) || 0);
+      const rate = (l.currency === 'JPY' && priceVal < 100) ? 1.0 : (CURRENCY_MAP[l.currency]?.rate || 1.0);
+      return priceVal * rate;
     };
+    const stats = WantlistStats.compute({ wants: allWants, listings: allListings, sellers: state.groupedSellers || [], toUSD: listingToUSD });
 
-    // Find community wants metrics
-    const wantsWithStats = allWants.filter(w => getWantCount(w) > 0);
-    
-    let top5MostWanted = [];
-    let top5LeastWanted = [];
-    
-    if (wantsWithStats.length > 0) {
-      top5MostWanted = [...wantsWithStats]
-        .sort((a, b) => getWantCount(b) - getWantCount(a))
-        .slice(0, 5);
-
-      top5LeastWanted = [...wantsWithStats]
-        .sort((a, b) => getWantCount(a) - getWantCount(b))
-        .slice(0, 5);
-    }
-
-    // Render Expensive html list
-    let expensiveListHtml = '';
-    if (top5Expensive.length > 0) {
-      top5Expensive.forEach((x, idx) => {
-        const l = x.listing;
-        const w = x.want || allWants.find(item => String(item.id) === String(l.releaseId)) || { title: 'Unknown', artist: 'Unknown', image: '' };
-        expensiveListHtml += `
-          <div class="stats-album-layout flex items-center justify-between py-2.5 border-b border-hairline-light font-mono">
-            <div class="stats-album-cover w-11 h-11 border border-hairline-dark bg-bone shrink-0 shadow-2xs" style="background-image: url('${(w && w.image) ? w.image : ''}'); background-size: cover; background-position: center;"></div>
-            <div class="stats-album-info ml-3 flex-1 min-w-0 text-left">
-              <span class="font-sans font-bold text-xs uppercase tracking-tight text-pitch-black block truncate" title="${escapeHTML(w ? w.title : '')}">${idx + 1}. ${escapeHTML(w ? w.title : 'Desconocido')}</span>
-              <span class="text-[10px] text-muted-graphite uppercase tracking-wider block truncate mt-0.5" title="${escapeHTML(w ? w.artist : '')}">${escapeHTML(w ? w.artist : 'Desconocido')}</span>
-              <div class="flex items-center justify-between mt-1.5 flex-wrap gap-2">
-                <span class="font-mono font-bold text-xs text-prada-blue">${formatPrice(l.priceVal, l.currency)}</span>
-                <span class="text-[9px] text-muted-graphite uppercase">👤 ${escapeHTML(l.sellerName || 'Vendedor')} (${escapeHTML(l.shipsFrom || 'N/A')})</span>
-                <a href="${l.listingUrl || (l.listingId ? 'https://www.discogs.com/sell/item/' + l.listingId : 'https://www.discogs.com/release/' + l.releaseId)}" target="_blank" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black text-[9px] font-mono font-bold uppercase px-2 py-0.5 transition-colors shadow-2xs"
-                  data-tooltip="Abrir esta joya de colección en Discogs" data-tooltip-pos="left">Ver Oferta ↗</a>
-              </div>
-            </div>
-          </div>
-        `;
-      });
-    } else {
-      expensiveListHtml = `<p class="font-mono text-xs text-muted-graphite py-4">No se encontraron ofertas para calcular precios.</p>`;
-    }
-
-    // Render Popularity html list
-    let popularityListHtml = '';
-    if (wantsWithStats.length > 0) {
-      let mostWantedHtml = '';
-      top5MostWanted.forEach((w, idx) => {
-        mostWantedHtml += `
-          <div class="flex items-center justify-between text-xs p-2.5 bg-ivory-warm border border-hairline-light mb-1.5 font-mono">
-            <div class="min-w-0 flex-1 mr-2">
-              <a href="https://www.discogs.com/release/${w.id}" target="_blank" class="font-sans font-bold text-xs uppercase tracking-tight text-pitch-black block truncate hover:text-prada-red transition-colors" title="Abrir edición en Discogs (ID: ${w.id})">
-                ${idx + 1}. ${escapeHTML(w.title)}
-              </a>
-              <span class="text-[10px] text-muted-graphite uppercase tracking-wider block truncate mt-0.5" title="${escapeHTML(w.artist)}">${escapeHTML(w.artist)}</span>
-            </div>
-            <a href="https://www.discogs.com/release/${w.id}" target="_blank" class="shrink-0" title="Ver en Discogs">
-              <strong class="text-prada-red text-xs font-mono font-bold">${getWantCount(w).toLocaleString()} wants ↗</strong>
-            </a>
-          </div>
-        `;
-      });
-
-      let leastWantedHtml = '';
-      top5LeastWanted.forEach((w, idx) => {
-        leastWantedHtml += `
-          <div class="flex items-center justify-between text-xs p-2.5 bg-ivory-warm border border-hairline-light mb-1.5 font-mono">
-            <div class="min-w-0 flex-1 mr-2">
-              <a href="https://www.discogs.com/release/${w.id}" target="_blank" class="font-sans font-bold text-xs uppercase tracking-tight text-pitch-black block truncate hover:text-prada-blue transition-colors" title="Abrir edición en Discogs (ID: ${w.id})">
-                ${idx + 1}. ${escapeHTML(w.title)}
-              </a>
-              <span class="text-[10px] text-muted-graphite uppercase tracking-wider block truncate mt-0.5" title="${escapeHTML(w.artist)}">${escapeHTML(w.artist)}</span>
-            </div>
-            <a href="https://www.discogs.com/release/${w.id}" target="_blank" class="shrink-0" title="Ver en Discogs">
-              <strong class="text-prada-blue text-xs font-mono font-bold">${getWantCount(w).toLocaleString()} wants ↗</strong>
-            </a>
-          </div>
-        `;
-      });
-
-      popularityListHtml = `
-        <div class="flex flex-col gap-4 font-mono">
-          <div>
-            <span class="text-[10px] text-prada-red font-bold uppercase tracking-wider block mb-2">[ TOP 5 MÁS DESEADO DE TU LISTA ]</span>
-            ${mostWantedHtml}
-          </div>
-          
-          <div>
-            <span class="text-[10px] text-prada-blue font-bold uppercase tracking-wider block mb-2">[ TOP 5 RAREZA / MENOS QUERIDO ]</span>
-            ${leastWantedHtml}
-          </div>
-        </div>
-      `;
-    } else {
-      popularityListHtml = `
-        <p class="font-mono text-xs text-muted-graphite py-2 leading-relaxed">
-          Los contadores de <em>wants/haves</em> se completan automáticamente al analizar los discos o con sesión iniciada en Discogs.
-        </p>
-      `;
-    }
+    // Todos los discos con copias, de la copia más barata a la más cara (lista "Más accesibles").
+    const allCheapestReleases = stats.releases;
     
     // Render layout
     let html = `
-      <!-- Top Sub-View Header -->
-      <div class="flex items-center justify-end mb-6 pb-3 border-b border-hairline-light flex-wrap gap-3 font-mono">
-        <span class="text-[10px] text-muted-graphite uppercase tracking-widest">[ ANÁLISIS DE CATÁLOGO / MÉTRICAS ]</span>
-      </div>
-
-      <!-- Top metrics bar -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 font-mono">
-        <div class="stats-card-rich p-4 relative shadow-[4px_4px_0px_rgba(0,0,0,0.04)] cursor-help"
-          data-tooltip="Discos de tu Wantlist con tiendas verificadas enviando a ${escapeHTML(buyerCountryVal)}" data-tooltip-pos="top">
-          <div class="absolute top-0 left-0 right-0 h-1 bg-prada-emerald"></div>
-          <span class="text-[10px] text-muted-graphite uppercase tracking-widest font-bold block mb-1">DISPONIBLES PARA TI</span>
-          <span class="font-sans font-black text-2xl text-prada-emerald block">${wantsForSale.length} / ${totalWantsCount}</span>
-          <span class="text-[10px] text-muted-graphite block mt-1 uppercase font-semibold">ENVÍAN A ${escapeHTML(buyerCountryVal)}</span>
-        </div>
-        
-        <div class="stats-card-rich p-4 relative shadow-[4px_4px_0px_rgba(0,0,0,0.04)] cursor-help"
-          data-tooltip="Discos con stock en Discogs pero cuyas tiendas no envían hacia ${escapeHTML(buyerCountryVal)}" data-tooltip-pos="top">
-          <div class="absolute top-0 left-0 right-0 h-1 bg-amber-500"></div>
-          <span class="text-[10px] text-amber-700 uppercase tracking-widest font-bold block mb-1">🌍 EN VENTA (SIN ENVÍO A TI)</span>
-          <span class="font-sans font-black text-2xl text-amber-600 block">${wantsBlockedByShipping.length}</span>
-          <span class="text-[10px] text-muted-graphite block mt-1 uppercase font-semibold">HAY COPIAS EN OTROS PAÍSES</span>
-        </div>
-
-        <div class="stats-card-rich p-4 relative shadow-[4px_4px_0px_rgba(0,0,0,0.04)] cursor-help"
-          data-tooltip="Discos de tu Wantlist sin una sola copia a la venta en todo el marketplace global de Discogs" data-tooltip-pos="top">
-          <div class="absolute top-0 left-0 right-0 h-1 bg-prada-red"></div>
-          <span class="text-[10px] text-prada-red uppercase tracking-widest font-bold block mb-1">🚫 TOTALMENTE AGOTADOS</span>
-          <span class="font-sans font-black text-2xl text-prada-red block">${wantsTrulyUnavailable.length}</span>
-          <span class="text-[10px] text-muted-graphite block mt-1 uppercase font-semibold">0 COPIAS EN TODO DISCOGS</span>
-        </div>
-        
-        <div class="stats-card-rich p-4 relative shadow-[4px_4px_0px_rgba(0,0,0,0.04)] cursor-help"
-          data-tooltip="Total de copias individuales identificadas y cotejadas en el marketplace" data-tooltip-pos="top">
-          <div class="absolute top-0 left-0 right-0 h-1 bg-prada-blue"></div>
-          <span class="text-[10px] text-prada-blue uppercase tracking-widest font-bold block mb-1">TOTAL DE OFERTAS</span>
-          <span class="font-sans font-black text-2xl text-prada-blue block">${allListings.length}</span>
-          <span class="text-[10px] text-muted-graphite block mt-1 uppercase font-semibold">COPIAS APTAS PARA COMPRA</span>
-        </div>
-      </div>
+      ${renderStatsInsights({ stats, classification, buyerCountryVal })}
       
       <div class="stats-grid grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-        <!-- COLUMN 1: PRICE EXTREMES & POPULARITY -->
+        <!-- COLUMN 1: MÁS ACCESIBLES -->
         <div id="stats-col-1" class="flex flex-col gap-6">
           
           <!-- CHEAPEST VINYL (ACCESIBLES RANKING CON PAGINACIÓN E INFINITO) -->
@@ -430,20 +239,6 @@ function calculateAndRenderStats() {
             </div>
           </div>
           
-          <!-- MOST EXPENSIVE VINYL -->
-          <div class="stats-card-rich relative shadow-[4px_4px_0px_rgba(0,0,0,0.04)]">
-            <div class="absolute top-0 left-0 right-0 h-1 bg-prada-blue"></div>
-            <div class="stats-card-badge text-prada-blue bg-blue-50 border-prada-blue/30">[ OBJETO DE COLECCIÓN ]</div>
-            <h3 class="font-sans font-extrabold text-base uppercase tracking-tight text-pitch-black mb-4">💎 TOP 5 OBJETOS DE LUJO</h3>
-            ${expensiveListHtml}
-          </div>
-          
-          <!-- COMMUNITY POPULARITY -->
-          <div class="stats-card-rich relative shadow-[4px_4px_0px_rgba(0,0,0,0.04)]">
-            <div class="absolute top-0 left-0 right-0 h-1 bg-prada-red"></div>
-            <h3 class="font-sans font-extrabold text-base uppercase tracking-tight text-pitch-black mb-4">📈 PREFERENCIAS DE DIGGERS (COMUNIDAD)</h3>
-            ${popularityListHtml}
-          </div>
         </div>
         
         <!-- COLUMN 2: NOT FOR SALE / RESTRICTED SHIPPING -->
