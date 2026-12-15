@@ -114,6 +114,17 @@ describe('conectar con Discogs (OAuth)', () => {
     assert.ok(!logText.includes(SESSION));
   });
 
+  test('con la cuenta conectada se puede escanear sin token personal', async () => {
+    const r = await ctx.page.evaluate(() => {
+      ['discogs_token', 'discogs_client_token'].forEach(k => localStorage.removeItem(k));
+      localStorage.setItem('buyer_country', 'Uruguay');
+      window.__alerts = [];
+      window.alert = (m) => window.__alerts.push(String(m));
+      return { personal: getDiscogsAuthHeader(), ok: checkScanPrerequisites(), alerts: window.__alerts };
+    });
+    assert.deepStrictEqual(r, { personal: null, ok: true, alerts: [] });
+  });
+
   test('si Discogs revoca el acceso, se desconecta solo y avisa', async () => {
     backend.revoke();
     const r = await ctx.page.evaluate(async () => {
@@ -179,6 +190,10 @@ describe('conectar con Discogs (OAuth)', () => {
     const logout = backend.calls.filter(c => c.path === '/oauth/logout').at(-1);
     assert.strictEqual(logout.auth, `Bearer ${SESSION}`);
     assert.strictEqual(await ctx.page.evaluate(() => localStorage.getItem('discogs_oauth')), null);
+    // Sin cuenta ni token, el aviso pide conectar la cuenta (no un token).
+    const pre = await ctx.page.evaluate(() => { window.__alerts = []; const ok = checkScanPrerequisites(); return { ok, alert: window.__alerts[0] }; });
+    assert.strictEqual(pre.ok, false);
+    assert.match(pre.alert, /Conectá tu cuenta de Discogs/);
     assert.match((await slotText(ctx.page, 'wizard')).text, /Conectar con Discogs/);
   });
 });

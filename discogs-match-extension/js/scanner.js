@@ -822,9 +822,15 @@ function checkScanPrerequisites() {
     return false;
   }
 
-  if (typeof getDiscogsAuthHeader === 'function' && !getDiscogsAuthHeader()) {
-    log('Falta configurar tu Personal Access Token de Discogs en Configuración.', 'error');
-    alert('Configura tu Personal Access Token de Discogs antes de escanear.');
+  // Alcanza con la cuenta conectada (OAuth) o con un token personal guardado.
+  if (typeof getDiscogsAuthHeader === 'function' && !getDiscogsAuthHeader() && !DiscogsOAuth.isConnected()) {
+    if (DiscogsOAuth.isConfigured()) {
+      log('Falta conectar tu cuenta de Discogs.', 'error');
+      alert('Conectá tu cuenta de Discogs antes de escanear: en Ajustes, tocá "Conectar con Discogs".');
+    } else {
+      log('Falta configurar tu Personal Access Token de Discogs en Configuración.', 'error');
+      alert('Configura tu Personal Access Token de Discogs antes de escanear.');
+    }
     if (typeof openSettingsModal === 'function') openSettingsModal();
     return false;
   }
