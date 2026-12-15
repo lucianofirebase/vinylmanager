@@ -215,7 +215,7 @@ describe('cambiar país y moneda con vendedores ya analizados', () => {
       return { calls, badges };
     })()`);
     for (const [name, text] of Object.entries(r.badges)) {
-      assert.match(text, /Spain/, `${name}: ${text}`);
+      assert.match(text, /España/, `${name}: ${text}`);
     }
     for (const id of [11, 22, 33, 44]) {
       assert.ok(r.calls.some(([sid, c]) => sid === id && c === 'Spain'), `vendedor ${id} consultado para Spain: ${JSON.stringify(r.calls)}`);
