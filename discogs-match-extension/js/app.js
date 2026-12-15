@@ -780,6 +780,7 @@ async function initApp() {
           if (Array.isArray(parsed) && parsed.length > 0) {
             state.wants = cacheRepository.restorePriorityFlags(savedUser, parsed);
             if (metricWantsCount) metricWantsCount.textContent = state.wants.length;
+            updateWantsTicker();
             log(`Lista de deseos (${state.wants.length} discos) restaurada automáticamente para ${savedUser}.`, 'info');
           }
         }

@@ -100,6 +100,7 @@ let wantsPageSize = 48; // default 48 per page; can be 24, 48, 96, or 'all'
 
 function renderWantsListInManager(resetPage = false) {
   if (resetPage) wantsCurrentPage = 1;
+  updateWantsTicker();
   updatePriorityFilterUI();
   const wantsListGrid = document.getElementById('wants-list-grid');
   const paginationBar = document.getElementById('wants-pagination-bar') || wantsPaginationBar;
@@ -749,9 +750,15 @@ function showResultsView() {
 }
 
 // Indicadores superiores (ticker) y animación de entrada de la grilla.
-function updateResultsTickers(filtered) {
+// "N discos" de la barra de arriba. Se actualiza al cargar o mostrar la lista de deseos, no solo al dibujar
+// resultados: antes, al abrir la app con la lista guardada, decía "0 discos".
+function updateWantsTicker() {
   const tickerWants = document.getElementById('ticker-wants-count');
-  if (tickerWants) tickerWants.textContent = `${state.wants.length} DISCOS`;
+  if (tickerWants) tickerWants.textContent = `${(state.wants || []).length} DISCOS`;
+}
+
+function updateResultsTickers(filtered) {
+  updateWantsTicker();
   const tickerSellers = document.getElementById('ticker-sellers-count');
   if (tickerSellers) tickerSellers.textContent = `${filtered.length}`;
   const tickerMatches = document.getElementById('ticker-matches-count');

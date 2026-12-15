@@ -30,6 +30,8 @@ describe('oferta de retomar el análisis, sola', () => {
     const ctx = await open(true);
     try {
       assert.deepStrictEqual(await shown(ctx.page), { offer: true, wantlist: false, start: false, results: false });
+      // La barra de arriba ya cuenta la lista guardada (antes decía "0 discos" hasta dibujar resultados).
+      assert.strictEqual(await ctx.page.textContent('#ticker-wants-count'), '6 DISCOS');
       await ctx.page.click('#btn-restore-offer-dismiss');
       assert.deepStrictEqual(await shown(ctx.page), { offer: false, wantlist: true, start: false, results: false });
     } finally { await ctx.close(); }
