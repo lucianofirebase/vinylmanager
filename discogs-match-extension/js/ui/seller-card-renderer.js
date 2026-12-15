@@ -317,7 +317,10 @@ function appendSellerCardsBatch(job, count) {
     }
   }
   bindResultsGridEvents(fragment);
+  const cards = [...fragment.children];
   job.grid.appendChild(fragment);
+  // Las tarjetas que quedan en "Consultando envío" piden su política al aparecer en pantalla.
+  if (typeof watchShippingPolicyBadges === 'function') watchShippingPolicyBadges(cards);
   if (job.next >= job.sellers.length) cancelSellerCardsJob();
 }
 
