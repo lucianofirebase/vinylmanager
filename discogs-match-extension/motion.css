@@ -870,8 +870,39 @@ body.is-restoring #restored-scan-strip {
 .restore-offer__dismiss:hover { background: var(--surface-low, #EEECE6); }
 .restore-offer__accept:focus-visible,
 .restore-offer__dismiss:focus-visible { outline: 2px solid var(--prada-red); outline-offset: 2px; }
+/* Sola en pantalla (al abrir la app, antes de elegir): tarjeta centrada en columna, como la del inicio. */
+.restore-offer.restore-offer--alone {
+  flex-direction: column; flex-wrap: nowrap; gap: 0;
+  width: 100%; max-width: 560px;
+  margin: clamp(2rem, 9vh, 6rem) auto 2rem;
+  padding: 2.5rem 2.5rem 2rem;
+  text-align: center;
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.06);
+}
+.restore-offer--alone .restore-offer__icon { width: 64px; height: 64px; margin-bottom: 1.25rem; }
+.restore-offer--alone .restore-offer__icon .material-symbols-outlined { font-size: 32px; }
+.restore-offer--alone .restore-offer__body { flex: none; width: 100%; }
+.restore-offer--alone .restore-offer__eyebrow { margin-bottom: 0.5rem; }
+.restore-offer--alone .restore-offer__title { font-family: var(--font-read, system-ui, sans-serif); font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+.restore-offer--alone .restore-offer__meta { margin-top: 0.5rem; font-size: 13px; }
+.restore-offer--alone .restore-offer__stats {
+  justify-content: center; gap: 0; width: 100%;
+  margin: 1.75rem 0; padding: 1.25rem 0;
+  border-top: 1px solid var(--hairline-light, #E5E3DC); border-bottom: 1px solid var(--hairline-light, #E5E3DC);
+}
+.restore-offer--alone .restore-offer__stats div { flex: 1; align-items: center; gap: 0.35rem; }
+.restore-offer--alone .restore-offer__stats div + div { border-left: 1px solid var(--hairline-light, #E5E3DC); }
+.restore-offer--alone .restore-offer__stats dd { font-size: 32px; }
+.restore-offer--alone .restore-offer__actions { flex-direction: column; align-items: stretch; width: 100%; gap: 0.6rem; }
+.restore-offer--alone .restore-offer__accept,
+.restore-offer--alone .restore-offer__dismiss { height: 48px; font-size: 12px; }
+.restore-offer--alone .restore-offer__dismiss { border-color: transparent; color: var(--muted-graphite); }
+.restore-offer--alone .restore-offer__dismiss:hover { color: var(--pitch-black); }
+
 @media (max-width: 720px) {
   .restore-offer { padding: 1rem; }
+  .restore-offer--alone { padding: 1.75rem 1.25rem 1.25rem; margin-top: 1.5rem; }
+  .restore-offer--alone .restore-offer__icon { display: flex; }
   .restore-offer__icon { display: none; }
   .restore-offer__actions { width: 100%; }
   .restore-offer__accept { flex: 1; } .restore-offer__body { flex-basis: 100%; }

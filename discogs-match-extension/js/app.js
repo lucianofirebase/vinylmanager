@@ -808,7 +808,8 @@ async function initApp() {
         dateText: fullTimeStr,
         ageText: ageStr,
         sellers: savedScan.groupedSellers.length,
-        offers: (savedScan.allListings || []).length
+        offers: (savedScan.allListings || []).length,
+        alone: hasWants
       }, async () => {
         // Si no se pudo restaurar, no queda la pantalla vacía: vuelve al inicio.
         if (!await restoreCompletedScanIfAvailable(savedUser, savedScan)) showStartView();

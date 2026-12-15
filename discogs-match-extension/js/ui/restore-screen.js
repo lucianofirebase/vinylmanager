@@ -82,9 +82,11 @@ function hideRestoredScanStrip(immediate = false) {
 // Oferta de restaurar: el análisis guardado no se carga solo; se ofrece y el usuario elige.
 // onAccept: lo restaura. onDismiss ("Ahora no"): lo que se muestra en su lugar. Se retira sola si empieza un
 // escaneo (ya no tendría sentido restaurar encima).
-function showRestoreOffer({ dateText, ageText, sellers, offers }, onAccept, onDismiss = null) {
+// alone: no hay nada más en pantalla (al abrir la app) → tarjeta centrada en vez de franja.
+function showRestoreOffer({ dateText, ageText, sellers, offers, alone = false }, onAccept, onDismiss = null) {
   const strip = document.getElementById('restore-offer-strip');
   if (!strip) return;
+  strip.classList.toggle('restore-offer--alone', Boolean(alone));
   const set = (key, text) => { const el = strip.querySelector(`[data-offer="${key}"]`); if (el) el.textContent = text; };
   set('date', dateText);
   set('age', ageText);
