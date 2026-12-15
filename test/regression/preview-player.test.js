@@ -93,4 +93,32 @@ describe('pre-escucha', () => {
     });
     assert.strictEqual(n, 1);
   });
+
+  test('en la extensión el video pasa por el puente de GitHub Pages (YouTube rechaza chrome-extension:// con error 153)', async () => {
+    const urls = await ctx.page.evaluate(() => ({
+      ext: buildYouTubeEmbedUrl('AAAAAAAAAA1', 'chrome-extension:'),
+      web: buildYouTubeEmbedUrl('AAAAAAAAAA1', 'https:')
+    }));
+    assert.strictEqual(urls.ext, 'https://lucianofirebase.github.io/vinylmanager/discogs-match-extension/yt-relay.html?v=AAAAAAAAAA1');
+    assert.match(urls.web, /^https:\/\/www\.youtube-nocookie\.com\/embed\/AAAAAAAAAA1\?autoplay=1&enablejsapi=1/);
+  });
+
+  test('errores de YouTube: avisa, pasa al siguiente y a los 3 seguidos frena (no saltea todo en silencio)', async () => {
+    await ctx.page.click('[data-preview-seller="jeff"]');
+    await ctx.page.waitForFunction(() => /AAAAAAAAAA1/.test(document.querySelector('#preview-player iframe').src));
+    const fail = (code) => ctx.page.evaluate((code) => {
+      const frame = document.querySelector('#preview-player iframe');
+      window.dispatchEvent(new MessageEvent('message', { source: frame.contentWindow, data: JSON.stringify({ event: 'onError', info: code }) }));
+    }, code);
+    await fail(153);
+    assert.match((await snapshot()).meta, /^Tema no disponible: YouTube no acepta reproducirlo desde acá \(código 153\) · siguiente…$/);
+    await ctx.page.waitForFunction(() => /AAAAAAAAAA2/.test(document.querySelector('#preview-player iframe').src), null, { timeout: 4000 });
+    await fail(153);
+    await ctx.page.waitForFunction(() => /CCCCCCCCCC1/.test(document.querySelector('#preview-player iframe').src), null, { timeout: 6000 });
+    await fail(153);
+    await ctx.page.waitForTimeout(1800);
+    const s = await snapshot();
+    assert.match(s.meta, /Frenado tras 3 errores seguidos/);
+    assert.match(s.src, /CCCCCCCCCC1/, 'se queda en el tercero en vez de seguir salteando');
+  });
 });

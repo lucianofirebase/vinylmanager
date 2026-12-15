@@ -8,6 +8,7 @@
  * Se escucha en fase de captura para que el click no abra además el inspector de la fila.
  *
  * YouTube se controla por postMessage (la CSP de la extensión no permite cargar iframe_api.js).
+ * En la extensión el video pasa por el puente yt-relay.html (ver buildYouTubeEmbedUrl en modals.js).
  */
 (function () {
   const queue = [];        // { releaseId, title, artist, cover, tracks: null | [{ id, title }], track: 0, failed }
@@ -16,6 +17,7 @@
   let bar = null;
   let iframe = null;
   let progress = { current: 0, duration: 0 };
+  let errorsInARow = 0;     // errores de YouTube seguidos: a los 3 se frena (no saltear todo en silencio)
   const tracksByRelease = new Map(); // releaseId → temas ya leídos (no se vuelven a pedir al rearmar la cola)
 
   const $ = (sel) => bar.querySelector(sel);
@@ -109,13 +111,31 @@
     } else if (data.event === 'onStateChange') {
       onState(typeof info === 'number' ? info : info && info.playerState);
     } else if (data.event === 'onError') {
-      next();
+      onPlayerError(typeof info === 'number' ? info : Number(info));
     }
   });
 
+  // 100/101/150: ese video no existe o no se puede embeber → se saltea con aviso.
+  // Otros (p. ej. 153: YouTube no acepta el sitio que lo embebe) fallan para todos los videos → se frena.
+  const YT_ERRORS = { 2: 'video no válido', 5: 'error del reproductor', 100: 'video eliminado o privado', 101: 'el autor no permite reproducirlo fuera de YouTube', 150: 'el autor no permite reproducirlo fuera de YouTube', 153: 'YouTube no acepta reproducirlo desde acá' };
+  function onPlayerError(code) {
+    const item = queue[index];
+    if (!item) return;
+    errorsInARow++;
+    const reason = YT_ERRORS[code] || 'error de YouTube';
+    setPlaying(false);
+    if (errorsInARow >= 3) {
+      paintInfo(`No se pudo reproducir (${reason}, código ${code}). Frenado tras 3 errores seguidos.`);
+      return;
+    }
+    paintInfo(`Tema no disponible: ${reason} (código ${code}) · siguiente…`);
+    const at = item.track;
+    setTimeout(() => { if (queue[index] === item && item.track === at) next(); }, 1500);
+  }
+
   function onState(s) {
     if (s === 0) return next();          // terminó el tema
-    if (s === 1) setPlaying(true);
+    if (s === 1) { errorsInARow = 0; setPlaying(true); }
     if (s === 2) setPlaying(false);
   }
 
@@ -158,7 +178,7 @@
     }
     progress = { current: 0, duration: 0 };
     paintProgress();
-    iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(track.id)}?autoplay=1&enablejsapi=1&playsinline=1&rel=0&origin=${encodeURIComponent(location.origin)}`;
+    iframe.src = buildYouTubeEmbedUrl(track.id);
     setPlaying(true);
     paintInfo();
   }
@@ -212,10 +232,11 @@
 
   function onBarClick(e) {
     const jump = e.target.closest('[data-pp-jump]');
-    if (jump) { index = +jump.getAttribute('data-pp-jump'); queue[index].track = 0; return playCurrent(); }
+    if (jump) { errorsInARow = 0; index = +jump.getAttribute('data-pp-jump'); queue[index].track = 0; return playCurrent(); }
     const el = e.target.closest('[data-pp]');
     if (!el) return;
     const action = el.getAttribute('data-pp');
+    if (action === 'next' || action === 'prev') errorsInARow = 0; // el usuario retoma a mano
     if (action === 'toggle') { command(playing ? 'pauseVideo' : 'playVideo'); setPlaying(!playing); }
     if (action === 'next') next();
     if (action === 'prev') prev();
@@ -242,6 +263,7 @@
     build();
     document.body.classList.add('has-preview-player');
     queue.length = 0;
+    errorsInARow = 0;
     items.forEach(it => queue.push({ ...it, tracks: null, track: 0, failed: false }));
     index = 0;
     playCurrent();

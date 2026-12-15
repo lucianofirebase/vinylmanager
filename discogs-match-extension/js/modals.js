@@ -885,6 +885,18 @@ function extractYouTubeId(uri) {
   return match ? match[1] : '';
 }
 
+// Puente publicado en GitHub Pages (yt-relay.html): YouTube rechaza con el error 153 los videos
+// embebidos directo en una página chrome-extension://, así que la extensión los carga a través de él.
+const YT_RELAY_URL = 'https://lucianofirebase.github.io/vinylmanager/discogs-match-extension/yt-relay.html';
+
+// URL del reproductor de un video de YouTube (inspector y pre-escucha).
+// En la extensión pasa por el puente; en la web (https) se embebe directo con la API de mensajes activada.
+function buildYouTubeEmbedUrl(videoId, protocol = location.protocol) {
+  const id = encodeURIComponent(videoId);
+  if (protocol === 'chrome-extension:') return `${YT_RELAY_URL}?v=${id}`;
+  return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&enablejsapi=1&playsinline=1&rel=0&origin=${encodeURIComponent(location.origin)}`;
+}
+
 function playInspectorVideo(videoId, title) {
   const iframe = document.getElementById('inspector-youtube-iframe');
   const placeholder = document.getElementById('inspector-player-placeholder');
@@ -894,7 +906,7 @@ function playInspectorVideo(videoId, title) {
   if (placeholder) placeholder.style.display = 'none';
 
   if (iframe && videoId) {
-    iframe.src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1`;
+    iframe.src = buildYouTubeEmbedUrl(videoId);
   }
 }
 

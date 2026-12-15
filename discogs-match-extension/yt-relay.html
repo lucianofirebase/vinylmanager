@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<title>Pre-escucha</title>
+<!--
+  Puente para reproducir videos de YouTube desde la extensión.
+  YouTube rechaza con el error 153 los videos embebidos directo en una página chrome-extension://
+  (no hay un sitio https que lo embeba). La extensión carga esta página, publicada en GitHub Pages
+  (https://lucianofirebase.github.io/vinylmanager/discogs-match-extension/yt-relay.html?v=ID),
+  y esta página embebe el video y pasa los mensajes de la API de YouTube en los dos sentidos.
+  Dentro de la extensión no se usa directo (la CSP no permite scripts inline): solo se sirve desde Pages.
+-->
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  iframe { border: 0; width: 100%; height: 100%; display: block; }
+  p { color: #8E8C86; font: 12px system-ui, sans-serif; margin: 8px; }
+</style>
+</head>
+<body>
+<script>
+  (function () {
+    var id = new URLSearchParams(location.search).get('v') || '';
+    if (!/^[A-Za-z0-9_-]{11}$/.test(id)) {
+      document.body.innerHTML = '<p>Video no válido.</p>';
+      return;
+    }
+    var yt = document.createElement('iframe');
+    yt.allow = 'autoplay; encrypted-media';
+    yt.title = 'YouTube';
+    yt.src = 'https://www.youtube-nocookie.com/embed/' + id +
+      '?autoplay=1&enablejsapi=1&playsinline=1&rel=0&origin=' + encodeURIComponent(location.origin);
+    document.body.appendChild(yt);
+
+    yt.addEventListener('load', function () {
+      yt.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'relay', channel: 'widget' }), '*');
+    });
+
+    window.addEventListener('message', function (e) {
+      if (e.source === yt.contentWindow) {
+        // YouTube → extensión (estado, progreso, errores)
+        if (window.parent !== window) window.parent.postMessage(e.data, '*');
+      } else if (e.source === window.parent) {
+        // extensión → YouTube: solo comandos de la API del reproductor
+        var msg = e.data;
+        try { if (typeof msg === 'string') msg = JSON.parse(msg); } catch (err) { return; }
+        if (msg && msg.event === 'command' && typeof msg.func === 'string') {
+          yt.contentWindow.postMessage(JSON.stringify(msg), '*');
+        }
+      }
+    });
+  })();
+</script>
+</body>
+</html>
