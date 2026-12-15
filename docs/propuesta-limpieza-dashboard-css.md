@@ -1,7 +1,22 @@
 # Propuesta: limpieza futura de `dashboard.css`
 
-> **Estado: propuesta, no ejecutada.** `dashboard.css` es CSS legacy protegido; cualquier cambio requiere
+> **Estado: etapas 0 y 1 hechas (2026-12-15, autorizadas por el usuario); etapas 2–4 pendientes.** `dashboard.css` es CSS legacy protegido; cualquier cambio requiere
 > autorización explícita del usuario (ver `CLAUDE.md` y `.claude/rules/ui.md`). Escrita el 2026-12-14.
+
+## Hecho
+
+- **Etapa 0:** `tools/compare-styles.js` (`dump` / `diff`): 8 vistas × 2 temas × 2 anchos (1300 y 375 px),
+  ~35 000 elementos, 42 propiedades computadas cada uno. Dos volcados seguidos sin cambios dan 0 diferencias.
+- **Etapa 1:** se borraron 322 reglas (126 KB → 90 KB, 5241 → ~3900 líneas): toda regla cuyo selector usa una
+  clase o id que no aparece en ningún `.html`/`.js` de la extensión (selectores con `:is/:where/:has` se
+  conservan; se revisó que ninguna de esas clases se arme con `${...}` o concatenación). Incluye la sección
+  de colección/comprados, las utilidades de Tailwind sin uso (paleta `surface-*`, `on-*`, `neutral-*`…) y
+  clases de componentes viejos (`smart-candidate-*`, `listings-table`, `cond-*`, `stitch-bento-*`).
+  Resultado de `compare-styles diff`: 0 diferencias.
+- Las reglas `[data-tooltip]::before/::after` **siguen**: usan atributos, no clases, y `motion.css` las apaga.
+  Van con la etapa 2 junto con su parche.
+
+Las tablas de abajo describen el archivo **antes** de la etapa 1.
 
 ## Situación
 
