@@ -145,8 +145,8 @@ function createSellerCard(seller, idx, ctx) {
               data-tooltip="Porcentaje de valoraciones positivas del vendedor en Discogs" data-tooltip-pos="top">${seller.rating}%</span>
             <span class="font-mono text-[10px] text-prada-blue uppercase font-semibold cursor-help"
               data-tooltip="País de origen desde donde despacha este vendedor" data-tooltip-pos="top">${getCountryFlag(seller.shipsFrom)} ${escapeHTML(seller.shipsFrom)}</span>
-            <span class="seller-shipping-policy-badge-wrapper inline-flex items-center" id="shipping-policy-badge-${escapeHTML(seller.name)}">
-              ${typeof buildShippingPolicyBadgeHtml === 'function' ? buildShippingPolicyBadgeHtml(seller.shippingPolicy, cardBuyerCountryVal) : ''}
+            <span class="seller-shipping-policy-badge-wrapper inline-flex items-center" id="shipping-policy-badge-${escapeHTML(seller.name)}" aria-live="polite">
+              ${typeof buildShippingPolicyBadgeHtml === 'function' ? buildShippingPolicyBadgeHtml(resolveSellerShippingPolicy(seller, cardBuyerCountryVal), cardBuyerCountryVal) : ''}
             </span>
             ${isThresholdUnlocked ? `
               <span class="inline-flex items-center gap-1 border border-emerald-500 bg-emerald-50 text-emerald-900 px-2 py-0.5 text-[9.5px] font-mono uppercase font-bold tracking-wide shadow-2xs cursor-help"

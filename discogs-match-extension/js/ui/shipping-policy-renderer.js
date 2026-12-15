@@ -3,45 +3,98 @@
  * Official v3 shipping policy badge rendering & batch verification UI.
  */
 
+function getShippingPolicyService() {
+  if (typeof discogsShippingService !== 'undefined' && discogsShippingService) return discogsShippingService;
+  return (typeof window !== 'undefined' && window.discogsShippingService) || null;
+}
+
+// Nombre del país como lo muestra el selector de país de envío ("Brazil" → "Brasil").
+function shippingCountryLabel(country) {
+  const value = String(country || '').trim();
+  if (!value) return 'tu país';
+  const select = typeof document !== 'undefined' ? document.getElementById('buyer-country') : null;
+  const option = select ? Array.from(select.options).find(o => o.value === value) : null;
+  return (option && option.textContent.replace(/\s*\([A-Z]{2,3}\)\s*$/, '').trim()) || value;
+}
+
+// Política del vendedor para el país pedido: la que ya tiene o, si no, la guardada en caché
+// (al reagrupar o refrescar un vendedor se crean objetos nuevos y la tarjeta no debe volver a "Consultando").
+// No modifica al vendedor: loadSellerShippingPolicies aplica después la política (umbral de envío gratis).
+function resolveSellerShippingPolicy(seller, country) {
+  if (!seller) return null;
+  const target = String(country || '').trim();
+  if (seller.shippingPolicy && seller.shippingPolicy.country === target) return seller.shippingPolicy;
+  const service = getShippingPolicyService();
+  if (target && seller.sellerId && service && typeof service.getFromCache === 'function') {
+    const cached = service.getFromCache(Number(seller.sellerId) || seller.sellerId, target);
+    if (cached) return cached;
+  }
+  return seller.shippingPolicy || null;
+}
+
+// Estado que ve el usuario: consultando | envía | no envía | a consultar (la política no lo dice o falló).
+function shippingPolicyState(policy, country) {
+  if (!policy || policy.status === 'loading') return 'loading';
+  const target = String(country || '').trim();
+  if (policy.country && target && policy.country !== target) return 'loading';
+  if (policy.status === 'error') return 'unknown';
+  if (policy.status === 'not_shippable' || (policy.status === 'success' && policy.shipsToCountry === false)) return 'no_ships';
+  if (policy.shipsToCountry === true) return 'ships';
+  return 'unknown';
+}
+
+// Método de envío más barato con precio conocido (null si la política no informa costos).
+function cheapestShippingMethod(policy) {
+  const priced = (policy && Array.isArray(policy.methods) ? policy.methods : [])
+    .filter(m => m && typeof m.price === 'number' && isFinite(m.price) && m.price >= 0);
+  if (priced.length === 0) return null;
+  return priced.reduce((min, m) => (m.price < min.price ? m : min));
+}
+
+function shippingStatusChip(state, text, tooltip) {
+  const tip = tooltip ? ` data-tooltip="${escapeHTML(tooltip)}" data-tooltip-pos="top"` : '';
+  return `<span class="ship-status ship-status--${state} inline-flex items-center gap-1 px-2 py-0.5 text-[9.5px] font-mono uppercase font-bold shadow-2xs" data-ship-state="${state}"${tip}>${text}</span>`;
+}
+
 function buildShippingPolicyBadgeHtml(policy, buyerCountryVal) {
-  const countryName = escapeHTML(buyerCountryVal || 'tu país');
-  const flag = typeof getCountryFlag === 'function' ? getCountryFlag(buyerCountryVal) : '📦';
+  const country = escapeHTML(shippingCountryLabel(buyerCountryVal));
+  const state = shippingPolicyState(policy, buyerCountryVal);
 
-  if (!policy || policy.status === 'loading') {
-    return `<span class="inline-flex items-center gap-1 border border-neutral-300 bg-neutral-50 text-neutral-600 px-2 py-0.5 text-[9.5px] font-mono uppercase font-medium shadow-2xs" title="Consultando políticas oficiales de envío en Discogs">
-      <span class="text-[11px]">⏳</span>
-      <span>Consultando envío...</span>
-    </span>`;
+  if (state === 'loading') {
+    return shippingStatusChip('loading', `<span class="text-[11px]" aria-hidden="true">⏳</span><span>Consultando envío a ${country}…</span>`,
+      'Consultando la política de envío del vendedor en Discogs');
   }
 
-  if (policy.status === 'error') {
-    return `<span class="inline-flex items-center gap-1 border border-neutral-200 bg-neutral-50 text-neutral-500 px-2 py-0.5 text-[9.5px] font-mono uppercase shadow-2xs" title="${escapeHTML(policy.error || 'Información de envío no disponible')}">
-      <span>ℹ️ Información de envío no disponible</span>
-    </span>`;
+  if (state === 'no_ships') {
+    return shippingStatusChip('no-ships', `<span aria-hidden="true">✗</span><span>No envía a ${country}</span>`,
+      'Según su política de envío en Discogs, este vendedor no envía a tu país');
   }
 
-  if (policy.shipsToCountry === false || policy.status === 'not_shippable') {
-    return `<span class="inline-flex items-center gap-1 border border-rose-300 bg-rose-50 text-rose-800 px-2 py-0.5 text-[9.5px] font-mono uppercase font-bold shadow-2xs">
-      <span>🚫 No realiza envíos a ${countryName}</span>
-    </span>`;
+  if (state === 'unknown') {
+    const reason = policy.httpStatus === 401
+      ? 'Conectá tu cuenta de Discogs para ver la política de envío del vendedor.'
+      : `La política de envío no dice si envía a tu país${policy.error ? ` (${policy.error})` : ''}. Consultalo con el vendedor en Discogs.`;
+    return shippingStatusChip('unknown', `<span aria-hidden="true">?</span><span>Envío a ${country}: a consultar</span>`, reason);
   }
 
-  // Seller ships to country
+  const cheapest = cheapestShippingMethod(policy);
+  const cost = cheapest
+    ? (cheapest.price === 0 ? ' · gratis' : ` · desde ${escapeHTML(typeof formatPrice === 'function' ? formatPrice(cheapest.price, cheapest.currency || policy.currency) : `${cheapest.currency || policy.currency || ''} ${cheapest.price}`)}`)
+    : '';
+  const shipsChip = shippingStatusChip('ships', `<span aria-hidden="true">✓</span><span>Envía a ${country}${cost}</span>`,
+    cheapest ? `Envío más barato informado por el vendedor (${cheapest.name || 'estándar'})` : 'El vendedor envía a tu país; el costo lo calcula Discogs al comprar');
+
   if (policy.freeShipping && policy.freeShippingMinimum != null) {
     const formatted = policy.formattedFreeShippingMinimum || `${policy.currency || 'EUR'} ${policy.freeShippingMinimum}`;
     return `<span class="inline-flex items-center gap-1.5 flex-wrap">
+      ${shipsChip}
       <span class="inline-flex items-center gap-1 border border-emerald-400 bg-emerald-50 text-emerald-900 px-2 py-0.5 text-[9.5px] font-mono uppercase font-bold shadow-2xs" data-tooltip="Envío gratis garantizado para compras mayores a este importe" data-tooltip-pos="top">
         <span>🚚 Envío gratis desde ${escapeHTML(formatted)}</span>
-      </span>
-      <span class="inline-flex items-center gap-1 border border-hairline-light bg-surface-low text-pitch-black px-1.5 py-0.5 text-[9px] font-mono uppercase font-semibold">
-        <span>${flag} Envíos a ${countryName}</span>
       </span>
     </span>`;
   }
 
-  return `<span class="inline-flex items-center gap-1 border border-blue-300 bg-blue-50 text-blue-900 px-2 py-0.5 text-[9.5px] font-mono uppercase font-bold shadow-2xs">
-    <span>🚚 Envío disponible a ${countryName}</span>
-  </span>`;
+  return shipsChip;
 }
 
 function updateSellerShippingBadgeInDOM(sellerName, policy, country) {
@@ -52,10 +105,17 @@ function updateSellerShippingBadgeInDOM(sellerName, policy, country) {
 }
 
 let isPolicyBatchLoading = false;
+// Pedido que llegó mientras corría otro lote (p. ej. al refrescar un vendedor): se atiende al terminar,
+// porque las tarjetas nuevas quedarían en "Consultando envío" para siempre.
+let pendingPolicyBatch = null;
 
 async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
-  if (isPolicyBatchLoading || !sellers || sellers.length === 0) return;
-  const policyService = (typeof discogsShippingService !== 'undefined' && discogsShippingService) || (typeof window !== 'undefined' && window.discogsShippingService);
+  if (!sellers || sellers.length === 0) return;
+  if (isPolicyBatchLoading) {
+    pendingPolicyBatch = { sellers, country: buyerCountryVal };
+    return;
+  }
+  const policyService = getShippingPolicyService();
   if (!policyService || typeof policyService.getSellerShippingPolicy !== 'function') return;
 
   const targetCountry = (buyerCountryVal || (typeof state !== 'undefined' && state?.buyerCountry ? state.buyerCountry : 'Uruguay')).trim();
@@ -91,6 +151,7 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
         continue;
       }
 
+      const fromCache = typeof policyService.getFromCache === 'function' && Boolean(policyService.getFromCache(Number(sId) || sId, targetCountry));
       try {
         const policy = await policyService.getSellerShippingPolicy(sId, targetCountry);
         seller.shippingPolicy = policy;
@@ -136,13 +197,18 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
         }
       }
 
-      // Gentle 200ms spacing
-      await new Promise(r => setTimeout(r, 200));
+      // Gentle 200ms spacing (solo entre consultas reales a Discogs)
+      if (!fromCache) await new Promise(r => setTimeout(r, 200));
     }
   } finally {
     isPolicyBatchLoading = false;
     if (updatedFreeShipping && typeof filterFreeShipping !== 'undefined' && filterFreeShipping && filterFreeShipping.checked && typeof renderResults === 'function') {
       renderResults();
+    }
+    if (pendingPolicyBatch) {
+      const next = pendingPolicyBatch;
+      pendingPolicyBatch = null;
+      loadSellerShippingPolicies(next.sellers, next.country);
     }
   }
 }
