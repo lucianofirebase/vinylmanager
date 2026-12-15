@@ -213,7 +213,7 @@ describe('backend OAuth 1.0a de Discogs', () => {
     assert.strictEqual((await cb('oauth_token=reqtok&oauth_verifier=verif123')).status, 400, 'el request token ya se usó');
 
     await start();
-    assert.deepStrictEqual(frag(await cb('oauth_token=reqtok&oauth_verifier=MAL')), { vsm_oauth: 'error', reason: 'access_token', state: STATE });
+    assert.deepStrictEqual(frag(await cb('oauth_token=reqtok&oauth_verifier=MAL')), { vsm_oauth: 'error', reason: 'access_token', status: '401', state: STATE });
     assert.strictEqual((await cb('oauth_token=inventado&oauth_verifier=verif123')).status, 400);
   });
 

@@ -64,7 +64,7 @@
       onConnected(username);
     } catch (e) {
       lastError = ERRORS[e && e.reason] || ERRORS.request_token;
-      log(`[Discogs] No se completó la conexión (${(e && e.reason) || 'error'}).`, 'error');
+      log(`[Discogs] No se completó la conexión (${(e && e.reason) || 'error'}${e && e.status ? ', Discogs ' + e.status : ''}).`, 'error');
     } finally {
       busy = false;
       render();

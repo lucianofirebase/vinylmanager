@@ -94,7 +94,7 @@
       const p = new URLSearchParams(hash);
       if (!p.has('vsm_oauth')) return null;
       const state = p.get('state') || '';
-      return p.get('vsm_oauth') === 'ok' ? { ok: true, code: p.get('code') || '', state } : { ok: false, reason: p.get('reason') || 'unknown', state };
+      return p.get('vsm_oauth') === 'ok' ? { ok: true, code: p.get('code') || '', state } : { ok: false, reason: p.get('reason') || 'unknown', status: p.get('status') || '', state };
     }
 
     // expectedState: el nonce de esta conexión; si no se pasa, se usa el guardado al salir hacia Discogs (web).
@@ -103,7 +103,7 @@
       if (!result) throw Object.assign(new Error('Sin resultado de autorización'), { reason: 'unknown' });
       const expected = expectedState === undefined ? takePending() : expectedState;
       if (!expected || result.state !== expected) throw Object.assign(new Error('La vuelta no corresponde a una conexión iniciada acá'), { reason: 'state' });
-      if (!result.ok) throw Object.assign(new Error('Autorización no completada'), { reason: result.reason });
+      if (!result.ok) throw Object.assign(new Error('Autorización no completada'), { reason: result.reason, status: result.status });
       let resp;
       try {
         resp = await fetchImpl(`${backend}/oauth/session`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: result.code }) });

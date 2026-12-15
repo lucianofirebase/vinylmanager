@@ -122,6 +122,8 @@ function badOrigin(env, request) {
   return origin !== null && !originAllowed(env, origin);
 }
 
+const errStatus = (e) => String((e && e.status) || 'net');
+
 function userAgent(env) { return env.USER_AGENT || 'VinylStockManager/1.0 +https://lucianofirebase.github.io/vinylmanager/'; }
 
 async function discogsForm(env, fetchImpl, url, signArgs) {
@@ -166,8 +168,9 @@ async function start(env, url, fetchImpl) {
   let data;
   try {
     data = await discogsForm(env, fetchImpl, `${DISCOGS_API}/oauth/request_token`, { extra: { oauth_callback: callback } });
-  } catch {
-    return redirect(withFragment(ret, { vsm_oauth: 'error', reason: 'request_token', state }));
+  } catch (e) {
+    // status: solo el código HTTP de Discogs (o 'net'), para diagnosticar sin datos sensibles.
+    return redirect(withFragment(ret, { vsm_oauth: 'error', reason: 'request_token', status: errStatus(e), state }));
   }
   if (!data.oauth_token || !data.oauth_token_secret) return redirect(withFragment(ret, { vsm_oauth: 'error', reason: 'request_token', state }));
   const key = 'req:' + await sha256(data.oauth_token);
@@ -201,8 +204,8 @@ async function callback(env, url, fetchImpl) {
     const codeKey = 'code:' + await sha256(code);
     await store.put(codeKey, await encrypt(env, { session, username: identity.username }, codeKey), CODE_TTL);
     return back({ vsm_oauth: 'ok', code });
-  } catch {
-    return back({ vsm_oauth: 'error', reason: 'access_token' });
+  } catch (e) {
+    return back({ vsm_oauth: 'error', reason: 'access_token', status: errStatus(e) });
   }
 }
 
