@@ -105,17 +105,33 @@ function updateSellerShippingBadgeInDOM(sellerName, policy, country) {
 }
 
 let isPolicyBatchLoading = false;
+<<<<<<< HEAD
 // Pedido que llegó mientras corría otro lote (p. ej. al refrescar un vendedor): se atiende al terminar,
 // porque las tarjetas nuevas quedarían en "Consultando envío" para siempre.
 let pendingPolicyBatch = null;
+=======
+// Último pedido que llegó con un lote en curso (p. ej. el usuario cambió de país): se atiende al terminar.
+let pendingPolicyRequest = null;
+
+function activePolicyCountry() {
+  return ((typeof state !== 'undefined' && state?.buyerCountry) || (buyerCountry && buyerCountry.value) || '').trim();
+}
+>>>>>>> refs/heads/claude/country-currency-ebcd5a
 
 async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
   if (!sellers || sellers.length === 0) return;
   if (isPolicyBatchLoading) {
+<<<<<<< HEAD
     pendingPolicyBatch = { sellers, country: buyerCountryVal };
     return;
   }
   const policyService = getShippingPolicyService();
+=======
+    pendingPolicyRequest = { sellers, buyerCountryVal };
+    return;
+  }
+  const policyService = (typeof discogsShippingService !== 'undefined' && discogsShippingService) || (typeof window !== 'undefined' && window.discogsShippingService);
+>>>>>>> refs/heads/claude/country-currency-ebcd5a
   if (!policyService || typeof policyService.getSellerShippingPolicy !== 'function') return;
 
   const targetCountry = (buyerCountryVal || (typeof state !== 'undefined' && state?.buyerCountry ? state.buyerCountry : 'Uruguay')).trim();
@@ -129,7 +145,10 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
   try {
     const batch = candidates.slice(0, 20); // Top 20 sellers in view
 
+    // Si el país cambia a mitad del lote, se corta: sus respuestas ya no corresponden a las tarjetas.
+    const countryChanged = () => { const now = activePolicyCountry(); return Boolean(now) && now !== targetCountry; };
     for (const seller of batch) {
+      if (countryChanged()) break;
       let sId = seller.sellerId;
       if (!sId && typeof resolveSellerId === 'function') {
         try {
@@ -154,6 +173,7 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
       const fromCache = typeof policyService.getFromCache === 'function' && Boolean(policyService.getFromCache(Number(sId) || sId, targetCountry));
       try {
         const policy = await policyService.getSellerShippingPolicy(sId, targetCountry);
+        if (countryChanged()) break;
         seller.shippingPolicy = policy;
 
         // If free shipping is officially confirmed, link to seller properties for threshold math
@@ -202,6 +222,9 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
     }
   } finally {
     isPolicyBatchLoading = false;
+    const pending = pendingPolicyRequest;
+    pendingPolicyRequest = null;
+    if (pending) loadSellerShippingPolicies(pending.sellers, pending.buyerCountryVal);
     if (updatedFreeShipping && typeof filterFreeShipping !== 'undefined' && filterFreeShipping && filterFreeShipping.checked && typeof renderResults === 'function') {
       renderResults();
     }
