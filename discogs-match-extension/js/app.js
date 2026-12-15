@@ -791,9 +791,15 @@ async function initApp() {
     updateForwardAndBackButtons();
 
     // Si hay un análisis completo guardado, se ofrece restaurarlo (no se restaura solo: lo elige el usuario).
-    if (state.wants && state.wants.length > 0) {
-      showWantlistManager(false);
-    }
+    // Mientras se ofrece, se muestra solo la oferta: la lista de deseos (para marcar favoritos) aparece si
+    // elige "Ahora no". Sin análisis guardado, la lista aparece directamente.
+    const hasWants = Boolean(state.wants && state.wants.length > 0);
+    const emptyState = document.getElementById('empty-state');
+    if (hasWants && emptyState) emptyState.style.display = 'none'; // ni el inicio mientras se busca el guardado
+    const showStartView = () => {
+      if (hasWants) showWantlistManager(false);
+      else if (emptyState) emptyState.style.display = 'flex';
+    };
     const savedScan = await getSavedCompletedScan(savedUser);
     if (savedScan) {
       const { ageStr, fullTimeStr } = describeSavedScanAge(savedScan.timestamp);
@@ -802,7 +808,12 @@ async function initApp() {
         ageText: ageStr,
         sellers: savedScan.groupedSellers.length,
         offers: (savedScan.allListings || []).length
-      }, () => restoreCompletedScanIfAvailable(savedUser, savedScan));
+      }, async () => {
+        // Si no se pudo restaurar, no queda la pantalla vacía: vuelve al inicio.
+        if (!await restoreCompletedScanIfAvailable(savedUser, savedScan)) showStartView();
+      }, showStartView);
+    } else if (hasWants) {
+      showWantlistManager(false);
     }
   } catch (error) {
     console.error('Session detection error:', error);

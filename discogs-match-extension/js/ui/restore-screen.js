@@ -80,8 +80,9 @@ function hideRestoredScanStrip(immediate = false) {
 }
 
 // Oferta de restaurar: el análisis guardado no se carga solo; se ofrece y el usuario elige.
-// onAccept: lo restaura. Se retira sola si empieza un escaneo (ya no tendría sentido restaurar encima).
-function showRestoreOffer({ dateText, ageText, sellers, offers }, onAccept) {
+// onAccept: lo restaura. onDismiss ("Ahora no"): lo que se muestra en su lugar. Se retira sola si empieza un
+// escaneo (ya no tendría sentido restaurar encima).
+function showRestoreOffer({ dateText, ageText, sellers, offers }, onAccept, onDismiss = null) {
   const strip = document.getElementById('restore-offer-strip');
   if (!strip) return;
   const set = (key, text) => { const el = strip.querySelector(`[data-offer="${key}"]`); if (el) el.textContent = text; };
@@ -90,7 +91,7 @@ function showRestoreOffer({ dateText, ageText, sellers, offers }, onAccept) {
   set('sellers', Number(sellers).toLocaleString('es-UY'));
   set('offers', Number(offers).toLocaleString('es-UY'));
   strip.querySelector('#btn-restore-offer-accept').onclick = () => { hideRestoreOffer(); onAccept(); };
-  strip.querySelector('#btn-restore-offer-dismiss').onclick = () => hideRestoreOffer();
+  strip.querySelector('#btn-restore-offer-dismiss').onclick = () => { hideRestoreOffer(); if (onDismiss) onDismiss(); };
   strip.style.display = 'flex';
   setTimeout(() => strip.classList.add('is-visible'), 16);
 }
