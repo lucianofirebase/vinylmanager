@@ -32,6 +32,8 @@
   }
 
   const DiscogsParser = {
+    gradeFromText,
+
     /**
      * Condición del disco y de la funda desde el texto de la oferta. Formatos:
      * "Media: Near Mint (NM or M-) Sleeve: Very Good Plus (VG+)" o "Very Good (VG) / Good Plus (G+)".

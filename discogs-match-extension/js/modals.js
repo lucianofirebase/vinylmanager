@@ -665,8 +665,22 @@ const GOLDMINE_DESCRIPTIONS = {
   'G': 'Good (G): Desgaste pronunciado, posibles saltos o ruidos notorios.',
   'F': 'Fair (F): Estado muy deteriorado.',
   'P': 'Poor (P): Disco rayado o inutilizado.',
-  'GENERIC': 'Funda genérica de distribuidora.'
+  'GENERIC': 'Funda genérica de distribuidora.',
+  'NO_COVER': 'Sin funda (No Cover): se vende solo el disco.',
+  'NOT_GRADED': 'Sin calificar (Not Graded): el vendedor no indicó el estado.'
 };
+
+// Descripción de un estado de Discogs ("Near Mint (NM or M-)", "Generic", ...). El grado sale de
+// DiscogsParser.gradeFromText (el mismo que usa el escaneo): antes se buscaban letras sueltas en el texto y
+// "Near Mint" caía en Mint (por la M) y una funda "Generic" en Good (por la G).
+function goldmineDescription(cond) {
+  const text = String(cond || '');
+  if (/Generic/i.test(text)) return GOLDMINE_DESCRIPTIONS.GENERIC;
+  if (/No Cover/i.test(text)) return GOLDMINE_DESCRIPTIONS.NO_COVER;
+  if (/Not Graded/i.test(text)) return GOLDMINE_DESCRIPTIONS.NOT_GRADED;
+  const grade = DiscogsParser.gradeFromText(text);
+  return (grade && GOLDMINE_DESCRIPTIONS[grade]) || `Condición reportada: ${text}`;
+}
 
 const inspectorReleaseCache = new Map();
 
@@ -730,14 +744,8 @@ async function openQuickInspector(sellerName, releaseId, listingId = null) {
     sleeveGradeEl.innerHTML = renderGoldmineTag(sleeveCond, true);
   }
 
-  const findDesc = (cond) => {
-    for (const [k, desc] of Object.entries(GOLDMINE_DESCRIPTIONS)) {
-      if (cond.includes(k)) return desc;
-    }
-    return `Condición reportada: ${cond}`;
-  };
-  if (mediaDescEl) mediaDescEl.textContent = findDesc(mediaCond);
-  if (sleeveDescEl) sleeveDescEl.textContent = findDesc(sleeveCond);
+  if (mediaDescEl) mediaDescEl.textContent = goldmineDescription(mediaCond);
+  if (sleeveDescEl) sleeveDescEl.textContent = goldmineDescription(sleeveCond);
 
   // Seller comments
   const commentsBox = document.getElementById('inspector-comments-box');
