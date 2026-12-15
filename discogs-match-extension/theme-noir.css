@@ -726,3 +726,5 @@ html[data-theme="noir"] #input-fallback {
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5) !important;
 }
 html[data-theme="noir"] .bg-stone-300 { background-color: var(--noir-elevated) !important; }
+
+html[data-theme="noir"] .stock-check-badge.is-available { color: var(--noir-emerald); border-color: color-mix(in srgb, var(--noir-emerald) 45%, transparent); background: color-mix(in srgb, var(--noir-emerald) 10%, transparent); }

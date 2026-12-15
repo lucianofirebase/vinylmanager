@@ -69,6 +69,48 @@ async function runRescanFromButton(btn, items, doneMessage, targets = []) {
   if (state.currentTab === 'stats') calculateAndRenderStats();
 }
 
+// Consulta rápida de stock (marketplace/stats): cuántas copias hay en venta en el mundo y desde qué precio,
+// sin reescanear. No dice si envían al país del comprador: para eso está REESCANEAR.
+function stockCheckBadge(stats) {
+  if (stats.blocked) return '<span class="stock-check-badge font-mono text-[9px] font-bold uppercase border border-hairline-dark px-1.5 py-0.5">⛔ Bloqueado para la venta en Discogs</span>';
+  if (stats.numForSale > 0) {
+    const from = stats.lowestPrice ? ` · desde ${escapeHTML(formatPrice(stats.lowestPrice.value, stats.lowestPrice.currency))}` : '';
+    return `<span class="stock-check-badge is-available font-mono text-[9px] font-bold uppercase border px-1.5 py-0.5">🟢 ${stats.numForSale} en venta en el mundo${from} · reescaneá para ver envío</span>`;
+  }
+  return '<span class="stock-check-badge font-mono text-[9px] font-bold uppercase border border-hairline-dark px-1.5 py-0.5 text-muted-graphite">Sigue sin copias</span>';
+}
+
+async function runStockCheck(btn, wants, container) {
+  if (!wants.length || btn.disabled) return;
+  const labelEl = btn.querySelector('[data-progress-label]');
+  const original = labelEl.textContent;
+  btn.disabled = true;
+  let back = 0;
+  let failed = 0;
+  for (let i = 0; i < wants.length; i++) {
+    labelEl.textContent = `CONSULTANDO ${i + 1}/${wants.length}`;
+    const w = wants[i];
+    const row = container && container.querySelector(`.not-for-sale-row[data-release-id="${CSS.escape(String(w.id))}"]`);
+    try {
+      const stats = await DiscogsMarketStats.fetchReleaseMarketStats(w.id, { currency: 'USD' });
+      if (stats.numForSale > 0 && !stats.blocked) back++;
+      if (row) {
+        const slot = row.querySelector('.stock-check-slot');
+        if (slot) slot.innerHTML = stockCheckBadge(stats);
+      }
+    } catch (e) {
+      failed++;
+      log(`[Stock] No se pudo consultar ${w.id}: ${e.message}`, 'error');
+    }
+  }
+  if (btn.isConnected) { labelEl.textContent = original; btn.disabled = false; }
+  const msg = back > 0
+    ? `${back} de ${wants.length} discos tienen copias en venta en el mundo. Reescanealos para ver si envían a tu país.`
+    : `Ninguno de los ${wants.length} discos volvió a tener copias en venta.`;
+  showToast(failed ? `${msg} (${failed} no se pudieron consultar)` : msg, back > 0 ? 'success' : 'info', 5000);
+  return back;
+}
+
 if (typeof document !== 'undefined') {
   // Fase de captura: las filas tienen sus propios clics (inspeccionar, marcar); el botón no debe dispararlos.
   document.addEventListener('click', (e) => {
@@ -94,4 +136,5 @@ if (typeof window !== 'undefined') {
   window.renderRescanReleaseButton = renderRescanReleaseButton;
   window.wantsOfSellers = wantsOfSellers;
   window.runRescanFromButton = runRescanFromButton;
+  window.runStockCheck = runStockCheck;
 }

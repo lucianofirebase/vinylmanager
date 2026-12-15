@@ -121,4 +121,30 @@ describe('pre-escucha', () => {
     assert.match(s.meta, /Frenado tras 3 errores seguidos/);
     assert.match(s.src, /CCCCCCCCCC1/, 'se queda en el tercero en vez de seguir salteando');
   });
+
+  test('saltea los videos que Discogs marca como no embebibles y nombra el tema con su posición', async () => {
+    const r = await ctx.page.evaluate(async () => {
+      window.getReleaseDetails = async () => ({
+        tracklist: [{ position: 'A1', title: 'Exprés' }, { position: 'B2', title: 'Enough' }, { position: 'B1', title: 'No' }],
+        videos: [
+          { uri: 'https://youtu.be/XXXXXXXXXX1', title: 'Montei - Bloqueado', embed: false },
+          { uri: 'https://youtu.be/XXXXXXXXXX2', title: 'Montei - Expres (Original Mix)', embed: true },
+          { uri: 'https://youtu.be/XXXXXXXXXX3', title: 'Montei – Enough [PRYM007]' },
+          { uri: 'https://youtu.be/XXXXXXXXXX4', title: 'Video sin tema reconocible' }
+        ]
+      });
+      PreviewPlayer.start([{ releaseId: '999', title: 'Enough EP', artist: 'Montei', cover: '' }]);
+      await new Promise(r => setTimeout(r, 100));
+      const item = PreviewPlayer.queue[0];
+      const out = { tracks: item.tracks, title: document.querySelector('.preview-player__title').textContent };
+      PreviewPlayer.stop();
+      return out;
+    });
+    assert.deepStrictEqual(r.tracks, [
+      { id: 'XXXXXXXXXX2', title: 'A1 Exprés' },
+      { id: 'XXXXXXXXXX3', title: 'B2 Enough' },
+      { id: 'XXXXXXXXXX4', title: 'Video sin tema reconocible' }
+    ]);
+    assert.strictEqual(r.title, 'A1 Exprés');
+  });
 });

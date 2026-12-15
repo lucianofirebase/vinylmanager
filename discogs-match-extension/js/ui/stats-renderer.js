@@ -131,6 +131,8 @@ function calculateAndRenderStats() {
     // and truly unavailable by wantlist popularity (wantCount)
     const sortedBlocked = [...wantsBlockedByShipping].sort((a, b) => getWorldCount(b) - getWorldCount(a));
     const sortedTrulyUnavailable = [...wantsTrulyUnavailable].sort((a, b) => (b.wantCount || 0) - (a.wantCount || 0));
+    // Los bloqueados por envío ya tienen copias: el chequeo rápido sirve para los sin copias y los sin verificar.
+    const stockCheckWants = [...sortedTrulyUnavailable, ...wantsUnverified];
 
     const renderNotForSaleItem = (w, isBlocked, isUnverified = false) => {
       const worldCount = getWorldCount(w);
@@ -157,7 +159,7 @@ function calculateAndRenderStats() {
         : `<a href="https://www.discogs.com/release/${w ? w.id : ''}" target="_blank" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1 shadow-2xs" title="Ver ficha técnica en Discogs"><span>FICHA DISCOGS</span><span class="material-symbols-outlined text-[12px]">open_in_new</span></a>`;
 
       return `
-        <div class="not-for-sale-row shrink-0 flex items-center justify-between p-3 border border-hairline-light bg-pure-white hover:border-pitch-black transition-all shadow-2xs font-mono" data-category="${isUnverified ? 'pending' : (isBlocked ? 'blocked' : 'zero')}">
+        <div class="not-for-sale-row shrink-0 flex items-center justify-between p-3 border border-hairline-light bg-pure-white hover:border-pitch-black transition-all shadow-2xs font-mono" data-category="${isUnverified ? 'pending' : (isBlocked ? 'blocked' : 'zero')}" data-release-id="${w ? escapeHTML(String(w.id)) : ''}">
           <div class="not-for-sale-info flex items-center gap-3 min-w-0 flex-1">
             <div class="not-for-sale-cover w-11 h-11 border border-hairline-dark bg-bone shrink-0 overflow-hidden relative shadow-2xs" style="background-image: url('${(w && w.image) ? w.image : ''}'); background-size: cover; background-position: center;">
               ${(!w || !w.image) ? `<span class="flex items-center justify-center h-full text-muted-graphite"><span class="material-symbols-outlined text-lg">album</span></span>` : ''}
@@ -166,6 +168,7 @@ function calculateAndRenderStats() {
               <span class="not-for-sale-title font-sans font-extrabold text-xs uppercase tracking-tight text-pitch-black block truncate" title="${escapeHTML(w ? w.title : '')}">${escapeHTML(w ? w.title : 'Desconocido')}</span>
               <span class="not-for-sale-artist text-[10px] text-muted-graphite uppercase tracking-wider block truncate mt-0.5" title="${escapeHTML(w ? w.artist : '')}">${escapeHTML(w ? w.artist : 'Desconocido')}</span>
               ${badgeHtml}
+              <div class="stock-check-slot mt-1"></div>
             </div>
           </div>
           <div class="shrink-0 ml-2 flex items-center gap-1.5">
@@ -478,6 +481,10 @@ function calculateAndRenderStats() {
                 <span class="material-symbols-outlined text-[14px]">refresh</span>
                 <span class="btn-rescan-text" data-progress-label data-progress-text="REESCANEANDO">REESCANEAR (${wantsNotForSale.length})</span>
               </button>` : ''}
+              ${stockCheckWants.length > 0 ? `<button type="button" id="btn-stock-check" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 shadow-2xs cursor-pointer disabled:opacity-60 disabled:cursor-wait" data-tooltip="Consulta rápida: cuántas copias hay hoy en venta en el mundo y desde qué precio, sin reescanear (${stockCheckWants.length} discos sin copias o sin verificar)" data-tooltip-pos="top">
+                <span class="material-symbols-outlined text-[14px]">travel_explore</span>
+                <span data-progress-label>¿HAY STOCK? (${stockCheckWants.length})</span>
+              </button>` : ''}
               <button type="button" id="btn-toggle-not-for-sale-height" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 shadow-2xs cursor-pointer ml-auto" data-tooltip="Alternar entre ajustar la lista al alto del bloque o desplegar todos los discos hacia abajo" data-tooltip-pos="top">
                 <span class="material-symbols-outlined text-[14px]">unfold_more</span>
                 <span class="btn-toggle-text">DESPLEGAR</span>
@@ -507,6 +514,11 @@ function calculateAndRenderStats() {
     statsView.querySelectorAll('.btn-back-to-sellers').forEach(btn => {
       btn.addEventListener('click', () => switchTab('sellers'));
     });
+
+    const stockCheckBtn = statsView.querySelector('#btn-stock-check');
+    if (stockCheckBtn) {
+      stockCheckBtn.addEventListener('click', () => runStockCheck(stockCheckBtn, stockCheckWants, statsView.querySelector('.not-for-sale-list')));
+    }
 
     const rescanBtn = statsView.querySelector('#btn-rescan-not-for-sale');
     if (rescanBtn) {

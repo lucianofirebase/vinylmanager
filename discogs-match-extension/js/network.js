@@ -77,10 +77,17 @@ async function fetchDirect(url, options = {}) {
         Object.assign(headers, options.headers);
       }
 
+      // API de Discogs: frenar antes de quedarse sin pedidos (ver js/infrastructure/discogs-rate-limiter.js).
+      const isDiscogsApi = url.includes('api.discogs.com');
+      if (isDiscogsApi) {
+        const waited = await discogsRateLimiter.waitTurn();
+        if (waited > 0) console.log(`[RateLimit] Quedaban pocos pedidos a la API de Discogs: espera de ${(waited / 1000).toFixed(1)}s`);
+      }
       const response = await fetch(url, {
         method: options.method || 'GET',
         headers: headers
       });
+      if (isDiscogsApi) discogsRateLimiter.noteResponse(response.headers);
       console.log(`[DirectFetch] Status respuesta: ${response.status} para URL: ${url}`);
       if (response.status === 429) {
         throw new Error(`HTTP Error 429: Too Many Requests`);

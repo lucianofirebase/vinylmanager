@@ -164,9 +164,7 @@
     if (!item.tracks) {
       const data = await getReleaseDetails(item.releaseId);
       if (queue[index] !== item) return; // cambió mientras esperaba
-      item.tracks = ((data && data.videos) || [])
-        .map(v => ({ id: extractYouTubeId(v.uri || ''), title: v.title || '' }))
-        .filter(t => t.id);
+      item.tracks = ReleaseTracks.tracksFromRelease(data, extractYouTubeId);
       tracksByRelease.set(item.releaseId, item.tracks);
       if (!item.cover && data && data.thumb) item.cover = data.thumb;
     }

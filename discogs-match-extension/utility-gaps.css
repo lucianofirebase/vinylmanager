@@ -1475,9 +1475,6 @@
   .sm\:flex-initial {
     flex: 0 1 auto;
   }
-  .sm\:grid-cols-10 {
-    grid-template-columns: repeat(10, minmax(0, 1fr));
-  }
   .sm\:grid-cols-4 {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
