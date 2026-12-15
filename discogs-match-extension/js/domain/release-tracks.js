@@ -23,7 +23,7 @@
   // Discogs suele tener varios videos del mismo tema (subidas distintas, versiones en vivo, el disco
   // entero): queda uno por tema, en el orden del tracklist. Los videos que no se reconocen como un tema
   // van al final, sin repetir id ni título.
-  function tracksFromRelease(data, extractYouTubeId = global.extractYouTubeId) {
+  function collect(data, extractYouTubeId) {
     const tracklist = (data && data.tracklist) || [];
     const byTrack = new Map();   // índice en el tracklist → primer video de ese tema
     const others = [];
@@ -38,7 +38,7 @@
         const t = matchTrack(v.title, tracklist);
         if (t) {
           const at = tracklist.findIndex(x => x && x.title === t.title && (x.position || '') === t.position);
-          if (!byTrack.has(at)) byTrack.set(at, { id, title: [t.position, t.title].filter(Boolean).join(' ') });
+          if (!byTrack.has(at)) byTrack.set(at, { id, title: label(t) });
           return;
         }
         const key = norm(v.title);
@@ -46,10 +46,34 @@
         if (key) seenTitles.add(key);
         others.push({ id, title: v.title || '' });
       });
+    return { tracklist, byTrack, others };
+  }
+  const label = (t) => [t.position, t.title].filter(Boolean).join(' ');
+
+  function tracksFromRelease(data, extractYouTubeId = global.extractYouTubeId) {
+    const { byTrack, others } = collect(data, extractYouTubeId);
     return [...[...byTrack.entries()].sort((x, y) => x[0] - y[0]).map(([, t]) => t), ...others];
   }
 
-  const ReleaseTracks = { matchTrack, tracksFromRelease };
+  // Temas del tracklist que no tienen video para escuchar (la pre-escucha los muestra como no disponibles).
+  // Se saltean los encabezados de lado/sección (type_ 'heading' o 'index').
+  function tracksWithoutVideo(data, extractYouTubeId = global.extractYouTubeId) {
+    const { tracklist, byTrack } = collect(data, extractYouTubeId);
+    return tracklist
+      .map((t, i) => (t && t.title && (!t.type_ || t.type_ === 'track') && !byTrack.has(i) ? { title: label(t) } : null))
+      .filter(Boolean);
+  }
+
+  // Salidas cuando no se puede escuchar acá: buscar el disco en YouTube o abrir su página en Discogs.
+  function searchLinks({ releaseId, artist, title } = {}) {
+    const query = [artist, title].filter(Boolean).join(' ');
+    return {
+      youtube: `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`,
+      discogs: releaseId ? `https://www.discogs.com/release/${encodeURIComponent(releaseId)}` : ''
+    };
+  }
+
+  const ReleaseTracks = { matchTrack, tracksFromRelease, tracksWithoutVideo, searchLinks };
   global.ReleaseTracks = ReleaseTracks;
   if (typeof module !== 'undefined' && module.exports) module.exports = ReleaseTracks;
 })(typeof window !== 'undefined' ? window : globalThis);
