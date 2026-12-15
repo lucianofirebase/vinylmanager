@@ -11,9 +11,11 @@
  *
  * YouTube se controla por postMessage (la CSP de la extensión no permite cargar iframe_api.js).
  * En la extensión el video pasa por el puente yt-relay.html (ver buildYouTubeEmbedUrl en modals.js).
+ * Si el disco no se puede escuchar (sin videos, error de Discogs, videos bloqueados o que no cargan),
+ * la barra muestra un estado vacío con salidas útiles (js/ui/preview-empty.js).
  */
 (function () {
-  let disc = null;         // { releaseId, title, artist, cover, tracks: null | [{ id, title, failed? }], track: 0 }
+  let disc = null;         // { releaseId, title, artist, cover, tracks: null | [{ id, title, failed? }], missing: [{ title }], track: 0 }
   let playing = false;
   let bar = null;
   let iframe = null;
@@ -21,7 +23,10 @@
   let errorsInARow = 0;     // errores de YouTube seguidos: a los 3 se frena (no saltear todo en silencio)
   let volumeSent = false;   // el volumen se manda una vez por video, cuando YouTube ya responde
   const volume = createPreviewVolume((func, args) => command(func, args));
-  const tracksByRelease = new Map(); // releaseId → temas ya leídos (no se vuelven a pedir)
+  const empty = createPreviewEmpty();
+  const tracksByRelease = new Map(); // releaseId → { tracks, missing } ya leídos (no se vuelven a pedir)
+  let loadTimer = null;     // si el video no da señales en loadTimeoutMs, se avisa que no carga
+  let loadTimeoutMs = 15000;
 
   const $ = (sel) => bar.querySelector(sel);
   const fmt = (s) => (s > 0 ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00');
@@ -48,7 +53,7 @@
     bar.className = 'preview-player';
     bar.setAttribute('aria-label', 'Pre-escucha');
     bar.innerHTML = `
-      <div class="preview-player__video"><iframe title="Pre-escucha" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+      <div class="preview-player__video">${empty.iconMarkup}<iframe title="Pre-escucha" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
       <div class="preview-player__info">
         <div class="preview-player__title"></div>
         <div class="preview-player__meta"></div>
@@ -64,6 +69,7 @@
         <span class="preview-player__time" data-pp-time="duration">0:00</span>
       </div>
       ${volume.markup}
+      ${empty.actionsMarkup}
       <button type="button" data-pp="queue" class="preview-player__queue-btn" aria-label="Ver temas del disco" aria-expanded="false" aria-controls="preview-player-tracks">
         <span class="material-symbols-outlined">queue_music</span><span class="preview-player__count">0</span>
       </button>
@@ -99,6 +105,8 @@
     try { if (typeof data === 'string') data = JSON.parse(data); } catch { return; }
     if (!data || typeof data !== 'object') return;
     const info = data.info;
+    clearTimeout(loadTimer);
+    if (empty.reasonOf(bar) === 'stalled') { empty.hide(bar); paintInfo(); } // tardó pero cargó
     if (!volumeSent) { volumeSent = true; volume.apply(); }
     if (data.event === 'infoDelivery' && info) {
       if (typeof info.currentTime === 'number') progress.current = info.currentTime;
@@ -123,15 +131,29 @@
     errorsInARow++;
     const reason = YT_ERRORS[code] || 'error de YouTube';
     setPlaying(false);
-    if (errorsInARow >= 3) {
-      paintInfo(`No se pudo reproducir (${reason}, código ${code}). Frenado tras 3 errores seguidos.`);
-      return;
-    }
-    const last = item.track >= item.tracks.length - 1;
-    paintInfo(`Tema no disponible: ${reason} (código ${code})${last ? '' : ' · siguiente…'}`);
-    if (last) return;
+    if (item.tracks.every(t => t.failed)) return showEmpty('all-failed', reason);
+    if (errorsInARow >= 3) return showEmpty('stopped', `${reason}, código ${code}`);
+    const to = nextPlayable(item);
+    paintInfo(`Tema no disponible: ${reason} (código ${code})${to < 0 ? '' : ' · siguiente…'}`);
+    if (to < 0) return;
     const at = item.track;
-    setTimeout(() => { if (disc === item && item.track === at) next(); }, 1500);
+    setTimeout(() => { if (disc === item && item.track === at) { item.track = to; playCurrent(); } }, 1500);
+  }
+  const nextPlayable = (item) => item.tracks.findIndex((t, i) => i > item.track && !t.failed);
+
+  // Estado vacío: se ocultan los controles y se dice qué pasó, con salidas (preview-empty.js).
+  function showEmpty(reason, why) {
+    const item = disc;
+    if (!item || !bar) return;
+    clearTimeout(loadTimer);
+    setPlaying(false);
+    if (item.tracks && item.tracks.length) command('pauseVideo');
+    else {
+      if (iframe.getAttribute('src')) iframe.src = 'about:blank'; // que no siga sonando el disco anterior
+      $('.preview-player__queue').hidden = true;
+      $('.preview-player__queue-btn').setAttribute('aria-expanded', 'false');
+    }
+    paintInfo(empty.show(bar, reason, item, why));
   }
 
   function onState(s) {
@@ -160,24 +182,29 @@
   async function playCurrent() {
     const item = disc;
     if (!item) return stop();
-    paintInfo('Buscando audio…');
-    if (!item.tracks && tracksByRelease.has(item.releaseId)) item.tracks = tracksByRelease.get(item.releaseId);
+    clearTimeout(loadTimer);
+    empty.hide(bar);
+    paintInfo('Buscando videos…');
+    if (!item.tracks && tracksByRelease.has(item.releaseId)) Object.assign(item, tracksByRelease.get(item.releaseId));
     if (!item.tracks) {
-      const data = await getReleaseDetails(item.releaseId);
+      let data = null;
+      try { data = await getReleaseDetails(item.releaseId); } catch { data = null; }
       if (disc !== item) return; // cambió mientras esperaba
-      item.tracks = ReleaseTracks.tracksFromRelease(data, extractYouTubeId);
-      tracksByRelease.set(item.releaseId, item.tracks);
-      if (!item.cover && data && data.thumb) item.cover = data.thumb;
+      // Sin respuesta no se guarda nada: "Reintentar" vuelve a consultar.
+      if (!data) return showEmpty(navigator.onLine === false ? 'offline' : 'api-error');
+      const found = { tracks: ReleaseTracks.tracksFromRelease(data, extractYouTubeId), missing: ReleaseTracks.tracksWithoutVideo(data, extractYouTubeId) };
+      tracksByRelease.set(item.releaseId, found);
+      Object.assign(item, found);
+      if (!item.cover && data.thumb) item.cover = data.thumb;
     }
     const track = item.tracks[item.track];
-    if (!track) {
-      setPlaying(false);
-      return paintInfo('Este disco no tiene audio en Discogs');
-    }
+    if (!track) return showEmpty('no-videos');
     progress = { current: 0, duration: 0 };
     paintProgress();
     volumeSent = false;
     iframe.src = buildYouTubeEmbedUrl(track.id);
+    const at = item.track;
+    loadTimer = setTimeout(() => { if (disc === item && item.track === at) showEmpty('stalled'); }, loadTimeoutMs);
     setPlaying(true);
     paintInfo();
   }
@@ -186,28 +213,42 @@
     const item = disc;
     if (!item || !bar) return;
     const track = item.tracks && item.tracks[item.track];
-    $('.preview-player__title').textContent = track && track.title ? track.title : item.title;
+    const isEmpty = Boolean(empty.reasonOf(bar));
+    $('.preview-player__title').textContent = !isEmpty && track && track.title ? track.title : [item.artist, item.title].filter(Boolean).join(' — ');
     $('.preview-player__meta').textContent = status ||
       [`${item.artist ? item.artist + ' — ' : ''}${item.title}`, item.tracks ? `tema ${item.track + 1} de ${item.tracks.length}` : ''].filter(Boolean).join(' · ');
     $('.preview-player__count').textContent = String(item.tracks ? item.tracks.length : 0);
+    $('.preview-player__queue-btn').hidden = item.tracks ? !item.tracks.length : Boolean(empty.reasonOf(bar));
     paintTracks();
   }
 
-  // Lista desplegable con los temas del disco que suena.
+  // Lista desplegable con los temas del disco que suena. Los que no se pueden escuchar (YouTube no
+  // los deja, o el tema no tiene video en Discogs) se ven apagados y no se pueden elegir.
   function paintTracks() {
     const tracks = (disc && disc.tracks) || [];
-    $('.preview-player__queue-list').innerHTML = tracks.length ? tracks.map((t, i) => `
+    const missing = (disc && disc.missing) || [];
+    const note = (text) => `<span class="preview-player__queue-note">${text}</span>`;
+    const rows = tracks.map((t, i) => `
       <li class="${i === disc.track ? 'is-current' : ''}${t.failed ? ' is-failed' : ''}">
-        <button type="button" data-pp-jump="${i}"${i === disc.track ? ' aria-current="true"' : ''}>
+        <button type="button" data-pp-jump="${i}"${i === disc.track ? ' aria-current="true"' : ''}${t.failed ? ' disabled' : ''}>
           <span class="preview-player__queue-title">${escapeHTML(t.title || `Tema ${i + 1}`)}</span>
-          ${t.failed ? '<span class="preview-player__queue-note">no disponible</span>' : ''}
+          ${t.failed ? note('no disponible') : ''}
         </button>
-      </li>`).join('') : `<li class="preview-player__queue-empty">${disc && disc.tracks ? 'Sin temas con audio' : 'Cargando temas…'}</li>`;
+      </li>`);
+    if (missing.length) {
+      rows.push('<li class="preview-player__queue-sub">Sin video en Discogs</li>', ...missing.map(t => `
+      <li class="is-missing" aria-disabled="true"><span class="preview-player__queue-row">
+        <span class="preview-player__queue-title">${escapeHTML(t.title)}</span>${note('sin video')}
+      </span></li>`));
+    }
+    $('.preview-player__queue-list').innerHTML = rows.length ? rows.join('')
+      : `<li class="preview-player__queue-empty">${disc && disc.tracks ? 'Este disco no tiene videos' : 'Cargando temas…'}</li>`;
   }
 
   function next() {
     const item = disc;
-    if (item && item.tracks && item.track < item.tracks.length - 1) { item.track++; return playCurrent(); }
+    const to = item && item.tracks ? nextPlayable(item) : -1;
+    if (to >= 0) { item.track = to; return playCurrent(); }
     // Último tema: se queda en el disco (se escucha disco por disco).
     setPlaying(false);
     if (iframe) command('pauseVideo');
@@ -222,6 +263,7 @@
 
   function stop() {
     disc = null;
+    clearTimeout(loadTimer);
     if (bar) { bar.remove(); bar = null; iframe = null; }
     document.body.classList.remove('has-preview-player');
     playing = false;
@@ -246,6 +288,7 @@
     if (action === 'prev') prev();
     if (action === 'close') stop();
     if (action === 'queue') toggleTracks();
+    if (action === 'retry') { errorsInARow = 0; playCurrent(); }
     if (action === 'seek') {
       const r = el.getBoundingClientRect();
       seekTo(((e.clientX - r.left) / r.width) * progress.duration);
@@ -266,7 +309,7 @@
     build();
     document.body.classList.add('has-preview-player');
     errorsInARow = 0;
-    disc = { ...item, tracks: null, track: 0 };
+    disc = { ...item, tracks: null, missing: [], track: 0 };
     playCurrent();
   }
 
@@ -295,5 +338,9 @@
     start(itemFromButton(btn));
   }, true);
 
-  window.PreviewPlayer = { start, next, prev, stop, volume, get disc() { return disc; } };
+  window.PreviewPlayer = {
+    start, next, prev, stop, volume,
+    get disc() { return disc; },
+    get loadTimeoutMs() { return loadTimeoutMs; }, set loadTimeoutMs(ms) { loadTimeoutMs = ms; } // los tests lo acortan
+  };
 })();

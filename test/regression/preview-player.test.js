@@ -116,10 +116,10 @@ describe('pre-escucha', () => {
 
   test('un disco sin videos lo avisa y no salta a otro', async () => {
     await ctx.page.click('.seller-listing-row [data-preview-release="2"]');
-    await ctx.page.waitForFunction(() => /no tiene audio/.test(document.querySelector('.preview-player__meta').textContent));
+    await ctx.page.waitForFunction(() => /no tiene videos para escuchar/.test(document.querySelector('.preview-player__meta').textContent));
     const s = await snapshot();
     assert.strictEqual(s.disc, '2');
-    assert.deepStrictEqual(s.list, ['Sin temas con audio']);
+    assert.deepStrictEqual(s.list, ['Este disco no tiene videos']);
     await ctx.page.waitForTimeout(1500);
     assert.strictEqual((await snapshot()).disc, '2');
   });
@@ -186,7 +186,7 @@ describe('pre-escucha', () => {
     await youtube({ event: 'onError', info: 153 });
     await ctx.page.waitForTimeout(1800);
     const s = await snapshot();
-    assert.match(s.meta, /Frenado tras 3 errores seguidos/);
+    assert.match(s.meta, /^Ninguno de sus videos se puede reproducir acá \(YouTube no acepta reproducirlo desde acá\)\.$/);
     assert.match(s.src, /AAAAAAAAAA3/, 'se queda en el tercero en vez de seguir salteando');
     await ctx.page.click('#preview-player [data-pp="close"]');
   });

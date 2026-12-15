@@ -960,21 +960,24 @@ async function loadReleaseAudioAndGenres(releaseId, artist, title) {
       if (firstBtn) firstBtn.classList.add('border-prada-red', 'bg-red-50/50');
     }
   } else {
-    // No videos found
+    // Sin videos, o Discogs no respondió (no es lo mismo: lo segundo se arregla reintentando).
+    const failed = !releaseData;
+    const message = failed ? 'No se pudo consultar Discogs' : 'Este disco no tiene videos';
+    const links = ReleaseTracks.searchLinks({ releaseId, artist, title });
     if (placeholder) {
       placeholder.style.display = 'flex';
       placeholder.innerHTML = `
-        <span class="material-symbols-outlined text-3xl text-muted-graphite">music_off</span>
-        <span class="text-xs uppercase font-mono font-bold text-pure-white">Sin audio oficial en Discogs</span>
-        <span class="text-[10px] text-muted-graphite font-sans text-center max-w-[280px]">Esta edición no cuenta con pistas de audio cargadas en Discogs.</span>
-        <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(`${artist} ${title} vinyl`)}" target="_blank" class="mt-2 px-3 py-1.5 bg-prada-red hover:bg-prada-red-dark text-pure-white text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 shadow-2xs">
+        <span class="material-symbols-outlined text-3xl text-muted-graphite">${failed ? 'cloud_off' : 'music_off'}</span>
+        <span class="text-xs uppercase font-mono font-bold text-pure-white">${message}</span>
+        <span class="text-[10px] text-muted-graphite font-sans text-center max-w-[280px]">${failed ? 'Revisá la conexión y volvé a abrir el disco.' : 'Discogs no tiene videos cargados para esta edición.'}</span>
+        <a href="${escapeHTML(links.youtube)}" target="_blank" rel="noopener noreferrer" class="mt-2 px-3 py-1.5 bg-prada-red hover:bg-prada-red-dark text-pure-white text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 shadow-2xs">
           <span>Buscar en YouTube</span>
           <span class="material-symbols-outlined text-[13px]">open_in_new</span>
         </a>
       `;
     }
-    if (nowPlaying) nowPlaying.textContent = 'Sin audio oficial en Discogs';
-    if (videosList) videosList.innerHTML = '<p class="text-[10px] text-muted-graphite p-3 font-mono text-center">No hay pistas asociadas a este release.</p>';
+    if (nowPlaying) nowPlaying.textContent = message;
+    if (videosList) videosList.innerHTML = `<p class="text-[10px] text-muted-graphite p-3 font-mono text-center">${failed ? 'No se pudieron cargar los videos.' : 'No hay videos asociados a este disco.'}</p>`;
   }
 }
 

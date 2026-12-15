@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { matchTrack, tracksFromRelease } = require('../discogs-match-extension/js/domain/release-tracks.js');
+const { matchTrack, tracksFromRelease, tracksWithoutVideo, searchLinks } = require('../discogs-match-extension/js/domain/release-tracks.js');
 
 const ytId = (uri) => (uri.match(/(?:v=|youtu\.be\/)([\w-]{11})/) || [])[1] || '';
 
@@ -41,4 +41,22 @@ test('tracksFromRelease: un video por tema, en el orden del disco, sin repetidos
     { id: 'ZZZZZZZZZZ1', title: 'B1 Zephyr' },
     { id: 'FFFFFFFFFF1', title: 'Montei - Full EP' }
   ]);
+});
+
+test('tracksWithoutVideo: temas del tracklist sin video, sin encabezados', () => {
+  const data = {
+    tracklist: [{ position: '', title: 'Lado A', type_: 'heading' }, { position: 'A1', title: 'Exprés', type_: 'track' },
+      { position: 'A2', title: 'Dónde Estay', type_: 'track' }, { position: 'B1', title: 'Zephyr' }],
+    videos: [{ uri: 'https://youtu.be/AAAAAAAAAAA', title: 'Montei - Expres' }, { uri: 'https://youtu.be/BBBBBBBBBBB', title: 'Zephyr', embed: false }]
+  };
+  assert.deepStrictEqual(tracksWithoutVideo(data, ytId), [{ title: 'A2 Dónde Estay' }, { title: 'B1 Zephyr' }]);
+  assert.deepStrictEqual(tracksWithoutVideo(null, ytId), []);
+});
+
+test('searchLinks: buscar en YouTube y abrir en Discogs', () => {
+  assert.deepStrictEqual(searchLinks({ releaseId: 123, artist: 'Montei', title: 'Enough & Co' }), {
+    youtube: 'https://www.youtube.com/results?search_query=Montei%20Enough%20%26%20Co',
+    discogs: 'https://www.discogs.com/release/123'
+  });
+  assert.strictEqual(searchLinks({ title: 'Solo' }).discogs, '');
 });
