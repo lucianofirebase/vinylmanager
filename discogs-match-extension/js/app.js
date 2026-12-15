@@ -935,11 +935,11 @@ async function restoreCompletedScanIfAvailable(savedUser, savedData = null) {
     await advanceRestoreStep(2, () => renderResults());
 
     finishRestoreSteps();
-    await restoreMotionDelay(500);
+    await restoreMotionDelay(150);
 
     if (loadingScreen) {
       loadingScreen.style.opacity = '0';
-      await restoreMotionDelay(300);
+      await restoreMotionDelay(200);
       loadingScreen.style.display = 'none';
     }
     document.body.classList.remove('is-restoring');

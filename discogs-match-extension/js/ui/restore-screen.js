@@ -3,7 +3,9 @@
  * para que se lean) y la línea fija "Análisis del …" que reemplaza al banner flotante y al toast.
  * Sin lógica de negocio: app.js decide qué se hace en cada paso.
  */
-const RESTORE_STEP_MS = 450;
+// Ritmo mínimo por paso: apenas para que se vea el tilde. Antes era 450 ms y, con las pausas del final,
+// la restauración tardaba ~2 s de espera pura aunque el trabajo real fuera de décimas.
+const RESTORE_STEP_MS = 120;
 let restoredStripShowTimer = null;
 
 function restoreMotionDelay(ms) {
