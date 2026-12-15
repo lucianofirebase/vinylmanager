@@ -34,7 +34,7 @@ describe('ofrecer restaurar el análisis guardado', () => {
     const offer = document.getElementById('restore-offer-strip');
     return {
       offerShown: getComputedStyle(offer).display !== 'none',
-      offerText: offer.querySelector('.restored-scan-strip__text').textContent.replace(/\s+/g, ' ').trim(),
+      offerText: offer.textContent.replace(/\s+/g, ' ').trim(),
       restoring: document.body.classList.contains('is-restoring'),
       sellers: state.groupedSellers.length,
       resultsShown: getComputedStyle(document.getElementById('results-view-wrapper')).display !== 'none'
@@ -45,7 +45,7 @@ describe('ofrecer restaurar el análisis guardado', () => {
     await seedAndInit();
     const r = await read();
     assert.strictEqual(r.offerShown, true);
-    assert.match(r.offerText, /^Hay un análisis guardado del .+ · hace .+ · 2 tiendas · 3 ofertas$/);
+    assert.match(r.offerText, /Retomá tu último análisis \d{1,2} [a-z]{3}, \d{2}:\d{2} hs · hace .+ Tiendas ?2 Ofertas ?3 .*Restaurar análisis Ahora no/);
     assert.strictEqual(r.restoring, false);
     assert.strictEqual(r.sellers, 0, 'no cargó el análisis por su cuenta');
   });

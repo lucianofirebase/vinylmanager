@@ -509,21 +509,25 @@
         </div>
 
         <!-- Oferta de restaurar el análisis guardado: no se restaura solo, lo elige el usuario (js/ui/restore-screen.js) -->
-        <div id="restore-offer-strip" class="restored-scan-strip restore-offer-strip" role="region" aria-label="Análisis guardado" style="display: none;">
-          <span class="material-symbols-outlined restored-scan-strip__icon" aria-hidden="true">history</span>
-          <span class="restored-scan-strip__text">
-            Hay un análisis guardado del <strong data-offer="date">—</strong> · hace <span data-offer="age">—</span> ·
-            <strong data-offer="sellers">0</strong> tiendas · <strong data-offer="offers">0</strong> ofertas
-          </span>
-          <button id="btn-restore-offer-accept" type="button" class="restored-scan-strip__action"
-            data-tooltip="Cargar ese análisis sin volver a escanear" data-tooltip-pos="bottom">
-            <span class="material-symbols-outlined" aria-hidden="true">history</span>Restaurar
-          </button>
-          <button id="btn-restore-offer-dismiss" type="button" class="restored-scan-strip__close" aria-label="Ahora no"
-            data-tooltip="Ahora no (el análisis queda guardado)" data-tooltip-pos="bottom">
-            <span class="material-symbols-outlined" aria-hidden="true">close</span>
-          </button>
-        </div>
+        <section id="restore-offer-strip" class="restore-offer" aria-labelledby="restore-offer-title" style="display: none;">
+          <div class="restore-offer__icon" aria-hidden="true"><span class="material-symbols-outlined">history</span></div>
+          <div class="restore-offer__body">
+            <span class="restore-offer__eyebrow">Análisis guardado</span>
+            <h2 id="restore-offer-title" class="restore-offer__title">Retomá tu último análisis</h2>
+            <p class="restore-offer__meta"><span data-offer="date">—</span> · hace <span data-offer="age">—</span></p>
+          </div>
+          <dl class="restore-offer__stats">
+            <div><dt>Tiendas</dt><dd data-offer="sellers">0</dd></div>
+            <div><dt>Ofertas</dt><dd data-offer="offers">0</dd></div>
+          </dl>
+          <div class="restore-offer__actions">
+            <button id="btn-restore-offer-accept" type="button" class="restore-offer__accept">
+              <span class="material-symbols-outlined" aria-hidden="true">restore</span>Restaurar análisis
+            </button>
+            <button id="btn-restore-offer-dismiss" type="button" class="restore-offer__dismiss"
+              data-tooltip="El análisis queda guardado" data-tooltip-pos="bottom">Ahora no</button>
+          </div>
+        </section>
 
         <!-- CACHE RESTORATION LOADING STATION (Smooth loading transition when resuming saved scan) -->
         <div id="cache-restoration-loading-screen" class="border border-hairline-dark bg-pure-white p-8 sm:p-12 w-full max-w-2xl mx-auto my-12 shadow-[4px_4px_0px_rgba(0,0,0,0.06)] relative flex flex-col items-center text-center font-mono transition-opacity duration-300" style="display: none;">

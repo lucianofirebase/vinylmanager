@@ -864,8 +864,8 @@ function describeSavedScanAge(timestamp) {
   const diffMin = Math.round((Date.now() - (timestamp || Date.now())) / 60000);
   const ageStr = diffMin < 1 ? 'menos de 1 minuto' : (diffMin < 60 ? `${diffMin} min` : (diffMin < 120 ? '1 hora' : `${Math.round(diffMin / 60)} horas`));
   const scanDate = new Date(timestamp || Date.now());
-  const dateFormatted = scanDate.toLocaleDateString([], { day: '2-digit', month: 'short' });
-  const timeFormatted = scanDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const dateFormatted = scanDate.toLocaleDateString('es-UY', { day: 'numeric', month: 'short' }).replace('.', '');
+  const timeFormatted = scanDate.toLocaleTimeString('es-UY', { hour: '2-digit', minute: '2-digit', hour12: false });
   return { ageStr, fullTimeStr: `${dateFormatted}, ${timeFormatted} hs` };
 }
 
