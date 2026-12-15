@@ -765,7 +765,12 @@ function updateResultsTickers(filtered) {
   const totalOffersCount = filtered.reduce((s, sel) => s + (sel.listings?.length || 0), 0);
   if (tickerMatches) tickerMatches.textContent = `${totalOffersCount.toLocaleString()}`;
   const selectionSummary = document.getElementById('selection-sellers-summary');
-  if (selectionSummary) selectionSummary.textContent = `// ${filtered.length} TIENDAS EVALUADAS CON ALGORITMO LOGÍSTICO`;
+  if (selectionSummary) {
+    const n = filtered.length;
+    selectionSummary.textContent = n === 1
+      ? '1 tienda con discos de tu lista.'
+      : `${n} tiendas con discos de tu lista.`;
+  }
 
   if (window.Motion) {
     const wantsCount   = parseInt(document.getElementById('metric-wants-count')?.textContent || '0');
