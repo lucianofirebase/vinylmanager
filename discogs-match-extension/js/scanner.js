@@ -3,8 +3,8 @@
  * Batch marketplace scanning orchestration, radar canvas visualization, session resumption & cache
  */
 
-// Contenido del botón "Cargar deseos" del header (igual que en dashboard.html), para restaurarlo tras cargar.
-const LOAD_WANTS_BTN_HTML = '<span class="material-symbols-outlined" aria-hidden="true">favorite</span><span>Cargar deseos</span>';
+// Contenido del botón "Actualizar lista" del header (igual que en dashboard.html), para restaurarlo tras cargar.
+const LOAD_WANTS_BTN_HTML = '<span class="material-symbols-outlined" aria-hidden="true">sync</span><span>Actualizar lista</span>';
 
 function saveScanSession(currentIndex) {
   if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
@@ -319,8 +319,9 @@ async function loadWantlist() {
   }
 
   loadWantsBtn.disabled = true;
-  loadWantsBtn.textContent = 'Cargando...';
+  loadWantsBtn.textContent = WantlistSync.progressText(0, 0);
   if (refreshWantsBtn) refreshWantsBtn.disabled = true;
+  const previousWants = (state.wants || []).slice(); // para decir al final qué cambió
   
   // Show onboarding wizard loader if active
   if (wizardSyncBtn) {
@@ -381,6 +382,7 @@ async function loadWantlist() {
           
           loadedWants.push(...pageWants);
           totalPages = data.pagination ? data.pagination.pages : 1;
+          loadWantsBtn.textContent = WantlistSync.progressText(loadedWants.length, data.pagination ? data.pagination.items : 0);
           page++;
           
           // Polite delay to avoid rate limits
@@ -447,6 +449,7 @@ async function loadWantlist() {
           
           log(`Página ${page}: +${newItemsAdded} discos nuevos (Total: ${loadedWants.length}).`);
           metricWantsCount.textContent = loadedWants.length;
+          loadWantsBtn.textContent = WantlistSync.progressText(loadedWants.length, 0);
           
           if (newItemsAdded === 0) {
             hasMore = false;
@@ -504,6 +507,9 @@ async function loadWantlist() {
     
     // Hide onboarding wizard and load wants manager
     showWantlistManager();
+    const summary = WantlistSync.summaryText(previousWants, state.wants);
+    log(summary, 'success');
+    showToast(summary, 'success', 5000);
     
     // Update controls
     loadWantsBtn.innerHTML = LOAD_WANTS_BTN_HTML;
@@ -1190,8 +1196,8 @@ async function refreshWantlistIncremental() {
       return;
     }
     
-    const newlyAddedWants = newWants.filter(nw => !state.wants.some(ow => ow.id === nw.id));
-    const removedWants = state.wants.filter(ow => !newWants.some(nw => nw.id === ow.id));
+    const previousWants = state.wants.slice();
+    const { added: newlyAddedWants, removed: removedWants } = WantlistSync.diff(previousWants, newWants);
     
     log(`Resultados de comparación: +${newlyAddedWants.length} nuevos discos, -${removedWants.length} eliminados.`, 'info');
     
@@ -1281,7 +1287,7 @@ async function refreshWantlistIncremental() {
       calculateAndRenderStats();
     }
     
-    alert(`¡Actualización incremental exitosa!\nSe agregaron ${newlyAddedWants.length} discos y se removieron ${removedWants.length}.`);
+    showToast(WantlistSync.summaryText(previousWants, state.wants), 'success', 5000);
     
   } catch (error) {
     log(`Error en la actualización incremental: ${error.message}`, 'error');

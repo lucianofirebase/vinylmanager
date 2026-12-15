@@ -15,7 +15,7 @@ const REQUIRED_GLOBALS = [
   'calculateSellerShipping', 'getCachedAspBanner', 'setCachedAspBanner',
   'parseFreeShippingThresholds', 'renderResults', 'renderSmartPurchase',
   'formatPrice', 'renderWantsListInManager',
-  'DiscogsParser', 'ShippingEngine', 'CurrencyService', 'FilterEngine', 'LocalMatcher', 'OptimizerService', 'ScanPlan'
+  'DiscogsParser', 'ShippingEngine', 'CurrencyService', 'FilterEngine', 'LocalMatcher', 'OptimizerService', 'ScanPlan', 'WantlistSync'
 ];
 
 // Mensajes de consola conocidos y aceptados (no son fallos de la app).

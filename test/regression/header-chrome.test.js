@@ -1,5 +1,5 @@
 /**
- * Header limpio: los menús "Cargar deseos ▾" y ⚙ abren y cierran, sus acciones conservan
+ * Header limpio: los menús "Actualizar lista ▾" y ⚙ abren y cierran, sus acciones conservan
  * los ids y listeners de siempre, y los filtros se marcan solo cuando difieren de su valor inicial.
  */
 const { test, describe, before, after } = require('node:test');

@@ -1,5 +1,5 @@
 /**
- * Header: menús desplegables ("Cargar deseos ▾" y ⚙) y estado visual de los filtros.
+ * Header: menús desplegables ("Actualizar lista ▾" y ⚙) y estado visual de los filtros.
  * - [data-menu-toggle="id"] abre/cierra el menú #id; se cierra al hacer clic afuera, con Escape
  *   o al elegir una acción del menú. Los botones de adentro conservan sus ids y listeners.
  * - Un filtro [data-filter-chip] se marca (.is-set) cuando su valor difiere del inicial
