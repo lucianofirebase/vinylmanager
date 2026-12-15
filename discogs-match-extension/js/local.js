@@ -474,7 +474,7 @@ function renderLocalMatches() {
       </div>
       <div class="border-2 border-dashed border-hairline-dark bg-pure-white p-10 sm:p-14 text-center max-w-xl mx-auto my-8 shadow-xs">
         <div class="text-4xl mb-3">🇺🇾</div>
-        <h3 class="font-sans font-extrabold text-lg uppercase tracking-tight text-pitch-black mb-2">SIN COINCIDENCIAS LOCALES CARGADAS</h3>
+        <h3 class="font-sans font-extrabold text-lg uppercase tracking-tight text-pitch-black mb-2">Sin coincidencias locales cargadas</h3>
         <p class="font-mono text-xs text-muted-graphite max-w-md mx-auto mb-6 leading-relaxed">
           Pegá las celdas o subí el archivo del catálogo de cualquier disquería local (Google Sheets o Excel) para cruzarlo automáticamente con tu Wantlist.
         </p>

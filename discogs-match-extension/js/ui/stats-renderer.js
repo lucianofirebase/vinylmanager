@@ -397,7 +397,7 @@ function calculateAndRenderStats() {
             
             <div class="mb-3 pr-28">
               <h3 class="font-sans font-extrabold text-base uppercase tracking-tight text-pitch-black flex items-center gap-2">
-                <span>💰 MÁS ACCESIBLES</span>
+                <span>💰 Más accesibles</span>
                 <span class="text-xs font-mono font-normal text-muted-graphite">(${allCheapestReleases.length})</span>
               </h3>
               <p class="font-mono text-[11px] text-muted-graphite mt-0.5 leading-relaxed">
@@ -451,7 +451,7 @@ function calculateAndRenderStats() {
           <div id="stats-not-for-sale-card" class="stats-card-rich flex flex-col relative shadow-[4px_4px_0px_rgba(0,0,0,0.04)] min-h-0">
             <div class="absolute top-0 left-0 right-0 h-1 bg-amber-500"></div>
             <div class="mb-4 shrink-0">
-              <h3 class="font-sans font-extrabold text-base uppercase tracking-tight text-pitch-black">⚠️ DISCOS SIN STOCK DIRECTO (${wantsNotForSale.length})</h3>
+              <h3 class="font-sans font-extrabold text-base uppercase tracking-tight text-pitch-black">⚠️ Discos sin stock directo (${wantsNotForSale.length})</h3>
               <p class="font-mono text-xs text-muted-graphite mt-1 leading-relaxed">
                 Filtra entre vinilos con <strong>stock existente sin envío</strong> a ${escapeHTML(buyerCountryVal)} y vinilos <strong>agotados a nivel mundial</strong>.
               </p>

@@ -11,7 +11,8 @@ paths:
 - `dashboard.css` es CSS legacy protegido (compilado una vez con Tailwind y editado a mano; no hay build que lo regenere).
   No se modifica sin autorización explícita del usuario. Estilos nuevos van en los CSS propios, cada uno con un dueño:
   - `utility-gaps.css`: clases de Tailwind que faltan (generado por `npm run build:css-gaps`, no se edita a mano).
-  - `type-scale.css`: escala de tamaños de texto.
+  - `type-scale.css`: tipografía: escala de tamaños de texto y qué letra usa cada texto (Hanken Grotesk para leer;
+    JetBrains Mono para etiquetas en mayúsculas, botones y números; títulos con mayúscula inicial, no en mayúsculas).
   - `header.css`: header, pestañas y chips de filtros.
   - `controls.css`: controles propios (listas desplegables, diálogos, checkbox, radio, scrollbars).
   - `player.css`: pre-escucha (barra fija, lista de temas desplegable, volumen y botones de escuchar).

@@ -94,7 +94,7 @@ function renderCollectionView(resetPage = false) {
         <div class="flex flex-wrap items-end justify-between border-b-2 border-pitch-black pb-3 gap-4">
           <div>
             <span class="font-mono text-[10px] font-bold tracking-widest text-prada-red uppercase block mb-1">[ ARCHIVO PERSONAL • COLECCIÓN ]</span>
-            <h1 class="font-sans font-black text-2xl sm:text-3xl uppercase tracking-widest text-pitch-black leading-none">MIS DISCOS COMPRADOS</h1>
+            <h1 class="font-sans font-black text-2xl sm:text-3xl uppercase tracking-widest text-pitch-black leading-none">Mis discos comprados</h1>
             <p class="text-muted-graphite text-xs font-mono tracking-wider mt-1.5 font-medium">Catálogo físico y biblioteca de vinilos adquiridos</p>
           </div>
           <div class="flex items-center gap-2 sm:gap-3 flex-wrap">

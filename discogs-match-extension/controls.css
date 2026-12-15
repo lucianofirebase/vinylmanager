@@ -130,7 +130,7 @@ select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
 .discogs-connect__btn:disabled { opacity: 0.7; cursor: wait; }
 .discogs-connect__btn:focus-visible, .discogs-connect__link:focus-visible { outline: 2px solid var(--prada-red); outline-offset: 2px; }
 .discogs-connect__btn .material-symbols-outlined { font-size: 18px; }
-.discogs-connect__hint { margin: 0; color: var(--muted-graphite); font-size: 10px; line-height: 1.5; }
+.discogs-connect__hint { margin: 0; color: var(--muted-graphite); font-size: 12.5px; line-height: 1.5; }
 .discogs-connect__error { margin: 0; padding: 0.5rem 0.65rem; border: 1px solid color-mix(in srgb, var(--prada-red) 40%, transparent); background: var(--prada-red-bg); color: var(--prada-red); font-size: 10.5px; line-height: 1.45; }
 .discogs-connect.is-connected { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 0.5rem; padding: 0.6rem 0.75rem; border: 1px solid var(--hairline-light, #E5E3DC); background: var(--pure-white); font-size: 11px; color: var(--pitch-black); }
 .discogs-connect__icon { font-size: 18px; color: var(--color-green); }
