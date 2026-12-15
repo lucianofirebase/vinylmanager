@@ -3,62 +3,192 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Discogs Wishlist Matcher - Vinyl Stock Manager</title>
-  <meta http-equiv="refresh" content="0; url=discogs-match-extension/dashboard.html">
-  <script>
-    window.location.replace("discogs-match-extension/dashboard.html" + window.location.search + window.location.hash);
-  </script>
+  <title>Discogs Wishlist Matcher · Instalación</title>
+  <meta name="description" content="Extensión para Chrome y Brave que encuentra los vendedores de Discogs con más discos de tu lista de deseos.">
+  <link rel="icon" href="discogs-match-extension/icons/icon48.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <!-- Página de instalación de GitHub Pages. La app es solo la extensión (ver CLAUDE.md); GitHub Pages
+       además sirve discogs-match-extension/yt-relay.html, que la extensión usa para la pre-escucha. -->
   <style>
+    :root {
+      --ink: #0B0B0C;
+      --paper: #FAF9F5;
+      --card: #FFFFFF;
+      --red: #E02B20;
+      --red-dark: #C01F15;
+      --red-bg: #FDF2F1;
+      --muted: #5C5C60;
+      --line: #D9D6CF;
+      --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
     body {
-      background-color: #0b0f17;
-      color: #f1f5f9;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      height: 100vh;
       margin: 0;
-      text-align: center;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
     }
-    .spinner {
-      width: 40px;
-      height: 40px;
-      border: 3px solid rgba(255, 255, 255, 0.1);
-      border-top-color: #3b82f6;
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-      margin-bottom: 20px;
-    }
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-    h2 {
-      font-size: 18px;
+    .top-rule { height: 4px; background: var(--red); }
+    main { max-width: 720px; margin: 0 auto; padding: 48px 20px 64px; }
+    .label {
+      font-family: var(--mono);
+      font-size: 11px;
       font-weight: 700;
-      margin-bottom: 8px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--red);
     }
-    p {
-      font-size: 13px;
-      color: #94a3b8;
+    header { display: flex; gap: 20px; align-items: center; margin-bottom: 28px; }
+    header img { width: 72px; height: 72px; flex-shrink: 0; }
+    h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.1; margin: 6px 0 0; letter-spacing: -.02em; }
+    .lead { font-size: 18px; color: var(--muted); margin: 0 0 28px; max-width: 60ch; }
+    .download {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: var(--red); color: #fff; text-decoration: none;
+      font-family: var(--mono); font-size: 14px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+      padding: 16px 24px; border: 2px solid var(--red);
     }
-    a {
-      color: #3b82f6;
-      text-decoration: none;
-      font-weight: 600;
-      margin-top: 12px;
-      display: inline-block;
+    .download:hover, .download:focus-visible { background: var(--red-dark); border-color: var(--red-dark); }
+    .download:focus-visible, .copy:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+    .note { font-size: 14px; color: var(--muted); margin: 12px 0 0; }
+    section { margin-top: 48px; }
+    h2 { font-size: 22px; margin: 6px 0 16px; letter-spacing: -.01em; }
+    ol.steps { list-style: none; counter-reset: step; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+    ol.steps > li {
+      counter-increment: step; position: relative;
+      padding: 18px 0 18px 56px; border-bottom: 1px solid var(--line);
     }
-    a:hover {
-      text-decoration: underline;
+    ol.steps > li::before {
+      content: counter(step, decimal-leading-zero);
+      position: absolute; left: 0; top: 16px;
+      font-family: var(--mono); font-size: 13px; font-weight: 700;
+      border: 1px solid var(--ink); padding: 3px 7px; background: var(--card);
+    }
+    ol.steps strong { display: block; font-size: 17px; }
+    ol.steps p { margin: 4px 0 0; color: var(--muted); }
+    code {
+      font-family: var(--mono); font-size: 14px;
+      background: var(--card); border: 1px solid var(--line); padding: 1px 6px;
+      color: var(--ink); white-space: nowrap;
+    }
+    .copy-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .copy {
+      font-family: var(--mono); font-size: 13px; font-weight: 700;
+      background: var(--card); color: var(--ink); border: 1px solid var(--ink);
+      padding: 6px 10px; cursor: pointer;
+    }
+    .copy:hover { background: var(--ink); color: #fff; }
+    .copy[data-done] { background: var(--ink); color: #fff; }
+    .box {
+      background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--red);
+      padding: 16px 20px; margin-top: 16px;
+    }
+    .box p { margin: 0; }
+    .box p + p { margin-top: 8px; }
+    a { color: var(--red-dark); }
+    footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+    @media (max-width: 520px) {
+      header { flex-direction: column; align-items: flex-start; }
+      .download { width: 100%; justify-content: center; }
     }
   </style>
 </head>
 <body>
-  <div class="spinner"></div>
-  <h2>Cargando Discogs Wishlist Matcher...</h2>
-  <p>Redirigiendo automáticamente al Dashboard.</p>
-  <a href="discogs-match-extension/dashboard.html">Haz clic aquí si no redirige automáticamente</a>
+  <div class="top-rule" aria-hidden="true"></div>
+  <main>
+    <header>
+      <img src="discogs-match-extension/icons/icon128.png" alt="" width="72" height="72">
+      <div>
+        <span class="label">Extensión para Chrome y Brave</span>
+        <h1>Discogs Wishlist Matcher</h1>
+      </div>
+    </header>
+    <p class="lead">Encontrá los vendedores de Discogs que tienen más discos de tu lista de deseos, compará precios y envíos, y comprá juntos para ahorrar.</p>
+
+    <a class="download" href="https://github.com/lucianofirebase/vinylmanager/archive/refs/heads/main.zip">
+      <span aria-hidden="true">↓</span> Descargar la extensión (.zip)
+    </a>
+    <p class="note">Siempre es la última versión. Funciona en Google Chrome o Brave en la computadora; no en el celular.</p>
+
+    <section aria-labelledby="instalar">
+      <span class="label">Una sola vez · 2 minutos</span>
+      <h2 id="instalar">Instalación</h2>
+      <ol class="steps">
+        <li>
+          <strong>Descomprimí el archivo</strong>
+          <p>Clic derecho sobre <code>vinylmanager-main.zip</code> → <em>Extraer todo…</em> Guardá la carpeta en un lugar que no vayas a borrar: el navegador la usa mientras la extensión esté instalada.</p>
+        </li>
+        <li>
+          <strong>Abrí la pantalla de extensiones</strong>
+          <p>Copiá esta dirección, pegala en la barra del navegador y apretá Enter:</p>
+          <div class="copy-row">
+            <button type="button" class="copy" data-copy="chrome://extensions">chrome://extensions</button>
+            <button type="button" class="copy" data-copy="brave://extensions">brave://extensions</button>
+          </div>
+        </li>
+        <li>
+          <strong>Activá el “Modo de desarrollador”</strong>
+          <p>Es el interruptor de arriba a la derecha. Hace falta porque la extensión no está en la tienda de Chrome.</p>
+        </li>
+        <li>
+          <strong>Tocá “Cargar descomprimida”</strong>
+          <p>Elegí la carpeta <code>discogs-match-extension</code>, que está dentro de <code>vinylmanager-main</code>.</p>
+        </li>
+        <li>
+          <strong>Fijala en la barra</strong>
+          <p>En el ícono de la pieza de rompecabezas, buscá <em>Discogs Matcher</em> y tocá el alfiler. Desde ese ícono abrís la app.</p>
+        </li>
+        <li>
+          <strong>Conectá tu cuenta de Discogs</strong>
+          <p>Tocá <em>Conectar con Discogs</em> y autorizá el acceso en la página oficial de Discogs. Después elegí tu país y cargá tu lista de deseos.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="actualizar">
+      <span class="label">Cuando haya cambios</span>
+      <h2 id="actualizar">Actualizar</h2>
+      <p>Descargá el .zip de nuevo, reemplazá el contenido de tu carpeta <code>discogs-match-extension</code> por el nuevo y tocá el botón de recargar de la extensión en la pantalla de extensiones. No la quites: así conservás tu cuenta conectada, tus ajustes y tus análisis guardados.</p>
+    </section>
+
+    <section aria-labelledby="privacidad">
+      <span class="label">Tu cuenta</span>
+      <h2 id="privacidad">Qué permiso le das</h2>
+      <div class="box">
+        <p>Autorizás la extensión en la página oficial de Discogs, sin darle tu contraseña ni ningún token. Discogs no ofrece un permiso “solo lectura”, pero la extensión únicamente <strong>lee</strong> tu lista de deseos, tu colección y el marketplace: el servicio que firma sus pedidos rechaza cualquier cambio, así que no puede comprar, vender ni modificar nada de tu cuenta.</p>
+        <p>Podés quitarle el acceso cuando quieras en Discogs → Ajustes → <a href="https://www.discogs.com/settings/applications">Aplicaciones</a>.</p>
+      </div>
+    </section>
+
+    <footer>
+      Código fuente e instrucciones detalladas en <a href="https://github.com/lucianofirebase/vinylmanager">GitHub</a>.
+    </footer>
+  </main>
+
+  <script>
+    // chrome:// no se puede abrir desde un enlace: se copia la dirección para pegarla en la barra.
+    document.querySelectorAll('[data-copy]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const text = btn.getAttribute('data-copy');
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch (e) {
+          const area = document.createElement('textarea');
+          area.value = text;
+          document.body.appendChild(area);
+          area.select();
+          document.execCommand('copy');
+          area.remove();
+        }
+        btn.setAttribute('data-done', '');
+        btn.textContent = 'Copiado ✓';
+        setTimeout(() => { btn.removeAttribute('data-done'); btn.textContent = text; }, 1600);
+      });
+    });
+  </script>
 </body>
 </html>
-
