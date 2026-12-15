@@ -1,18 +1,17 @@
 /**
- * Pre-escucha: barra fija abajo que reproduce los videos de YouTube que Discogs asocia a cada disco
- * (releases/{id}.videos, vía getReleaseDetails de modals.js), con cola de discos.
+ * Pre-escucha: barra fija abajo que reproduce, disco por disco, los videos de YouTube que Discogs asocia
+ * a cada disco (releases/{id}.videos, vía getReleaseDetails de modals.js). El botón de la lista despliega
+ * los temas del disco que suena; al terminar el último tema se detiene (no pasa a otro disco).
  *
  * Botones que la usan (delegación, sin listeners por botón):
  *   [data-preview-release="id"] (+ data-preview-title / -artist / -cover): escuchar ese disco.
- *   [data-preview-seller="nombre"]: escuchar todos los discos de esa tienda que pasan los filtros.
  * Se escucha en fase de captura para que el click no abra además el inspector de la fila.
  *
  * YouTube se controla por postMessage (la CSP de la extensión no permite cargar iframe_api.js).
  * En la extensión el video pasa por el puente yt-relay.html (ver buildYouTubeEmbedUrl en modals.js).
  */
 (function () {
-  const queue = [];        // { releaseId, title, artist, cover, tracks: null | [{ id, title }], track: 0, failed }
-  let index = -1;
+  let disc = null;         // { releaseId, title, artist, cover, tracks: null | [{ id, title, failed? }], track: 0 }
   let playing = false;
   let bar = null;
   let iframe = null;
@@ -20,7 +19,7 @@
   let errorsInARow = 0;     // errores de YouTube seguidos: a los 3 se frena (no saltear todo en silencio)
   let volumeSent = false;   // el volumen se manda una vez por video, cuando YouTube ya responde
   const volume = createPreviewVolume((func, args) => command(func, args));
-  const tracksByRelease = new Map(); // releaseId → temas ya leídos (no se vuelven a pedir al rearmar la cola)
+  const tracksByRelease = new Map(); // releaseId → temas ya leídos (no se vuelven a pedir)
 
   const $ = (sel) => bar.querySelector(sel);
   const fmt = (s) => (s > 0 ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00');
@@ -38,15 +37,6 @@
       artist: btn.getAttribute('data-preview-artist') || w.artist || '',
       cover: btn.getAttribute('data-preview-cover') || w.image || w.thumb || w.cover_image || ''
     };
-  }
-
-  function itemsFromSeller(name) {
-    const seller = (state.visibleSellers || state.groupedSellers || []).find(s => s.name === name);
-    if (!seller) return [];
-    return (seller.displayListings || seller.listings || []).map(l => {
-      const w = wantInfo(l.releaseId);
-      return { releaseId: String(l.releaseId), title: w.title || l.title || 'Disco', artist: w.artist || l.artist || '', cover: w.image || w.thumb || l.image || '' };
-    });
   }
 
   function build() {
@@ -72,12 +62,12 @@
         <span class="preview-player__time" data-pp-time="duration">0:00</span>
       </div>
       ${volume.markup}
-      <button type="button" data-pp="queue" class="preview-player__queue-btn" aria-label="Ver cola" aria-expanded="false">
+      <button type="button" data-pp="queue" class="preview-player__queue-btn" aria-label="Ver temas del disco" aria-expanded="false" aria-controls="preview-player-tracks">
         <span class="material-symbols-outlined">queue_music</span><span class="preview-player__count">0</span>
       </button>
       <button type="button" data-pp="close" aria-label="Cerrar reproductor"><span class="material-symbols-outlined">close</span></button>
-      <div class="preview-player__queue" hidden>
-        <div class="preview-player__queue-head"><span>Cola</span><button type="button" data-pp="clear">Vaciar</button></div>
+      <div class="preview-player__queue" id="preview-player-tracks" hidden>
+        <div class="preview-player__queue-head"><span>Temas</span><button type="button" data-pp="queue" aria-label="Plegar la lista de temas"><span class="material-symbols-outlined">expand_more</span></button></div>
         <ol class="preview-player__queue-list"></ol>
       </div>`;
     document.body.appendChild(bar);
@@ -100,7 +90,7 @@
     command('seekTo', [Math.max(0, Math.min(sec, progress.duration - 1)), true]);
   }
 
-  // Mensajes del iframe de YouTube: progreso, cambios de estado y errores (video no embebible → siguiente).
+  // Mensajes del iframe de YouTube: progreso, cambios de estado y errores (video no embebible → siguiente tema).
   window.addEventListener('message', e => {
     if (!iframe || e.source !== iframe.contentWindow) return;
     let data = e.data;
@@ -124,8 +114,10 @@
   // Otros (p. ej. 153: YouTube no acepta el sitio que lo embebe) fallan para todos los videos → se frena.
   const YT_ERRORS = { 2: 'video no válido', 5: 'error del reproductor', 100: 'video eliminado o privado', 101: 'el autor no permite reproducirlo fuera de YouTube', 150: 'el autor no permite reproducirlo fuera de YouTube', 153: 'YouTube no acepta reproducirlo desde acá' };
   function onPlayerError(code) {
-    const item = queue[index];
-    if (!item) return;
+    const item = disc;
+    const track = item && item.tracks && item.tracks[item.track];
+    if (!track) return;
+    track.failed = true;
     errorsInARow++;
     const reason = YT_ERRORS[code] || 'error de YouTube';
     setPlaying(false);
@@ -133,9 +125,11 @@
       paintInfo(`No se pudo reproducir (${reason}, código ${code}). Frenado tras 3 errores seguidos.`);
       return;
     }
-    paintInfo(`Tema no disponible: ${reason} (código ${code}) · siguiente…`);
+    const last = item.track >= item.tracks.length - 1;
+    paintInfo(`Tema no disponible: ${reason} (código ${code})${last ? '' : ' · siguiente…'}`);
+    if (last) return;
     const at = item.track;
-    setTimeout(() => { if (queue[index] === item && item.track === at) next(); }, 1500);
+    setTimeout(() => { if (disc === item && item.track === at) next(); }, 1500);
   }
 
   function onState(s) {
@@ -160,24 +154,23 @@
     $('[data-pp-time="duration"]').textContent = fmt(progress.duration);
   }
 
-  // Carga los temas del disco actual (una consulta a Discogs por disco, con caché) y reproduce.
+  // Carga los temas del disco (una consulta a Discogs por disco, con caché) y reproduce el actual.
   async function playCurrent() {
-    const item = queue[index];
+    const item = disc;
     if (!item) return stop();
     paintInfo('Buscando audio…');
     if (!item.tracks && tracksByRelease.has(item.releaseId)) item.tracks = tracksByRelease.get(item.releaseId);
     if (!item.tracks) {
       const data = await getReleaseDetails(item.releaseId);
-      if (queue[index] !== item) return; // cambió mientras esperaba
+      if (disc !== item) return; // cambió mientras esperaba
       item.tracks = ReleaseTracks.tracksFromRelease(data, extractYouTubeId);
       tracksByRelease.set(item.releaseId, item.tracks);
       if (!item.cover && data && data.thumb) item.cover = data.thumb;
     }
     const track = item.tracks[item.track];
     if (!track) {
-      item.failed = true;
-      paintInfo('Sin audio en Discogs · salteado');
-      return setTimeout(() => { if (queue[index] === item) next(); }, 1200);
+      setPlaying(false);
+      return paintInfo('Este disco no tiene audio en Discogs');
     }
     progress = { current: 0, duration: 0 };
     paintProgress();
@@ -188,55 +181,60 @@
   }
 
   function paintInfo(status) {
-    const item = queue[index];
+    const item = disc;
     if (!item || !bar) return;
     const track = item.tracks && item.tracks[item.track];
     $('.preview-player__title').textContent = track && track.title ? track.title : item.title;
     $('.preview-player__meta').textContent = status ||
       [`${item.artist ? item.artist + ' — ' : ''}${item.title}`, item.tracks ? `tema ${item.track + 1} de ${item.tracks.length}` : ''].filter(Boolean).join(' · ');
-    $('.preview-player__count').textContent = String(queue.length);
-    paintQueue();
+    $('.preview-player__count').textContent = String(item.tracks ? item.tracks.length : 0);
+    paintTracks();
   }
 
-  function paintQueue() {
-    const list = $('.preview-player__queue-list');
-    list.innerHTML = queue.map((it, i) => `
-      <li class="${i === index ? 'is-current' : ''}${it.failed ? ' is-failed' : ''}">
-        <button type="button" data-pp-jump="${i}">
-          <span class="preview-player__queue-title">${escapeHTML(it.artist ? `${it.artist} — ${it.title}` : it.title)}</span>
-          ${it.failed ? '<span class="preview-player__queue-note">sin audio</span>' : ''}
+  // Lista desplegable con los temas del disco que suena.
+  function paintTracks() {
+    const tracks = (disc && disc.tracks) || [];
+    $('.preview-player__queue-list').innerHTML = tracks.length ? tracks.map((t, i) => `
+      <li class="${i === disc.track ? 'is-current' : ''}${t.failed ? ' is-failed' : ''}">
+        <button type="button" data-pp-jump="${i}"${i === disc.track ? ' aria-current="true"' : ''}>
+          <span class="preview-player__queue-title">${escapeHTML(t.title || `Tema ${i + 1}`)}</span>
+          ${t.failed ? '<span class="preview-player__queue-note">no disponible</span>' : ''}
         </button>
-      </li>`).join('');
+      </li>`).join('') : `<li class="preview-player__queue-empty">${disc && disc.tracks ? 'Sin temas con audio' : 'Cargando temas…'}</li>`;
   }
 
   function next() {
-    const item = queue[index];
+    const item = disc;
     if (item && item.tracks && item.track < item.tracks.length - 1) { item.track++; return playCurrent(); }
-    if (index < queue.length - 1) { index++; queue[index].track = 0; return playCurrent(); }
+    // Último tema: se queda en el disco (se escucha disco por disco).
     setPlaying(false);
     if (iframe) command('pauseVideo');
+    if (item && item.tracks && item.tracks.length) paintInfo('Fin del disco');
   }
 
   function prev() {
-    const item = queue[index];
     if (progress.current > 5) return seekTo(0);
-    if (item && item.track > 0) { item.track--; return playCurrent(); }
-    if (index > 0) { index--; const p = queue[index]; p.track = p.tracks ? Math.max(p.tracks.length - 1, 0) : 0; return playCurrent(); }
+    if (disc && disc.track > 0) { disc.track--; return playCurrent(); }
     seekTo(0);
   }
 
   function stop() {
-    queue.length = 0;
-    index = -1;
+    disc = null;
     if (bar) { bar.remove(); bar = null; iframe = null; }
     document.body.classList.remove('has-preview-player');
     playing = false;
     markButtons();
   }
 
+  function toggleTracks() {
+    const panel = $('.preview-player__queue');
+    panel.hidden = !panel.hidden;
+    $('.preview-player__queue-btn').setAttribute('aria-expanded', String(!panel.hidden));
+  }
+
   function onBarClick(e) {
     const jump = e.target.closest('[data-pp-jump]');
-    if (jump) { errorsInARow = 0; index = +jump.getAttribute('data-pp-jump'); queue[index].track = 0; return playCurrent(); }
+    if (jump && disc) { errorsInARow = 0; disc.track = +jump.getAttribute('data-pp-jump'); return playCurrent(); }
     const el = e.target.closest('[data-pp]');
     if (!el) return;
     const action = el.getAttribute('data-pp');
@@ -244,40 +242,32 @@
     if (action === 'toggle') { command(playing ? 'pauseVideo' : 'playVideo'); setPlaying(!playing); }
     if (action === 'next') next();
     if (action === 'prev') prev();
-    if (action === 'close' || action === 'clear') stop();
+    if (action === 'close') stop();
+    if (action === 'queue') toggleTracks();
     if (action === 'seek') {
       const r = el.getBoundingClientRect();
       seekTo(((e.clientX - r.left) / r.width) * progress.duration);
     }
-    if (action === 'queue') {
-      const panel = $('.preview-player__queue');
-      panel.hidden = !panel.hidden;
-      el.setAttribute('aria-expanded', String(!panel.hidden));
-    }
   }
 
-  // Reemplaza la cola y arranca por el primero. Si es el disco que ya suena, alterna pausa.
-  function start(items) {
-    if (!items.length) return;
-    const current = queue[index];
-    if (items.length === 1 && current && current.releaseId === items[0].releaseId) {
+  // Pone a sonar un disco desde su primer tema. Si es el disco que ya suena, alterna pausa.
+  function start(item) {
+    if (!item) return;
+    if (disc && disc.releaseId === item.releaseId) {
       command(playing ? 'pauseVideo' : 'playVideo');
       return setPlaying(!playing);
     }
     build();
     document.body.classList.add('has-preview-player');
-    queue.length = 0;
     errorsInARow = 0;
-    items.forEach(it => queue.push({ ...it, tracks: null, track: 0, failed: false }));
-    index = 0;
+    disc = { ...item, tracks: null, track: 0 };
     playCurrent();
   }
 
   // El botón del disco que suena muestra "pausa"/"sonando".
   function markButtons() {
-    const current = queue[index];
     document.querySelectorAll('[data-preview-release]').forEach(btn => {
-      const on = Boolean(current && btn.getAttribute('data-preview-release') === current.releaseId);
+      const on = Boolean(disc && btn.getAttribute('data-preview-release') === disc.releaseId);
       btn.classList.toggle('is-previewing', on);
       const icon = btn.querySelector('.material-symbols-outlined');
       if (icon) icon.textContent = on && playing ? 'pause' : 'play_arrow';
@@ -285,13 +275,12 @@
   }
 
   document.addEventListener('click', e => {
-    const one = e.target.closest('[data-preview-release]');
-    const lot = e.target.closest('[data-preview-seller]');
-    if (!one && !lot) return;
+    const btn = e.target.closest('[data-preview-release]');
+    if (!btn) return;
     e.preventDefault();
     e.stopPropagation();
-    start(one ? [itemFromButton(one)] : itemsFromSeller(lot.getAttribute('data-preview-seller')));
+    start(itemFromButton(btn));
   }, true);
 
-  window.PreviewPlayer = { start, next, prev, stop, volume, get queue() { return queue; }, get index() { return index; } };
+  window.PreviewPlayer = { start, next, prev, stop, volume, get disc() { return disc; } };
 })();

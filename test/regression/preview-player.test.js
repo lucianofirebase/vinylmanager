@@ -1,7 +1,7 @@
 /**
- * Pre-escucha: el ▶ de cada disco de una tienda arma la barra con los videos de Discogs del disco,
- * sin abrir el inspector de la fila; "Escuchar" de la tienda encola todo el lote; un disco sin
- * videos se saltea; el fin de un tema (mensaje de YouTube) pasa al siguiente; Mi colección tiene ▶.
+ * Pre-escucha, disco por disco: el ▶ de un disco arma la barra con sus videos de Discogs (sin abrir el
+ * inspector de la fila); el botón de lista despliega los temas de ese disco; al terminar el último tema
+ * se detiene (no pasa a otro disco); las tiendas no tienen "escuchar todo"; Mi colección tiene ▶.
  * Discogs (getReleaseDetails) y YouTube (mensajes) se simulan: sin red.
  */
 const { test, describe, before, after } = require('node:test');
@@ -14,7 +14,8 @@ describe('pre-escucha', () => {
     ctx = await openDashboard({ mode: 'extension' });
     await ctx.page.evaluate(() => {
       const VIDEOS = {
-        1: [{ uri: 'https://www.youtube.com/watch?v=AAAAAAAAAA1', title: 'A1 Exprés' }, { uri: 'https://youtu.be/AAAAAAAAAA2', title: 'A2 Dónde Estay' }],
+        1: [{ uri: 'https://www.youtube.com/watch?v=AAAAAAAAAA1', title: 'A1 Exprés' }, { uri: 'https://youtu.be/AAAAAAAAAA2', title: 'A2 Dónde Estay' },
+          { uri: 'https://youtu.be/AAAAAAAAAA3', title: 'B1 <Zephyr>' }],
         2: [],
         3: [{ uri: 'https://www.youtube.com/watch?v=CCCCCCCCCC1', title: 'B1 Zephyr' }]
       };
@@ -41,46 +42,92 @@ describe('pre-escucha', () => {
       title: bar.querySelector('.preview-player__title').textContent,
       meta: bar.querySelector('.preview-player__meta').textContent,
       src: bar.querySelector('iframe').getAttribute('src') || '',
-      queue: PreviewPlayer.queue.map(q => q.releaseId),
-      index: PreviewPlayer.index
+      disc: PreviewPlayer.disc && PreviewPlayer.disc.releaseId,
+      count: bar.querySelector('.preview-player__count').textContent,
+      list: [...bar.querySelectorAll('.preview-player__queue-list li')].map(li =>
+        (li.classList.contains('is-current') ? '▶ ' : '') + (li.classList.contains('is-failed') ? '✗ ' : '') +
+          (li.querySelector('.preview-player__queue-title') || li).textContent.trim()),
+      open: !bar.querySelector('.preview-player__queue').hidden,
+      expanded: bar.querySelector('.preview-player__queue-btn').getAttribute('aria-expanded')
     } : null;
+  });
+  const youtube = (data) => ctx.page.evaluate((data) => {
+    const frame = document.querySelector('#preview-player iframe');
+    window.dispatchEvent(new MessageEvent('message', { source: frame.contentWindow, data: JSON.stringify(data) }));
+  }, data);
+  const srcMatches = (re, timeout = 4000) => ctx.page.waitForFunction((re) => new RegExp(re).test(document.querySelector('#preview-player iframe')?.src || ''), re, { timeout });
+
+  test('las tiendas no tienen "escuchar todo": se escucha disco por disco', async () => {
+    const r = await ctx.page.evaluate(() => ({
+      lot: document.querySelectorAll('[data-preview-seller], .preview-lot-btn').length,
+      rows: document.querySelectorAll('.seller-listing-row [data-preview-release]').length
+    }));
+    assert.strictEqual(r.lot, 0);
+    assert.ok(r.rows >= 3);
   });
 
   test('▶ de un disco: barra con su primer tema, sin abrir el inspector', async () => {
     await ctx.page.click('.seller-listing-row [data-preview-release="1"]');
-    await ctx.page.waitForFunction(() => /AAAAAAAAAA1/.test(document.querySelector('#preview-player iframe')?.src || ''));
+    await srcMatches('AAAAAAAAAA1');
     const s = await snapshot();
     assert.strictEqual(s.title, 'A1 Exprés');
-    assert.strictEqual(s.meta, 'Artista 1 — Disco 1 · tema 1 de 2');
+    assert.strictEqual(s.meta, 'Artista 1 — Disco 1 · tema 1 de 3');
     assert.match(s.src, /^https:\/\/www\.youtube-nocookie\.com\/embed\/AAAAAAAAAA1\?autoplay=1&enablejsapi=1/);
-    assert.deepStrictEqual(s.queue, ['1']);
+    assert.strictEqual(s.disc, '1');
     assert.strictEqual(await ctx.page.evaluate(() => window.__inspected), 0, 'el click no abre además el inspector');
     assert.strictEqual(await ctx.page.evaluate(() => document.body.classList.contains('has-preview-player')), true);
   });
 
-  test('fin del tema (mensaje de YouTube) pasa al siguiente', async () => {
-    await ctx.page.evaluate(() => {
-      const frame = document.querySelector('#preview-player iframe');
-      window.dispatchEvent(new MessageEvent('message', { source: frame.contentWindow, data: JSON.stringify({ event: 'infoDelivery', info: { playerState: 0 } }) }));
-    });
-    await ctx.page.waitForFunction(() => /AAAAAAAAAA2/.test(document.querySelector('#preview-player iframe').src));
-    assert.strictEqual((await snapshot()).meta, 'Artista 1 — Disco 1 · tema 2 de 2');
+  test('la lista es de temas del disco (no de discos) y se despliega y pliega', async () => {
+    let s = await snapshot();
+    assert.strictEqual(s.open, false, 'arranca plegada');
+    assert.strictEqual(s.count, '3');
+    assert.deepStrictEqual(s.list, ['▶ A1 Exprés', 'A2 Dónde Estay', 'B1 <Zephyr>'], 'temas, con el título escapado');
+    await ctx.page.click('#preview-player .preview-player__queue-btn');
+    s = await snapshot();
+    assert.deepStrictEqual([s.open, s.expanded], [true, 'true']);
+    await ctx.page.click('#preview-player .preview-player__queue-head [data-pp="queue"]');
+    s = await snapshot();
+    assert.deepStrictEqual([s.open, s.expanded], [false, 'false']);
   });
 
-  test('"Escuchar" de la tienda encola el lote y saltea el disco sin audio', async () => {
-    await ctx.page.click('[data-preview-seller="jeff"]');
-    await ctx.page.waitForFunction(() => /AAAAAAAAAA1/.test(document.querySelector('#preview-player iframe').src));
-    assert.deepStrictEqual((await snapshot()).queue, ['1', '2', '3']);
-    await ctx.page.click('#preview-player [data-pp="next"]');   // tema 2 del disco 1
-    await ctx.page.click('#preview-player [data-pp="next"]');   // disco 2: sin videos → se saltea al 3
-    await ctx.page.waitForFunction(() => /CCCCCCCCCC1/.test(document.querySelector('#preview-player iframe').src), null, { timeout: 4000 });
+  test('fin del tema pasa al siguiente del mismo disco; elegir un tema de la lista lo reproduce', async () => {
+    await youtube({ event: 'infoDelivery', info: { playerState: 0 } });
+    await srcMatches('AAAAAAAAAA2');
+    assert.strictEqual((await snapshot()).meta, 'Artista 1 — Disco 1 · tema 2 de 3');
+    await ctx.page.click('#preview-player .preview-player__queue-btn');
+    await ctx.page.click('#preview-player [data-pp-jump="2"]');
+    await srcMatches('AAAAAAAAAA3');
     const s = await snapshot();
-    assert.strictEqual(s.index, 2);
-    assert.strictEqual(await ctx.page.evaluate(() => document.querySelector('#preview-player .is-failed .preview-player__queue-title').textContent), 'Artista 2 — Disco 2');
-    assert.strictEqual(await ctx.page.evaluate(() => window.__detailCalls.filter(id => id === '1').length), 1, 'los videos de un disco se piden una sola vez');
+    assert.deepStrictEqual(s.list, ['A1 Exprés', 'A2 Dónde Estay', '▶ B1 <Zephyr>']);
   });
 
-  test('cerrar quita la barra', async () => {
+  test('al terminar el último tema se detiene en el disco (no pasa a otro)', async () => {
+    await youtube({ event: 'infoDelivery', info: { playerState: 0 } });
+    await ctx.page.waitForTimeout(150);
+    const s = await snapshot();
+    assert.strictEqual(s.disc, '1');
+    assert.match(s.src, /AAAAAAAAAA3/);
+    assert.strictEqual(s.meta, 'Fin del disco');
+    assert.strictEqual(await ctx.page.getAttribute('#preview-player [data-pp="toggle"]', 'aria-label'), 'Reproducir');
+    await ctx.page.click('#preview-player [data-pp="next"]');   // "siguiente" en el último tema tampoco cambia de disco
+    assert.strictEqual((await snapshot()).disc, '1');
+  });
+
+  test('un disco sin videos lo avisa y no salta a otro', async () => {
+    await ctx.page.click('.seller-listing-row [data-preview-release="2"]');
+    await ctx.page.waitForFunction(() => /no tiene audio/.test(document.querySelector('.preview-player__meta').textContent));
+    const s = await snapshot();
+    assert.strictEqual(s.disc, '2');
+    assert.deepStrictEqual(s.list, ['Sin temas con audio']);
+    await ctx.page.waitForTimeout(1500);
+    assert.strictEqual((await snapshot()).disc, '2');
+  });
+
+  test('los temas de un disco se piden una sola vez; cerrar quita la barra', async () => {
+    await ctx.page.click('.seller-listing-row [data-preview-release="1"]');
+    await srcMatches('AAAAAAAAAA1');
+    assert.strictEqual(await ctx.page.evaluate(() => window.__detailCalls.filter(id => id === '1').length), 1);
     await ctx.page.click('#preview-player [data-pp="close"]');
     assert.strictEqual(await snapshot(), null);
     assert.strictEqual(await ctx.page.evaluate(() => document.body.classList.contains('has-preview-player')), false);
@@ -103,23 +150,21 @@ describe('pre-escucha', () => {
     assert.match(urls.web, /^https:\/\/www\.youtube-nocookie\.com\/embed\/AAAAAAAAAA1\?autoplay=1&enablejsapi=1/);
   });
 
-  test('errores de YouTube: avisa, pasa al siguiente y a los 3 seguidos frena (no saltea todo en silencio)', async () => {
-    await ctx.page.click('[data-preview-seller="jeff"]');
-    await ctx.page.waitForFunction(() => /AAAAAAAAAA1/.test(document.querySelector('#preview-player iframe').src));
-    const fail = (code) => ctx.page.evaluate((code) => {
-      const frame = document.querySelector('#preview-player iframe');
-      window.dispatchEvent(new MessageEvent('message', { source: frame.contentWindow, data: JSON.stringify({ event: 'onError', info: code }) }));
-    }, code);
-    await fail(153);
+  test('errores de YouTube: avisa, pasa al tema siguiente, marca el fallado y a los 3 seguidos frena', async () => {
+    await ctx.page.click('.seller-listing-row [data-preview-release="1"]');
+    await srcMatches('AAAAAAAAAA1');
+    await youtube({ event: 'onError', info: 153 });
     assert.match((await snapshot()).meta, /^Tema no disponible: YouTube no acepta reproducirlo desde acá \(código 153\) · siguiente…$/);
-    await ctx.page.waitForFunction(() => /AAAAAAAAAA2/.test(document.querySelector('#preview-player iframe').src), null, { timeout: 4000 });
-    await fail(153);
-    await ctx.page.waitForFunction(() => /CCCCCCCCCC1/.test(document.querySelector('#preview-player iframe').src), null, { timeout: 6000 });
-    await fail(153);
+    await srcMatches('AAAAAAAAAA2');
+    assert.deepStrictEqual((await snapshot()).list, ['✗ A1 Exprés', '▶ A2 Dónde Estay', 'B1 <Zephyr>']);
+    await youtube({ event: 'onError', info: 153 });
+    await srcMatches('AAAAAAAAAA3', 6000);
+    await youtube({ event: 'onError', info: 153 });
     await ctx.page.waitForTimeout(1800);
     const s = await snapshot();
     assert.match(s.meta, /Frenado tras 3 errores seguidos/);
-    assert.match(s.src, /CCCCCCCCCC1/, 'se queda en el tercero en vez de seguir salteando');
+    assert.match(s.src, /AAAAAAAAAA3/, 'se queda en el tercero en vez de seguir salteando');
+    await ctx.page.click('#preview-player [data-pp="close"]');
   });
 
   test('saltea los videos que Discogs marca como no embebibles y nombra el tema con su posición', async () => {
@@ -133,9 +178,9 @@ describe('pre-escucha', () => {
           { uri: 'https://youtu.be/XXXXXXXXXX4', title: 'Video sin tema reconocible' }
         ]
       });
-      PreviewPlayer.start([{ releaseId: '999', title: 'Enough EP', artist: 'Montei', cover: '' }]);
+      PreviewPlayer.start({ releaseId: '999', title: 'Enough EP', artist: 'Montei', cover: '' });
       await new Promise(r => setTimeout(r, 100));
-      const item = PreviewPlayer.queue[0];
+      const item = PreviewPlayer.disc;
       const out = { tracks: item.tracks, title: document.querySelector('.preview-player__title').textContent };
       PreviewPlayer.stop();
       return out;
