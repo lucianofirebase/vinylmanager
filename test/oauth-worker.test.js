@@ -1,13 +1,14 @@
 /**
- * Backend de OAuth 1.0a (oauth-worker/): firma, flujo completo contra un Discogs simulado que verifica
- * cada firma, proxy de solo lectura, CORS y validaciones (URL de vuelta, state, un solo uso con pedidos
- * simultáneos, vencimientos, revocación, aislamiento entre usuarios).
- * Sin red: fetch se reemplaza por el Discogs simulado y los Durable Objects por un simulador que, como el
- * real, procesa los pedidos de cada objeto de a uno.
+ * Firmador OAuth 1.0a (oauth-worker/): el Worker firma y la extensión hace los pedidos a Discogs.
+ * Acá el test hace de extensión contra un Discogs simulado que verifica cada firma. Cubre: flujo completo,
+ * un solo uso con pedidos simultáneos, vencimientos, validaciones (vuelta, state, orígenes, URLs firmables),
+ * aislamiento entre usuarios, rotación de la clave y que el Worker nunca llama a Discogs.
+ * Sin red: los Durable Objects se reemplazan por un simulador que, como el real, atiende de a un pedido.
  */
 const { test, describe, before } = require('node:test');
 const assert = require('node:assert');
 const path = require('path');
+const crypto = require('crypto');
 const { pathToFileURL } = require('url');
 
 const load = (f) => import(pathToFileURL(path.join(__dirname, '..', 'oauth-worker', 'src', f)).href);
@@ -15,12 +16,14 @@ const load = (f) => import(pathToFileURL(path.join(__dirname, '..', 'oauth-worke
 const CONSUMER = { key: 'ck_test', secret: 'cs_test_secret' };
 const RETURN_WEB = 'https://lucianofirebase.github.io/vinylmanager/discogs-match-extension/dashboard.html';
 const RETURN_EXT = 'https://abcdefghijklmnop.chromiumapp.org/discogs';
+const ORIGIN = 'chrome-extension://abcdefghijklmnop';
 const STATE = 'st_' + 'a'.repeat(30);
+const W = 'https://w.example';
 
 // Simulador de Durable Objects: una instancia por nombre, almacenamiento propio, pedidos en serie.
 function makeDurableObjects(RecordClass) {
   const objects = new Map();
-  const ns = {
+  return {
     objects,
     idFromName: (name) => name,
     get(name) {
@@ -45,9 +48,10 @@ function makeDurableObjects(RecordClass) {
       };
     }
   };
-  return ns;
 }
 const dump = (env) => [...env.OAUTH_STORE.objects.entries()].map(([k, o]) => k + '=' + JSON.stringify([...o.storage.data.values()])).join('\n');
+const liveRecords = (env) => [...env.OAUTH_STORE.objects.entries()].filter(([, o]) => o.storage.data.size);
+const keyOf = (prefix, id) => prefix + crypto.createHash('sha256').update(id).digest('base64url');
 
 let OAuthRecord;
 function makeEnv() {
@@ -55,7 +59,7 @@ function makeEnv() {
     DISCOGS_CONSUMER_KEY: CONSUMER.key,
     DISCOGS_CONSUMER_SECRET: CONSUMER.secret,
     TOKEN_ENC_KEY: Buffer.alloc(32, 7).toString('base64'),
-    ALLOWED_ORIGINS: 'https://lucianofirebase.github.io,chrome-extension://abcdefghijklmnop',
+    ALLOWED_ORIGINS: `https://lucianofirebase.github.io,${ORIGIN}`,
     ALLOWED_RETURN_URLS: `${RETURN_WEB},${RETURN_EXT}`,
     OAUTH_STORE: makeDurableObjects(OAuthRecord)
   };
@@ -63,8 +67,7 @@ function makeEnv() {
 
 // Discogs simulado: emite tokens y rechaza cualquier pedido mal firmado.
 function makeDiscogs(oauth1, who = { id: 42, username: 'Lucho', suffix: '' }) {
-  const calls = [];
-  const tokens = { req: { token: 'reqtok' + who.suffix, secret: 'reqsecret' + who.suffix }, acc: { token: 'acctok' + who.suffix, secret: 'accsecret' + who.suffix } };
+  const tokens = { req: { token: 'reqtoken' + who.suffix, secret: 'reqsecret' + who.suffix }, acc: { token: 'acctoken' + who.suffix, secret: 'accsecret' + who.suffix }, verifier: 'verif123' + who.suffix };
   let revoked = false;
   const parseAuth = (h) => Object.fromEntries([...String(h).replace(/^OAuth /, '').matchAll(/(\w+)="([^"]*)"/g)].map(m => [m[1], decodeURIComponent(m[2])]));
   async function verify(method, url, auth, tokenSecret) {
@@ -76,31 +79,79 @@ function makeDiscogs(oauth1, who = { id: 42, username: 'Lucho', suffix: '' }) {
   async function fetchImpl(url, init = {}) {
     const method = init.method || 'GET';
     const auth = init.headers.Authorization;
-    calls.push({ url, method, ua: init.headers['User-Agent'] });
     const u = new URL(url);
     if (u.pathname === '/oauth/request_token') {
       const p = await verify(method, url, auth, '');
-      if (!p || !p.oauth_callback) return new Response('bad', { status: 401 });
+      if (!p || p.oauth_callback !== `${W}/oauth/callback`) return new Response('bad', { status: 401 });
       return new Response(`oauth_token=${tokens.req.token}&oauth_token_secret=${tokens.req.secret}&oauth_callback_confirmed=true`);
     }
     if (u.pathname === '/oauth/access_token') {
       const p = await verify(method, url, auth, tokens.req.secret);
-      if (!p || p.oauth_token !== tokens.req.token || p.oauth_verifier !== 'verif123' + who.suffix) return new Response('bad', { status: 401 });
+      if (!p || p.oauth_token !== tokens.req.token || p.oauth_verifier !== tokens.verifier) return new Response('bad', { status: 401 });
       return new Response(`oauth_token=${tokens.acc.token}&oauth_token_secret=${tokens.acc.secret}`);
     }
     const p = await verify(method, url, auth, tokens.acc.secret);
     if (!p || p.oauth_token !== tokens.acc.token || revoked) return new Response('{"message":"unauthorized"}', { status: 401 });
     if (u.pathname === '/oauth/identity') return Response.json({ id: who.id, username: who.username });
-    return new Response(JSON.stringify({ path: u.pathname, query: u.search, as: who.username }), {
-      headers: { 'Content-Type': 'application/json', 'X-Discogs-Ratelimit-Remaining': '57', 'X-Secret-Internal': 'no' }
-    });
+    return Response.json({ path: u.pathname, query: u.search, as: who.username });
   }
-  return { fetchImpl, calls, tokens, who, revoke: () => { revoked = true; } };
+  return { fetchImpl, tokens, who, revoke: () => { revoked = true; } };
 }
 
-describe('backend OAuth 1.0a de Discogs', () => {
+describe('firmador OAuth 1.0a de Discogs (Worker)', () => {
   let oauth1, worker;
   before(async () => { oauth1 = await load('oauth1.js'); worker = await load('worker.js'); OAuthRecord = worker.OAuthRecord; });
+
+  const call = (env, p, { method = 'GET', body, session, origin = ORIGIN, headers = {} } = {}) => worker.handle(new Request(W + p, {
+    method,
+    body: body === undefined ? undefined : JSON.stringify(body),
+    headers: { ...(origin ? { Origin: origin } : {}), ...(session ? { Authorization: `Bearer ${session}` } : {}), ...headers }
+  }), env);
+  const post = (env, p, body, opts = {}) => call(env, p, { ...opts, method: 'POST', body });
+  const form = async (discogs, signed) => {
+    const r = await discogs.fetchImpl(signed.url, { method: signed.method, headers: { Authorization: signed.authorization } });
+    assert.strictEqual(r.status, 200, 'Discogs acepta la firma de ' + signed.url);
+    return Object.fromEntries(new URLSearchParams(await r.text()));
+  };
+  const fragment = (r) => Object.fromEntries(new URLSearchParams(new URL(r.headers.get('Location')).hash.slice(1)));
+
+  // Hasta que Discogs vuelve al callback (pasos de la extensión: begin → request_token → pending).
+  async function startFlow(env, discogs, ret = RETURN_EXT, state = STATE) {
+    const begun = await post(env, '/oauth/begin', { return: ret, state });
+    assert.strictEqual(begun.status, 200);
+    const req = await form(discogs, await begun.json());
+    const pend = await post(env, '/oauth/pending', { return: ret, state, token: req.oauth_token, secret: req.oauth_token_secret });
+    assert.strictEqual(pend.status, 200);
+    assert.strictEqual((await pend.json()).authorizeUrl, 'https://www.discogs.com/oauth/authorize?oauth_token=' + discogs.tokens.req.token);
+  }
+  const callback = (env, discogs, verifier = discogs.tokens.verifier) => call(env, `/oauth/callback?oauth_token=${discogs.tokens.req.token}&oauth_verifier=${verifier}`, { origin: null });
+
+  async function connect(env, discogs, ret = RETURN_EXT) {
+    await startFlow(env, discogs, ret);
+    const cb = await callback(env, discogs);
+    assert.strictEqual(cb.status, 302);
+    const back = new URL(cb.headers.get('Location'));
+    assert.strictEqual(back.origin + back.pathname, ret);
+    const frag = fragment(cb);
+    assert.strictEqual(frag.vsm_oauth, 'ok');
+    assert.strictEqual(frag.state, STATE, 'el nonce de la app vuelve intacto');
+    const ex = await post(env, '/oauth/exchange', { code: frag.code });
+    assert.strictEqual(ex.status, 200);
+    const exData = await ex.json();
+    const acc = await form(discogs, exData);
+    const created = await post(env, '/oauth/session', { ticket: exData.ticket, token: acc.oauth_token, secret: acc.oauth_token_secret });
+    assert.strictEqual(created.status, 200);
+    const { session, identity } = await created.json();
+    const id = await discogs.fetchImpl(identity.url, { headers: { Authorization: identity.authorization } });
+    return { session, username: (await id.json()).username, code: frag.code, ticket: exData.ticket };
+  }
+  async function signedGet(env, discogs, session, url) {
+    const r = await post(env, '/oauth/sign', { url }, { session });
+    if (r.status !== 200) return { status: r.status };
+    const s = await r.json();
+    const resp = await discogs.fetchImpl(s.url, { headers: { Authorization: s.authorization } });
+    return { status: resp.status, url: s.url, body: await resp.json() };
+  }
 
   test('firma HMAC-SHA1: ejemplo oficial de la especificación OAuth 1.0', async () => {
     const h = await oauth1.buildAuthorizationHeader({
@@ -112,191 +163,161 @@ describe('backend OAuth 1.0a de Discogs', () => {
     assert.strictEqual(oauth1.percentEncode("a b!*'()~"), 'a%20b%21%2A%27%28%29~');
   });
 
-  const startReq = (ret = RETURN_WEB, state = STATE) => new Request(`https://w.example/oauth/start?return=${encodeURIComponent(ret)}&state=${encodeURIComponent(state)}`);
-  async function connect(env, discogs, ret = RETURN_WEB) {
-    const t = discogs.tokens.req.token;
-    const r1 = await worker.handle(startReq(ret), env, discogs.fetchImpl);
-    assert.strictEqual(r1.status, 302);
-    assert.strictEqual(r1.headers.get('Location'), 'https://www.discogs.com/oauth/authorize?oauth_token=' + t);
-    const r2 = await worker.handle(new Request(`https://w.example/oauth/callback?oauth_token=${t}&oauth_verifier=verif123${discogs.who.suffix}`), env, discogs.fetchImpl);
-    assert.strictEqual(r2.status, 302);
-    const back = new URL(r2.headers.get('Location'));
-    const frag = new URLSearchParams(back.hash.slice(1));
-    assert.strictEqual(back.origin + back.pathname, ret);
-    assert.strictEqual(frag.get('vsm_oauth'), 'ok');
-    assert.strictEqual(frag.get('state'), STATE, 'el nonce de la app vuelve intacto');
-    const r3 = await worker.handle(new Request('https://w.example/oauth/session', { method: 'POST', body: JSON.stringify({ code: frag.get('code') }), headers: { Origin: 'https://lucianofirebase.github.io' } }), env);
-    assert.strictEqual(r3.status, 200);
-    return { ...(await r3.json()), code: frag.get('code') };
-  }
-
-  test('flujo completo: autorizar, volver con código, canjearlo por la sesión', async () => {
+  test('flujo completo sin que el Worker llame nunca a Discogs; nada legible queda guardado', async (t) => {
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = () => { throw new Error('el Worker no debe llamar a la red'); };
+    t.after(() => { globalThis.fetch = realFetch; });
     const env = makeEnv(); const discogs = makeDiscogs(oauth1);
-    const { session, username, code } = await connect(env, discogs);
+    const { session, username, code, ticket } = await connect(env, discogs);
     assert.strictEqual(username, 'Lucho');
     assert.match(session, /^[A-Za-z0-9_-]{40,}$/);
-    // El código es de un solo uso.
-    const again = await worker.handle(new Request('https://w.example/oauth/session', { method: 'POST', body: JSON.stringify({ code }) }), env);
-    assert.strictEqual(again.status, 400);
-    // En el almacenamiento no queda nada legible: ni la sesión, ni el código, ni los tokens de Discogs.
+    // Código y ticket son de un solo uso.
+    assert.strictEqual((await post(env, '/oauth/exchange', { code })).status, 400);
+    assert.strictEqual((await post(env, '/oauth/session', { ticket, token: 'acctoken', secret: 'accsecret' })).status, 400);
+    // Guardado: ni la sesión, ni el código, ni los tokens de Discogs, ni el secreto de la app; solo queda la sesión.
     const all = dump(env);
-    for (const secret of [session, code, 'reqtok', 'acctok', 'accsecret', 'reqsecret', CONSUMER.secret]) assert.ok(!all.includes(secret), `no se guarda ${secret}`);
-    // Lo canjeado y lo usado ya no está guardado.
-    assert.strictEqual([...env.OAUTH_STORE.objects.values()].filter(o => o.storage.data.size).length, 1, 'solo queda la sesión');
-    // Todos los pedidos a Discogs llevan un User-Agent propio (lo pide la documentación de la API).
-    assert.ok(discogs.calls.every(c => /^VinylStockManager\//.test(c.ua)));
+    for (const secret of [session, code, ticket, 'reqtoken', 'reqsecret', 'acctoken', 'accsecret', 'verif123', CONSUMER.secret]) assert.ok(!all.includes(secret), `no se guarda ${secret}`);
+    assert.deepStrictEqual(liveRecords(env).map(([k]) => k), [keyOf('sess:', session)]);
   });
 
-  test('proxy: GET firmado con el token del usuario, sin reenviar ?token=, con encabezados de límite y CORS', async () => {
+  test('firma de pedidos: GET a la API con la cuenta del usuario, sin ?token=, con CORS', async () => {
     const env = makeEnv(); const discogs = makeDiscogs(oauth1);
     const { session } = await connect(env, discogs);
-    const resp = await worker.handle(new Request('https://w.example/api/users/Lucho/wants?page=2&per_page=100&token=PERSONAL', {
-      headers: { Authorization: `Bearer ${session}`, Origin: 'https://lucianofirebase.github.io' }
-    }), env, discogs.fetchImpl);
-    assert.strictEqual(resp.status, 200);
-    const body = await resp.json();
-    assert.strictEqual(body.path, '/users/Lucho/wants');
-    assert.strictEqual(body.query, '?page=2&per_page=100');
-    assert.strictEqual(resp.headers.get('X-Discogs-Ratelimit-Remaining'), '57');
-    assert.strictEqual(resp.headers.get('X-Secret-Internal'), null, 'solo pasan los encabezados permitidos');
-    assert.strictEqual(resp.headers.get('Access-Control-Allow-Origin'), 'https://lucianofirebase.github.io');
-    assert.match(resp.headers.get('Access-Control-Expose-Headers'), /X-Discogs-Ratelimit-Remaining/);
-    const me = await worker.handle(new Request('https://w.example/oauth/me', { headers: { Authorization: `Bearer ${session}` } }), env);
-    assert.deepStrictEqual(await me.json(), { username: 'Lucho' });
+    const r = await signedGet(env, discogs, session, 'https://api.discogs.com/users/Lucho/wants?page=2&per_page=100&token=PERSONAL');
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.url, 'https://api.discogs.com/users/Lucho/wants?page=2&per_page=100');
+    assert.deepStrictEqual(r.body, { path: '/users/Lucho/wants', query: '?page=2&per_page=100', as: 'Lucho' });
+    const raw = await post(env, '/oauth/sign', { url: 'https://api.discogs.com/marketplace/stats/123?curr_abbr=USD' }, { session });
+    assert.strictEqual(raw.headers.get('Access-Control-Allow-Origin'), ORIGIN);
+    assert.strictEqual(raw.headers.get('Cache-Control'), 'no-store');
+    assert.doesNotMatch(JSON.stringify(await raw.json()), /accsecret|cs_test_secret/, 'la firma no expone secretos');
+    assert.strictEqual((await call(env, '/oauth/me', { session })).status, 200);
   });
 
-  test('proxy: rechaza sin sesión, métodos de escritura, rutas raras y orígenes no permitidos', async () => {
+  test('firma de pedidos: rechaza sin sesión, otros sitios, rutas de OAuth y parámetros oauth_*', async () => {
     const env = makeEnv(); const discogs = makeDiscogs(oauth1);
     const { session } = await connect(env, discogs);
-    const call = (u, init = {}) => worker.handle(new Request('https://w.example' + u, init), env, discogs.fetchImpl);
-    assert.strictEqual((await call('/api/users/x/wants')).status, 401);
-    assert.strictEqual((await call('/api/users/x/wants', { headers: { Authorization: 'Bearer ' + 'x'.repeat(43) } })).status, 401);
-    assert.strictEqual((await call('/api/users/x/wants/1', { method: 'PUT', headers: { Authorization: `Bearer ${session}` } })).status, 405);
-    assert.strictEqual((await call('/api/oauth/identity', { headers: { Authorization: `Bearer ${session}` } })).status, 400);
-    assert.strictEqual((await call('/api/a%2F..%2Fb', { headers: { Authorization: `Bearer ${session}` } })).status, 400);
-    assert.strictEqual((await call('/api/users/x/wants?oauth_token=x', { headers: { Authorization: `Bearer ${session}` } })).status, 400);
-    const pre = await call('/api/x', { method: 'OPTIONS', headers: { Origin: 'https://evil.example' } });
+    const sign = (url, s = session) => post(env, '/oauth/sign', { url }, { session: s });
+    assert.strictEqual((await sign('https://api.discogs.com/users/x/wants', null)).status, 401);
+    assert.strictEqual((await sign('https://api.discogs.com/users/x/wants', 'x'.repeat(43))).status, 401);
+    for (const bad of ['https://evil.example/users/x', 'http://api.discogs.com/users/x', 'https://user:pw@api.discogs.com/users/x',
+      'https://api.discogs.com/oauth/identity', 'https://api.discogs.com/users/x/wants?oauth_token=1', 'https://api.discogs.com/users/x#frag', 'no es url']) {
+      assert.strictEqual((await sign(bad)).status, 400, bad);
+    }
+    assert.strictEqual((await call(env, '/oauth/sign', { session })).status, 405, 'solo POST');
+  });
+
+  test('orígenes: uno ajeno no puede usar ninguna ruta de la app ni recibe CORS', async () => {
+    const env = makeEnv(); const discogs = makeDiscogs(oauth1);
+    const { session } = await connect(env, discogs);
+    for (const [p, body] of [['/oauth/begin', { return: RETURN_EXT, state: STATE }], ['/oauth/pending', {}], ['/oauth/exchange', { code: 'c'.repeat(32) }],
+      ['/oauth/session', {}], ['/oauth/sign', { url: 'https://api.discogs.com/users/x' }], ['/oauth/logout', {}]]) {
+      assert.strictEqual((await post(env, p, body, { session, origin: 'https://evil.example' })).status, 403, p);
+    }
+    assert.strictEqual((await call(env, '/oauth/me', { session, origin: 'null' })).status, 403);
+    const pre = await call(env, '/oauth/sign', { method: 'OPTIONS', origin: 'https://evil.example' });
     assert.strictEqual(pre.headers.get('Access-Control-Allow-Origin'), null);
-    // Un origen ajeno no puede usar una sesión ni canjear códigos, aunque los tenga.
-    assert.strictEqual((await call('/api/users/x/wants', { headers: { Authorization: `Bearer ${session}`, Origin: 'https://evil.example' } })).status, 403);
-    assert.strictEqual((await call('/oauth/session', { method: 'POST', body: '{"code":"x"}', headers: { Origin: 'https://evil.example' } })).status, 403);
-    assert.strictEqual((await call('/oauth/logout', { method: 'POST', headers: { Authorization: `Bearer ${session}`, Origin: 'null' } })).status, 403);
-    assert.strictEqual((await call('/oauth/me', { headers: { Authorization: `Bearer ${session}` } })).status, 200, 'la sesión sigue viva');
+    assert.strictEqual((await call(env, '/oauth/me', { session })).status, 200, 'la sesión sigue viva');
   });
 
-  test('start: solo vuelve a las páginas permitidas (exactas) y exige state', async () => {
+  test('inicio: solo páginas de vuelta exactas, state válido, y un pedido pendiente no se puede pisar', async () => {
     const env = makeEnv(); const discogs = makeDiscogs(oauth1);
     for (const bad of ['https://evil.example/', 'http://lucianofirebase.github.io/vinylmanager/discogs-match-extension/dashboard.html',
       'https://lucianofirebase.github.io/vinylmanager/', 'https://lucianofirebase.github.io/vinylmanager/otra.html',
-      'https://lucianofirebase.github.io/vinylmanager/discogs-match-extension/dashboard.html/../x',
       'https://user:pw@lucianofirebase.github.io/vinylmanager/discogs-match-extension/dashboard.html',
-      'https://abcdefghijklmnop.chromiumapp.org/otra', 'https://otraextension.chromiumapp.org/discogs', 'javascript:alert(1)']) {
-      const r = await worker.handle(startReq(bad), env, discogs.fetchImpl);
-      assert.strictEqual(r.status, 400, bad);
+      'https://abcdefghijklmnop.chromiumapp.org/otra', 'https://otraextension.chromiumapp.org/discogs', 'javascript:alert(1)', '']) {
+      assert.strictEqual((await post(env, '/oauth/begin', { return: bad, state: STATE })).status, 400, bad);
+      assert.strictEqual((await post(env, '/oauth/pending', { return: bad, state: STATE, token: 'reqtoken', secret: 'reqsecret' })).status, 400, bad);
     }
     for (const badState of ['', 'corto', 'x'.repeat(65), 'a b'.repeat(8)]) {
-      assert.strictEqual((await worker.handle(startReq(RETURN_WEB, badState), env, discogs.fetchImpl)).status, 400, 'state ' + badState);
+      assert.strictEqual((await post(env, '/oauth/begin', { return: RETURN_EXT, state: badState })).status, 400, 'state ' + badState);
     }
-    assert.strictEqual(discogs.calls.length, 0, 'nada llega a Discogs si la vuelta o el state no son válidos');
-    const { username } = await connect(env, discogs, RETURN_EXT);
-    assert.strictEqual(username, 'Lucho');
+    for (const [token, secret] of [['', 'reqsecret'], ['reqtoken', ''], ['a"b<c>de', 'reqsecret'], ['reqtoken', 'x'.repeat(200)]]) {
+      assert.strictEqual((await post(env, '/oauth/pending', { return: RETURN_EXT, state: STATE, token, secret })).status, 400, token + '/' + secret);
+    }
+    await startFlow(env, discogs);
+    const again = await post(env, '/oauth/pending', { return: RETURN_WEB, state: 'otro_state_' + 'b'.repeat(20), token: 'reqtoken', secret: 'otrosecreto' });
+    assert.strictEqual(again.status, 409, 'no se reemplaza un pedido pendiente');
+    assert.deepStrictEqual(fragment(await callback(env, discogs)).state, STATE, 'vuelve a donde y con el state del pedido original');
   });
 
-  test('callback: un solo uso, cancelación y verifier inválido vuelven a la app con el error', async () => {
+  test('callback: un solo uso, cancelación y token desconocido', async () => {
     const env = makeEnv(); const discogs = makeDiscogs(oauth1);
-    const start = () => worker.handle(startReq(), env, discogs.fetchImpl);
-    const cb = (q) => worker.handle(new Request('https://w.example/oauth/callback?' + q), env, discogs.fetchImpl);
-    const frag = (r) => Object.fromEntries(new URLSearchParams(new URL(r.headers.get('Location')).hash.slice(1)));
-
-    await start();
-    assert.deepStrictEqual(frag(await cb('denied=reqtok')), { vsm_oauth: 'error', reason: 'denied', state: STATE });
-    assert.strictEqual((await cb('oauth_token=reqtok&oauth_verifier=verif123')).status, 400, 'el request token ya se usó');
-
-    await start();
-    assert.deepStrictEqual(frag(await cb('oauth_token=reqtok&oauth_verifier=MAL')), { vsm_oauth: 'error', reason: 'access_token', status: '401', state: STATE });
-    assert.strictEqual((await cb('oauth_token=inventado&oauth_verifier=verif123')).status, 400);
+    await startFlow(env, discogs);
+    assert.deepStrictEqual(fragment(await call(env, '/oauth/callback?denied=reqtoken', { origin: null })), { vsm_oauth: 'error', reason: 'denied', state: STATE });
+    assert.strictEqual((await callback(env, discogs)).status, 400, 'el request token ya se usó');
+    await startFlow(env, discogs);
+    assert.deepStrictEqual(fragment(await call(env, '/oauth/callback?oauth_token=reqtoken', { origin: null })), { vsm_oauth: 'error', reason: 'denied', state: STATE });
+    assert.strictEqual((await call(env, '/oauth/callback?oauth_token=inventado&oauth_verifier=v', { origin: null })).status, 400);
+    assert.strictEqual((await call(env, '/oauth/callback', { origin: null })).status, 400);
   });
 
-  test('si el usuario revoca el acceso en Discogs, la sesión se borra; logout también', async () => {
+  test('un solo uso aunque lleguen pedidos simultáneos (callback, código y ticket)', async () => {
     const env = makeEnv(); const discogs = makeDiscogs(oauth1);
-    const a = await connect(env, discogs);
-    discogs.revoke();
-    const r = await worker.handle(new Request('https://w.example/api/users/Lucho/wants', { headers: { Authorization: `Bearer ${a.session}` } }), env, discogs.fetchImpl);
-    assert.deepStrictEqual([r.status, await r.json()], [401, { error: 'session' }]);
-    const me = await worker.handle(new Request('https://w.example/oauth/me', { headers: { Authorization: `Bearer ${a.session}` } }), env);
-    assert.strictEqual(me.status, 401);
-
-    const env2 = makeEnv(); const discogs2 = makeDiscogs(oauth1);
-    const b = await connect(env2, discogs2);
-    await worker.handle(new Request('https://w.example/oauth/logout', { method: 'POST', headers: { Authorization: `Bearer ${b.session}` } }), env2);
-    const me2 = await worker.handle(new Request('https://w.example/oauth/me', { headers: { Authorization: `Bearer ${b.session}` } }), env2);
-    assert.strictEqual(me2.status, 401);
-  });
-
-  test('canje de un solo uso aunque lleguen pedidos simultáneos (código y callback)', async () => {
-    const env = makeEnv(); const discogs = makeDiscogs(oauth1);
-    await worker.handle(startReq(), env, discogs.fetchImpl);
-    const cbs = await Promise.all(Array.from({ length: 5 }, () => worker.handle(new Request('https://w.example/oauth/callback?oauth_token=reqtok&oauth_verifier=verif123'), env, discogs.fetchImpl)));
+    await startFlow(env, discogs);
+    const cbs = await Promise.all(Array.from({ length: 5 }, () => callback(env, discogs)));
     const okCb = cbs.filter(r => r.status === 302);
     assert.strictEqual(okCb.length, 1, 'el request token se usa una sola vez');
-    const code = new URLSearchParams(new URL(okCb[0].headers.get('Location')).hash.slice(1)).get('code');
-    const exchanges = await Promise.all(Array.from({ length: 8 }, () => worker.handle(new Request('https://w.example/oauth/session', { method: 'POST', body: JSON.stringify({ code }) }), env)));
+    const { code } = fragment(okCb[0]);
+    const exchanges = await Promise.all(Array.from({ length: 8 }, () => post(env, '/oauth/exchange', { code })));
     assert.deepStrictEqual(exchanges.map(r => r.status).sort(), [200, 400, 400, 400, 400, 400, 400, 400]);
+    const { ticket } = await exchanges.find(r => r.status === 200).json();
+    const sessions = await Promise.all(Array.from({ length: 6 }, () => post(env, '/oauth/session', { ticket, token: 'acctoken', secret: 'accsecret' })));
+    assert.deepStrictEqual(sessions.map(r => r.status).sort(), [200, 400, 400, 400, 400, 400]);
   });
 
-  test('vencimientos: el código, el request token y la sesión sin uso caducan', async (t) => {
+  test('vencimientos: request token, código y sesión sin uso caducan', async (t) => {
     const env = makeEnv(); const discogs = makeDiscogs(oauth1);
     const realNow = Date.now;
     t.after(() => { Date.now = realNow; });
     let offset = 0;
     Date.now = () => realNow() + offset;
-    // Request token: 15 minutos.
-    await worker.handle(startReq(), env, discogs.fetchImpl);
+    await startFlow(env, discogs);
     offset = 16 * 60 * 1000;
-    assert.strictEqual((await worker.handle(new Request('https://w.example/oauth/callback?oauth_token=reqtok&oauth_verifier=verif123'), env, discogs.fetchImpl)).status, 400);
-    // Código de canje: 2 minutos.
+    assert.strictEqual((await callback(env, discogs)).status, 400, 'request token: 15 minutos');
     offset = 0;
-    await worker.handle(startReq(), env, discogs.fetchImpl);
-    const cb = await worker.handle(new Request('https://w.example/oauth/callback?oauth_token=reqtok&oauth_verifier=verif123'), env, discogs.fetchImpl);
-    const code = new URLSearchParams(new URL(cb.headers.get('Location')).hash.slice(1)).get('code');
-    offset = 3 * 60 * 1000;
-    assert.strictEqual((await worker.handle(new Request('https://w.example/oauth/session', { method: 'POST', body: JSON.stringify({ code }) }), env)).status, 400);
-    // Sesión: se renueva con el uso y vence tras 180 días sin uso.
+    await startFlow(env, discogs);
+    const { code } = fragment(await callback(env, discogs));
+    offset = 6 * 60 * 1000;
+    assert.strictEqual((await post(env, '/oauth/exchange', { code })).status, 400, 'código: 5 minutos');
     offset = 0;
     const { session } = await connect(env, discogs);
-    const me = () => worker.handle(new Request('https://w.example/oauth/me', { headers: { Authorization: `Bearer ${session}` } }), env);
+    const me = () => call(env, '/oauth/me', { session });
     offset = 170 * 86400000; assert.strictEqual((await me()).status, 200, 'usada a los 170 días: se renueva');
     offset = 340 * 86400000; assert.strictEqual((await me()).status, 200, '170 días después del último uso');
     offset = 521 * 86400000; assert.strictEqual((await me()).status, 401, 'más de 180 días sin uso: vencida');
   });
 
-  test('aislamiento: cada sesión solo da acceso a la cuenta que la autorizó', async () => {
+  test('aislamiento: cada sesión solo firma para la cuenta que la autorizó', async () => {
     const env = makeEnv();
     const da = makeDiscogs(oauth1, { id: 1, username: 'Ana', suffix: 'A' });
     const db = makeDiscogs(oauth1, { id: 2, username: 'Beto', suffix: 'B' });
     const a = await connect(env, da);
     const b = await connect(env, db);
-    assert.notStrictEqual(a.session, b.session);
-    // Un Discogs que responde con la cuenta dueña del token que firmó el pedido.
-    const both = (url, init) => (init.headers.Authorization.includes('acctokA') ? da : db).fetchImpl(url, init);
-    const get = async (session) => (await worker.handle(new Request('https://w.example/api/users/x/wants', { headers: { Authorization: `Bearer ${session}` } }), env, both)).json();
-    assert.strictEqual((await get(a.session)).as, 'Ana');
-    assert.strictEqual((await get(b.session)).as, 'Beto');
-    // Sesiones parecidas o inventadas no sirven.
+    assert.deepStrictEqual([a.username, b.username], ['Ana', 'Beto']);
+    const both = { fetchImpl: (url, init) => (init.headers.Authorization.includes('acctokenA') ? da : db).fetchImpl(url, init) };
+    assert.strictEqual((await signedGet(env, both, a.session, 'https://api.discogs.com/users/x/wants')).body.as, 'Ana');
+    assert.strictEqual((await signedGet(env, both, b.session, 'https://api.discogs.com/users/x/wants')).body.as, 'Beto');
     for (const fake of [a.session.slice(0, -1) + (a.session.endsWith('A') ? 'B' : 'A'), a.session + 'x', a.session.toLowerCase(), 'A'.repeat(43)]) {
-      const r = await worker.handle(new Request('https://w.example/oauth/me', { headers: { Authorization: `Bearer ${fake}` } }), env);
-      if (fake !== a.session) assert.strictEqual(r.status, 401, fake);
+      if (fake !== a.session) assert.strictEqual((await call(env, '/oauth/me', { session: fake })).status, 401, fake);
     }
-    // Copiar el registro cifrado de Ana en el lugar del de Beto no da acceso a la cuenta de Ana (cifrado atado a su clave).
-    const objs = [...env.OAUTH_STORE.objects.entries()].filter(([, o]) => o.storage.data.size);
-    const [, recA] = objs.find(([k]) => k === 'sess:' + require('crypto').createHash('sha256').update(a.session).digest('base64url'));
-    const [, recB] = objs.find(([k]) => k === 'sess:' + require('crypto').createHash('sha256').update(b.session).digest('base64url'));
+    // Copiar el registro cifrado de Ana en el lugar del de Beto no da acceso (cifrado atado a su clave).
+    const recA = env.OAUTH_STORE.objects.get(keyOf('sess:', a.session));
+    const recB = env.OAUTH_STORE.objects.get(keyOf('sess:', b.session));
     recB.storage.data.set('r', structuredClone(recA.storage.data.get('r')));
-    const r = await worker.handle(new Request('https://w.example/oauth/me', { headers: { Authorization: `Bearer ${b.session}` } }), env);
-    assert.strictEqual(r.status, 401);
+    assert.strictEqual((await call(env, '/oauth/me', { session: b.session })).status, 401);
     // Cerrar la sesión de Beto no afecta la de Ana.
-    await worker.handle(new Request('https://w.example/oauth/logout', { method: 'POST', headers: { Authorization: `Bearer ${b.session}` } }), env);
-    assert.strictEqual((await get(a.session)).as, 'Ana');
+    await post(env, '/oauth/logout', {}, { session: b.session });
+    assert.strictEqual((await call(env, '/oauth/me', { session: a.session })).status, 200);
+  });
+
+  test('logout borra la sesión al instante', async () => {
+    const env = makeEnv(); const discogs = makeDiscogs(oauth1);
+    const { session } = await connect(env, discogs);
+    assert.strictEqual((await post(env, '/oauth/logout', {}, { session })).status, 200);
+    assert.strictEqual((await call(env, '/oauth/me', { session })).status, 401);
+    assert.strictEqual((await post(env, '/oauth/sign', { url: 'https://api.discogs.com/users/x' }, { session })).status, 401);
+    assert.deepStrictEqual(liveRecords(env), []);
   });
 
   test('rotación de la clave de cifrado: las sesiones existentes siguen funcionando', async () => {
@@ -304,26 +325,20 @@ describe('backend OAuth 1.0a de Discogs', () => {
     const { session } = await connect(env, discogs);
     env.TOKEN_ENC_KEY_PREVIOUS = env.TOKEN_ENC_KEY;
     env.TOKEN_ENC_KEY = Buffer.alloc(32, 9).toString('base64');
-    const me = await worker.handle(new Request('https://w.example/oauth/me', { headers: { Authorization: `Bearer ${session}` } }), env);
-    assert.strictEqual(me.status, 200);
+    assert.strictEqual((await signedGet(env, discogs, session, 'https://api.discogs.com/users/x')).status, 200);
     delete env.TOKEN_ENC_KEY_PREVIOUS;
-    const me2 = await worker.handle(new Request('https://w.example/oauth/me', { headers: { Authorization: `Bearer ${session}` } }), env);
-    assert.strictEqual(me2.status, 401, 'sin la clave anterior, lo cifrado con ella ya no se lee');
+    assert.strictEqual((await call(env, '/oauth/me', { session })).status, 401, 'sin la clave anterior, lo cifrado con ella ya no se lee');
   });
 
-  test('las respuestas no se guardan en caché y los errores no dan detalles', async () => {
-    const env = makeEnv(); const discogs = makeDiscogs(oauth1);
-    const { session } = await connect(env, discogs);
-    const r = await worker.handle(new Request('https://w.example/api/users/x/wants', { headers: { Authorization: `Bearer ${session}` } }), env, discogs.fetchImpl);
-    assert.strictEqual(r.headers.get('Cache-Control'), 'no-store');
-    const broken = await worker.default.fetch(new Request('https://w.example/oauth/session', { method: 'POST', body: '{"code":"' + 'c'.repeat(32) + '"}' }), { ...env, OAUTH_STORE: { idFromName: () => { throw new Error('secreto interno'); } } });
+  test('los errores internos no dan detalles', async () => {
+    const env = makeEnv();
+    const broken = await worker.default.fetch(new Request(W + '/oauth/exchange', { method: 'POST', body: JSON.stringify({ code: 'c'.repeat(32) }) }), { ...env, OAUTH_STORE: { idFromName: () => { throw new Error('secreto interno'); } } });
     assert.strictEqual(broken.status, 500);
     assert.strictEqual(await broken.text(), 'Error interno');
   });
 
   test('el ID fijo de la extensión (manifest "key") coincide con los permitidos en wrangler.toml', () => {
     const fs = require('fs');
-    const crypto = require('crypto');
     const root = path.join(__dirname, '..');
     const manifest = JSON.parse(fs.readFileSync(path.join(root, 'discogs-match-extension', 'manifest.json'), 'utf8'));
     assert.ok(manifest.key, 'manifest.json tiene "key": el ID es el mismo en todas las instalaciones');

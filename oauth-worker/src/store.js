@@ -28,6 +28,9 @@ export class OAuthRecord {
       case 'take': // leer y borrar en el mismo turno: nadie más puede leerlo después
         if (live) await this.clear();
         return Response.json({ value: live ? live.v : null });
+      case 'add': // solo si no existe: un registro pendiente no se puede pisar
+        if (live) return Response.json({ ok: false });
+        // falls through
       case 'put': {
         const exp = now + Math.max(1, Number(ttl) || 0) * 1000;
         await this.storage.put('r', { v: value, exp });
@@ -65,6 +68,7 @@ export function createStore(namespace) {
     get: async (key) => (await call(key, { op: 'get' })).value,
     take: async (key) => (await call(key, { op: 'take' })).value,
     put: (key, value, ttl) => call(key, { op: 'put', value, ttl }),
+    add: async (key, value, ttl) => (await call(key, { op: 'add', value, ttl })).ok,
     delete: (key) => call(key, { op: 'delete' })
   };
 }

@@ -77,8 +77,9 @@ describe('caracterización: startMarketplaceScan', () => {
     assert.deepStrictEqual(r.noCountry, { scanned: 0, isScanning: false });
     assert.deepStrictEqual(r.noToken, { scanned: 0, isScanning: false });
     assert.strictEqual(r.ok.scanned, 1, 'con país y token escanea');
-    // Con "Conectar con Discogs" activo (BACKEND_URL configurado), sin token ni cuenta se pide conectar la cuenta.
-    assert.deepStrictEqual(r.alerts, ['Por favor selecciona tu país de destino antes de escanear.', 'Conectá tu cuenta de Discogs antes de escanear: en Ajustes, tocá "Conectar con Discogs".']);
+    // Sin chrome.identity (como acá) no se ofrece "Conectar con Discogs" y se pide el token personal;
+    // con la conexión disponible, el aviso pide conectar la cuenta (test/regression/discogs-connect.test.js).
+    assert.deepStrictEqual(r.alerts, ['Por favor selecciona tu país de destino antes de escanear.', 'Configura tu Personal Access Token de Discogs antes de escanear.']);
   });
 
   test('lotes, discos, ofertas, vendedores, sesión e interfaz por escenario', async () => {

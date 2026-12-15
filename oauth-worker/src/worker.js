@@ -1,28 +1,32 @@
 /**
- * Vinyl Stock Manager · Backend de OAuth 1.0a para Discogs (Cloudflare Worker + Durable Objects).
+ * Vinyl Stock Manager · Firmador OAuth 1.0a para Discogs (Cloudflare Worker + Durable Objects).
  *
- * Por qué existe: OAuth 1.0a firma cada pedido con el Consumer Secret, que no puede estar en la
- * extensión ni en la web. Este Worker guarda el secreto, hace el flujo de autorización y firma los
- * pedidos de lectura a la API de Discogs en nombre de cada usuario conectado.
+ * Por qué existe: OAuth 1.0a firma cada pedido con el Consumer Secret, que no puede estar en la extensión.
+ * Este Worker guarda el secreto y las credenciales de cada usuario, y FIRMA los pedidos; no habla con Discogs.
+ * Los pedidos los hace la extensión desde la PC del usuario: Discogs limita por IP, y desde Cloudflare
+ * responde 429 (las IP de salida de Workers son compartidas). Así cada usuario usa su propio límite.
  *
- * Rutas:
- *   GET  /oauth/start?return=<url>&state=<nonce>  → request token y redirección a discogs.com/oauth/authorize
- *   GET  /oauth/callback                           → Discogs vuelve acá; canjea el verifier por el access token
- *                                                    y redirige a <return>#vsm_oauth=ok&code=<un solo uso>&state=<nonce>
- *   POST /oauth/session  {code}                    → canjea el código por la sesión (token opaco) + usuario
- *   GET  /oauth/me                                 → usuario de la sesión (Authorization: Bearer <sesión>)
- *   POST /oauth/logout                             → borra la sesión
- *   GET  /api/<ruta>?<query>                       → GET firmado a https://api.discogs.com/<ruta> (solo lectura)
+ * Flujo de conexión (la extensión hace los pedidos a Discogs con los encabezados que firma el Worker):
+ *   POST /oauth/begin    {return, state}               → firma de POST /oauth/request_token
+ *   (extensión → Discogs: request_token)               → oauth_token + oauth_token_secret
+ *   POST /oauth/pending  {return, state, token, secret} → URL de autorización de discogs.com
+ *   (el usuario autoriza; Discogs vuelve a…)
+ *   GET  /oauth/callback                               → <return>#vsm_oauth=ok&code=<un solo uso>&state=<nonce>
+ *   POST /oauth/exchange {code}                        → firma de POST /oauth/access_token + ticket
+ *   (extensión → Discogs: access_token)                → token de acceso del usuario
+ *   POST /oauth/session  {ticket, token, secret}       → sesión opaca + firma de GET /oauth/identity
+ * Uso:
+ *   POST /oauth/sign     {url}   (Bearer sesión)       → firma de un GET a api.discogs.com (solo lectura)
+ *   GET  /oauth/me               (Bearer sesión)       → {ok:true} si la sesión vale
+ *   POST /oauth/logout           (Bearer sesión)       → borra la sesión
  *
  * Seguridad (ver también oauth-worker/README.md):
- *   - Consumer Secret y clave de cifrado son secretos del Worker (wrangler secret put), nunca en el código.
- *   - Registros en Durable Objects (store.js): canje de un solo uso atómico y borrado inmediato en todo el mundo.
- *   - Tokens de cada usuario cifrados con AES-GCM; el cifrado queda atado a la clave del registro (AAD),
- *     y las claves son el SHA-256 de la sesión / código: lo guardado no da ni tokens ni sesiones usables.
- *   - <return> debe coincidir exactamente (origen + ruta) con ALLOWED_RETURN_URLS; el nonce <state> de la app
- *     vuelve en el fragmento y la app solo acepta el que generó (evita conectar a alguien a una cuenta ajena).
- *   - CORS y orígenes: solo ALLOWED_ORIGINS; un Origin no permitido se rechaza en las rutas con sesión o código.
- *   - El proxy solo hace GET y solo a api.discogs.com; no acepta parámetros oauth_* ni reenvía ?token=.
+ *   - Consumer Secret y clave de cifrado son secretos del Worker; nunca salen de acá (solo firmas por pedido).
+ *   - Registros en Durable Objects (store.js): un solo uso atómico, vencimientos y borrado inmediato global.
+ *   - Credenciales cifradas con AES-GCM atado a la clave del registro; claves = SHA-256 de sesión / código / token.
+ *   - <return> exacto contra ALLOWED_RETURN_URLS; el nonce <state> vuelve y la app solo acepta el suyo.
+ *   - CORS solo para ALLOWED_ORIGINS; un Origin ajeno recibe 403 en todas las rutas de la app.
+ *   - Solo se firman GET a api.discogs.com (sin oauth_* en la consulta, sin ?token=): no se puede modificar la cuenta.
  *   - No se loguean tokens ni secretos; los errores no devuelven detalles.
  */
 import { buildAuthorizationHeader } from './oauth1.js';
@@ -33,12 +37,13 @@ export { OAuthRecord };
 const DISCOGS_API = 'https://api.discogs.com';
 const DISCOGS_AUTHORIZE = 'https://www.discogs.com/oauth/authorize';
 const REQUEST_TTL = 15 * 60;             // request token pendiente de autorizar
-const CODE_TTL = 2 * 60;                 // código de canje que viaja en la URL de vuelta
+const CODE_TTL = 5 * 60;                 // código de vuelta y ticket de cierre
 const SESSION_TTL = 180 * 24 * 60 * 60;  // sesión sin uso durante 180 días: vence
 const SESSION_REFRESH = 24 * 60 * 60;    // al usarla se renueva, como mucho una vez por día
-const PASS_HEADERS = ['content-type', 'x-discogs-ratelimit', 'x-discogs-ratelimit-used', 'x-discogs-ratelimit-remaining', 'link'];
 const SESSION_RE = /^[A-Za-z0-9_-]{40,64}$/;
 const STATE_RE = /^[A-Za-z0-9_-]{16,64}$/;
+const CODE_RE = /^[A-Za-z0-9_-]{30,40}$/;
+const CRED_RE = /^[A-Za-z0-9_-]{8,128}$/; // tokens y secretos que entrega Discogs
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -88,7 +93,6 @@ function corsHeaders(env, request) {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Authorization, Content-Type, Accept',
-    'Access-Control-Expose-Headers': 'X-Discogs-Ratelimit, X-Discogs-Ratelimit-Used, X-Discogs-Ratelimit-Remaining, Link',
     'Access-Control-Max-Age': '86400',
     'Vary': 'Origin'
   };
@@ -116,155 +120,134 @@ function withFragment(url, params) {
   u.hash = new URLSearchParams(params).toString();
   return u.toString();
 }
-// Un Origin presente y no permitido se rechaza (defensa extra, además de CORS).
-function badOrigin(env, request) {
-  const origin = request.headers.get('Origin');
-  return origin !== null && !originAllowed(env, origin);
+const badOrigin = (env, request) => { const o = request.headers.get('Origin'); return o !== null && !originAllowed(env, o); };
+async function readJson(request) {
+  try { const b = await request.json(); return b && typeof b === 'object' ? b : {}; } catch { return {}; }
 }
+const str = (v) => (typeof v === 'string' ? v : '');
 
-const errStatus = (e) => String((e && e.status) || 'net');
-
-function userAgent(env) { return env.USER_AGENT || 'VinylStockManager/1.0 +https://lucianofirebase.github.io/vinylmanager/'; }
-
-async function discogsForm(env, fetchImpl, url, signArgs) {
-  const auth = await buildAuthorizationHeader({ method: 'POST', url, consumerKey: env.DISCOGS_CONSUMER_KEY, consumerSecret: env.DISCOGS_CONSUMER_SECRET, ...signArgs });
-  const resp = await fetchImpl(url, { method: 'POST', headers: { Authorization: auth, 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': userAgent(env) } });
-  const body = await resp.text();
-  if (!resp.ok) throw Object.assign(new Error(`Discogs ${resp.status}`), { status: resp.status });
-  return Object.fromEntries(new URLSearchParams(body));
-}
-
-async function signedGet(env, fetchImpl, url, token, tokenSecret) {
-  const auth = await buildAuthorizationHeader({ method: 'GET', url, consumerKey: env.DISCOGS_CONSUMER_KEY, consumerSecret: env.DISCOGS_CONSUMER_SECRET, token, tokenSecret });
-  return fetchImpl(url, { method: 'GET', headers: { Authorization: auth, Accept: 'application/json', 'User-Agent': userAgent(env) } });
-}
+const sign = (env, method, url, args = {}) => buildAuthorizationHeader({ method, url, consumerKey: env.DISCOGS_CONSUMER_KEY, consumerSecret: env.DISCOGS_CONSUMER_SECRET, ...args });
 
 const storeOf = (env) => env.__store || createStore(env.OAUTH_STORE);
+async function keyFor(prefix, id) { return prefix + await sha256(id); }
+async function save(env, prefix, id, obj, ttl, onlyIfAbsent = false) {
+  const key = await keyFor(prefix, id);
+  const value = await encrypt(env, obj, key);
+  if (onlyIfAbsent) return storeOf(env).add(key, value, ttl);
+  await storeOf(env).put(key, value, ttl);
+  return true;
+}
+async function takeRecord(env, prefix, id) { // un solo uso, atómico
+  const key = await keyFor(prefix, id);
+  const stored = await storeOf(env).take(key);
+  return stored ? decrypt(env, stored, key) : null;
+}
 
-// Sesión del pedido (Authorization: Bearer). Cada sesión solo lleva a su propio registro: la clave es el
-// SHA-256 del token, y el registro está cifrado con esa clave como AAD.
+// Sesión del pedido (Authorization: Bearer). Cada sesión solo lleva a su propio registro.
 async function loadSession(env, request) {
   const m = /^Bearer\s+(\S+)$/.exec(request.headers.get('Authorization') || '');
   if (!m || !SESSION_RE.test(m[1])) return null;
-  const key = 'sess:' + await sha256(m[1]);
-  const store = storeOf(env);
-  const stored = await store.get(key);
+  const key = await keyFor('sess:', m[1]);
+  const stored = await storeOf(env).get(key);
   if (!stored) return null;
   let rec;
   try { rec = await decrypt(env, stored, key); } catch { return null; }
   if (Date.now() - (rec.refreshed || 0) > SESSION_REFRESH * 1000) {
     rec.refreshed = Date.now();
-    await store.put(key, await encrypt(env, rec, key), SESSION_TTL);
+    await storeOf(env).put(key, await encrypt(env, rec, key), SESSION_TTL);
   }
   return { key, ...rec };
 }
 
-async function start(env, url, fetchImpl) {
-  const ret = url.searchParams.get('return') || '';
-  const state = url.searchParams.get('state') || '';
-  if (!isAllowedReturn(env, ret)) return text(400, 'URL de vuelta no permitida');
-  if (!STATE_RE.test(state)) return text(400, 'Falta el parámetro state');
-  const callback = `${url.origin}/oauth/callback`;
-  let data;
-  try {
-    data = await discogsForm(env, fetchImpl, `${DISCOGS_API}/oauth/request_token`, { extra: { oauth_callback: callback } });
-  } catch (e) {
-    // status: solo el código HTTP de Discogs (o 'net'), para diagnosticar sin datos sensibles.
-    return redirect(withFragment(ret, { vsm_oauth: 'error', reason: 'request_token', status: errStatus(e), state }));
-  }
-  if (!data.oauth_token || !data.oauth_token_secret) return redirect(withFragment(ret, { vsm_oauth: 'error', reason: 'request_token', state }));
-  const key = 'req:' + await sha256(data.oauth_token);
-  await storeOf(env).put(key, await encrypt(env, { secret: data.oauth_token_secret, ret, state }, key), REQUEST_TTL);
-  return redirect(`${DISCOGS_AUTHORIZE}?oauth_token=${encodeURIComponent(data.oauth_token)}`);
+async function begin(env, request, url) {
+  const b = await readJson(request);
+  if (!isAllowedReturn(env, str(b.return)) || !STATE_RE.test(str(b.state))) return json(env, request, 400, { error: 'return' });
+  const target = `${DISCOGS_API}/oauth/request_token`;
+  const authorization = await sign(env, 'POST', target, { extra: { oauth_callback: `${url.origin}/oauth/callback` } });
+  return json(env, request, 200, { url: target, method: 'POST', authorization });
 }
 
-async function callback(env, url, fetchImpl) {
+async function pending(env, request) {
+  const b = await readJson(request);
+  const ret = str(b.return), state = str(b.state), token = str(b.token), secret = str(b.secret);
+  if (!isAllowedReturn(env, ret) || !STATE_RE.test(state) || !CRED_RE.test(token) || !CRED_RE.test(secret)) return json(env, request, 400, { error: 'request' });
+  if (!await save(env, 'req:', token, { secret, ret, state }, REQUEST_TTL, true)) return json(env, request, 409, { error: 'request' });
+  return json(env, request, 200, { authorizeUrl: `${DISCOGS_AUTHORIZE}?oauth_token=${encodeURIComponent(token)}` });
+}
+
+async function callback(env, url) {
   // Si el usuario cancela, algunos proveedores vuelven con ?denied=<request token> en vez de oauth_token.
   const token = url.searchParams.get('oauth_token') || url.searchParams.get('denied') || '';
   const verifier = url.searchParams.get('oauth_verifier') || '';
-  const key = 'req:' + await sha256(token);
-  const store = storeOf(env);
-  const stored = token ? await store.take(key) : null; // un solo uso, atómico
-  if (!stored) return text(400, 'La autorización venció o ya se usó. Volvé a la app y conectá de nuevo.');
-  const req = await decrypt(env, stored, key);
+  const req = CRED_RE.test(token) ? await takeRecord(env, 'req:', token) : null;
+  if (!req) return text(400, 'La autorización venció o ya se usó. Volvé a la app y conectá de nuevo.');
   const back = (params) => redirect(withFragment(req.ret, { ...params, state: req.state }));
-  if (!verifier || url.searchParams.has('denied')) return back({ vsm_oauth: 'error', reason: 'denied' });
-  try {
-    const access = await discogsForm(env, fetchImpl, `${DISCOGS_API}/oauth/access_token`, { token, tokenSecret: req.secret, extra: { oauth_verifier: verifier } });
-    if (!access.oauth_token || !access.oauth_token_secret) throw new Error('sin access token');
-    const idResp = await signedGet(env, fetchImpl, `${DISCOGS_API}/oauth/identity`, access.oauth_token, access.oauth_token_secret);
-    if (!idResp.ok) throw new Error('identity');
-    const identity = await idResp.json();
-    if (!identity || !identity.username) throw new Error('identity');
-    const session = randomToken();
-    const sessKey = 'sess:' + await sha256(session);
-    const now = Date.now();
-    await store.put(sessKey, await encrypt(env, { token: access.oauth_token, secret: access.oauth_token_secret, username: identity.username, userId: identity.id, created: now, refreshed: now }, sessKey), SESSION_TTL);
-    const code = randomToken(24);
-    const codeKey = 'code:' + await sha256(code);
-    await store.put(codeKey, await encrypt(env, { session, username: identity.username }, codeKey), CODE_TTL);
-    return back({ vsm_oauth: 'ok', code });
-  } catch (e) {
-    return back({ vsm_oauth: 'error', reason: 'access_token', status: errStatus(e) });
-  }
+  if (!verifier || url.searchParams.has('denied') || verifier.length > 128) return back({ vsm_oauth: 'error', reason: 'denied' });
+  const code = randomToken(24);
+  await save(env, 'code:', code, { token, secret: req.secret, verifier }, CODE_TTL);
+  return back({ vsm_oauth: 'ok', code });
 }
 
-async function exchangeCode(env, request) {
-  let body = {};
-  try { body = await request.json(); } catch { /* cuerpo inválido */ }
-  const code = typeof body.code === 'string' ? body.code : '';
-  if (!/^[A-Za-z0-9_-]{30,40}$/.test(code)) return json(env, request, 400, { error: 'code' });
-  const key = 'code:' + await sha256(code);
-  const stored = await storeOf(env).take(key); // un solo uso, atómico
-  if (!stored) return json(env, request, 400, { error: 'code' });
-  const { session, username } = await decrypt(env, stored, key);
-  return json(env, request, 200, { session, username });
+async function exchange(env, request) {
+  const code = str((await readJson(request)).code);
+  const rec = CODE_RE.test(code) ? await takeRecord(env, 'code:', code) : null;
+  if (!rec) return json(env, request, 400, { error: 'code' });
+  const target = `${DISCOGS_API}/oauth/access_token`;
+  const authorization = await sign(env, 'POST', target, { token: rec.token, tokenSecret: rec.secret, extra: { oauth_verifier: rec.verifier } });
+  const ticket = randomToken(24); // solo quien canjeó el código puede crear la sesión
+  await save(env, 'fin:', ticket, { ok: 1 }, CODE_TTL);
+  return json(env, request, 200, { url: target, method: 'POST', authorization, ticket });
 }
 
-async function proxy(env, request, url, fetchImpl) {
+async function createSession(env, request) {
+  const b = await readJson(request);
+  const ticket = str(b.ticket), token = str(b.token), secret = str(b.secret);
+  if (!CODE_RE.test(ticket) || !CRED_RE.test(token) || !CRED_RE.test(secret)) return json(env, request, 400, { error: 'code' });
+  if (!await takeRecord(env, 'fin:', ticket)) return json(env, request, 400, { error: 'code' });
+  const session = randomToken();
+  const now = Date.now();
+  await save(env, 'sess:', session, { token, secret, created: now, refreshed: now }, SESSION_TTL);
+  const identityUrl = `${DISCOGS_API}/oauth/identity`;
+  return json(env, request, 200, { session, identity: { url: identityUrl, authorization: await sign(env, 'GET', identityUrl, { token, tokenSecret: secret }) } });
+}
+
+async function signApi(env, request) {
   const sess = await loadSession(env, request);
   if (!sess) return json(env, request, 401, { error: 'session' });
-  const path = url.pathname.slice('/api'.length);
-  if (path.length > 300 || !/^\/[A-Za-z0-9/_.\-]*$/.test(path) || path.includes('..') || path.startsWith('/oauth/')) return json(env, request, 400, { error: 'path' });
-  const target = new URL(DISCOGS_API + path);
-  for (const [k, v] of url.searchParams) {
-    if (/^oauth_/i.test(k)) return json(env, request, 400, { error: 'query' }); // no mezclar con la firma
-    if (k !== 'token') target.searchParams.append(k, v); // nunca reenviar un token personal
-  }
-  const resp = await signedGet(env, fetchImpl, target.toString(), sess.token, sess.secret);
-  if (resp.status === 401) {
-    // Discogs ya no acepta el token (el usuario revocó el acceso): la sesión no sirve más.
-    await storeOf(env).delete(sess.key);
-    return json(env, request, 401, { error: 'session' });
-  }
-  const headers = { ...BASE_HEADERS, ...corsHeaders(env, request) };
-  PASS_HEADERS.forEach(h => { const v = resp.headers.get(h); if (v) headers[h] = v; });
-  return new Response(resp.body, { status: resp.status, headers });
+  let u;
+  try { u = new URL(str((await readJson(request)).url)); } catch { return json(env, request, 400, { error: 'url' }); }
+  if (u.origin !== DISCOGS_API || u.username || u.password || u.hash) return json(env, request, 400, { error: 'url' });
+  if (u.pathname.length > 300 || !/^\/[A-Za-z0-9/_.%\-]*$/.test(u.pathname) || u.pathname.includes('..') || u.pathname.startsWith('/oauth/')) return json(env, request, 400, { error: 'path' });
+  for (const k of u.searchParams.keys()) if (/^oauth_/i.test(k)) return json(env, request, 400, { error: 'query' });
+  u.searchParams.delete('token'); // nunca firmar junto a un token personal
+  const target = u.toString();
+  return json(env, request, 200, { url: target, authorization: await sign(env, 'GET', target, { token: sess.token, tokenSecret: sess.secret }) });
 }
 
-export async function handle(request, env, fetchImpl = fetch) {
+export async function handle(request, env) {
   const url = new URL(request.url);
   const p = url.pathname;
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(env, request) });
-  if (request.method === 'GET' && p === '/oauth/start') return start(env, url, fetchImpl);
-  if (request.method === 'GET' && p === '/oauth/callback') return callback(env, url, fetchImpl);
-  // Rutas con código o sesión: un Origin ajeno se rechaza.
+  if (request.method === 'GET' && p === '/oauth/callback') return callback(env, url);
+  // Rutas de la app: un Origin ajeno se rechaza (además de CORS).
   if (badOrigin(env, request)) return json(env, request, 403, { error: 'origin' });
-  if (request.method === 'POST' && p === '/oauth/session') return exchangeCode(env, request);
   if (request.method === 'GET' && p === '/oauth/me') {
-    const sess = await loadSession(env, request);
-    return sess ? json(env, request, 200, { username: sess.username }) : json(env, request, 401, { error: 'session' });
+    return (await loadSession(env, request)) ? json(env, request, 200, { ok: true }) : json(env, request, 401, { error: 'session' });
   }
-  if (request.method === 'POST' && p === '/oauth/logout') {
-    const sess = await loadSession(env, request);
-    if (sess) await storeOf(env).delete(sess.key);
-    return json(env, request, 200, { ok: true });
+  if (request.method !== 'POST') return p.startsWith('/oauth/') ? json(env, request, 405, { error: 'method' }) : text(404, 'Not found');
+  switch (p) {
+    case '/oauth/begin': return begin(env, request, url);
+    case '/oauth/pending': return pending(env, request);
+    case '/oauth/exchange': return exchange(env, request);
+    case '/oauth/session': return createSession(env, request);
+    case '/oauth/sign': return signApi(env, request);
+    case '/oauth/logout': {
+      const sess = await loadSession(env, request);
+      if (sess) await storeOf(env).delete(sess.key);
+      return json(env, request, 200, { ok: true });
+    }
+    default: return text(404, 'Not found');
   }
-  if (p.startsWith('/api/')) {
-    if (request.method !== 'GET') return json(env, request, 405, { error: 'method' });
-    return proxy(env, request, url, fetchImpl);
-  }
-  return text(404, 'Not found');
 }
 
 export default {

@@ -1,7 +1,7 @@
 /**
  * "Conectar con Discogs" (OAuth): botón, estado conectado / desconectar y errores.
- * Se dibuja en cada [data-discogs-connect] (asistente de inicio y Ajustes). Si el backend de OAuth no
- * está configurado (DiscogsOAuth.isConfigured() falso) no se muestra nada y queda el token personal.
+ * Se dibuja en cada [data-discogs-connect] (asistente de inicio y Ajustes). Solo en la extensión y con el
+ * backend configurado (DiscogsOAuth.isConfigured()); si no, no se muestra nada y queda el token personal.
  * La lógica de la conexión está en js/infrastructure/discogs-oauth.js.
  */
 (function () {
@@ -58,9 +58,7 @@
     lastError = '';
     render();
     try {
-      // En la web la página se va a Discogs y vuelve con el resultado en la URL (ver handleReturn).
-      const webReturnUrl = location.href.split('#')[0];
-      const { username } = await DiscogsOAuth.connect({ webReturnUrl, navigate: (url) => location.assign(url) });
+      const { username } = await DiscogsOAuth.connect();
       onConnected(username);
     } catch (e) {
       lastError = ERRORS[e && e.reason] || ERRORS.request_token;
@@ -74,25 +72,6 @@
   async function disconnect() {
     await DiscogsOAuth.disconnect();
     showToast('Cuenta de Discogs desconectada. Si tenías un token personal, se sigue usando ese.', 'info', 4000);
-  }
-
-  // Web: al volver de Discogs la URL trae #vsm_oauth=…; se lee, se borra de la barra y se completa.
-  async function handleReturn() {
-    const href = location.href;
-    if (!DiscogsOAuth.parseResult(href)) return;
-    history.replaceState(null, '', href.split('#')[0]); // el código no queda en la barra ni en el historial
-    if (!DiscogsOAuth.isConfigured()) return;
-    busy = true;
-    render();
-    try {
-      const { username } = await DiscogsOAuth.completeFromUrl(href);
-      onConnected(username);
-    } catch (e) {
-      lastError = ERRORS[e && e.reason] || ERRORS.request_token;
-    } finally {
-      busy = false;
-      render();
-    }
   }
 
   document.addEventListener('click', e => {
@@ -111,9 +90,8 @@
     render();
   });
 
-  const init = () => { render(); handleReturn(); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render);
+  else render();
 
-  window.DiscogsConnectUI = { render, connect, disconnect, handleReturn };
+  window.DiscogsConnectUI = { render, connect, disconnect };
 })();

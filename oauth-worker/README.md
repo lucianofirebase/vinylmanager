@@ -2,22 +2,36 @@
 
 Cloudflare Worker (plan gratuito) que permite conectar la cuenta de Discogs con un botón, sin tokens
 manuales. Existe porque OAuth 1.0a firma cada pedido con el **Consumer Secret**, que no puede estar en la
-extensión ni en la web: el Worker lo guarda y firma los pedidos de lectura de cada usuario conectado.
+extensión: el Worker lo guarda, guarda las credenciales de cada usuario y **firma** los pedidos.
+
+**El Worker nunca habla con Discogs.** Discogs limita los pedidos por IP y a los que salen de Cloudflare les
+responde 429 (las IP de salida de los Workers son compartidas; comprobado el 2026-12-15: 8 de 8 rechazados).
+Por eso la extensión hace todos los pedidos a Discogs desde la PC del usuario, con el encabezado
+`Authorization` que le firma el Worker: cada usuario usa su propio límite, igual que con el token personal.
 
 ```
-App ──"Conectar"── /oauth/start?return=…&state=N ──▶ discogs.com/oauth/authorize (el usuario autoriza)
-App ◀── #vsm_oauth=ok&code=…&state=N ── /oauth/callback ◀──────────┘
-App (acepta solo si N es el nonce que ella generó) ── POST /oauth/session {code} ──▶ sesión opaca
-App ── GET /api/users/…/wants (Bearer sesión) ──▶ Worker firma con OAuth ──▶ api.discogs.com
+Extensión ── POST /oauth/begin {return, state} ──────────▶ Worker: firma de request_token
+Extensión ── POST api.discogs.com/oauth/request_token ──▶ Discogs: request token
+Extensión ── POST /oauth/pending {token, secret, …} ────▶ Worker: lo guarda → URL de autorización
+Usuario autoriza en discogs.com ──▶ Worker /oauth/callback ──▶ extensión #vsm_oauth=ok&code=…&state=N
+Extensión ── POST /oauth/exchange {code} ───────────────▶ Worker: firma de access_token + ticket
+Extensión ── POST api.discogs.com/oauth/access_token ───▶ Discogs: token del usuario
+Extensión ── POST /oauth/session {ticket, token, secret} ▶ Worker: lo guarda → sesión opaca
+Extensión ── GET api.discogs.com/oauth/identity (firmado) ▶ Discogs: nombre de usuario
+Uso: POST /oauth/sign {url} (Bearer sesión) → firma → la extensión hace el GET a api.discogs.com
 ```
+
+**Solo en la extensión.** Discogs no permite los pasos de request_token / access_token desde una página web
+(su CORS no acepta POST), así que la versión web no ofrece el botón y sigue con el token personal.
 
 - Código: `src/worker.js` (rutas y seguridad), `src/store.js` (almacenamiento) y `src/oauth1.js` (firma
   HMAC-SHA1, RFC 5849). Sin dependencias.
-- Tests: `test/oauth-worker.test.js` (en la raíz del repo, `npm test`), con un Discogs simulado que verifica
-  cada firma y un simulador de Durable Objects.
+- Tests: `test/oauth-worker.test.js` (en la raíz del repo, `npm test`): el test hace de extensión contra un
+  Discogs simulado que verifica cada firma, con un simulador de Durable Objects; y
+  `test/regression/discogs-connect.test.js` (la app con Worker, Discogs y `chrome.identity` simulados).
 - Cliente: `discogs-match-extension/js/infrastructure/discogs-oauth.js` (sesión, nonce y pedidos) y
   `discogs-match-extension/js/ui/discogs-connect.js` (botón, estado y errores).
-- Mientras `BACKEND_URL` esté vacío en `discogs-oauth.js`, la app no ofrece la conexión y todo sigue como antes.
+- `BACKEND_URL` en `discogs-oauth.js` apunta al Worker publicado; vacío = la app no ofrece la conexión.
 
 ## Seguridad
 
@@ -30,14 +44,18 @@ es atómico y un borrado vale al instante en todas partes. Se crean solos al pub
 | Registro | Clave | Vence | Uso |
 |---|---|---|---|
 | Request token pendiente | `req:` + SHA-256(token) | 15 min | un solo uso (callback) |
-| Código de canje | `code:` + SHA-256(código) | 2 min | un solo uso (`/oauth/session`) |
+| Código de vuelta | `code:` + SHA-256(código) | 5 min | un solo uso (`/oauth/exchange`) |
+| Ticket de cierre | `fin:` + SHA-256(ticket) | 5 min | un solo uso (`/oauth/session`) |
 | Sesión del usuario | `sess:` + SHA-256(sesión) | 180 días sin uso (se renueva al usarla) | hasta logout o revocación |
 
+- **Firmas**: el Worker devuelve solo el encabezado `Authorization` de un pedido concreto (método + URL +
+  nonce + hora). El Consumer Secret y el secreto del usuario no salen del Worker. El secreto del usuario pasa
+  una vez por la extensión (Discogs se lo entrega al hacer access_token), que lo manda al Worker y lo descarta.
 - **Credenciales**: los tokens de Discogs de cada usuario se guardan cifrados con AES-GCM (`TOKEN_ENC_KEY`),
   con la clave del registro como dato asociado: un registro copiado bajo otra clave no se puede descifrar.
   Lo guardado no contiene ni la sesión ni el código (solo sus SHA-256). Los registros vencidos se borran solos.
-- **Revocación**: si el usuario revoca el acceso en Discogs, el primer pedido rechazado borra la sesión y la
-  app pide reconectar. "Desconectar" la borra en el momento. Cambiar `TOKEN_ENC_KEY` sin cargar
+- **Revocación**: si el usuario revoca el acceso en Discogs, el primer pedido rechazado (401) hace que la app
+  borre la sesión (acá y en el Worker) y pida reconectar. "Desconectar" la borra en el momento. Cambiar `TOKEN_ENC_KEY` sin cargar
   `TOKEN_ENC_KEY_PREVIOUS` invalida todas las sesiones de una vez (ver Mantenimiento).
 - **Sesiones**: token aleatorio de 256 bits, solo en el `Authorization` (nunca en URLs). Cada sesión lleva
   únicamente a su propio registro, así que con una sesión no se llega a la cuenta de otro usuario.
@@ -46,18 +64,24 @@ es atómico y un borrado vale al instante en todas partes. Se crean solos al pub
   no puede conectarte a una cuenta ajena. El código viaja en el fragmento (`#`), que no llega a ningún servidor,
   y la app lo borra de la barra al leerlo.
 - **CORS y orígenes**: solo `ALLOWED_ORIGINS` recibe permisos de CORS, y un `Origin` ajeno se rechaza (403) en
-  las rutas que usan sesión o código. El proxy hace **solo GET** a `api.discogs.com`, no acepta `oauth_*` en la
-  consulta ni reenvía `?token=`: con una sesión robada no se puede modificar la cuenta.
+  todas las rutas de la app. Un pedido pendiente no se puede pisar (409). Solo se firman **GET** a
+  `api.discogs.com` (no rutas `/oauth/`, no `oauth_*` en la consulta, sin `?token=`): con una sesión robada no
+  se puede modificar la cuenta.
 - **Registros**: no se loguean tokens ni secretos; los errores devuelven "Error interno" sin detalles y las
   respuestas llevan `Cache-Control: no-store`.
 
 Riesgos que quedan (aceptados): la sesión se guarda en el `localStorage` de la app, así que un fallo de XSS en
 la app podría leerla (solo da lectura, y se corta con "Desconectar" o revocando en Discogs). El plan gratuito
-de Cloudflare permite 100.000 pedidos por día al Worker.
+de Cloudflare permite 100.000 pedidos por día al Worker (y a los Durable Objects): cada pedido a la API es una
+firma, así que alcanza para varios usuarios escaneando por día.
 
 ## Puesta en marcha (una sola vez)
 
-Requiere Node (ya está) y una cuenta gratuita de Cloudflare. Los comandos se corren dentro de `oauth-worker/`.
+Ya hecho (2026-12-15): app "VinylStock" en Discogs, Worker en `https://vsm-discogs-oauth.vinylmanager.workers.dev`
+con sus 3 secretos, y `BACKEND_URL` configurado. Estos pasos quedan para rehacerlo desde cero.
+
+Requiere Node (ya está) y una cuenta gratuita de Cloudflare. Los comandos se corren dentro de `oauth-worker/`
+(desde otra carpeta, agregar `--name vsm-discogs-oauth` a `secret put`, o `-c <ruta>/wrangler.toml` a `deploy`).
 
 1. **Registrar una app nueva en Discogs**: https://www.discogs.com/settings/developers → *Create an Application*.
    No reutilizar la app cuyas credenciales quedaron en el historial público de `scripts/config.json` (ver abajo).
@@ -116,5 +140,5 @@ solo en el `scripts/config.json` local. Reescribir el historial no alcanza (pudo
 
 El token personal (Ajustes → Token de Acceso Personal) sigue funcionando cuando no hay cuenta conectada; va en
 el encabezado `Authorization`, no en la URL, y los registros ocultan tokens. Con la cuenta conectada, los pedidos
-a la API van por el Worker y el token personal no se usa ni se envía. No hay token por defecto en el código.
+a la API se firman con la cuenta conectada y el token personal no se usa ni se envía. No hay token por defecto en el código.
 Cuando OAuth esté validado, se puede retirar el campo del token personal en un cambio aparte.

@@ -17,7 +17,7 @@ Flujo real: `app.js` → `scanner.js:startMarketplaceScan` → `parser.js` (dele
 | `AppStore` (salvo `displayCurrency`, que lee `CurrencyService.formatPrice`) | objeto global `state` (`state.js`) = fuente de verdad |
 
 "Conectar con Discogs" (OAuth 1.0a): `js/infrastructure/discogs-oauth.js` + `js/ui/discogs-connect.js`, con el backend
-`oauth-worker/` (Cloudflare Worker; guarda el Consumer Secret y firma los pedidos). Activo con `BACKEND_URL`
+`oauth-worker/` (Cloudflare Worker; guarda el Consumer Secret y **solo firma**: los pedidos a Discogs salen de la extensión, porque Discogs responde 429 a Cloudflare). Solo en la extensión (`chrome.identity`). Activo con `BACKEND_URL`
 = https://vsm-discogs-oauth.vinylmanager.workers.dev (vacío = apagado); el token personal sigue como alternativa. Puesta en marcha: `oauth-worker/README.md`.
 
 Sí se usan, como librerías: `ShippingEngine`, `DiscogsParser`, `CurrencyService`, `LocalMatcher`, `FilterEngine`, `OptimizerService`.

@@ -1,38 +1,36 @@
 /**
  * Vinyl Stock Manager • Conexión con Discogs por OAuth 1.0a (js/infrastructure/discogs-oauth.js)
  *
- * El Consumer Secret vive solo en el backend (oauth-worker/, un Cloudflare Worker): la app nunca lo ve.
- * Flujo: "Conectar con Discogs" abre <backend>/oauth/start → el usuario autoriza en discogs.com → el
- * backend vuelve a la app con un código de un solo uso → la app lo canjea por una sesión opaca.
- * Con sesión, los pedidos a api.discogs.com se hacen a <backend>/api/... y el backend los firma.
+ * El Consumer Secret vive solo en el backend (oauth-worker/, un Cloudflare Worker) y la app nunca lo ve.
+ * El Worker solo FIRMA: todos los pedidos a Discogs salen de acá, de la PC del usuario, con el encabezado
+ * Authorization que devuelve el Worker. Discogs limita por IP y rechaza (429) los pedidos que salen de
+ * Cloudflare; así cada usuario usa su propio límite, como con el token personal.
  *
- * Mientras BACKEND_URL esté vacío la conexión no se ofrece y todo sigue como antes (token personal).
- * El token personal sigue funcionando si no hay sesión OAuth (compatibilidad hasta validar OAuth).
+ * Conectar (solo en la extensión, con chrome.identity: Discogs no permite estos pasos desde una página web):
+ *   begin → request_token (Discogs) → pending → ventana de autorización de discogs.com → vuelve con un código
+ *   → exchange → access_token (Discogs) → session (el Worker guarda las credenciales; acá queda una sesión
+ *   opaca y el secreto del usuario se descarta) → identity (Discogs) para el nombre de usuario.
+ * Cada conexión lleva un nonce (state): solo se acepta la vuelta con el nonce que generó esta conexión.
  *
- * Cada conexión lleva un nonce (state) que el backend devuelve en el fragmento: la app solo acepta una
- * vuelta con el nonce que ella misma generó, así nadie puede conectar a otro a una cuenta ajena con un
- * enlace preparado (CSRF de login).
+ * Sin backend configurado, o en la web, no se ofrece y sigue el token personal.
  */
 (function (global) {
-  // URL del Worker desplegado (sin barra final), p. ej. 'https://vsm-discogs-oauth.<cuenta>.workers.dev'.
-  // Vacía = conexión por OAuth desactivada. Ver oauth-worker/README.md.
+  // URL del Worker desplegado (sin barra final). Vacía = conexión por OAuth desactivada. Ver oauth-worker/README.md.
   const BACKEND_URL = 'https://vsm-discogs-oauth.vinylmanager.workers.dev';
 
   const STORAGE_KEY = 'discogs_oauth';
-  const PENDING_KEY = 'discogs_oauth_state'; // nonce de la conexión en curso (web: sobrevive a ir y volver de Discogs)
   const API_ORIGIN = 'https://api.discogs.com';
 
   function createDiscogsOAuth({
     backendUrl = BACKEND_URL,
     storage = global.localStorage,
-    pendingStorage = global.sessionStorage,
+    fetchImpl = (...a) => global.fetch(...a),
+    identity = () => (global.chrome && global.chrome.identity) || null,
     randomState = () => {
       const b = new Uint8Array(24);
       global.crypto.getRandomValues(b);
       return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     },
-    fetchImpl = (...a) => global.fetch(...a),
-    identity = () => (global.chrome && global.chrome.identity) || null,
     emit = (detail) => { if (global.document) global.document.dispatchEvent(new CustomEvent('vsm:oauth-change', { detail })); }
   } = {}) {
     let backend = String(backendUrl || '').replace(/\/+$/, '');
@@ -50,42 +48,71 @@
       } catch { /* sin almacenamiento: dura lo que la página */ }
     }
 
-    const isConfigured = () => Boolean(backend);
+    const getIdentity = () => {
+      const id = identity();
+      return id && typeof id.launchWebAuthFlow === 'function' && typeof id.getRedirectURL === 'function' ? id : null;
+    };
+    const isConfigured = () => Boolean(backend) && Boolean(getIdentity());
     const isConnected = () => isConfigured() && Boolean(read());
     const getUsername = () => (read() || {}).username || '';
+    const fail = (reason, status) => Object.assign(new Error(`Conexión con Discogs: ${reason}`), { reason, status: status || '' });
 
+    async function logoutSession(session) {
+      try { await fetchImpl(`${backend}/oauth/logout`, { method: 'POST', headers: { Authorization: `Bearer ${session}` } }); } catch { /* ya se borró acá */ }
+    }
     function clear(reason) {
-      const had = Boolean(read());
+      const s = read();
       write(null);
-      if (had) emit({ connected: false, reason });
+      if (s) {
+        emit({ connected: false, reason });
+        if (reason === 'expired') logoutSession(s.session);
+      }
     }
 
-    // https://api.discogs.com/<ruta>?<query> → <backend>/api/<ruta>?<query> (sin ?token=: no se manda al backend)
-    function toBackendUrl(apiUrl) {
+    async function backendPost(path, body, session) {
+      let resp;
+      try {
+        resp = await fetchImpl(`${backend}${path}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(session ? { Authorization: `Bearer ${session}` } : {}) },
+          body: JSON.stringify(body || {})
+        });
+      } catch { throw fail('network'); }
+      let data = {};
+      try { data = (await resp.json()) || {}; } catch { /* sin cuerpo */ }
+      return { status: resp.status, ok: resp.ok, data };
+    }
+
+    // Pedido firmado de la conexión (request_token / access_token), directo a Discogs.
+    async function discogsTokenStep(step, signed) {
+      let resp;
+      try {
+        resp = await fetchImpl(signed.url, { method: signed.method || 'POST', headers: { Authorization: signed.authorization, 'Content-Type': 'application/x-www-form-urlencoded' } });
+      } catch { throw fail(step, 'net'); }
+      const text = await resp.text().catch(() => '');
+      if (!resp.ok) throw fail(step, String(resp.status));
+      const p = Object.fromEntries(new URLSearchParams(text));
+      if (!p.oauth_token || !p.oauth_token_secret) throw fail(step);
+      return p;
+    }
+
+    // https://api.discogs.com/<ruta>?<query>, sin ?token= (el personal no se mezcla con la cuenta conectada).
+    function toApiUrl(apiUrl) {
       const u = new URL(apiUrl);
       if (u.origin !== API_ORIGIN) throw new Error('Solo se firman pedidos a api.discogs.com');
       u.searchParams.delete('token');
-      return `${backend}/api${u.pathname}${u.search}`;
+      return u.toString();
     }
 
     async function fetchApi(apiUrl) {
       const s = read();
       if (!s || !backend) throw new Error('Discogs no está conectado');
-      const resp = await fetchImpl(toBackendUrl(apiUrl), { method: 'GET', headers: { Authorization: `Bearer ${s.session}`, Accept: 'application/json' } });
-      if (resp.status === 401) clear('expired'); // revocado en Discogs o sesión borrada en el backend
+      const signed = await backendPost('/oauth/sign', { url: toApiUrl(apiUrl) }, s.session);
+      if (signed.status === 401) clear('expired'); // sesión borrada o vencida en el backend
+      if (!signed.ok) return new Response(JSON.stringify({ message: 'No se pudo firmar el pedido' }), { status: signed.status, headers: { 'Content-Type': 'application/json' } });
+      const resp = await fetchImpl(signed.data.url, { method: 'GET', headers: { Authorization: signed.data.authorization, Accept: 'application/json' } });
+      if (resp.status === 401) clear('expired'); // el usuario revocó el acceso en Discogs
       return resp;
-    }
-
-    // La URL a la que el backend vuelve: en la extensión, la de chrome.identity; en la web, la página actual.
-    function startUrl(returnUrl, state) {
-      return `${backend}/oauth/start?return=${encodeURIComponent(returnUrl)}&state=${encodeURIComponent(state)}`;
-    }
-    function takePending() {
-      try {
-        const v = pendingStorage.getItem(PENDING_KEY);
-        pendingStorage.removeItem(PENDING_KEY);
-        return v || '';
-      } catch { return ''; }
     }
 
     // Lee el resultado que el backend deja en el fragmento (#vsm_oauth=ok&code=… o #vsm_oauth=error&reason=…).
@@ -94,62 +121,60 @@
       const p = new URLSearchParams(hash);
       if (!p.has('vsm_oauth')) return null;
       const state = p.get('state') || '';
-      return p.get('vsm_oauth') === 'ok' ? { ok: true, code: p.get('code') || '', state } : { ok: false, reason: p.get('reason') || 'unknown', status: p.get('status') || '', state };
+      return p.get('vsm_oauth') === 'ok' ? { ok: true, code: p.get('code') || '', state } : { ok: false, reason: p.get('reason') || 'unknown', state };
     }
 
-    // expectedState: el nonce de esta conexión; si no se pasa, se usa el guardado al salir hacia Discogs (web).
-    async function completeFromUrl(url, expectedState) {
-      const result = parseResult(url);
-      if (!result) throw Object.assign(new Error('Sin resultado de autorización'), { reason: 'unknown' });
-      const expected = expectedState === undefined ? takePending() : expectedState;
-      if (!expected || result.state !== expected) throw Object.assign(new Error('La vuelta no corresponde a una conexión iniciada acá'), { reason: 'state' });
-      if (!result.ok) throw Object.assign(new Error('Autorización no completada'), { reason: result.reason, status: result.status });
-      let resp;
+    async function finish(finalUrl, state) {
+      const result = parseResult(finalUrl);
+      if (!result) throw fail('unknown');
+      if (result.state !== state) throw fail('state');
+      if (!result.ok) throw fail(result.reason);
+      const ex = await backendPost('/oauth/exchange', { code: result.code });
+      if (!ex.ok) throw fail('code');
+      const access = await discogsTokenStep('access_token', ex.data);
+      const created = await backendPost('/oauth/session', { ticket: ex.data.ticket, token: access.oauth_token, secret: access.oauth_token_secret });
+      if (!created.ok || !created.data.session) throw fail('code');
+      const { session, identity: id } = created.data;
+      let username = '';
       try {
-        resp = await fetchImpl(`${backend}/oauth/session`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: result.code }) });
-      } catch {
-        throw Object.assign(new Error('Sin conexión con el servicio de autorización'), { reason: 'network' });
-      }
-      if (!resp.ok) throw Object.assign(new Error('El código de autorización no es válido'), { reason: 'code' });
-      const data = await resp.json();
-      if (!data || !data.session || !data.username) throw Object.assign(new Error('Respuesta inválida'), { reason: 'code' });
-      write({ session: data.session, username: data.username, connectedAt: Date.now() });
-      emit({ connected: true, username: data.username });
-      return { username: data.username };
+        const r = await fetchImpl(id.url, { method: 'GET', headers: { Authorization: id.authorization, Accept: 'application/json' } });
+        if (r.ok) username = String((await r.json()).username || '');
+      } catch { /* sin usuario no se conecta */ }
+      if (!username) { await logoutSession(session); throw fail('access_token'); }
+      write({ session, username, connectedAt: Date.now() });
+      emit({ connected: true, username });
+      return { username };
     }
 
-    // Extensión: ventana de autorización de Chrome (chrome.identity), vuelve sola.
-    // Web: navega a Discogs; al volver, la página llama a completeFromUrl(location.href).
-    async function connect({ webReturnUrl, navigate } = {}) {
-      if (!backend) throw Object.assign(new Error('Conexión con Discogs no configurada'), { reason: 'config' });
-      const id = identity();
+    async function connect() {
+      const id = getIdentity();
+      if (!backend || !id) throw fail('config');
+      const returnUrl = id.getRedirectURL('discogs');
       const state = randomState();
-      if (id && typeof id.launchWebAuthFlow === 'function' && typeof id.getRedirectURL === 'function') {
-        let finalUrl;
-        try {
-          finalUrl = await id.launchWebAuthFlow({ url: startUrl(id.getRedirectURL('discogs'), state), interactive: true });
-        } catch {
-          // Chrome rechaza cuando el usuario cierra la ventana: equivale a cancelar.
-          throw Object.assign(new Error('Ventana de autorización cerrada'), { reason: 'denied' });
-        }
-        return completeFromUrl(finalUrl, state);
+      const begun = await backendPost('/oauth/begin', { return: returnUrl, state });
+      if (!begun.ok) throw fail('request_token');
+      const req = await discogsTokenStep('request_token', begun.data);
+      const pend = await backendPost('/oauth/pending', { return: returnUrl, state, token: req.oauth_token, secret: req.oauth_token_secret });
+      if (!pend.ok) throw fail('request_token');
+      let finalUrl;
+      try {
+        finalUrl = await id.launchWebAuthFlow({ url: pend.data.authorizeUrl, interactive: true });
+      } catch {
+        // Chrome rechaza cuando el usuario cierra la ventana: equivale a cancelar.
+        throw fail('denied');
       }
-      try { pendingStorage.setItem(PENDING_KEY, state); } catch { /* sin sessionStorage no se puede validar la vuelta */ }
-      navigate(startUrl(webReturnUrl, state));
-      return new Promise(() => {}); // la página se va a Discogs
+      return finish(finalUrl, state);
     }
 
     async function disconnect() {
       const s = read();
       write(null);
       emit({ connected: false, reason: 'logout' });
-      if (s && backend) {
-        try { await fetchImpl(`${backend}/oauth/logout`, { method: 'POST', headers: { Authorization: `Bearer ${s.session}` } }); } catch { /* ya se borró acá */ }
-      }
+      if (s && backend) await logoutSession(s.session);
     }
 
     return {
-      isConfigured, isConnected, getUsername, fetchApi, toBackendUrl, parseResult, completeFromUrl, connect, disconnect,
+      isConfigured, isConnected, getUsername, fetchApi, toApiUrl, parseResult, connect, disconnect,
       configure(opts = {}) { if ('backendUrl' in opts) backend = String(opts.backendUrl || '').replace(/\/+$/, ''); }
     };
   }
