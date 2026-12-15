@@ -38,7 +38,8 @@ describe('Noir sin superficies claras', () => {
             const rc = el.getBoundingClientRect();
             if (rc.width < 30 || rc.height < 14 || rc.bottom < 0 || rc.top > innerHeight) return false;
             const cs = getComputedStyle(el);
-            if (cs.visibility === 'hidden' || +cs.opacity === 0 || el.closest('img, .scan-cover-image')) return false;
+            // Imágenes y gráficos (role="img", p. ej. la barra de disponibilidad de Estadísticas) usan colores de dato, no son superficies.
+            if (cs.visibility === 'hidden' || +cs.opacity === 0 || el.closest('img, .scan-cover-image, [role="img"]')) return false;
             const bg = parse(cs.backgroundColor);
             return bg && bg.a > 0.4 && lum(bg) > 0.55;
           }).map(el => (el.id ? '#' + el.id : '') + '.' + String(el.className).split(' ').slice(0, 3).join('.'));

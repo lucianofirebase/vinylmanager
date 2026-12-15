@@ -15,6 +15,7 @@ paths:
     JetBrains Mono para etiquetas en mayúsculas, botones y números; títulos con mayúscula inicial, no en mayúsculas).
   - `header.css`: header, pestañas y chips de filtros.
   - `controls.css`: controles propios (listas desplegables, diálogos, checkbox, radio, scrollbars).
+  - `stats.css`: resumen de la pestaña Estadísticas (números clave y gráficos de barras de `js/ui/stats-insights.js`).
   - `player.css`: pre-escucha (barra fija, lista de temas desplegable, volumen y botones de escuchar).
   - `motion.css`: animaciones, tooltips, transiciones del escaneo y del análisis restaurado.
   - `theme-noir.css`: tema oscuro; reasigna colores y hace ajustes tipográficos de legibilidad (tamaño mínimo,
