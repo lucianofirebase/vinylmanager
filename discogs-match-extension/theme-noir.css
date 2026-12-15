@@ -217,13 +217,6 @@ html[data-theme="noir"] .wantlist-sticky-bar {
   background: rgba(14, 14, 14, 0.97) !important;
   border-color: var(--noir-line) !important;
 }
-html[data-theme="noir"] .record-purchased-btn {
-  background: var(--noir-card) !important;
-  border-color: var(--noir-line-strong) !important;
-  color: var(--noir-ink-muted) !important;
-}
-html[data-theme="noir"] .record-purchased-btn:hover,
-html[data-theme="noir"] .record-purchased-btn.active { background: #000 !important; color: #10B981 !important; }
 
 html[data-theme="noir"] .choice-icon-box { background-color: #000 !important; border-color: var(--noir-line-strong) !important; color: var(--noir-ink) !important; }
 

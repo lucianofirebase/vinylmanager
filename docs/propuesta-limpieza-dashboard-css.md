@@ -31,7 +31,7 @@ Las secciones a mano, con sus `!important`:
 | 4659–4765 | Onboarding choice cards | 45 |
 | 4766–4841 | Account & testing dropdown | 32 |
 | 4842–5075 | Comprehensive responsive engine (mobile/tablet) | 111 |
-| 5076–5241 | Personal collection (purchased records) | 38 |
+| 5076–5241 | Personal collection (purchased records) — función eliminada el 2026-12-15: CSS muerto, se borra entero | 38 |
 
 Hay 40 bloques que combinan selector de id con `!important`; son los que más pelean con el CSS nuevo.
 

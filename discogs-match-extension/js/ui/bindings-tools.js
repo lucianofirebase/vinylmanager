@@ -1,72 +1,10 @@
 /**
  * Vinyl Stock Manager • ui/bindings-tools.js
- * Bindings de herramientas y modales: colección, registro, exportar, importar, configuración.
+ * Bindings de herramientas y modales: registro, exportar, importar, configuración.
  * Extraído del DOMContentLoaded de app.js en la etapa 3.4, sin cambios de comportamiento
  * (inventario de listeners en test/characterization/__snapshots__/appBindings.json).
  * app.js llama a estas funciones al cargar, en el orden original.
  */
-
-// Modal para agregar un disco a la colección.
-function bindAddCollectionModal() {
-  // Add Collection Modal Handlers
-  const addColModal = document.getElementById('add-collection-modal');
-  const btnCloseColModal = document.getElementById('btn-close-collection-modal');
-  const btnCancelColModal = document.getElementById('btn-cancel-collection-modal');
-  const formAddCol = document.getElementById('form-add-collection');
-
-  const closeAddColModal = () => {
-    if (addColModal) addColModal.style.display = 'none';
-    if (formAddCol) formAddCol.reset();
-  };
-
-  if (btnCloseColModal) btnCloseColModal.addEventListener('click', closeAddColModal);
-  if (btnCancelColModal) btnCancelColModal.addEventListener('click', closeAddColModal);
-
-  if (formAddCol) {
-    formAddCol.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const title = document.getElementById('input-col-title')?.value.trim();
-      const artist = document.getElementById('input-col-artist')?.value.trim();
-      const year = document.getElementById('input-col-year')?.value.trim();
-      const format = document.getElementById('select-col-format')?.value;
-      const label = document.getElementById('input-col-label')?.value.trim();
-      const price = document.getElementById('input-col-price')?.value.trim();
-      const image = document.getElementById('input-col-image')?.value.trim();
-      const notes = document.getElementById('input-col-notes')?.value.trim();
-
-      if (!title || !artist) {
-        if (typeof showToast === 'function') {
-          showToast('Por favor completa el título y artista del disco.', 'warning');
-        }
-        return;
-      }
-
-      if (typeof markAsPurchased === 'function') {
-        markAsPurchased({
-          title,
-          artist,
-          year,
-          format,
-          label,
-          pricePaid: price,
-          image,
-          notes
-        });
-      }
-
-      if (typeof showToast === 'function') {
-        showToast(`✓ ¡Disco '${title}' agregado a tu colección!`, 'success');
-      }
-      closeAddColModal();
-      if (typeof renderCollectionView === 'function') {
-        renderCollectionView(true);
-      }
-      if (typeof renderWantsListInManager === 'function' && document.getElementById('wantlist-manager')?.style.display !== 'none') {
-        renderWantsListInManager();
-      }
-    });
-  }
-}
 
 // Panel de registro de eventos: desplegar, copiar y limpiar.
 function bindLoggerPanel() {

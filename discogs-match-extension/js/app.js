@@ -48,7 +48,6 @@ function navigateToView(viewName, pushHistory = true) {
   const headerNavRow = document.getElementById('header-nav-row');
   const statsView = document.getElementById('stats-view');
   const localView = document.getElementById('local-view');
-  const collectionView = document.getElementById('collection-view');
   const filterToolbar = document.getElementById('filter-toolbar');
 
   if (viewName.startsWith('wizard')) {
@@ -62,7 +61,6 @@ function navigateToView(viewName, pushHistory = true) {
     if (headerNavRow) headerNavRow.style.display = 'none';
     if (statsView) statsView.style.display = 'none';
     if (localView) localView.style.display = 'none';
-    if (collectionView) collectionView.style.display = 'none';
     if (filterToolbar) filterToolbar.style.display = 'none';
     
     if (emptyState) {
@@ -92,7 +90,6 @@ function navigateToView(viewName, pushHistory = true) {
     if (headerNavRow) headerNavRow.style.display = 'none';
     if (statsView) statsView.style.display = 'none';
     if (localView) localView.style.display = 'none';
-    if (collectionView) collectionView.style.display = 'none';
     if (filterToolbar) filterToolbar.style.display = 'none';
 
     if (wantlistManager) {
@@ -494,20 +491,17 @@ function switchTab(tabName, pushHistory = false) {
   const tabBtnSellers = document.getElementById('tab-btn-sellers');
   const tabBtnLocal = document.getElementById('tab-btn-local');
   const tabBtnStats = document.getElementById('tab-btn-stats');
-  const tabBtnCollection = document.getElementById('tab-btn-collection');
   const btnBackToWants = document.getElementById('btn-back-to-wants');
   const resultsGrid = document.getElementById('results-grid');
   const statsView = document.getElementById('stats-view');
   const localView = document.getElementById('local-view');
-  const collectionView = document.getElementById('collection-view');
   const smartPurchaseCard = document.getElementById('smart-purchase-card');
 
   // Update button active styling
   const buttons = [
     { name: 'sellers', el: tabBtnSellers },
     { name: 'local', el: tabBtnLocal },
-    { name: 'stats', el: tabBtnStats },
-    { name: 'collection', el: tabBtnCollection }
+    { name: 'stats', el: tabBtnStats }
   ];
 
   let activeBtnEl = null;
@@ -569,23 +563,12 @@ function switchTab(tabName, pushHistory = false) {
       localView.style.opacity = '1';
     }
   }
-  if (collectionView) {
-    collectionView.style.display = tabName === 'collection' ? 'block' : 'none';
-    if (tabName === 'collection') {
-      collectionView.classList.remove('scroll-reveal');
-      collectionView.classList.add('visible');
-      collectionView.style.opacity = '1';
-    }
-  }
 
   if (tabName === 'stats' && typeof calculateAndRenderStats === 'function') {
     calculateAndRenderStats();
   }
   if (tabName === 'local' && typeof renderLocalMatches === 'function') {
     renderLocalMatches();
-  }
-  if (tabName === 'collection' && typeof renderCollectionView === 'function') {
-    renderCollectionView();
   }
 
   if (pushHistory) {
@@ -601,8 +584,6 @@ function checkUrlHashAction() {
     switchTab('local');
   } else if (hash === '#stats') {
     switchTab('stats');
-  } else if (hash === '#collection') {
-    switchTab('collection');
   }
 }
 window.addEventListener('hashchange', checkUrlHashAction);
@@ -807,11 +788,6 @@ async function initApp() {
       }
     }
 
-    // Load saved purchased collection cache if available for this user
-    if (typeof loadUserCollection === 'function') {
-      loadUserCollection(savedUser);
-    }
-
     updateForwardAndBackButtons();
 
     // Si hay un análisis completo guardado, se ofrece restaurarlo (no se restaura solo: lo elige el usuario).
@@ -842,7 +818,6 @@ document.addEventListener('DOMContentLoaded', () => {
   // Bindings por área (etapa 3.4): ui/bindings-navigation.js, ui/bindings-tools.js, ui/bindings-scan.js.
   // El orden es el original y importa (p. ej. bindFilters restaura valores guardados antes de conectar eventos).
   bindMobileMenuAndTabs();
-  bindAddCollectionModal();
   bindMainControls();
   bindLoggerPanel();
   bindUserMenu();

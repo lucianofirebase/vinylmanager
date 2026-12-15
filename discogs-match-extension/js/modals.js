@@ -15,7 +15,6 @@ function closeAllModals() {
     document.getElementById('resume-modal'),
     document.getElementById('scan-cache-modal'),
     document.getElementById('settings-modal'),
-    document.getElementById('add-collection-modal'),
     document.getElementById('quick-inspector-modal')
   ];
   let closedAny = false;

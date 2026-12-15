@@ -156,9 +156,7 @@ function renderWantsListInManager(resetPage = false) {
     }
     displayArtist = displayArtist.replace(/\s*\d+\s*(?:en venta|for sale)\s*(?:desde|from)\s*.*$/i, '').trim();
 
-    const isPurchased = typeof isReleasePurchased === 'function' && isReleasePurchased(item.id, displayTitle, displayArtist);
-
-    card.className = `record-card record-card-animated bg-pure-white border border-hairline-dark p-2.5 flex flex-col items-center relative transition-all duration-200 hover:shadow-md cursor-pointer ${item.isPriority ? 'active-priority' : ''} ${isPurchased ? 'is-purchased-card' : ''}`;
+    card.className = `record-card record-card-animated bg-pure-white border border-hairline-dark p-2.5 flex flex-col items-center relative transition-all duration-200 hover:shadow-md cursor-pointer ${item.isPriority ? 'active-priority' : ''}`;
     card.style.animationDelay = `${Math.min(index * 0.02, 0.5)}s`;
     card.dataset.title = displayTitle.toLowerCase();
     card.dataset.artist = displayArtist.toLowerCase();
@@ -169,9 +167,6 @@ function renderWantsListInManager(resetPage = false) {
         <p class="text-zinc-400 text-[10px] leading-tight">${escapeHTML(displayArtist)}</p>
       </div>
       <div class="record-card-top-actions absolute top-2 right-2 flex items-center gap-1 z-10">
-        <button type="button" class="record-purchased-btn ${isPurchased ? 'active' : ''}" aria-label="Marcar como comprado" data-tooltip="${isPurchased ? 'En tu colección (Click para quitar)' : 'Marcar como ya comprado'}" data-tooltip-pos="top">
-          <span class="material-symbols-outlined purchased-icon text-[15px]">${isPurchased ? 'check_circle' : 'shopping_bag'}</span>
-        </button>
         <button type="button" class="record-star-btn ${item.isPriority ? 'active' : ''}" aria-label="Priorizar disco" data-tooltip="${item.isPriority ? 'Quitar de prioritarios' : 'Destacar disco favorito'}" data-tooltip-pos="top">
           <span class="material-symbols-outlined star-icon" style="font-variation-settings: 'FILL' ${item.isPriority ? 1 : 0};">star</span>
         </button>
@@ -179,11 +174,6 @@ function renderWantsListInManager(resetPage = false) {
       <input type="checkbox" id="${starId}" class="star-checkbox sr-only" ${isChecked}>
       <div class="record-cover-wrapper w-full aspect-square bg-surface-low mb-2 overflow-hidden border border-hairline-light flex items-center justify-center relative shadow-xs">
         ${item.image ? `<img src="${upgradeDiscogsImageUrl(item.image)}" referrerpolicy="no-referrer" class="w-full h-full object-cover select-none transition-transform duration-300 hover:scale-105" alt="${escapeHTML(displayTitle)}" loading="lazy">` : `<span class="material-symbols-outlined text-3xl text-muted-graphite">album</span>`}
-        ${isPurchased ? `
-          <div class="record-purchased-overlay-tag absolute bottom-1 left-1 bg-pitch-black/90 text-pure-white text-[9px] font-mono font-bold px-1.5 py-0.5 tracking-wider uppercase border border-white/20 flex items-center gap-1 shadow-sm">
-            <span class="w-1.5 h-1.5 bg-emerald-400"></span> COMPRADO
-          </div>
-        ` : ''}
       </div>
       <div class="w-full text-center px-0.5">
         <p class="font-sans font-extrabold text-[11px] uppercase tracking-tight text-pitch-black truncate w-full leading-tight mb-1" title="${escapeHTML(displayTitle)}">
@@ -209,7 +199,6 @@ function renderWantsListInManager(resetPage = false) {
     const starBtn = card.querySelector('.record-star-btn');
     const starIcon = card.querySelector('.record-star-btn .star-icon');
     const starCheckbox = card.querySelector('.star-checkbox');
-    const purchasedBtn = card.querySelector('.record-purchased-btn');
     const inspectBtn = card.querySelector('.record-inspect-btn');
 
     // Handle Quick Inspector & audio preview
@@ -219,37 +208,6 @@ function renderWantsListInManager(resetPage = false) {
         e.preventDefault();
         if (typeof openQuickInspector === 'function') {
           openQuickInspector(null, item.id);
-        }
-      });
-    }
-
-    // Handle toggle purchased status
-    if (purchasedBtn) {
-      purchasedBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        e.preventDefault();
-        const currentlyPurchased = isReleasePurchased(item.id, displayTitle, displayArtist);
-        if (currentlyPurchased) {
-          unmarkPurchased(item.id || displayTitle);
-          if (typeof showToast === 'function') {
-            showToast(`Disco removido de 'Comprados': ${displayTitle}`, 'info');
-          }
-        } else {
-          markAsPurchased({
-            id: item.id,
-            title: displayTitle,
-            artist: displayArtist,
-            year: item.year || '',
-            image: item.image || '',
-            format: 'Vinyl'
-          });
-          if (typeof showToast === 'function') {
-            showToast(`✓ ¡Añadido a 'Discos Comprados'!: ${displayTitle}`, 'success');
-          }
-        }
-        renderWantsListInManager();
-        if (typeof renderCollectionView === 'function' && document.getElementById('collection-view')?.style.display !== 'none') {
-          renderCollectionView();
         }
       });
     }
@@ -286,7 +244,7 @@ function renderWantsListInManager(resetPage = false) {
       starBtn.addEventListener('click', (e) => toggleStar(e));
     }
     card.addEventListener('click', (e) => {
-      if (e.target.closest('.record-star-btn') || e.target.closest('.record-purchased-btn')) return;
+      if (e.target.closest('.record-star-btn')) return;
       toggleStar(e);
     });
 
@@ -1246,7 +1204,6 @@ window.renderResults = renderResults;
 window.showToast = showToast;
 window.showWantlistManager = showWantlistManager;
 
-// Collection view UI moved to js/ui/collection-renderer.js
 
 
 if (typeof module !== 'undefined' && module.exports) {

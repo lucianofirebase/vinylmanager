@@ -22,11 +22,9 @@ function bindMobileMenuAndTabs() {
   const tabBtnSellers = document.getElementById('tab-btn-sellers');
   const tabBtnLocal = document.getElementById('tab-btn-local');
   const tabBtnStats = document.getElementById('tab-btn-stats');
-  const tabBtnCollection = document.getElementById('tab-btn-collection');
   if (tabBtnSellers) tabBtnSellers.addEventListener('click', () => switchTab('sellers', true));
   if (tabBtnLocal) tabBtnLocal.addEventListener('click', () => switchTab('local', true));
   if (tabBtnStats) tabBtnStats.addEventListener('click', () => switchTab('stats', true));
-  if (tabBtnCollection) tabBtnCollection.addEventListener('click', () => switchTab('collection', true));
 }
 
 // Menú de la cuenta de usuario.

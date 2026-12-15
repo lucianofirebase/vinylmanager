@@ -165,14 +165,6 @@ describe('pre-escucha', () => {
     assert.strictEqual(r.openedAfter, true, 'al terminar el escaneo vuelve a funcionar');
   });
 
-  test('Mi colección tiene ▶ en cada disco con id de Discogs', async () => {
-    const n = await ctx.page.evaluate(() => {
-      const card = createCollectionVinylCard({ id: 77, title: 'Comprado', artist: 'X', image: '' }, 0);
-      return card.querySelectorAll('[data-preview-release="77"]').length;
-    });
-    assert.strictEqual(n, 1);
-  });
-
   test('en la extensión el video pasa por el puente de GitHub Pages (YouTube rechaza chrome-extension:// con error 153)', async () => {
     const urls = await ctx.page.evaluate(() => ({
       ext: buildYouTubeEmbedUrl('AAAAAAAAAA1', 'chrome-extension:'),
