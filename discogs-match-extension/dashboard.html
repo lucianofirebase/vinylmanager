@@ -1759,6 +1759,12 @@
               </div>
             </div>
 
+            <!-- Ventas recientes en Discogs (js/ui/sales-history-renderer.js) -->
+            <section id="inspector-sales-history" class="sales-box" hidden>
+              <h5 class="sales-box__title" data-i18n="h.ventas_recientes_en_discogs">Ventas recientes en Discogs</h5>
+              <div class="sales-box__body"></div>
+            </section>
+
           </div>
 
           <!-- RIGHT COLUMN (cols 8-12): YouTube Audio Player & Track Selector -->
@@ -1952,6 +1958,7 @@
   <script src="js/infrastructure/discogs-oauth.js"></script>
   <script src="js/infrastructure/discogs-rate-limiter.js"></script>
   <script src="js/infrastructure/discogs-market-stats.js"></script>
+  <script src="js/infrastructure/discogs-sales-history.js"></script>
   <script src="js/network.js"></script>
 
   <!-- Layer 3: Pure Domain & Business Logic (0 DOM) -->
@@ -1965,12 +1972,14 @@
   <script src="js/domain/release-tracks.js"></script>
   <script src="js/domain/wantlist-stats.js"></script>
   <script src="js/domain/wantlist-sync.js"></script>
+  <script src="js/domain/sales-history.js"></script>
 
   <!-- Layer 4: Orchestration & Domain Services -->
 
   <!-- Layer 5: UI Presentation Components -->
   <script src="js/ui/smart-purchase-renderer.js"></script>
   <script src="js/ui/shipping-policy-renderer.js"></script>
+  <script src="js/ui/sales-history-renderer.js"></script>
   <script src="js/ui/stats-insights.js"></script>
   <script src="js/ui/stats-renderer.js"></script>
   <script src="js/ui/seller-card-renderer.js"></script>

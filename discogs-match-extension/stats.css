@@ -153,3 +153,12 @@
   .st-hero__title b { font-size: 28px; }
   .st-kpi__value { font-size: 22px; }
 }
+
+/* Tarjeta "Precio frente a ventas recientes" (js/ui/sales-history-renderer.js). */
+.st-chart .sales-check-btn {
+  margin-top: 10px; padding: 7px 12px; border: 1px solid var(--pitch-black); background: var(--pitch-black);
+  color: var(--pure-white); font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.st-chart .sales-check-btn:disabled { opacity: .5; cursor: wait; }
+.st-chart .sales-check-status { margin: 6px 0 0; font-size: 12px; color: var(--muted-graphite); }
+.st-chart .sales-check-status:empty { display: none; }

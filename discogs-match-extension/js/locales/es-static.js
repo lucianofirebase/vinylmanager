@@ -208,6 +208,7 @@ I18n.add('es', {
   "h.filtrar_por_artista_titulo_o": "Filtrar por artista, título o formato",
   "h.buscar_disco_o_artista_en": "Buscar disco o artista en la lista de deseos",
   "h.orden_de_la_lista": "Orden de la lista de deseos",
+  "h.ventas_recientes_en_discogs": "Ventas recientes en Discogs",
   "h.orden_como_en_discogs": "Como en Discogs",
   "h.orden_ultimos_agregados": "Últimos agregados",
   "h.orden_primeros_agregados": "Primeros agregados",

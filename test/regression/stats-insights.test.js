@@ -50,7 +50,7 @@ describe('resumen de Estadísticas', () => {
     assert.strictEqual(r.median, '$31.00');
     assert.match(r.seller, /2 discos/);
     assert.match(r.seller, /vinylhaus/);
-    assert.deepStrictEqual(r.charts, ['prices', 'countries', 'conditions', 'favorites', 'single']);
+    assert.deepStrictEqual(r.charts, ['prices', 'countries', 'conditions', 'favorites', 'single', 'sales']);
     assert.deepStrictEqual(r.countries, ['2', '1']);
     assert.match(r.conditions, /2 de 3 copias .* VG\+ o mejor \(67%\)/);
     assert.deepStrictEqual(r.single, ['Dos']);

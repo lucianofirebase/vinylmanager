@@ -208,6 +208,7 @@ I18n.add('en', {
   "h.filtrar_por_artista_titulo_o": "Filter by artist, title or format",
   "h.buscar_disco_o_artista_en": "Search records or artists in your wantlist",
   "h.orden_de_la_lista": "Wantlist order",
+  "h.ventas_recientes_en_discogs": "Recent sales on Discogs",
   "h.orden_como_en_discogs": "As on Discogs",
   "h.orden_ultimos_agregados": "Recently added",
   "h.orden_primeros_agregados": "Oldest added",

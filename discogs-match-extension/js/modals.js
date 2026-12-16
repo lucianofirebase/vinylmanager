@@ -836,6 +836,7 @@ async function openQuickInspector(sellerName, releaseId, listingId = null) {
     const targetUrl = discogsOfferUrl(listing || { releaseId });
     btnOffer.href = targetUrl;
   }
+  showInspectorSalesHistory(releaseId, listing);
 
   // YouTube search button fallback
   const ytSearchBtn = document.getElementById('inspector-yt-search-btn');

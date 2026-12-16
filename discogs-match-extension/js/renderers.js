@@ -597,6 +597,7 @@ function buildSellerListingRowsHtml(activeListings, seller, priorityIds, searchQ
         </div>
         <div class="col-span-2 text-right font-mono">
           ${priceHighlightHtml}
+          ${salesBadgeSlot(list)}
         </div>
         <div class="col-span-2 text-right font-mono text-[11px]">
           ${knownListingShipping(list) !== null

@@ -109,6 +109,8 @@ function renderStatsInsights({ stats, classification, buyerCountryVal }) {
       `<ul class="st-discs">${stats.singleCopy.slice(0, 5).map(discRow).join('')}</ul>`));
   }
 
+  if (stats.releases.length > 0) lists.push(salesHistoryCard(stats.releases, { card, discRow }));
+
   const chartsHtml = (charts.length || lists.length)
     ? `${charts.length ? `<div class="st-charts st-charts--bars">${charts.join('')}</div>` : ''}
        ${lists.length ? `<div class="st-charts${lists.length === 1 ? ' st-charts--single' : ''}">${lists.join('')}</div>` : ''}`
