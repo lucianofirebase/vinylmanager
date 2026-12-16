@@ -256,6 +256,7 @@ function setDisconnectedUser() {
 // el aviso al Worker para que la borre allá sigue en segundo plano (js/infrastructure/discogs-oauth.js).
 function disconnectUserSession(showNotification = true) {
   if (DiscogsOAuth.isConnected()) DiscogsOAuth.disconnect();
+  const previousUser = state.username;
   state.username = '';
   localStorage.removeItem('discogs_username');
   
@@ -266,24 +267,13 @@ function disconnectUserSession(showNotification = true) {
   
   const repo = typeof cacheRepository !== 'undefined' ? cacheRepository : (window.cacheRepository || null);
   if (repo && typeof repo.clearCompletedScan === 'function') {
-    repo.clearCompletedScan(state.username || 'default');
+    repo.clearCompletedScan(previousUser || 'default');
   }
 
   setDisconnectedUser();
   
-  // Reset navigation and views to initial choice
-  if (emptyState) emptyState.style.display = 'flex';
-  if (resultsGrid) resultsGrid.style.display = 'none';
-  const resultsViewWrapper = document.getElementById('results-view-wrapper');
-  if (resultsViewWrapper) resultsViewWrapper.style.display = 'none';
-  const smartCard = document.getElementById('smart-purchase-card');
-  if (smartCard) smartCard.style.display = 'none';
-  const tabNavigation = document.getElementById('tab-navigation');
-  if (tabNavigation) tabNavigation.style.display = 'none';
-  const filterToolbar = document.getElementById('filter-toolbar');
-  if (filterToolbar) filterToolbar.style.display = 'none';
-  const headerNavRow = document.getElementById('header-nav-row');
-  if (headerNavRow) headerNavRow.style.display = 'none';
+  // Vuelve a "¿Dónde está tu wishlist?": navigateToView oculta la lista de deseos, los resultados y las pestañas.
+  navigateToView('wizard-1', false);
   
   // Reset counters
   animateCounter('metric-wants-count', 0, 0);
@@ -295,10 +285,6 @@ function disconnectUserSession(showNotification = true) {
   if (tickerSellers) tickerSellers.textContent = '0';
   const tickerMatches = document.getElementById('ticker-matches-count');
   if (tickerMatches) tickerMatches.textContent = '0';
-  
-  if (typeof window.goToOnboardChoiceStep === 'function') {
-    window.goToOnboardChoiceStep();
-  }
   
   if (showNotification) {
     showToast(t('account.disconnectedToast'), 'info');
