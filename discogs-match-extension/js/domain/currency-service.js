@@ -7,7 +7,7 @@
     'GBP': { symbol: '£', code: 'GBP', rate: 1.282, name: 'Libras esterlinas' },
     'JPY': { symbol: '¥', code: 'JPY', rate: 0.00645, name: 'Yenes japoneses' },
     'UYU': { symbol: '$U', code: 'UYU', rate: 0.025, name: 'Pesos uruguayos' },
-    'ARS': { symbol: '$', code: 'ARS', rate: 0.0008, name: 'Pesos argentinos' },
+    'ARS': { symbol: 'AR$', code: 'ARS', rate: 0.0008, name: 'Pesos argentinos' },
     'AUD': { symbol: 'A$', code: 'AUD', rate: 0.667, name: 'Dólares australianos' },
     'CAD': { symbol: 'CA$', code: 'CAD', rate: 0.73, name: 'Dólares canadienses' },
     'CHF': { symbol: 'CHF', code: 'CHF', rate: 1.124, name: 'Francos suizos' },
@@ -17,8 +17,8 @@
     'NZD': { symbol: 'NZ$', code: 'NZD', rate: 0.61, name: 'Dólares neozelandeses' },
     'BRL': { symbol: 'R$', code: 'BRL', rate: 0.1818, name: 'Reales brasileños' },
     'MXN': { symbol: 'Mex$', code: 'MXN', rate: 0.0513, name: 'Pesos mexicanos' },
-    'CLP': { symbol: '$', code: 'CLP', rate: 0.00106, name: 'Pesos chilenos' },
-    'COP': { symbol: '$', code: 'COP', rate: 0.000244, name: 'Pesos colombianos' },
+    'CLP': { symbol: 'CLP$', code: 'CLP', rate: 0.00106, name: 'Pesos chilenos' },
+    'COP': { symbol: 'COL$', code: 'COP', rate: 0.000244, name: 'Pesos colombianos' },
     'ZAR': { symbol: 'R', code: 'ZAR', rate: 0.055, name: 'Rands sudafricanos' }
   };
 
@@ -36,7 +36,7 @@
     name: 'Argentina',
     currency: 'ARS',
     currencyName: 'Pesos Argentinos',
-    symbol: '$',
+    symbol: 'AR$',
     defaultUnitsPerUSD: 1250.0,
     flag: '🇦🇷',
     aliases: ['argentina', 'buenos aires', 'cordoba', 'rosario', 'mendoza', 'ar']
@@ -90,7 +90,7 @@
     name: 'Chile',
     currency: 'CLP',
     currencyName: 'Pesos Chilenos',
-    symbol: '$',
+    symbol: 'CLP$',
     defaultUnitsPerUSD: 940.0,
     flag: '🇨🇱',
     aliases: ['chile', 'santiago', 'valparaiso', 'cl']
@@ -99,7 +99,7 @@
     name: 'Colombia',
     currency: 'COP',
     currencyName: 'Pesos Colombianos',
-    symbol: '$',
+    symbol: 'COL$',
     defaultUnitsPerUSD: 4100.0,
     flag: '🇨🇴',
     aliases: ['colombia', 'bogota', 'medellin', 'cali', 'co']

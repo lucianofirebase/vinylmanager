@@ -7,8 +7,8 @@ lista de deseos y navegación → modo oscuro. Anchos: 921 (ventana real), 768, 
 
 ## Bugs
 
-Arreglados el mismo día: B1, B2 y B3 (tests en `test/regression/scan-country-step.test.js` y
-`test/regression/results-layout-widths.test.js`). Pendientes: B4, B5 y B6.
+Arreglados: B1, B2, B3, B5 y B6, cada uno con su test de regresión. B4 no era un bug: con el Atrás real del
+navegador vuelve a los resultados (la prueba usaba `history.back()` desde un script).
 
 | # | Qué pasa | Dónde | Gravedad |
 |---|---|---|---|
