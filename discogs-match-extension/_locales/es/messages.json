@@ -1,0 +1,5 @@
+{
+  "appName": { "message": "Discogs Wishlist Matcher" },
+  "appDescription": { "message": "Encontrá los vendedores de Discogs con más discos de tu lista de deseos y ahorrá en envíos combinados." },
+  "actionTitle": { "message": "Discogs Matcher" }
+}

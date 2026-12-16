@@ -4,6 +4,9 @@
  * Se carga después de app.js: usa funciones globales de renderers.js, app.js, local.js y stats-renderer.js.
  */
 document.addEventListener('vsm:language-change', () => {
+  // Estado de la cuenta en el header (lo escriben setLoggedInUser / setDisconnectedUser de app.js).
+  if (connectionStatus) connectionStatus.textContent = t(state.username ? 'account.active' : 'account.disconnected');
+  if (usernameDisplay && !state.username) usernameDisplay.textContent = t('account.none');
   updateUserDropdownInfo();
   updateMobileBar();
   updateWantsTicker();
