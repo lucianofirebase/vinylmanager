@@ -141,9 +141,21 @@
   text-align: center;
 }
 
+/* Las tarjetas de una misma fila terminan a la misma altura. */
+.st-charts--bars, .st-charts--lists { align-items: stretch; }
+
 @media (min-width: 1100px) {
-  .st-charts--bars { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .st-charts--bars, .st-charts--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+@media (min-width: 900px) and (max-width: 1099px) {
+  /* Con tres listas en dos columnas, la tercera ("Precio frente a ventas") ocupa la fila entera. */
+  .st-charts--three > :last-child { grid-column: 1 / -1; }
+}
+
+/* "Discos sin stock directo": la tarjeta toma la altura de la columna de al lado (syncStatsColumnsHeight en
+   stats-renderer.js) y la lista se desplaza adentro. La regla vieja .not-for-sale-list { min-height: 520px }
+   (utility-gaps.css, desde tailwind-input.css) la hacía salirse de la tarjeta cuando esa columna es baja. */
+#stats-not-for-sale-card .not-for-sale-list:not(.is-expanded) { min-height: 240px; }
 @media (max-width: 899px) {
   .st-charts { grid-template-columns: minmax(0, 1fr); }
 }

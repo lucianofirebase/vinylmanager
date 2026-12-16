@@ -113,7 +113,7 @@ function renderStatsInsights({ stats, classification, buyerCountryVal }) {
 
   const chartsHtml = (charts.length || lists.length)
     ? `${charts.length ? `<div class="st-charts st-charts--bars">${charts.join('')}</div>` : ''}
-       ${lists.length ? `<div class="st-charts${lists.length === 1 ? ' st-charts--single' : ''}">${lists.join('')}</div>` : ''}`
+       ${lists.length ? `<div class="st-charts st-charts--lists${lists.length === 1 ? ' st-charts--single' : lists.length === 3 ? ' st-charts--three' : ''}">${lists.join('')}</div>` : ''}`
     : `<p class="st-empty">${t('stats.empty', { country })}</p>`;
 
   return `<section class="st-insights" aria-label="${t('stats.aria')}">${hero}${kpis}${chartsHtml}</section>`;

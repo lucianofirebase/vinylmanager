@@ -381,8 +381,10 @@ function calculateAndRenderStats() {
           col2Card.style.maxHeight = `${col1Height}px`;
         }
       } else {
+        // En una columna, el tope de altura lo pone la lista (max-height 560px en dashboard.css); un tope igual
+        // en la tarjeta, que además tiene título y botones, cortaba el final de la lista.
         col2Card.style.height = 'auto';
-        col2Card.style.maxHeight = '560px';
+        col2Card.style.maxHeight = 'none';
       }
     }
 
