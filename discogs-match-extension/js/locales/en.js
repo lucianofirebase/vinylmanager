@@ -156,6 +156,8 @@ I18n.add('en', {
   "account.disconnected": "DISCONNECTED",
   "account.disconnectedToast": "Discogs account disconnected.",
   "account.disconnectedLog": "Discogs account disconnected by the user.",
+  "country.fromAccount": "Scanning with shipping to {country}, your Discogs account's country: Discogs uses it to decide which sellers ship to you.",
+  "country.accountDecides": "Discogs decides which copies ship to you from your account's country ({account}), so the results are still for {account}. To see {country}, change the shipping country in your Discogs account (Settings › Buyer) and scan again.",
   "country.rescanWarning": "Shipping was recalculated for {country}, but the listings and shipping costs read from Discogs come from the scan made for {scanned}. Scan again to see them with shipping to {country}.",
   "country.changedLog": "Buyer shipping location updated to: {country}",
   "gpu.title": "Hardware Acceleration Is Off",

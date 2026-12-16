@@ -156,6 +156,8 @@ I18n.add('es', {
   "account.disconnected": "DESCONECTADO",
   "account.disconnectedToast": "Cuenta de Discogs desconectada.",
   "account.disconnectedLog": "Cuenta de Discogs desconectada por el usuario.",
+  "country.fromAccount": "Analizamos con envío a {country}, el país de tu cuenta de Discogs: es el que usa Discogs para decidir qué vendedores te envían.",
+  "country.accountDecides": "Discogs decide qué copias te envían con el país de tu cuenta ({account}), así que los resultados siguen siendo para {account}. Para ver {country}, cambiá el país de envío en tu cuenta de Discogs (Ajustes › Comprador) y volvé a analizar.",
   "country.rescanWarning": "Los envíos se recalcularon para {country}, pero las ofertas y los costos de envío leídos de Discogs son del análisis hecho con {scanned}. Volvé a analizar para verlos con envío a {country}.",
   "country.changedLog": "Ubicación de envío de comprador actualizada a: {country}",
   "gpu.title": "Aceleración por Hardware Desactivada",

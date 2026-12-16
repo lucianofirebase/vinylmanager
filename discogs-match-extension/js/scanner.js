@@ -719,6 +719,7 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
   
   try {
     const html = await fetchThroughTab(ScanPlan.releasePageUrl(item.id));
+    DiscogsAccountCountry.remember(html);
     const result = await readRemainingReleasePages(item, parseReleaseHTML(html, item.id, buyerCountryVal, item.forSaleCount), buyerCountryVal);
     parsedListings = result.listings;
     communityStats = result.communityStats;
@@ -1039,6 +1040,8 @@ async function startMarketplaceScan(startIndex = 0) {
   }
   if (state.wants.length === 0) return;
 
+  // El análisis se hace con el país de la cuenta de Discogs, que es el que Discogs usa para decidir qué te envían.
+  if (DiscogsOAuth.isConnected()) await adoptDiscogsAccountCountry();
   if (!checkScanPrerequisites()) return;
 
   state.isScanning = true;

@@ -240,6 +240,15 @@
       return Number.isNaN(n) ? null : n;
     },
 
+    /**
+     * País de envío de la cuenta con la que se pidió la página: Discogs lo pone en la configuración que
+     * acompaña cada página ("buyer_shipping_country":"Uruguay"). null si no está (sin sesión).
+     */
+    accountShippingCountry(html) {
+      const m = String(html || '').match(/"buyer_shipping_country"\s*:\s*"([^"\\<>]{1,60})"/);
+      return m ? m[1].trim() || null : null;
+    },
+
     parseReleaseHTML(html, releaseId, buyerCountryVal = 'Uruguay', cacheRepo = null) {
       if (!html) return { listings: [], totalWorldListings: 0, unshippableCount: 0, unshippableLocations: [], communityStats: {} };
 

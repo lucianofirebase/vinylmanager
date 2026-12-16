@@ -395,7 +395,39 @@ function goToWizardStep(stepNum) {
 
 // Las ofertas, los envíos de cada oferta y los umbrales de envío gratis se leyeron de Discogs con el país del
 // análisis: al cambiar de país solo se recalculan los estimados. Avisa que hay que volver a analizar.
+// Agrega el país a un selector de país si no está (Discogs tiene más países que la lista corta de la app).
+function ensureCountryOption(select, country) {
+  if (!select || !country || [...select.options].some(o => o.value === country)) return;
+  const opt = document.createElement('option');
+  opt.value = country;
+  opt.textContent = shippingCountryLabel(country);
+  const other = [...select.options].find(o => o.value === 'Other');
+  select.insertBefore(opt, other || null);
+}
+
+// Toma el país de envío de la cuenta de Discogs y lo pone como país de la app. Devuelve el país o ''.
+async function adoptDiscogsAccountCountry() {
+  const first = (state.wants || []).find(w => w && w.id != null);
+  const country = await DiscogsAccountCountry.detect({ releaseId: first ? first.id : null });
+  if (!country) return '';
+  const selects = [buyerCountry, typeof wizardBuyerCountry !== 'undefined' ? wizardBuyerCountry : null, document.getElementById('settings-country')];
+  selects.forEach(s => ensureCountryOption(s, country));
+  if (buyerCountry && buyerCountry.value !== country) {
+    const before = buyerCountry.value;
+    buyerCountry.value = country;
+    buyerCountry.dispatchEvent(new Event('change', { bubbles: true }));
+    if (before) showToast(t('country.fromAccount', { country: shippingCountryLabel(country) }), 'info', 7000);
+  }
+  return country;
+}
+window.adoptDiscogsAccountCountry = adoptDiscogsAccountCountry;
+
 function warnIfScanCountryDiffers(newCountry) {
+  const account = DiscogsAccountCountry.remembered();
+  if (account && newCountry && account.trim().toLowerCase() !== newCountry.trim().toLowerCase()) {
+    showToast(t('country.accountDecides', { country: shippingCountryLabel(newCountry), account: shippingCountryLabel(account) }), 'warning', 10000);
+    return;
+  }
   const scanned = state.scanCountry;
   if (!scanned || !newCountry || !state.allListings || state.allListings.length === 0) return;
   if (scanned.trim().toLowerCase() === newCountry.trim().toLowerCase()) return;

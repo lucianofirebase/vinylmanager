@@ -101,11 +101,8 @@ function calculateAndRenderStats() {
   if (!statsView) return;
   
   try {
-    const activeFilterCountry = (typeof filterCountry !== 'undefined' && filterCountry && filterCountry.value && filterCountry.value !== 'all')
-      ? filterCountry.value
-      : null;
-
-    const buyerCountryVal = activeFilterCountry ||
+    // País al que se envía: el del análisis (los datos son de ese país). "Origen" es de dónde manda el vendedor.
+    const buyerCountryVal = (typeof state !== 'undefined' && state?.scanCountry) ||
       (typeof state !== 'undefined' && state?.buyerCountry) ||
       (buyerCountry ? buyerCountry.value : null) ||
       (typeof wizardBuyerCountry !== 'undefined' && wizardBuyerCountry ? wizardBuyerCountry.value : null) ||

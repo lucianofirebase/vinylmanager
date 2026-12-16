@@ -665,7 +665,8 @@ window.openScanCacheModal = openScanCacheModal;
 
 // País elegido para el análisis (el mismo que exige checkScanPrerequisites en scanner.js).
 function currentScanCountry() {
-  return (typeof buyerCountry !== 'undefined' && buyerCountry && buyerCountry.value) || localStorage.getItem('buyer_country') || '';
+  return (typeof buyerCountry !== 'undefined' && buyerCountry && buyerCountry.value) || localStorage.getItem('buyer_country') ||
+    DiscogsAccountCountry.remembered() || '';
 }
 
 // Muestra el paso "¿A qué país te lo mandan?" si falta el país y deshabilita los modos hasta elegirlo.
