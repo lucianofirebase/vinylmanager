@@ -609,7 +609,7 @@ function buildSellerListingRowsHtml(activeListings, seller, priorityIds, searchQ
             <span class="material-symbols-outlined">play_arrow</span>
           </button>
           ${renderRescanReleaseButton(list.releaseId)}
-          <a href="${list.listingUrl || (list.listingId ? 'https://www.discogs.com/sell/item/' + list.listingId : 'https://www.discogs.com/release/' + list.releaseId)}" target="_blank" class="w-7 h-7 border border-hairline-light hover:border-prada-blue hover:text-prada-blue flex items-center justify-center text-pitch-black transition-colors" title="Ver Oferta"
+          <a href="${escapeHTML(discogsOfferUrl(list))}" target="_blank" class="w-7 h-7 border border-hairline-light hover:border-prada-blue hover:text-prada-blue flex items-center justify-center text-pitch-black transition-colors" title="Ver Oferta"
             data-tooltip="Abrir esta oferta específica del vendedor en Discogs" data-tooltip-pos="left">
             <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
           </a>

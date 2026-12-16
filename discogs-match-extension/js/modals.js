@@ -447,9 +447,24 @@ function resetDefaultSettingsAction() {
   showToast('Ajustes restablecidos a sus valores predeterminados', 'info');
 }
 
+// Texto que una planilla tomaría como fórmula (=, +, -, @, tab, CR al principio): un título o vendedor de Discogs
+// como "=HYPERLINK(...)" se ejecutaría al abrir el CSV en Excel o al pegarlo en Sheets. Se antepone un apóstrofo.
+// Los números (precios) quedan como están.
+function neutralizeSpreadsheetFormula(val) {
+  if (typeof val === 'number') return String(val);
+  const str = String(val);
+  return /^[=+\-@\t\r]/.test(str) ? "'" + str : str;
+}
+
+// Celda para pegar en Sheets (TSV): sin tabs ni saltos de línea que desarmen las filas, y sin fórmulas.
+function tsvCell(val) {
+  if (val === null || val === undefined) return '';
+  return neutralizeSpreadsheetFormula(val).replace(/[\t\r\n]+/g, ' ');
+}
+
 function escapeCSVCell(val) {
   if (val === null || val === undefined) return '';
-  let str = String(val).replace(/"/g, '""');
+  let str = neutralizeSpreadsheetFormula(val).replace(/"/g, '""');
   if (str.includes(',') || str.includes('\n') || str.includes('"') || str.includes(';')) {
     str = `"${str}"`;
   }
@@ -468,7 +483,7 @@ function generateWantsTSV(items = (state.wants || [])) {
     `https://www.discogs.com/release/${item.id}`
   ]);
   
-  return [headers.join('\t'), ...rows.map(r => r.join('\t'))].join('\n');
+  return [headers.join('\t'), ...rows.map(r => r.map(tsvCell).join('\t'))].join('\n');
 }
 
 function generateWantsCSV(items = (state.wants || [])) {
@@ -500,7 +515,7 @@ function generateOffersCSV(listings = (state.allListings || [])) {
     escapeCSVCell(l.currency || 'USD'),
     escapeCSVCell((l.shippingVal || 0).toFixed(2)),
     escapeCSVCell((l.totalPrice || l.price || 0).toFixed(2)),
-    escapeCSVCell(l.listingUrl || `https://www.discogs.com/release/${l.releaseId}`)
+    escapeCSVCell(discogsOfferUrl(l))
   ]);
   
   const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
@@ -520,7 +535,7 @@ async function handleCopySheetsAction() {
       (l.shippingVal || 0).toFixed(2), (l.totalPrice || l.price || 0).toFixed(2),
       l.listingUrl || ''
     ]);
-    textToCopy = [headers.join('\t'), ...rows.map(r => r.join('\t'))].join('\n');
+    textToCopy = [headers.join('\t'), ...rows.map(r => r.map(tsvCell).join('\t'))].join('\n');
   } else {
     let targetWants = state.wants || [];
     if (scope === 'priority') {
@@ -819,7 +834,7 @@ async function openQuickInspector(sellerName, releaseId, listingId = null) {
     itemPriceEl.textContent = formatPrice(listing.priceVal, listing.currency);
   }
   if (btnOffer) {
-    const targetUrl = listing?.listingUrl || (listing?.listingId ? `https://www.discogs.com/sell/item/${listing.listingId}` : `https://www.discogs.com/release/${releaseId}`);
+    const targetUrl = discogsOfferUrl(listing || { releaseId });
     btnOffer.href = targetUrl;
   }
 
