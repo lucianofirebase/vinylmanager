@@ -19,25 +19,24 @@
 
   /** Texto corto para el botón mientras descarga: "Descargando… 200 de 312". */
   function progressText(loaded, total) {
-    return `Descargando… ${loaded} de ${total > 0 ? total : '?'}`;
+    return t('sync.progress', { done: loaded, total: total > 0 ? total : '?' });
   }
 
-  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
   /**
    * Resumen al terminar. Sin lista anterior: "Lista cargada: N discos."
    * Con lista anterior: "Lista actualizada: N discos (+a nuevos, −r quitados)." o "…, sin cambios."
    */
   function summaryText(previous, next) {
-    const total = plural((next || []).length, 'disco', 'discos');
-    if (!previous || previous.length === 0) return `Lista cargada: ${total}.`;
+    const total = t('sync.records', { n: (next || []).length });
+    if (!previous || previous.length === 0) return t('sync.loaded', { total });
     const { added, removed } = diff(previous, next);
     const changes = [];
-    if (added.length) changes.push(`+${plural(added.length, 'nuevo', 'nuevos')}`);
-    if (removed.length) changes.push(`−${plural(removed.length, 'quitado', 'quitados')}`);
+    if (added.length) changes.push(`+${t('sync.new', { n: added.length })}`);
+    if (removed.length) changes.push(`−${t('sync.removed', { n: removed.length })}`);
     return changes.length
-      ? `Lista actualizada: ${total} (${changes.join(', ')}).`
-      : `Lista actualizada: ${total}, sin cambios.`;
+      ? t('sync.updated', { total, changes: changes.join(', ') })
+      : t('sync.unchanged', { total });
   }
 
   const WantlistSync = { diff, progressText, summaryText };

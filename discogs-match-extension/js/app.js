@@ -20,11 +20,11 @@ function updateForwardAndBackButtons() {
   const text3 = document.getElementById('wizard-resume-wants-text-3');
   if (resume1) {
     resume1.style.display = hasWants ? 'inline-flex' : 'none';
-    if (text1) text1.textContent = `Continuar con mi lista (${state.wants.length} discos)`;
+    if (text1) text1.textContent = t('wizard.resumeList', { n: state.wants.length });
   }
   if (resume3) {
     resume3.style.display = hasWants ? 'inline-flex' : 'none';
-    if (text3) text3.textContent = `Ir a mi lista cargada (${state.wants.length} discos)`;
+    if (text3) text3.textContent = t('wizard.goToList', { n: state.wants.length });
   }
 
   // Flecha <- del header: sube un nivel (ver getParentView). En la base no aparece.
@@ -33,7 +33,7 @@ function updateForwardAndBackButtons() {
     const parent = getParentView(currentAppView, hasWants);
     navBackBtn.style.display = parent ? 'inline-flex' : 'none';
     if (parent) {
-      const label = `Volver a ${VIEW_BACK_LABELS[parent.startsWith('wizard-') ? 'wizard' : parent]}`;
+      const label = t(VIEW_BACK_LABELS[parent.startsWith('wizard-') ? 'wizard' : parent]);
       navBackBtn.setAttribute('aria-label', label);
       navBackBtn.setAttribute('data-tooltip', label);
     }
@@ -49,9 +49,9 @@ function updateForwardAndBackButtons() {
  * El atrás/adelante del navegador recorre el historial real (cada pantalla nueva es una entrada).
  */
 const VIEW_BACK_LABELS = {
-  'results-sellers': 'Vendedores',
-  wantlist: 'tu lista de deseos',
-  wizard: 'el paso anterior'
+  'results-sellers': 'nav.backToSellers',
+  wantlist: 'nav.backToWantlist',
+  wizard: 'nav.backToWizard'
 };
 
 function getParentView(view, hasWants) {
@@ -181,7 +181,7 @@ function updateUserDropdownInfo() {
   
   if (state.username) {
     if (statusBadge) {
-      statusBadge.textContent = 'ACTIVO';
+      statusBadge.textContent = t('account.active');
       statusBadge.className = 'text-[9px] px-1.5 py-0.5 font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-300';
     }
     if (avatarEl) {
@@ -192,7 +192,7 @@ function updateUserDropdownInfo() {
       userText.textContent = state.username;
     }
     if (subtextEl) {
-      subtextEl.textContent = 'Cuenta conectada con Discogs';
+      subtextEl.textContent = t('account.connectedSub');
     }
     if (btnDisconnect) {
       btnDisconnect.style.display = 'flex';
@@ -202,7 +202,7 @@ function updateUserDropdownInfo() {
     }
   } else {
     if (statusBadge) {
-      statusBadge.textContent = 'SIN CONECTAR';
+      statusBadge.textContent = t('account.notConnected');
       statusBadge.className = 'text-[9px] px-1.5 py-0.5 font-bold uppercase tracking-wider bg-stone-100 text-stone-700 border border-stone-300';
     }
     if (avatarEl) {
@@ -210,10 +210,10 @@ function updateUserDropdownInfo() {
       avatarEl.className = 'w-8 h-8 bg-stone-300 text-stone-700 flex items-center justify-center font-bold text-xs shrink-0 shadow-xs';
     }
     if (userText) {
-      userText.textContent = 'SIN CUENTA';
+      userText.textContent = t('account.none');
     }
     if (subtextEl) {
-      subtextEl.textContent = 'Conectá tu cuenta para empezar';
+      subtextEl.textContent = t('account.connectToStart');
     }
     if (btnDisconnect) {
       btnDisconnect.style.display = 'none';
@@ -229,7 +229,7 @@ function setDisconnectedUser() {
   state.username = '';
   
   if (connectionStatus) {
-    connectionStatus.textContent = 'DESCONECTADO';
+    connectionStatus.textContent = t('account.disconnected');
     connectionStatus.style.color = '#71717A';
     connectionStatus.className = 'text-[9px] text-muted-graphite bg-stone-100 px-1 font-medium';
   }
@@ -238,7 +238,7 @@ function setDisconnectedUser() {
     dot.className = 'w-1.5 h-1.5 bg-stone-400';
   }
   if (usernameDisplay) {
-    usernameDisplay.textContent = 'SIN CUENTA';
+    usernameDisplay.textContent = t('account.none');
   }
   if (userAvatar) {
     userAvatar.textContent = '?';
@@ -290,7 +290,7 @@ function disconnectUserSession(showNotification = true) {
   animateCounter('metric-sellers-count', 0, 0);
   animateCounter('metric-matches-count', 0, 0);
   const tickerWants = document.getElementById('ticker-wants-count');
-  if (tickerWants) tickerWants.textContent = '0 DISCOS';
+  if (tickerWants) tickerWants.textContent = t('ticker.records', { n: 0 });
   const tickerSellers = document.getElementById('ticker-sellers-count');
   if (tickerSellers) tickerSellers.textContent = '0';
   const tickerMatches = document.getElementById('ticker-matches-count');
@@ -301,8 +301,8 @@ function disconnectUserSession(showNotification = true) {
   }
   
   if (showNotification) {
-    showToast('Cuenta de Discogs desconectada.', 'info');
-    log('Cuenta de Discogs desconectada por el usuario.', 'info');
+    showToast(t('account.disconnectedToast'), 'info');
+    log(t('account.disconnectedLog'), 'info');
   }
 }
 
@@ -310,7 +310,7 @@ function disconnectUserSession(showNotification = true) {
 function updateMobileBar() {
   const mobileUsername = document.getElementById('mobile-username');
   const mobileDot = document.getElementById('mobile-status-dot');
-  if (mobileUsername) mobileUsername.textContent = state.username || 'SIN CUENTA';
+  if (mobileUsername) mobileUsername.textContent = state.username || t('account.none');
   if (mobileDot) {
     mobileDot.className = state.username
       ? 'w-1.5 h-1.5 bg-prada-red'
@@ -324,7 +324,7 @@ function setLoggedInUser(username) {
   localStorage.setItem('discogs_username', username);
   
   if (connectionStatus) {
-    connectionStatus.textContent = 'ACTIVO';
+    connectionStatus.textContent = t('account.active');
     connectionStatus.style.color = '#047857';
     connectionStatus.className = 'text-[9px] text-emerald-700 bg-emerald-50 px-1 font-medium';
   }
@@ -399,7 +399,7 @@ function warnIfScanCountryDiffers(newCountry) {
   const scanned = state.scanCountry;
   if (!scanned || !newCountry || !state.allListings || state.allListings.length === 0) return;
   if (scanned.trim().toLowerCase() === newCountry.trim().toLowerCase()) return;
-  showToast(`Los envíos se recalcularon para ${newCountry}, pero las ofertas y los costos de envío leídos de Discogs son del análisis hecho con ${scanned}. Volvé a analizar para verlos con envío a ${newCountry}.`, 'warning', 8000);
+  showToast(t('country.rescanWarning', { country: shippingCountryLabel(newCountry), scanned: shippingCountryLabel(scanned) }), 'warning', 8000);
 }
 window.warnIfScanCountryDiffers = warnIfScanCountryDiffers;
 
@@ -411,7 +411,7 @@ function onLocationChange() {
     localStorage.getItem('buyer_country') ||
     '';
   if (!selectedCountry) return;
-  log(`Ubicación de envío de comprador actualizada a: ${selectedCountry}`, 'info');
+  log(t('country.changedLog', { country: selectedCountry }), 'info');
 
   if (typeof state !== 'undefined' && state) {
     state.buyerCountry = selectedCountry;
@@ -495,10 +495,10 @@ function showGPUWarningBanner() {
   banner.innerHTML = `
     <span class="gpu-banner-icon">⚡</span>
     <div class="gpu-banner-text">
-      <strong>Aceleración por Hardware Desactivada</strong>
-      <p>Para mayor fluidez a 60 FPS, activa la Aceleración por Hardware en <code>chrome://settings/system</code> o <code>brave://settings/system</code>.</p>
+      <strong>${t('gpu.title')}</strong>
+      <p>${t('gpu.body')}</p>
     </div>
-    <button class="gpu-banner-close" title="Cerrar aviso">✕</button>
+    <button class="gpu-banner-close" title="${t('gpu.close')}">✕</button>
   `;
 
   document.body.appendChild(banner);
@@ -662,11 +662,11 @@ async function getSavedCompletedScan(savedUser) {
 // Antigüedad legible del análisis guardado: "35 min" y "14 dic, 18:20 hs".
 function describeSavedScanAge(timestamp) {
   const diffMin = Math.round((Date.now() - (timestamp || Date.now())) / 60000);
-  const ageStr = diffMin < 1 ? 'menos de 1 minuto' : (diffMin < 60 ? `${diffMin} min` : (diffMin < 120 ? '1 hora' : `${Math.round(diffMin / 60)} horas`));
+  const ageStr = diffMin < 1 ? t('age.underMinute') : (diffMin < 60 ? t('age.minutes', { n: diffMin }) : (diffMin < 120 ? t('age.hour') : t('age.hours', { n: Math.round(diffMin / 60) })));
   const scanDate = new Date(timestamp || Date.now());
-  const dateFormatted = scanDate.toLocaleDateString('es-UY', { day: 'numeric', month: 'short' }).replace('.', '');
-  const timeFormatted = scanDate.toLocaleTimeString('es-UY', { hour: '2-digit', minute: '2-digit', hour12: false });
-  return { ageStr, fullTimeStr: `${dateFormatted}, ${timeFormatted} hs` };
+  const dateFormatted = scanDate.toLocaleDateString(I18n.locale(), { day: 'numeric', month: 'short' }).replace('.', '');
+  const timeFormatted = scanDate.toLocaleTimeString(I18n.locale(), { hour: '2-digit', minute: '2-digit', hour12: false });
+  return { ageStr, fullTimeStr: t('age.dateTime', { date: dateFormatted, time: timeFormatted }) };
 }
 
 // Restaura el análisis guardado (el que se pasa, o el que haya guardado). Devuelve si lo restauró.
@@ -693,10 +693,10 @@ async function restoreCompletedScanIfAvailable(savedUser, savedData = null) {
       const sellersMetric = document.getElementById('cache-restore-sellers-metric');
       const matchesMetric = document.getElementById('cache-restore-matches-metric');
       const timeMetric = document.getElementById('cache-restore-time-metric');
-      if (ageSubtitle) ageSubtitle.textContent = `Análisis guardado hace ${ageStr} (${fullTimeStr})`;
-      if (sellersMetric) sellersMetric.textContent = `${data.groupedSellers.length.toLocaleString()}`;
-      if (matchesMetric) matchesMetric.textContent = `${(data.allListings || []).length.toLocaleString()} ofertas`;
-      if (timeMetric) timeMetric.textContent = `Hace ${ageStr}`;
+      if (ageSubtitle) ageSubtitle.textContent = t('restore.savedAgo', { age: ageStr, date: fullTimeStr });
+      if (sellersMetric) sellersMetric.textContent = I18n.formatNumber(data.groupedSellers.length);
+      if (matchesMetric) matchesMetric.textContent = t('common.listings', { n: (data.allListings || []).length });
+      if (timeMetric) timeMetric.textContent = t('age.ago', { age: ageStr });
       setRestoreStep(0);
       loadingScreen.style.display = 'flex';
       loadingScreen.style.opacity = '1';
@@ -753,7 +753,7 @@ async function restoreCompletedScanIfAvailable(savedUser, savedData = null) {
       sellers: state.groupedSellers.length,
       offers: state.allListings.length
     });
-    log(`✓ Análisis previo restaurado (${data.groupedSellers.length} tiendas • guardado hace ${ageStr} • ${fullTimeStr}).`, 'success');
+    log(t('restore.doneLog', { shops: data.groupedSellers.length, age: ageStr, date: fullTimeStr }), 'success');
 
     return true;
   } catch (err) {
@@ -816,7 +816,7 @@ async function initApp() {
             state.wants = cacheRepository.restorePriorityFlags(savedUser, parsed);
             if (metricWantsCount) metricWantsCount.textContent = state.wants.length;
             updateWantsTicker();
-            log(`Lista de deseos (${state.wants.length} discos) restaurada automáticamente para ${savedUser}.`, 'info');
+            log(t('restore.wantsLog', { n: state.wants.length, user: savedUser }), 'info');
           }
         }
       } catch (e) {
@@ -934,8 +934,8 @@ document.addEventListener('click', (e) => {
         if (visibleCount === 0) {
           emptyTabEl.style.display = 'block';
           emptyTabEl.innerHTML = filter === 'blocked'
-            ? '✓ No tienes vinilos bloqueados para envío a tu país.'
-            : '✓ No hay vinilos en esta categoría.';
+            ? t('nfs.emptyBlockedGeneric')
+            : t('nfs.emptyCategory');
         } else {
           emptyTabEl.style.display = 'none';
         }

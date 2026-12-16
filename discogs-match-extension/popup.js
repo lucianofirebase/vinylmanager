@@ -45,9 +45,9 @@ function showConnectedAccount(userEl, statusEl) {
     username = (saved && saved.session && saved.username) || '';
   } catch (e) {}
 
-  if (userEl) userEl.textContent = username || 'SIN CONECTAR';
+  if (userEl) userEl.textContent = username || t('popup.notConnected');
   if (statusEl) {
-    statusEl.textContent = username ? 'ACTIVO' : 'DESCONECTADO';
+    statusEl.textContent = username ? t('popup.active') : t('popup.disconnected');
     statusEl.style.color = username ? '' : '#E02B20';
   }
   if (dot) {

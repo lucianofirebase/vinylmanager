@@ -8,12 +8,12 @@
 (function () {
   // icon: Material Symbols; retry: el problema puede ser pasajero (se ofrece "Reintentar").
   const REASONS = {
-    'no-videos': { icon: 'music_off', text: 'Este disco no tiene videos para escuchar en Discogs.' },
-    'offline': { icon: 'wifi_off', text: 'Sin conexión a internet. Revisá la conexión y probá de nuevo.', retry: true },
-    'api-error': { icon: 'cloud_off', text: 'No se pudo consultar Discogs. Probá de nuevo en un rato.', retry: true },
-    'all-failed': { icon: 'block', text: (why) => `Ninguno de sus videos se puede reproducir acá (${why}).` },
-    'stopped': { icon: 'block', text: (why) => `No se pudo reproducir (${why}). Frenado tras 3 errores seguidos.` },
-    'stalled': { icon: 'hourglass_disabled', text: 'El video no carga. Revisá la conexión y probá de nuevo.', retry: true }
+    'no-videos': { icon: 'music_off', text: () => t('player.empty.noVideos') },
+    'offline': { icon: 'wifi_off', text: () => t('player.empty.offline'), retry: true },
+    'api-error': { icon: 'cloud_off', text: () => t('player.empty.apiError'), retry: true },
+    'all-failed': { icon: 'block', text: (why) => t('player.empty.allFailed', { why }) },
+    'stopped': { icon: 'block', text: (why) => t('player.empty.stopped', { why }) },
+    'stalled': { icon: 'hourglass_disabled', text: () => t('player.empty.stalled'), retry: true }
   };
 
   function createPreviewEmpty() {
@@ -29,12 +29,12 @@
       bar.querySelector('.preview-player__empty-icon .material-symbols-outlined').textContent = r.icon;
       const actions = bar.querySelector('.preview-player__actions');
       actions.innerHTML = [
-        r.retry ? '<button type="button" data-pp="retry" class="preview-player__action is-primary"><span class="material-symbols-outlined">refresh</span>Reintentar</button>' : '',
-        `<a class="preview-player__action" href="${escapeHTML(links.youtube)}" target="_blank" rel="noopener noreferrer"><span class="material-symbols-outlined">search</span><span><span class="preview-player__action-long">Buscar en </span>YouTube</span></a>`,
-        links.discogs ? `<a class="preview-player__action" href="${escapeHTML(links.discogs)}" target="_blank" rel="noopener noreferrer"><span class="material-symbols-outlined">open_in_new</span><span><span class="preview-player__action-long">Ver en </span>Discogs</span></a>` : ''
+        r.retry ? '<button type="button" data-pp="retry" class="preview-player__action is-primary"><span class="material-symbols-outlined">refresh</span>' + t('player.retry') + '</button>' : '',
+        `<a class="preview-player__action" href="${escapeHTML(links.youtube)}" target="_blank" rel="noopener noreferrer"><span class="material-symbols-outlined">search</span><span><span class="preview-player__action-long">${t('player.searchOn')} </span>YouTube</span></a>`,
+        links.discogs ? `<a class="preview-player__action" href="${escapeHTML(links.discogs)}" target="_blank" rel="noopener noreferrer"><span class="material-symbols-outlined">open_in_new</span><span><span class="preview-player__action-long">${t('player.viewOn')} </span>Discogs</span></a>` : ''
       ].join('');
       actions.hidden = false;
-      return typeof r.text === 'function' ? r.text(why) : r.text;
+      return r.text(why);
     }
 
     function hide(bar) {

@@ -51,31 +51,32 @@
     bar = document.createElement('section');
     bar.id = 'preview-player';
     bar.className = 'preview-player';
-    bar.setAttribute('aria-label', 'Pre-escucha');
+    bar.setAttribute('aria-label', t('player.label'));
+    bar.setAttribute('data-i18n-aria-label', 'player.label');
     bar.innerHTML = `
-      <div class="preview-player__video">${empty.iconMarkup}<iframe title="Pre-escucha" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+      <div class="preview-player__video">${empty.iconMarkup}<iframe title="${t('player.label')}" data-i18n-title="player.label" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
       <div class="preview-player__info">
         <div class="preview-player__title"></div>
         <div class="preview-player__meta"></div>
       </div>
       <div class="preview-player__controls">
-        <button type="button" data-pp="prev" aria-label="Tema anterior"><span class="material-symbols-outlined">skip_previous</span></button>
-        <button type="button" data-pp="toggle" class="preview-player__play" aria-label="Pausar"><span class="material-symbols-outlined">pause</span></button>
-        <button type="button" data-pp="next" aria-label="Tema siguiente"><span class="material-symbols-outlined">skip_next</span></button>
+        <button type="button" data-pp="prev" aria-label="${t('player.prev')}" data-i18n-aria-label="player.prev"><span class="material-symbols-outlined">skip_previous</span></button>
+        <button type="button" data-pp="toggle" class="preview-player__play" aria-label="${t('player.pause')}" data-i18n-aria-label="player.pause"><span class="material-symbols-outlined">pause</span></button>
+        <button type="button" data-pp="next" aria-label="${t('player.next')}" data-i18n-aria-label="player.next"><span class="material-symbols-outlined">skip_next</span></button>
       </div>
       <div class="preview-player__progress">
         <span class="preview-player__time" data-pp-time="current">0:00</span>
-        <div class="preview-player__track" data-pp="seek" role="slider" aria-label="Posición" tabindex="0"><div class="preview-player__fill"></div></div>
+        <div class="preview-player__track" data-pp="seek" role="slider" aria-label="${t('player.seek')}" data-i18n-aria-label="player.seek" tabindex="0"><div class="preview-player__fill"></div></div>
         <span class="preview-player__time" data-pp-time="duration">0:00</span>
       </div>
       ${volume.markup}
       ${empty.actionsMarkup}
-      <button type="button" data-pp="queue" class="preview-player__queue-btn" aria-label="Ver temas del disco" aria-expanded="false" aria-controls="preview-player-tracks">
+      <button type="button" data-pp="queue" class="preview-player__queue-btn" aria-label="${t('player.queue')}" data-i18n-aria-label="player.queue" aria-expanded="false" aria-controls="preview-player-tracks">
         <span class="material-symbols-outlined">queue_music</span><span class="preview-player__count">0</span>
       </button>
-      <button type="button" data-pp="close" aria-label="Cerrar reproductor"><span class="material-symbols-outlined">close</span></button>
+      <button type="button" data-pp="close" aria-label="${t('player.close')}" data-i18n-aria-label="player.close"><span class="material-symbols-outlined">close</span></button>
       <div class="preview-player__queue" id="preview-player-tracks" hidden>
-        <div class="preview-player__queue-head"><span>Temas</span><button type="button" data-pp="queue" aria-label="Plegar la lista de temas"><span class="material-symbols-outlined">expand_more</span></button></div>
+        <div class="preview-player__queue-head"><span data-i18n="player.tracks">${t('player.tracks')}</span><button type="button" data-pp="queue" aria-label="${t('player.collapse')}" data-i18n-aria-label="player.collapse"><span class="material-symbols-outlined">expand_more</span></button></div>
         <ol class="preview-player__queue-list"></ol>
       </div>`;
     document.body.appendChild(bar);
@@ -122,19 +123,19 @@
 
   // 100/101/150: ese video no existe o no se puede embeber → se saltea con aviso.
   // Otros (p. ej. 153: YouTube no acepta el sitio que lo embebe) fallan para todos los videos → se frena.
-  const YT_ERRORS = { 2: 'video no válido', 5: 'error del reproductor', 100: 'video eliminado o privado', 101: 'el autor no permite reproducirlo fuera de YouTube', 150: 'el autor no permite reproducirlo fuera de YouTube', 153: 'YouTube no acepta reproducirlo desde acá' };
+  const YT_ERRORS = { 2: 'player.yt.invalid', 5: 'player.yt.player', 100: 'player.yt.removed', 101: 'player.yt.notEmbeddable', 150: 'player.yt.notEmbeddable', 153: 'player.yt.site' };
   function onPlayerError(code) {
     const item = disc;
     const track = item && item.tracks && item.tracks[item.track];
     if (!track) return;
     track.failed = true;
     errorsInARow++;
-    const reason = YT_ERRORS[code] || 'error de YouTube';
+    const reason = t(YT_ERRORS[code] || 'player.yt.generic');
     setPlaying(false);
-    if (item.tracks.every(t => t.failed)) return showEmpty('all-failed', reason);
-    if (errorsInARow >= 3) return showEmpty('stopped', `${reason}, código ${code}`);
+    if (item.tracks.every(tr => tr.failed)) return showEmpty('all-failed', reason);
+    if (errorsInARow >= 3) return showEmpty('stopped', t('player.reasonCode', { reason, code }));
     const to = nextPlayable(item);
-    paintInfo(`Tema no disponible: ${reason} (código ${code})${to < 0 ? '' : ' · siguiente…'}`);
+    paintInfo(t('player.trackUnavailable', { reason, code }) + (to < 0 ? '' : t('player.nextSuffix')));
     if (to < 0) return;
     const at = item.track;
     setTimeout(() => { if (disc === item && item.track === at) { item.track = to; playCurrent(); } }, 1500);
@@ -167,7 +168,8 @@
     if (!bar) return;
     const btn = $('[data-pp="toggle"]');
     btn.querySelector('.material-symbols-outlined').textContent = value ? 'pause' : 'play_arrow';
-    btn.setAttribute('aria-label', value ? 'Pausar' : 'Reproducir');
+    btn.setAttribute('aria-label', value ? t('player.pause') : t('player.play'));
+    btn.setAttribute('data-i18n-aria-label', value ? 'player.pause' : 'player.play');
     markButtons();
   }
 
@@ -184,7 +186,7 @@
     if (!item) return stop();
     clearTimeout(loadTimer);
     empty.hide(bar);
-    paintInfo('Buscando videos…');
+    paintInfo(t('player.searching'));
     if (!item.tracks && tracksByRelease.has(item.releaseId)) Object.assign(item, tracksByRelease.get(item.releaseId));
     if (!item.tracks) {
       let data = null;
@@ -216,7 +218,7 @@
     const isEmpty = Boolean(empty.reasonOf(bar));
     $('.preview-player__title').textContent = !isEmpty && track && track.title ? track.title : [item.artist, item.title].filter(Boolean).join(' — ');
     $('.preview-player__meta').textContent = status ||
-      [`${item.artist ? item.artist + ' — ' : ''}${item.title}`, item.tracks ? `tema ${item.track + 1} de ${item.tracks.length}` : ''].filter(Boolean).join(' · ');
+      [`${item.artist ? item.artist + ' — ' : ''}${item.title}`, item.tracks ? t('player.trackOf', { i: item.track + 1, n: item.tracks.length }) : ''].filter(Boolean).join(' · ');
     $('.preview-player__count').textContent = String(item.tracks ? item.tracks.length : 0);
     $('.preview-player__queue-btn').hidden = item.tracks ? !item.tracks.length : Boolean(empty.reasonOf(bar));
     paintTracks();
@@ -228,21 +230,21 @@
     const tracks = (disc && disc.tracks) || [];
     const missing = (disc && disc.missing) || [];
     const note = (text) => `<span class="preview-player__queue-note">${text}</span>`;
-    const rows = tracks.map((t, i) => `
-      <li class="${i === disc.track ? 'is-current' : ''}${t.failed ? ' is-failed' : ''}">
-        <button type="button" data-pp-jump="${i}"${i === disc.track ? ' aria-current="true"' : ''}${t.failed ? ' disabled' : ''}>
-          <span class="preview-player__queue-title">${escapeHTML(t.title || `Tema ${i + 1}`)}</span>
-          ${t.failed ? note('no disponible') : ''}
+    const rows = tracks.map((tr, i) => `
+      <li class="${i === disc.track ? 'is-current' : ''}${tr.failed ? ' is-failed' : ''}">
+        <button type="button" data-pp-jump="${i}"${i === disc.track ? ' aria-current="true"' : ''}${tr.failed ? ' disabled' : ''}>
+          <span class="preview-player__queue-title">${escapeHTML(tr.title || t('player.trackN', { i: i + 1 }))}</span>
+          ${tr.failed ? note(t('player.unavailable')) : ''}
         </button>
       </li>`);
     if (missing.length) {
-      rows.push('<li class="preview-player__queue-sub">Sin video en Discogs</li>', ...missing.map(t => `
+      rows.push(`<li class="preview-player__queue-sub">${t('player.noVideoOnDiscogs')}</li>`, ...missing.map(tr => `
       <li class="is-missing" aria-disabled="true"><span class="preview-player__queue-row">
-        <span class="preview-player__queue-title">${escapeHTML(t.title)}</span>${note('sin video')}
+        <span class="preview-player__queue-title">${escapeHTML(tr.title)}</span>${note(t('player.noVideo'))}
       </span></li>`));
     }
     $('.preview-player__queue-list').innerHTML = rows.length ? rows.join('')
-      : `<li class="preview-player__queue-empty">${disc && disc.tracks ? 'Este disco no tiene videos' : 'Cargando temas…'}</li>`;
+      : `<li class="preview-player__queue-empty">${disc && disc.tracks ? t('player.noVideos') : t('player.loadingTracks')}</li>`;
   }
 
   function next() {
@@ -252,7 +254,7 @@
     // Último tema: se queda en el disco (se escucha disco por disco).
     setPlaying(false);
     if (iframe) command('pauseVideo');
-    if (item && item.tracks && item.tracks.length) paintInfo('Fin del disco');
+    if (item && item.tracks && item.tracks.length) paintInfo(t('player.end'));
   }
 
   function prev() {
@@ -299,7 +301,7 @@
   function start(item) {
     if (!item) return;
     if (state.isScanning) {
-      showToast('La pre-escucha no está disponible mientras se escanea. Esperá a que termine.', 'info', 3500);
+      showToast(t('player.scanLock'), 'info', 3500);
       return;
     }
     if (disc && disc.releaseId === item.releaseId) {
@@ -328,6 +330,8 @@
     if (scanning && disc) stop();
   }
   document.addEventListener('vsm:scanning-change', e => syncScanLock(e.detail.scanning));
+  // Cambio de idioma: los rótulos fijos tienen data-i18n-*; el texto de estado se vuelve a armar.
+  document.addEventListener('vsm:language-change', () => { if (disc && bar && !empty.reasonOf(bar)) paintInfo(); });
   if (state.isScanning) syncScanLock(true);
 
   document.addEventListener('click', e => {

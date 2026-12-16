@@ -19,7 +19,7 @@
     if (btn) {
       const isNoir = theme === 'noir';
       btn.setAttribute('aria-pressed', String(isNoir));
-      btn.title = isNoir ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro';
+      btn.title = isNoir ? t('theme.toLight') : t('theme.toDark');
       const icon = btn.querySelector('.material-symbols-outlined');
       if (icon) icon.textContent = isNoir ? 'light_mode' : 'dark_mode';
     }

@@ -29,21 +29,21 @@
             <span class="brand-text">DISCOGS MATCHER</span>
             <span class="brand-red-dash"></span>
           </div>
-          <span class="brand-sub">CRATE DIGGING INTELIGENTE</span>
+          <span class="brand-sub" data-i18n="p.crate_digging_inteligente">CRATE DIGGING INTELIGENTE</span>
         </div>
       </div>
       <span class="version-tag">PRO v2.4.1</span>
     </header>
 
     <!-- Session Status Bar -->
-    <div class="session-strip" id="session-strip" title="Gestionar sesión / Modo testing">
+    <div class="session-strip" id="session-strip" title="Gestionar sesión / Modo testing" data-i18n-title="p.gestionar_sesion_modo_testing">
       <div class="session-status">
         <span class="status-pulse-dot" id="popup-status-dot"></span>
-        <span class="status-label" id="popup-status-label">SINCRONIZADO</span>
+        <span class="status-label" id="popup-status-label" data-i18n="p.sincronizado">SINCRONIZADO</span>
       </div>
-      <div class="session-user" id="popup-user-display" title="Estado de cuenta de Discogs">
+      <div class="session-user" id="popup-user-display" title="Estado de cuenta de Discogs" data-i18n-title="p.estado_de_cuenta_de_discogs">
         <span class="material-symbols-outlined icon-user">account_circle</span>
-        <span class="user-name" id="popup-username">Conectando...</span>
+        <span class="user-name" id="popup-username" data-i18n="p.conectando">Conectando...</span>
       </div>
     </div>
 
@@ -52,15 +52,15 @@
       <div class="feature-item">
         <div class="feature-index">01</div>
         <div class="feature-copy">
-          <strong>CONSOLIDACIÓN DE ENVÍOS</strong>
-          <p>Agrupa compras para maximizar discos por tienda y minimizar fletes internacionales.</p>
+          <strong data-i18n="p.consolidacion_de_envios">CONSOLIDACIÓN DE ENVÍOS</strong>
+          <p data-i18n="p.agrupa_compras_para_maximizar_discos">Agrupa compras para maximizar discos por tienda y minimizar fletes internacionales.</p>
         </div>
       </div>
       <div class="feature-item">
         <div class="feature-index">02</div>
         <div class="feature-copy">
-          <strong>CRUCE LOCAL & DRIVE</strong>
-          <p>Compara tu Wantlist con planillas de stock de disquerías uruguayas al instante.</p>
+          <strong data-i18n="p.cruce_local_drive">CRUCE LOCAL & DRIVE</strong>
+          <p data-i18n="p.compara_tu_wantlist_con_planillas">Compara tu Wantlist con planillas de stock de disquerías uruguayas al instante.</p>
         </div>
       </div>
     </div>
@@ -69,7 +69,7 @@
     <div class="actions-group">
       <button id="open-dashboard-btn" class="btn-primary" type="button">
         <span class="material-symbols-outlined icon-btn">terminal</span>
-        <span>ABRIR DASHBOARD PRO</span>
+        <span data-i18n="p.abrir_dashboard_pro">ABRIR DASHBOARD PRO</span>
         <span class="btn-arrow">→</span>
       </button>
     </div>
@@ -80,6 +80,11 @@
     </footer>
   </div>
 
+  <script src="js/core/i18n.js"></script>
+  <script src="js/locales/es-static.js"></script>
+  <script src="js/locales/en-static.js"></script>
+  <script src="js/locales/es.js"></script>
+  <script src="js/locales/en.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>
