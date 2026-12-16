@@ -115,4 +115,6 @@
     bindMenus();
     bindFilters();
   });
+  // Otro idioma, otro largo de texto: los chips se vuelven a medir.
+  document.addEventListener('vsm:language-change', refreshFilters);
 })();

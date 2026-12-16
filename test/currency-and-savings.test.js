@@ -1,3 +1,4 @@
+require('./helpers/i18n.js');
 /**
  * Regresión: datos de precios que la app mostraba como ciertos sin serlo.
  * - Una moneda sin cotización se convertía 1 a 1 como si fueran dólares (rand, peso mexicano "MX$").

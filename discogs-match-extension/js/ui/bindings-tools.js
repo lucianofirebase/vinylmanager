@@ -29,7 +29,7 @@ function bindLoggerPanel() {
       if (statusLogs) {
         navigator.clipboard.writeText(statusLogs.innerText).then(() => {
           const orig = copyLogsBtn.innerHTML;
-          copyLogsBtn.innerHTML = '<span class="material-symbols-outlined text-[13px] text-emerald-400">check</span> Copiado';
+          copyLogsBtn.innerHTML = '<span class="material-symbols-outlined text-[13px] text-emerald-400">check</span> ' + t('log.copied');
           setTimeout(() => { copyLogsBtn.innerHTML = orig; }, 1500);
         });
       }
@@ -41,8 +41,8 @@ function bindLoggerPanel() {
       e.stopPropagation();
       if (statusLogs) statusLogs.innerHTML = '';
       logEventCount = 0;
-      if (logCountBadge) logCountBadge.textContent = '0 eventos';
-      if (logLatestTicker) logLatestTicker.textContent = 'Registro limpiado.';
+      if (logCountBadge) logCountBadge.textContent = t('log.events', { n: 0 });
+      if (logLatestTicker) logLatestTicker.textContent = t('log.cleared');
     });
   }
 }

@@ -113,12 +113,12 @@ function log(message, type = 'info') {
   console.log(`[Log] ${message}`);
   logEventCount++;
   window.logEventCount = logEventCount;
-  if (logCountBadge) logCountBadge.textContent = `${logEventCount} eventos`;
+  if (logCountBadge) logCountBadge.textContent = t('log.events', { n: logEventCount });
   if (logLatestTicker) logLatestTicker.textContent = message;
 
   if (statusLogs) {
     const p = document.createElement('p');
-    p.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+    p.textContent = `[${new Date().toLocaleTimeString(I18n.locale())}] ${message}`;
     if (type === 'error') p.style.color = '#f87171';
     else if (type === 'success') p.style.color = '#34d399';
     else p.style.color = '#e2e8f0';

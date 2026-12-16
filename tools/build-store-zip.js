@@ -7,6 +7,7 @@
  *                                                 como key.pem, para que la tienda conserve el ID actual
  *                                                 (kakkfindfpnbdppeekefacbnbjbejlio, el que acepta el Worker)
  *
+ * - Controla los límites de nombre y descripción en cada idioma de _locales/ (que va en el zip).
  * - Saca el campo "key" del manifest (la tienda no lo acepta: el ID lo fija ella o key.pem).
  * - Deja afuera lo que no es de la extensión: _metadata/, fuentes de Tailwind, generador de íconos, README,
  *   yt-relay.html (se sirve desde GitHub Pages) y cualquier .zip.
@@ -26,9 +27,20 @@ const manifest = JSON.parse(fs.readFileSync(path.join(SRC, 'manifest.json'), 'ut
 delete manifest.key;
 // Límites de la tienda: la subida falla con un error genérico si se pasan.
 const LIMITS = { name: 75, short_name: 12, description: 132 };
-for (const [field, max] of Object.entries(LIMITS)) {
-  const len = [...String(manifest[field] || '')].length;
-  if (len > max) { console.error(`manifest.json: "${field}" tiene ${len} caracteres; la Chrome Web Store acepta hasta ${max}.`); process.exit(1); }
+// Los textos "__MSG_x__" salen de _locales/<idioma>/messages.json: se controla cada idioma.
+const localesDir = path.join(SRC, '_locales');
+const locales = fs.existsSync(localesDir) ? fs.readdirSync(localesDir) : [];
+const messagesOf = (lang) => JSON.parse(fs.readFileSync(path.join(localesDir, lang, 'messages.json'), 'utf8'));
+const resolve = (value, messages) => String(value || '').replace(/__MSG_(\w+)__/g, (m, k) => {
+  if (!messages[k]) { console.error(`manifest.json: falta "${k}" en _locales.`); process.exit(1); }
+  return messages[k].message;
+});
+for (const lang of locales.length ? locales : [null]) {
+  const messages = lang ? messagesOf(lang) : {};
+  for (const [field, max] of Object.entries(LIMITS)) {
+    const len = [...resolve(manifest[field], messages)].length;
+    if (len > max) { console.error(`manifest.json${lang ? ` (${lang})` : ''}: "${field}" tiene ${len} caracteres; la Chrome Web Store acepta hasta ${max}.`); process.exit(1); }
+  }
 }
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vsm-store-'));

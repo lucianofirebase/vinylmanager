@@ -1,3 +1,4 @@
+require('./helpers/i18n.js');
 const { test, describe } = require('node:test');
 const assert = require('node:assert');
 const LocalMatcher = require('../discogs-match-extension/js/domain/local-matcher.js');

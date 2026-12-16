@@ -15,13 +15,13 @@ function updatePriorityFilterUI() {
     label.classList.add('opacity-40', 'cursor-not-allowed');
     label.classList.remove('cursor-pointer');
     filterPriorityOnly.classList.add('cursor-not-allowed');
-    label.setAttribute('data-tooltip', 'No has marcado ningún disco como favorito (★)');
+    label.setAttribute('data-tooltip', t('fav.noneTip'));
   } else {
     filterPriorityOnly.disabled = false;
     label.classList.remove('opacity-40', 'cursor-not-allowed');
     label.classList.add('cursor-pointer');
     filterPriorityOnly.classList.remove('cursor-not-allowed');
-    label.setAttribute('data-tooltip', 'Mostrar únicamente tiendas con discos prioritarios ★');
+    label.setAttribute('data-tooltip', t('h.mostrar_unicamente_tiendas_con_discos'));
     
     // User preference from localStorage (default to false if not set)
     const saved = localStorage.getItem('filter_priority_only');
@@ -81,7 +81,7 @@ function animateCounter(elementId, startVal, endVal, duration = 800) {
     const progress = Math.min(elapsed / duration, 1);
     const easeProgress = 1 - (1 - progress) * (1 - progress);
     const currentVal = Math.floor(startVal + (endVal - startVal) * easeProgress);
-    el.textContent = currentVal.toLocaleString();
+    el.textContent = I18n.formatNumber(currentVal);
     
     if (progress < 1) {
       requestAnimationFrame(step);
@@ -115,7 +115,7 @@ function renderWantsListInManager(resetPage = false) {
   });
 
   if (filteredWants.length === 0) {
-    wantsListGrid.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: var(--tertiary); padding: 30px;" class="text-body-md font-mono text-xs uppercase text-muted-graphite">No se encontraron vinilos en la búsqueda.</p>`;
+    wantsListGrid.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: var(--tertiary); padding: 30px;" class="text-body-md font-mono text-xs uppercase text-muted-graphite">${t('wants.noSearchResults')}</p>`;
     if (paginationBar) {
       paginationBar.style.display = 'none';
       paginationBar.innerHTML = '';
@@ -168,7 +168,7 @@ function renderWantsListInManager(resetPage = false) {
         <p class="text-zinc-400 text-[10px] leading-tight">${escapeHTML(displayArtist)}</p>
       </div>
       <div class="record-card-top-actions absolute top-2 right-2 flex items-center gap-1 z-10">
-        <button type="button" class="record-star-btn ${item.isPriority ? 'active' : ''}" aria-label="Priorizar disco" data-tooltip="${item.isPriority ? 'Quitar de prioritarios' : 'Destacar disco favorito'}" data-tooltip-pos="top">
+        <button type="button" class="record-star-btn ${item.isPriority ? 'active' : ''}" aria-label="${t('wants.starAria')}" data-tooltip="${item.isPriority ? t('wants.unstar') : t('wants.star')}" data-tooltip-pos="top">
           <span class="material-symbols-outlined star-icon" style="font-variation-settings: 'FILL' ${item.isPriority ? 1 : 0};">star</span>
         </button>
       </div>
@@ -224,7 +224,7 @@ function renderWantsListInManager(resetPage = false) {
       if (starCheckbox) starCheckbox.checked = item.isPriority;
       if (starBtn) {
         starBtn.classList.toggle('active', item.isPriority);
-        starBtn.setAttribute('data-tooltip', item.isPriority ? 'Quitar de prioritarios' : 'Destacar disco favorito');
+        starBtn.setAttribute('data-tooltip', item.isPriority ? t('wants.unstar') : t('wants.star'));
         starBtn.title = item.isPriority ? 'Quitar prioridad' : 'Marcar como prioritario';
         if (item.isPriority) {
           starBtn.classList.add('star-pop-anim');
@@ -300,15 +300,15 @@ function renderWantsPaginationBar(container, totalItems, totalPages, startIndex,
     if (p === wantsCurrentPage) {
       return `
         <button type="button" class="w-8 h-8 flex items-center justify-center bg-pitch-black text-pure-white font-mono font-extrabold text-xs border border-pitch-black shadow-xs cursor-default relative"
-          data-tooltip="Página actual (${p})" data-tooltip-pos="top">
+          data-tooltip="${t('page.current', { p })}" data-tooltip-pos="top">
           <span class="absolute top-0 left-0 right-0 h-0.5 bg-prada-red"></span>
           ${p}
         </button>
       `;
     }
     return `
-      <button type="button" class="wants-page-btn w-8 h-8 flex items-center justify-center bg-pure-white hover:bg-surface-low text-pitch-black font-mono font-semibold text-xs border border-hairline-dark hover:border-pitch-black transition-colors cursor-pointer" data-page="${p}" title="Ir a la página ${p}"
-        data-tooltip="Ir a la página ${p}" data-tooltip-pos="top">
+      <button type="button" class="wants-page-btn w-8 h-8 flex items-center justify-center bg-pure-white hover:bg-surface-low text-pitch-black font-mono font-semibold text-xs border border-hairline-dark hover:border-pitch-black transition-colors cursor-pointer" data-page="${p}" title="${t('page.goTo', { p })}"
+        data-tooltip="${t('page.goTo', { p })}" data-tooltip-pos="top">
         ${p}
       </button>
     `;
@@ -316,13 +316,13 @@ function renderWantsPaginationBar(container, totalItems, totalPages, startIndex,
 
   const sizes = [24, 48, 96, 'all'];
   const sizeChipsHtml = sizes.map(s => {
-    const label = s === 'all' ? 'TODOS' : s;
+    const label = s === 'all' ? t('page.all') : s;
     const isSelected = wantsPageSize === s || (s === 'all' && wantsPageSize === 'all');
     if (isSelected) {
-      return `<span class="bg-pitch-black text-pure-white font-mono font-bold text-[10px] px-2.5 py-1 uppercase tracking-wider select-none" data-tooltip="Mostrando actualmente ${s === 'all' ? 'todos los' : s} discos por página" data-tooltip-pos="top">${label}</span>`;
+      return `<span class="bg-pitch-black text-pure-white font-mono font-bold text-[10px] px-2.5 py-1 uppercase tracking-wider select-none" data-tooltip="${s === 'all' ? t('page.showingAll') : t('page.showingN', { n: s })}" data-tooltip-pos="top">${label}</span>`;
     }
     return `<button type="button" class="wants-size-btn bg-pure-white hover:bg-surface-low text-pitch-black font-mono text-[10px] font-semibold px-2.5 py-1 uppercase tracking-wider border-l border-hairline-dark transition-colors cursor-pointer" data-size="${s}"
-      data-tooltip="Mostrar ${s === 'all' ? 'todos los' : s} discos por página" data-tooltip-pos="top">${label}</button>`;
+      data-tooltip="${s === 'all' ? t('page.showAll') : t('page.showN', { n: s })}" data-tooltip-pos="top">${label}</button>`;
   }).join('');
 
   container.innerHTML = `
@@ -330,46 +330,46 @@ function renderWantsPaginationBar(container, totalItems, totalPages, startIndex,
       <!-- Left: Item Count & Range Info -->
       <div class="flex items-center gap-2 text-xs text-muted-graphite tracking-wide">
         <span class="inline-block w-2 h-2 bg-prada-red shrink-0 shadow-xs"></span>
-        <span>MOSTRANDO <strong class="text-pitch-black font-bold font-mono">${totalItems === 0 ? 0 : startIndex + 1} - ${endIndex}</strong> DE <strong class="text-pitch-black font-bold font-mono">${totalItems}</strong> DISCOS</span>
+        <span>${t('page.range', { from: `<strong class="text-pitch-black font-bold font-mono">${totalItems === 0 ? 0 : startIndex + 1} - ${endIndex}</strong>`, total: `<strong class="text-pitch-black font-bold font-mono">${totalItems}</strong>` })}</span>
         <span class="text-neutral-400">|</span>
-        <span>PÁGINA <strong class="text-pitch-black font-bold font-mono">${wantsCurrentPage}</strong> DE <strong class="text-pitch-black font-bold font-mono">${totalPages}</strong></span>
+        <span>${t('page.of', { page: `<strong class="text-pitch-black font-bold font-mono">${wantsCurrentPage}</strong>`, total: `<strong class="text-pitch-black font-bold font-mono">${totalPages}</strong>` })}</span>
       </div>
 
       <!-- Center: Navigation Buttons (Previous, Chips, Next) -->
       <div class="flex items-center gap-1.5 flex-wrap justify-center">
         <!-- First Page -->
-        <button type="button" class="wants-page-btn px-2 h-8 border border-hairline-dark bg-pure-white hover:bg-surface-low text-pitch-black text-xs font-mono font-bold uppercase transition-colors hover:border-pitch-black disabled:opacity-25 disabled:pointer-events-none cursor-pointer flex items-center justify-center" data-page="1" ${wantsCurrentPage === 1 ? 'disabled' : ''} title="Primera página"
-          data-tooltip="Ir a la primera página" data-tooltip-pos="top">
+        <button type="button" class="wants-page-btn px-2 h-8 border border-hairline-dark bg-pure-white hover:bg-surface-low text-pitch-black text-xs font-mono font-bold uppercase transition-colors hover:border-pitch-black disabled:opacity-25 disabled:pointer-events-none cursor-pointer flex items-center justify-center" data-page="1" ${wantsCurrentPage === 1 ? 'disabled' : ''} title="${t('page.first')}"
+          data-tooltip="${t('page.firstTip')}" data-tooltip-pos="top">
           <span class="material-symbols-outlined text-[16px] leading-none">first_page</span>
         </button>
 
         <!-- Previous -->
-        <button type="button" class="wants-page-btn px-2.5 h-8 border border-hairline-dark bg-pure-white hover:bg-surface-low text-pitch-black text-xs font-mono font-bold uppercase transition-colors hover:border-pitch-black disabled:opacity-25 disabled:pointer-events-none cursor-pointer flex items-center gap-1" data-page="${wantsCurrentPage - 1}" ${wantsCurrentPage === 1 ? 'disabled' : ''} title="Página anterior"
-          data-tooltip="Página anterior" data-tooltip-pos="top">
+        <button type="button" class="wants-page-btn px-2.5 h-8 border border-hairline-dark bg-pure-white hover:bg-surface-low text-pitch-black text-xs font-mono font-bold uppercase transition-colors hover:border-pitch-black disabled:opacity-25 disabled:pointer-events-none cursor-pointer flex items-center gap-1" data-page="${wantsCurrentPage - 1}" ${wantsCurrentPage === 1 ? 'disabled' : ''} title="${t('page.prev')}"
+          data-tooltip="${t('page.prev')}" data-tooltip-pos="top">
           <span class="material-symbols-outlined text-[15px] leading-none">chevron_left</span>
-          <span class="hidden sm:inline text-[10px] tracking-wider">ANT</span>
+          <span class="hidden sm:inline text-[10px] tracking-wider">${t('page.prevShort')}</span>
         </button>
 
         <!-- Page Chips -->
         ${chipsHtml}
 
         <!-- Next -->
-        <button type="button" class="wants-page-btn px-2.5 h-8 border border-hairline-dark bg-pure-white hover:bg-surface-low text-pitch-black text-xs font-mono font-bold uppercase transition-colors hover:border-pitch-black disabled:opacity-25 disabled:pointer-events-none cursor-pointer flex items-center gap-1" data-page="${wantsCurrentPage + 1}" ${wantsCurrentPage === totalPages ? 'disabled' : ''} title="Página siguiente"
-          data-tooltip="Página siguiente" data-tooltip-pos="top">
-          <span class="hidden sm:inline text-[10px] tracking-wider">SIG</span>
+        <button type="button" class="wants-page-btn px-2.5 h-8 border border-hairline-dark bg-pure-white hover:bg-surface-low text-pitch-black text-xs font-mono font-bold uppercase transition-colors hover:border-pitch-black disabled:opacity-25 disabled:pointer-events-none cursor-pointer flex items-center gap-1" data-page="${wantsCurrentPage + 1}" ${wantsCurrentPage === totalPages ? 'disabled' : ''} title="${t('page.next')}"
+          data-tooltip="${t('page.next')}" data-tooltip-pos="top">
+          <span class="hidden sm:inline text-[10px] tracking-wider">${t('page.nextShort')}</span>
           <span class="material-symbols-outlined text-[15px] leading-none">chevron_right</span>
         </button>
 
         <!-- Last Page -->
-        <button type="button" class="wants-page-btn px-2 h-8 border border-hairline-dark bg-pure-white hover:bg-surface-low text-pitch-black text-xs font-mono font-bold uppercase transition-colors hover:border-pitch-black disabled:opacity-25 disabled:pointer-events-none cursor-pointer flex items-center justify-center" data-page="${totalPages}" ${wantsCurrentPage === totalPages ? 'disabled' : ''} title="Última página (${totalPages})"
-          data-tooltip="Ir a la última página (${totalPages})" data-tooltip-pos="top">
+        <button type="button" class="wants-page-btn px-2 h-8 border border-hairline-dark bg-pure-white hover:bg-surface-low text-pitch-black text-xs font-mono font-bold uppercase transition-colors hover:border-pitch-black disabled:opacity-25 disabled:pointer-events-none cursor-pointer flex items-center justify-center" data-page="${totalPages}" ${wantsCurrentPage === totalPages ? 'disabled' : ''} title="${t('page.last', { n: totalPages })}"
+          data-tooltip="${t('page.lastTip', { n: totalPages })}" data-tooltip-pos="top">
           <span class="material-symbols-outlined text-[16px] leading-none">last_page</span>
         </button>
       </div>
 
       <!-- Right: Page Size Selector -->
       <div class="flex items-center gap-2 text-xs">
-        <span class="text-muted-graphite uppercase text-[10px] tracking-wider font-mono hidden md:inline">VER:</span>
+        <span class="text-muted-graphite uppercase text-[10px] tracking-wider font-mono hidden md:inline">${t('page.view')}</span>
         <div class="inline-flex border border-hairline-dark overflow-hidden">
           ${sizeChipsHtml}
         </div>
@@ -462,8 +462,8 @@ function populateCountryFilter() {
   const sortedCountries = Array.from(uniqueMap.values()).sort((a, b) => a.localeCompare(b));
 
   // Build options HTML
-  let optionsHtml = `<option value="all">Cualquier país</option>`;
-  optionsHtml += `<option value="Europe">Europa (Región)</option>`;
+  let optionsHtml = `<option value="all" data-i18n="h.cualquier_pais">${t('h.cualquier_pais')}</option>`;
+  optionsHtml += `<option value="Europe">${t('filter.europe')}</option>`;
 
   sortedCountries.forEach(countryName => {
     optionsHtml += `<option value="${escapeHTML(countryName)}">${escapeHTML(countryName)}</option>`;
@@ -539,7 +539,7 @@ function buildSellerListingRowsHtml(activeListings, seller, priorityIds, searchQ
     const isHiddenStyle = pageNumber > 1 ? 'display: none;' : '';
     const wantInfo = (state.wants || []).find(w => String(w.id) === String(list.releaseId)) || { title: 'Unknown Title', artist: 'Unknown Artist' };
     const isPriority = priorityIds.some(pid => String(pid) === String(list.releaseId));
-    const starHtml = isPriority ? `<span class="text-prada-red mr-1" title="Disco prioritario">★</span>` : '';
+    const starHtml = isPriority ? `<span class="text-prada-red mr-1" title="${t('wants.priority')}">★</span>` : '';
     const coverRaw = wantInfo.image || wantInfo.cover || wantInfo.thumb || wantInfo.coverImage || wantInfo.cover_image || list.image || '';
     const coverThumb = typeof upgradeDiscogsImageUrl === 'function' ? upgradeDiscogsImageUrl(coverRaw) : coverRaw;
     const imgHtml = coverThumb
@@ -575,16 +575,16 @@ function buildSellerListingRowsHtml(activeListings, seller, priorityIds, searchQ
       <div class="seller-listing-row ${rowHighlightClass} grid grid-cols-12 gap-4 items-center px-4 py-3.5 border border-hairline-light hover:border-prada-blue bg-ivory-warm/40 transition-colors cursor-pointer" data-seller="${escapeHTML(seller.name)}" data-page="${pageNumber}" style="${isHiddenStyle}">
         <div class="col-span-4 flex items-center gap-3">
           <input checked="" class="h-4 w-4 border-hairline-dark text-prada-red shrink-0 focus:ring-0 cursor-pointer" type="checkbox"
-            data-tooltip="Incluir o excluir este disco del cálculo de subtotal y envío" data-tooltip-pos="top"/>
+            data-tooltip="${t('row.includeTip')}" data-tooltip-pos="top"/>
           <div class="w-12 h-12 bg-bone border border-hairline-light shrink-0 overflow-hidden relative group/img cursor-pointer"
             data-action="inspect" data-seller="${escapeHTML(seller.name)}" data-release-id="${list.releaseId}" data-listing-id="${list.listingId || ''}"
-            data-tooltip="Click para ver estado, comentarios y escuchar audio" data-tooltip-pos="top">
+            data-tooltip="${t('row.inspectTip')}" data-tooltip-pos="top">
             ${imgHtml}
           </div>
           <div class="flex flex-col min-w-0 font-mono">
             <span class="font-sans font-bold text-xs sm:text-sm tracking-tight text-pitch-black uppercase truncate hover:text-prada-red transition-colors cursor-pointer ${titleHighlightClass}"
               data-action="inspect" data-seller="${escapeHTML(seller.name)}" data-release-id="${list.releaseId}" data-listing-id="${list.listingId || ''}"
-              data-tooltip="Click para ver estado, comentarios y escuchar audio" data-tooltip-pos="top">
+              data-tooltip="${t('row.inspectTip')}" data-tooltip-pos="top">
               ${starHtml}${formattedTitle}
             </span>
             <span class="text-[10px] text-muted-graphite uppercase truncate mt-0.5">${escapeHTML(labelText || 'DISCOGS MARKETPLACE ITEM')}</span>
@@ -599,18 +599,18 @@ function buildSellerListingRowsHtml(activeListings, seller, priorityIds, searchQ
         </div>
         <div class="col-span-2 text-right font-mono text-[11px]">
           ${knownListingShipping(list) !== null
-            ? `<span class="text-muted-graphite line-through text-[10px] block" data-tooltip="Envío que informa Discogs si comprás solo este disco" data-tooltip-pos="top">${formatPrice(knownListingShipping(list), list.currency)}</span>`
-            : `<span class="text-muted-graphite line-through text-[10px] block" data-tooltip="Discogs no informa el envío de este disco: es una estimación de la app si lo comprás solo" data-tooltip-pos="top">≈ ${formatPrice(calculateSellerShipping(seller, [list]), seller.currency)}</span>`}
-          <span class="font-bold text-prada-emerald block" data-tooltip="Costo prorrateado de envío por disco comprando este lote agrupado" data-tooltip-pos="top">LOTE: ${formatPrice(bundleItemShipping, seller.currency)}</span>
+            ? `<span class="text-muted-graphite line-through text-[10px] block" data-tooltip="${t('row.shipKnownTip')}" data-tooltip-pos="top">${formatPrice(knownListingShipping(list), list.currency)}</span>`
+            : `<span class="text-muted-graphite line-through text-[10px] block" data-tooltip="${t('row.shipEstTip')}" data-tooltip-pos="top">≈ ${formatPrice(calculateSellerShipping(seller, [list]), seller.currency)}</span>`}
+          <span class="font-bold text-prada-emerald block" data-tooltip="${t('row.bundleTip')}" data-tooltip-pos="top">${t('row.bundle')} ${formatPrice(bundleItemShipping, seller.currency)}</span>
         </div>
         <div class="col-span-2 flex justify-center gap-1">
           <button type="button" class="preview-btn" data-preview-release="${escapeHTML(String(list.releaseId))}" data-preview-title="${escapeHTML(titleLabel)}" data-preview-artist="${escapeHTML(artistLabel)}" data-preview-cover="${escapeHTML(coverThumb || '')}"
-            aria-label="Escuchar ${escapeHTML(titleLabel)}" data-tooltip="Escuchar los temas de este disco" data-tooltip-pos="left">
+            aria-label="${t('row.listenAria', { title: escapeHTML(titleLabel) })}" data-tooltip="${t('row.listenTip')}" data-tooltip-pos="left">
             <span class="material-symbols-outlined">play_arrow</span>
           </button>
           ${renderRescanReleaseButton(list.releaseId)}
-          <a href="${escapeHTML(discogsOfferUrl(list))}" target="_blank" class="w-7 h-7 border border-hairline-light hover:border-prada-blue hover:text-prada-blue flex items-center justify-center text-pitch-black transition-colors" title="Ver Oferta"
-            data-tooltip="Abrir esta oferta específica del vendedor en Discogs" data-tooltip-pos="left">
+          <a href="${escapeHTML(discogsOfferUrl(list))}" target="_blank" class="w-7 h-7 border border-hairline-light hover:border-prada-blue hover:text-prada-blue flex items-center justify-center text-pitch-black transition-colors" title="${t('row.openListing')}"
+            data-tooltip="${t('row.openListingTip')}" data-tooltip-pos="left">
             <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
           </a>
         </div>
@@ -754,7 +754,7 @@ function showResultsView() {
 // resultados: antes, al abrir la app con la lista guardada, decía "0 discos".
 function updateWantsTicker() {
   const tickerWants = document.getElementById('ticker-wants-count');
-  if (tickerWants) tickerWants.textContent = `${(state.wants || []).length} DISCOS`;
+  if (tickerWants) tickerWants.textContent = t('ticker.records', { n: (state.wants || []).length });
 }
 
 function updateResultsTickers(filtered) {
@@ -763,13 +763,11 @@ function updateResultsTickers(filtered) {
   if (tickerSellers) tickerSellers.textContent = `${filtered.length}`;
   const tickerMatches = document.getElementById('ticker-matches-count');
   const totalOffersCount = filtered.reduce((s, sel) => s + (sel.listings?.length || 0), 0);
-  if (tickerMatches) tickerMatches.textContent = `${totalOffersCount.toLocaleString()}`;
+  if (tickerMatches) tickerMatches.textContent = I18n.formatNumber(totalOffersCount);
   const selectionSummary = document.getElementById('selection-sellers-summary');
   if (selectionSummary) {
     const n = filtered.length;
-    selectionSummary.textContent = n === 1
-      ? '1 tienda con discos de tu lista.'
-      : `${n} tiendas con discos de tu lista.`;
+    selectionSummary.textContent = t('results.summary', { n });
   }
 
   if (window.Motion) {

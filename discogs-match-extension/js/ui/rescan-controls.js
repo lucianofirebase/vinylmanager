@@ -5,7 +5,7 @@
 
 // Botón ↻ de un disco. extraClass permite ajustar el tamaño según la fila.
 function renderRescanReleaseButton(releaseId, extraClass = 'w-8 h-8') {
-  return `<button type="button" class="btn-rescan-release ${extraClass} border border-hairline-light hover:border-pitch-black flex items-center justify-center text-pitch-black transition-colors cursor-pointer disabled:opacity-50" data-release-id="${escapeHTML(String(releaseId))}" aria-label="Reescanear este disco" data-tooltip="Volver a consultar Discogs para este disco (sin caché)" data-tooltip-pos="left"><span class="material-symbols-outlined text-[15px] pointer-events-none">refresh</span></button>`;
+  return `<button type="button" class="btn-rescan-release ${extraClass} border border-hairline-light hover:border-pitch-black flex items-center justify-center text-pitch-black transition-colors cursor-pointer disabled:opacity-50" data-release-id="${escapeHTML(String(releaseId))}" aria-label="${t('rescan.releaseAria')}" data-tooltip="${t('rescan.releaseTip')}" data-tooltip-pos="left"><span class="material-symbols-outlined text-[15px] pointer-events-none">refresh</span></button>`;
 }
 
 // Discos de la wantlist que tienen en venta esas tiendas (sin repetir).
@@ -21,7 +21,7 @@ function wantsOfSeller(sellerName) {
 // targets: elementos que se están actualizando; se ven desenfocados con un barrido animado mientras dura.
 async function runRescanFromButton(btn, items, doneMessage, targets = []) {
   if (state.isScanning) {
-    showToast('Ya hay un escaneo en curso. Esperá a que termine.', 'info', 3000);
+    showToast(t('rescan.busy'), 'info', 3000);
     return;
   }
   if (items.length === 0) return;
@@ -45,8 +45,8 @@ async function runRescanFromButton(btn, items, doneMessage, targets = []) {
     const done = await rescanReleases(items, showProgress);
     showToast(doneMessage(done), 'success', 3500);
   } catch (e) {
-    log(`Error al reescanear: ${e.message}`, 'error');
-    showToast(`No se pudo reescanear: ${e.message}`, 'error', 4000);
+    log(t('rescan.errorLog', { msg: e.message }), 'error');
+    showToast(t('rescan.errorToast', { msg: e.message }), 'error', 4000);
   } finally {
     refreshing.forEach(el => {
       el.classList.remove('is-refreshing');
@@ -72,12 +72,12 @@ async function runRescanFromButton(btn, items, doneMessage, targets = []) {
 // Consulta rápida de stock (marketplace/stats): cuántas copias hay en venta en el mundo y desde qué precio,
 // sin reescanear. No dice si envían al país del comprador: para eso está REESCANEAR.
 function stockCheckBadge(stats) {
-  if (stats.blocked) return '<span class="stock-check-badge font-mono text-[9px] font-bold uppercase border border-hairline-dark px-1.5 py-0.5">⛔ Bloqueado para la venta en Discogs</span>';
+  if (stats.blocked) return '<span class="stock-check-badge font-mono text-[9px] font-bold uppercase border border-hairline-dark px-1.5 py-0.5">' + t('stock.blocked') + '</span>';
   if (stats.numForSale > 0) {
-    const from = stats.lowestPrice ? ` · desde ${escapeHTML(formatPrice(stats.lowestPrice.value, stats.lowestPrice.currency))}` : '';
-    return `<span class="stock-check-badge is-available font-mono text-[9px] font-bold uppercase border px-1.5 py-0.5">🟢 ${stats.numForSale} en venta en el mundo${from} · reescaneá para ver envío</span>`;
+    const from = stats.lowestPrice ? t('stock.from', { price: escapeHTML(formatPrice(stats.lowestPrice.value, stats.lowestPrice.currency)) }) : '';
+    return `<span class="stock-check-badge is-available font-mono text-[9px] font-bold uppercase border px-1.5 py-0.5">${t('stock.available', { n: stats.numForSale, from })}</span>`;
   }
-  return '<span class="stock-check-badge font-mono text-[9px] font-bold uppercase border border-hairline-dark px-1.5 py-0.5 text-muted-graphite">Sigue sin copias</span>';
+  return '<span class="stock-check-badge font-mono text-[9px] font-bold uppercase border border-hairline-dark px-1.5 py-0.5 text-muted-graphite">' + t('stock.none') + '</span>';
 }
 
 async function runStockCheck(btn, wants, container) {
@@ -88,7 +88,7 @@ async function runStockCheck(btn, wants, container) {
   let back = 0;
   let failed = 0;
   for (let i = 0; i < wants.length; i++) {
-    labelEl.textContent = `CONSULTANDO ${i + 1}/${wants.length}`;
+    labelEl.textContent = t('stock.checking', { i: i + 1, total: wants.length });
     const w = wants[i];
     const row = container && container.querySelector(`.not-for-sale-row[data-release-id="${CSS.escape(String(w.id))}"]`);
     try {
@@ -100,14 +100,14 @@ async function runStockCheck(btn, wants, container) {
       }
     } catch (e) {
       failed++;
-      log(`[Stock] No se pudo consultar ${w.id}: ${e.message}`, 'error');
+      log(t('stock.errorLog', { id: w.id, msg: e.message }), 'error');
     }
   }
   if (btn.isConnected) { labelEl.textContent = original; btn.disabled = false; }
   const msg = back > 0
-    ? `${back} de ${wants.length} discos tienen copias en venta en el mundo. Reescanealos para ver si envían a tu país.`
-    : `Ninguno de los ${wants.length} discos volvió a tener copias en venta.`;
-  showToast(failed ? `${msg} (${failed} no se pudieron consultar)` : msg, back > 0 ? 'success' : 'info', 5000);
+    ? t('stock.back', { back, total: wants.length })
+    : t('stock.noneBack', { total: wants.length });
+  showToast(failed ? t('stock.failed', { msg, failed }) : msg, back > 0 ? 'success' : 'info', 5000);
   return back;
 }
 
@@ -122,11 +122,11 @@ if (typeof document !== 'undefined') {
     if (releaseBtn) {
       const id = releaseBtn.getAttribute('data-release-id');
       const want = (state.wants || []).find(w => String(w.id) === String(id));
-      runRescanFromButton(releaseBtn, want ? [want] : [], () => `Disco actualizado: ${want.artist} — ${want.title}`,
+      runRescanFromButton(releaseBtn, want ? [want] : [], () => t('rescan.releaseDone', { artist: want.artist, title: want.title }),
         [releaseBtn.closest('.seller-listing-row, .not-for-sale-row')]);
     } else {
       const name = sellerBtn.getAttribute('data-seller-name');
-      runRescanFromButton(sellerBtn, wantsOfSeller(name), (n) => `${name}: ${n} discos actualizados`,
+      runRescanFromButton(sellerBtn, wantsOfSeller(name), (n) => t('rescan.sellerDone', { seller: name, n }),
         [sellerBtn.closest('.seller-card')]);
     }
   }, true);

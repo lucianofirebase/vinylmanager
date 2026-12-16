@@ -153,7 +153,7 @@ function bindWantlistManagerAndScan() {
   // Escaneo completo en vivo de toda la lista, sin preguntar (botón "Escanear de nuevo" de esa línea).
   function startFullLiveRescan() {
     dismissCachedNotification();
-    showToast('Iniciando re-análisis en vivo del marketplace...', 'action', 3000);
+    showToast(t('rescan.liveToast'), 'action', 3000);
     syncCacheState(false);
     startMarketplaceScan();
   }
@@ -170,7 +170,7 @@ function bindWantlistManagerAndScan() {
       e.preventDefault();
       const sellers = state.visibleSellers || [];
       runRescanFromButton(btnRescanResults, wantsOfSellers(sellers),
-        (n) => `${n} discos actualizados de ${sellers.length} tiendas`,
+        (n) => t('rescan.resultsDone', { n, shops: sellers.length }),
         [document.getElementById('results-grid'), document.getElementById('smart-purchase-card')]);
     });
   }

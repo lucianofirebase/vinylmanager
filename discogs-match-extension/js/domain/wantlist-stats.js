@@ -88,7 +88,7 @@
     // Países: cuántos discos distintos se consiguen desde cada país (y cuántas tiendas).
     const countryMap = new Map();
     valid.forEach(l => {
-      const country = String(l.shipsFrom || '').trim() || 'Sin dato';
+      const country = String(l.shipsFrom || '').trim() || t('common.noData');
       if (!countryMap.has(country)) countryMap.set(country, { country, releaseIds: new Set(), sellerNames: new Set() });
       const c = countryMap.get(country);
       c.releaseIds.add(String(l.releaseId));

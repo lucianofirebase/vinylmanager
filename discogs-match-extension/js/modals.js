@@ -168,6 +168,13 @@ function openSettingsModal() {
 
 }
 
+// Nombre de una moneda en el idioma activo (currency.<CÓDIGO>); si no hay traducción, el de CURRENCY_MAP.
+function currencyDisplayName(info) {
+  const key = 'currency.' + info.code;
+  const name = t(key);
+  return name === key ? (info.name || info.code) : name;
+}
+
 function updateSettingsExchangeRateUI(currencyCode) {
   const rateContainer = document.getElementById('settings-rate-container');
   const rateTitle = document.getElementById('settings-rate-title');
@@ -181,15 +188,15 @@ function updateSettingsExchangeRateUI(currencyCode) {
 
   if (curr === 'USD') {
     if (rateContainer) rateContainer.style.display = 'flex';
-    if (rateTitle) rateTitle.textContent = 'Cotización Dólar (USD por 1 USD):';
-    if (rateSubtitle) rateSubtitle.textContent = 'Moneda base de referencia (1 USD = 1.00 USD)';
+    if (rateTitle) rateTitle.textContent = t('rate.title', { code: 'USD' });
+    if (rateSubtitle) rateSubtitle.textContent = t('rate.base');
     if (rateSymbol) rateSymbol.textContent = '$';
     rateInput.value = '1.0';
     rateInput.disabled = true;
   } else {
     if (rateContainer) rateContainer.style.display = 'flex';
-    if (rateTitle) rateTitle.textContent = `Cotización Dólar (${currInfo.code} por 1 USD):`;
-    if (rateSubtitle) rateSubtitle.textContent = `Usado para convertir precios en ${currInfo.name || currInfo.code}`;
+    if (rateTitle) rateTitle.textContent = t('rate.title', { code: currInfo.code });
+    if (rateSubtitle) rateSubtitle.textContent = t('rate.usedFor', { currency: currencyDisplayName(currInfo) });
     if (rateSymbol) rateSymbol.textContent = currInfo.symbol || '$';
     rateInput.disabled = false;
     
@@ -342,7 +349,7 @@ function applySettingsFromModal() {
     }
   }
 
-  showToast('Ajustes y preferencias guardados con éxito', 'success');
+  showToast(t('settings.saved'), 'success');
   if (countryChanged) warnIfScanCountryDiffers(selectedCountry);
 
   closeSettingsModal();
@@ -363,7 +370,7 @@ function clearScanCacheAction() {
     }
     keysToRemove.forEach(k => localStorage.removeItem(k));
     localStorage.removeItem('remember_scan_cache_choice');
-    showToast(`Caché liberado: ${keysToRemove.length} elementos eliminados`, 'info');
+    showToast(t('settings.cacheFreed', { n: keysToRemove.length }), 'info');
   }
 
 }
@@ -444,7 +451,7 @@ function resetDefaultSettingsAction() {
     if (typeof calculateAndRenderStats === 'function') calculateAndRenderStats();
   }
 
-  showToast('Ajustes restablecidos a sus valores predeterminados', 'info');
+  showToast(t('settings.reset'), 'info');
 }
 
 // Texto que una planilla tomaría como fórmula (=, +, -, @, tab, CR al principio): un título o vendedor de Discogs
@@ -472,12 +479,12 @@ function escapeCSVCell(val) {
 }
 
 function generateWantsTSV(items = (state.wants || [])) {
-  const headers = ['Artista', 'Título', 'Año', 'Prioritario (★)', 'Discogs ID', 'Imagen Cover', 'URL Discogs'];
+  const headers = ['csv.artist', 'csv.title', 'csv.year', 'csv.priority', 'csv.discogsId', 'csv.cover', 'csv.discogsUrl'].map(k => t(k));
   const rows = items.map(item => [
     item.artist || '',
     item.title || '',
     item.year || '',
-    item.isPriority ? '★ SÍ' : 'NO',
+    item.isPriority ? t('csv.yesStar') : t('csv.no'),
     item.id || '',
     item.image || '',
     `https://www.discogs.com/release/${item.id}`
@@ -487,12 +494,12 @@ function generateWantsTSV(items = (state.wants || [])) {
 }
 
 function generateWantsCSV(items = (state.wants || [])) {
-  const headers = ['Artista', 'Título', 'Año', 'Prioritario (★)', 'Discogs ID', 'URL Discogs'];
+  const headers = ['csv.artist', 'csv.title', 'csv.year', 'csv.priority', 'csv.discogsId', 'csv.discogsUrl'].map(k => t(k));
   const rows = items.map(item => [
     escapeCSVCell(item.artist || ''),
     escapeCSVCell(item.title || ''),
     escapeCSVCell(item.year || ''),
-    escapeCSVCell(item.isPriority ? 'SÍ' : 'NO'),
+    escapeCSVCell(item.isPriority ? t('csv.yes') : t('csv.no')),
     escapeCSVCell(item.id || ''),
     escapeCSVCell(`https://www.discogs.com/release/${item.id}`)
   ]);
@@ -502,7 +509,7 @@ function generateWantsCSV(items = (state.wants || [])) {
 }
 
 function generateOffersCSV(listings = (state.allListings || [])) {
-  const headers = ['Vendedor', 'País Vendedor', 'Reputación Vendedor', 'Artista', 'Título', 'Estado Vinilo', 'Estado Tapa', 'Precio', 'Moneda', 'Envío Estimado USD', 'Total Estimado USD', 'Link Oferta'];
+  const headers = ['csv.seller', 'csv.sellerCountry', 'csv.sellerRating', 'csv.artist', 'csv.title', 'csv.media', 'csv.sleeve', 'csv.price', 'csv.currency', 'csv.estShipping', 'csv.estTotal', 'csv.link'].map(k => t(k));
   const rows = listings.map(l => [
     escapeCSVCell(l.sellerName || ''),
     escapeCSVCell(l.sellerCountry || ''),
@@ -528,7 +535,7 @@ async function handleCopySheetsAction() {
   
   let textToCopy = '';
   if (scope === 'offers' && state.allListings && state.allListings.length > 0) {
-    const headers = ['Vendedor', 'País', 'Reputación', 'Artista', 'Título', 'Estado Vinilo', 'Precio', 'Envío USD', 'Total USD', 'Link Oferta'];
+    const headers = ['csv.seller', 'csv.country', 'csv.rating', 'csv.artist', 'csv.title', 'csv.media', 'csv.price', 'csv.shippingUsd', 'csv.totalUsd', 'csv.link'].map(k => t(k));
     const rows = state.allListings.map(l => [
       l.sellerName || '', l.sellerCountry || '', l.sellerRating ? `${l.sellerRating}%` : '',
       l.artist || '', l.releaseTitle || '', l.condition || '', l.price || 0,
@@ -542,7 +549,7 @@ async function handleCopySheetsAction() {
       targetWants = targetWants.filter(w => w.isPriority);
     }
     if (targetWants.length === 0) {
-      alert('No hay discos en esta selección para exportar.');
+      alert(t('export.empty'));
       return;
     }
     textToCopy = generateWantsTSV(targetWants);
@@ -556,7 +563,7 @@ async function handleCopySheetsAction() {
       setTimeout(() => { toastMsg.style.display = 'none'; }, 5000);
     }
   } else {
-    alert('No se pudo copiar automáticamente. Podés usar la opción de Descargar CSV.');
+    alert(t('export.copyFailed'));
   }
 }
 
@@ -576,7 +583,7 @@ function handleDownloadCsvAction() {
       targetWants = targetWants.filter(w => w.isPriority);
     }
     if (targetWants.length === 0) {
-      alert('No hay discos en esta selección para exportar.');
+      alert(t('export.empty'));
       return;
     }
     const csvData = generateWantsCSV(targetWants);
@@ -629,9 +636,9 @@ function openScanCacheModal(e) {
   const scanCacheModal = document.getElementById('scan-cache-modal');
   if (!state.wants || state.wants.length === 0) {
     if (typeof showToast === 'function') {
-      showToast('Tu Wantlist no tiene vinilos cargados. Sincroniza tu lista en el Paso 03 antes de escanear.', 'warning', 4500);
+      showToast(t('scan.noWants'), 'warning', 4500);
     } else {
-      alert('Tu Wantlist no tiene vinilos cargados. Carga tus deseos en el Paso 03 antes de escanear.');
+      alert(t('scan.noWants'));
     }
     return;
   }
@@ -671,7 +678,7 @@ function prepareScanCountryStep() {
   if (!step || !select) return needsCountry;
   if (select.options.length === 0 && buyerCountry) {
     select.innerHTML = buyerCountry.innerHTML;
-    if (select.options[0] && !select.options[0].value) select.options[0].textContent = 'Elegí tu país…';
+    if (select.options[0] && !select.options[0].value) select.options[0].textContent = t('scan.chooseCountry');
   }
   step.style.display = needsCountry ? '' : 'none';
   const setEnabled = (enabled) => modeButtons.forEach(b => {
@@ -711,18 +718,10 @@ window.closeAllModals = closeAllModals;
 // QUICK INSPECTOR & YOUTUBE AUDIO PREVIEW
 // ==========================================
 
+// Clave de traducción de cada estado Goldmine (textos en js/locales: grade.*).
 const GOLDMINE_DESCRIPTIONS = {
-  'M': 'Mint (M): Disco absolutamente nuevo, precintado o sin ninguna reproducción.',
-  'NM': 'Near Mint (NM): Prácticamente perfecto. Sin marcas perceptibles, reproduce sin ruidos de fondo.',
-  'VG+': 'Very Good Plus (VG+): Mínimas señales de uso superficiales. No afecta la reproducción; sonido claro.',
-  'VG': 'Very Good (VG): Marcas visibles y ruido superficial suave en partes lentas, sin saltos.',
-  'G+': 'Good Plus (G+): Desgaste moderado, ruido de fondo constante pero reproduce completo.',
-  'G': 'Good (G): Desgaste pronunciado, posibles saltos o ruidos notorios.',
-  'F': 'Fair (F): Estado muy deteriorado.',
-  'P': 'Poor (P): Disco rayado o inutilizado.',
-  'GENERIC': 'Funda genérica de distribuidora.',
-  'NO_COVER': 'Sin funda (No Cover): se vende solo el disco.',
-  'NOT_GRADED': 'Sin calificar (Not Graded): el vendedor no indicó el estado.'
+  'M': 'grade.M', 'NM': 'grade.NM', 'VG+': 'grade.VGp', 'VG': 'grade.VG', 'G+': 'grade.Gp', 'G': 'grade.G',
+  'F': 'grade.F', 'P': 'grade.P', 'GENERIC': 'grade.generic', 'NO_COVER': 'grade.noCover', 'NOT_GRADED': 'grade.notGraded'
 };
 
 // Descripción de un estado de Discogs ("Near Mint (NM or M-)", "Generic", ...). El grado sale de
@@ -730,11 +729,11 @@ const GOLDMINE_DESCRIPTIONS = {
 // "Near Mint" caía en Mint (por la M) y una funda "Generic" en Good (por la G).
 function goldmineDescription(cond) {
   const text = String(cond || '');
-  if (/Generic/i.test(text)) return GOLDMINE_DESCRIPTIONS.GENERIC;
-  if (/No Cover/i.test(text)) return GOLDMINE_DESCRIPTIONS.NO_COVER;
-  if (/Not Graded/i.test(text)) return GOLDMINE_DESCRIPTIONS.NOT_GRADED;
+  if (/Generic/i.test(text)) return t(GOLDMINE_DESCRIPTIONS.GENERIC);
+  if (/No Cover/i.test(text)) return t(GOLDMINE_DESCRIPTIONS.NO_COVER);
+  if (/Not Graded/i.test(text)) return t(GOLDMINE_DESCRIPTIONS.NOT_GRADED);
   const grade = DiscogsParser.gradeFromText(text);
-  return (grade && GOLDMINE_DESCRIPTIONS[grade]) || `Condición reportada: ${text}`;
+  return (grade && GOLDMINE_DESCRIPTIONS[grade]) ? t(GOLDMINE_DESCRIPTIONS[grade]) : t('grade.reported', { text });
 }
 
 const inspectorReleaseCache = new Map();
@@ -757,12 +756,12 @@ async function openQuickInspector(sellerName, releaseId, listingId = null) {
   const wantInfo = (state.wants || []).find(w => String(w.id) === String(releaseId)) || {};
 
   // Resolve Title, Artist, Image, Year, Label
-  const title = wantInfo.title || listing?.releaseTitle || listing?.title || 'Disco sin título';
-  const artist = wantInfo.artist || listing?.releaseArtist || listing?.artist || 'Artista Desconocido';
+  const title = wantInfo.title || listing?.releaseTitle || listing?.title || t('inspector.untitled');
+  const artist = wantInfo.artist || listing?.releaseArtist || listing?.artist || t('inspector.unknownArtist');
   const rawCover = wantInfo.image || wantInfo.cover || listing?.image || '';
   const coverUrl = typeof upgradeDiscogsImageUrl === 'function' ? upgradeDiscogsImageUrl(rawCover) : rawCover;
   const year = wantInfo.year || listing?.year || '—';
-  const formats = wantInfo.formats || 'Vinilo';
+  const formats = wantInfo.formats || t('smart.vinylFallback');
   const labels = wantInfo.labels || [wantInfo.label, wantInfo.catno].filter(Boolean).join(' • ') || 'Marketplace Item';
 
   // Populate basic header
@@ -811,7 +810,7 @@ async function openQuickInspector(sellerName, releaseId, listingId = null) {
       commentsBox.classList.remove('text-muted-graphite', 'italic');
       commentsBox.classList.add('text-pitch-black');
     } else {
-      commentsBox.innerHTML = `<em>El vendedor no incluyó notas específicas para esta copia.</em>`;
+      commentsBox.innerHTML = `<em>${t('inspector.noNotes')}</em>`;
       commentsBox.classList.remove('text-pitch-black');
       commentsBox.classList.add('text-muted-graphite', 'italic');
     }
@@ -824,12 +823,12 @@ async function openQuickInspector(sellerName, releaseId, listingId = null) {
   const btnOffer = document.getElementById('inspector-btn-discogs-offer');
 
   const sName = sellerName || listing?.sellerName || 'Tienda';
-  const shipsFrom = seller?.shipsFrom || listing?.shipsFrom || 'Internacional';
+  const shipsFrom = seller?.shipsFrom || listing?.shipsFrom || t('inspector.international');
   const rating = seller?.rating !== undefined ? seller.rating : (listing?.rating || 100);
   const ratingCount = seller?.ratingCount || listing?.ratingCount || 0;
 
   if (sellerNameEl) sellerNameEl.textContent = sName;
-  if (sellerMetaEl) sellerMetaEl.textContent = `Envíos desde ${shipsFrom} • ${rating}% positivo (${ratingCount.toLocaleString()} votos)`;
+  if (sellerMetaEl) sellerMetaEl.textContent = t('inspector.sellerMeta', { from: shipsFrom, rating, votes: I18n.formatNumber(ratingCount) });
   if (itemPriceEl && listing) {
     itemPriceEl.textContent = formatPrice(listing.priceVal, listing.currency);
   }
@@ -859,12 +858,12 @@ async function openQuickInspector(sellerName, releaseId, listingId = null) {
     placeholder.style.display = 'flex';
     placeholder.innerHTML = `
       <span class="material-symbols-outlined text-4xl text-prada-red animate-pulse">headphones</span>
-      <span id="inspector-player-status" class="text-xs uppercase font-mono font-bold tracking-wider">Cargando pistas de audio...</span>
+      <span id="inspector-player-status" class="text-xs uppercase font-mono font-bold tracking-wider">${t('h.cargando_pistas_de_audio')}</span>
     `;
   }
-  if (nowPlaying) nowPlaying.textContent = 'Buscando canciones y pistas de audio...';
+  if (nowPlaying) nowPlaying.textContent = t('inspector.searchingTracks');
   if (videoCountEl) videoCountEl.textContent = '0';
-  if (videosList) videosList.innerHTML = '<p class="text-[10px] text-muted-graphite p-2 font-mono">Buscando en Discogs...</p>';
+  if (videosList) videosList.innerHTML = `<p class="text-[10px] text-muted-graphite p-2 font-mono">${t('inspector.searchingDiscogs')}</p>`;
 
   // Open modal smoothly
   modal.style.display = 'flex';
@@ -914,7 +913,7 @@ function renderInspectorGenres(genres = [], styles = []) {
   ];
 
   if (allTags.length === 0) {
-    container.innerHTML = `<span class="text-[9px] text-muted-graphite font-mono uppercase px-1">GÉNERO: VINILO / SIN ESPECIFICAR</span>`;
+    container.innerHTML = `<span class="text-[9px] text-muted-graphite font-mono uppercase px-1">${t('inspector.noGenre')}</span>`;
     return;
   }
 
@@ -979,7 +978,7 @@ async function loadReleaseAudioAndGenres(releaseId, artist, title) {
     if (videosList) {
       videosList.innerHTML = videos.map((v, i) => {
         const vId = extractYouTubeId(v.uri);
-        const vTitle = v.title || `Pista #${i + 1}`;
+        const vTitle = v.title || t('inspector.trackN', { i: i + 1 });
         const durationStr = v.duration ? `${Math.floor(v.duration / 60)}:${String(v.duration % 60).padStart(2, '0')}` : '';
         return `
           <button type="button" class="btn-select-video w-full text-left p-2 border border-hairline-light bg-pure-white hover:border-prada-red hover:bg-red-50/30 flex items-center justify-between gap-2 transition-colors cursor-pointer group" data-video-id="${escapeHTML(vId)}" data-video-title="${escapeHTML(vTitle)}">
@@ -1016,22 +1015,22 @@ async function loadReleaseAudioAndGenres(releaseId, artist, title) {
   } else {
     // Sin videos, o Discogs no respondió (no es lo mismo: lo segundo se arregla reintentando).
     const failed = !releaseData;
-    const message = failed ? 'No se pudo consultar Discogs' : 'Este disco no tiene videos';
+    const message = failed ? t('inspector.discogsFailed') : t('player.noVideos');
     const links = ReleaseTracks.searchLinks({ releaseId, artist, title });
     if (placeholder) {
       placeholder.style.display = 'flex';
       placeholder.innerHTML = `
         <span class="material-symbols-outlined text-3xl text-muted-graphite">${failed ? 'cloud_off' : 'music_off'}</span>
         <span class="text-xs uppercase font-mono font-bold text-pure-white">${message}</span>
-        <span class="text-[10px] text-muted-graphite font-sans text-center max-w-[280px]">${failed ? 'Revisá la conexión y volvé a abrir el disco.' : 'Discogs no tiene videos cargados para esta edición.'}</span>
+        <span class="text-[10px] text-muted-graphite font-sans text-center max-w-[280px]">${failed ? t('inspector.checkConnection') : t('inspector.noVideosEdition')}</span>
         <a href="${escapeHTML(links.youtube)}" target="_blank" rel="noopener noreferrer" class="mt-2 px-3 py-1.5 bg-prada-red hover:bg-prada-red-dark text-pure-white text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 shadow-2xs">
-          <span>Buscar en YouTube</span>
+          <span>${t('inspector.searchYoutube')}</span>
           <span class="material-symbols-outlined text-[13px]">open_in_new</span>
         </a>
       `;
     }
     if (nowPlaying) nowPlaying.textContent = message;
-    if (videosList) videosList.innerHTML = `<p class="text-[10px] text-muted-graphite p-3 font-mono text-center">${failed ? 'No se pudieron cargar los videos.' : 'No hay videos asociados a este disco.'}</p>`;
+    if (videosList) videosList.innerHTML = `<p class="text-[10px] text-muted-graphite p-3 font-mono text-center">${failed ? t('inspector.videosFailed') : t('inspector.noVideosLinked')}</p>`;
   }
 }
 

@@ -92,7 +92,7 @@
           if (sellerDiscogsId && sellerDiscogsId === want.id) {
             isMatch = true;
             matchScore = 100;
-            matchReason = '🆔 Coincidencia por Discogs ID';
+            matchReason = t('match.id');
           } else {
             const normWantArtist = normalizeText(want.artist);
             const normWantTitle = normalizeText(want.title);
@@ -100,17 +100,17 @@
             if (normSellerArtist && normSellerTitle && normWantArtist === normSellerArtist && normWantTitle === normSellerTitle) {
               isMatch = true;
               matchScore = 98;
-              matchReason = '🎯 Coincidencia exacta de Artista y Título';
+              matchReason = t('match.exact');
             } else if (normSellerTitle && normWantArtist && normWantTitle && normSellerTitle.includes(normWantArtist) && normSellerTitle.includes(normWantTitle)) {
               isMatch = true;
               matchScore = 90;
-              matchReason = '🔍 Coincidencia de Artista y Título en columna';
+              matchReason = t('match.column');
             } else if (normWantArtist && normWantTitle) {
               const normWantCombined = `${normWantArtist} ${normWantTitle}`;
               if (normCombined && (normCombined.includes(normWantCombined) || normWantCombined.includes(normCombined))) {
                 isMatch = true;
                 matchScore = 85;
-                matchReason = '✨ Coincidencia difusa de nombre';
+                matchReason = t('match.fuzzy');
               } else {
                 const wantWords = normWantCombined.split(' ').filter(w => w.length > 2);
                 const sellerWords = normCombined.split(' ').filter(w => w.length > 2);
@@ -120,7 +120,7 @@
                   if (ratio >= 0.75 && shared.length >= 2) {
                     isMatch = true;
                     matchScore = Math.round(ratio * 90);
-                    matchReason = `💡 Coincidencia parcial (${Math.round(ratio * 100)}% palabras clave)`;
+                    matchReason = t('match.partial', { pct: Math.round(ratio * 100) });
                   }
                 }
               }

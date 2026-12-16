@@ -8,7 +8,7 @@
 (function (global) {
   let queue = Promise.resolve();
 
-  function show(message, { confirm = false, confirmLabel = 'Entendido', cancelLabel = 'Cancelar', danger = false } = {}) {
+  function show(message, { confirm = false, confirmLabel = t('dialog.ok'), cancelLabel = t('dialog.cancel'), danger = false } = {}) {
     return new Promise(resolve => {
       const back = document.createElement('div');
       back.className = 'app-dialog-backdrop';
@@ -21,7 +21,7 @@
           </div>
         </div>`;
       back.querySelector('.app-dialog__text').textContent = String(message == null ? '' : message);
-      back.querySelector('[data-act="ok"]').textContent = confirm ? confirmLabel : 'Entendido';
+      back.querySelector('[data-act="ok"]').textContent = confirm ? confirmLabel : t('dialog.ok');
       const cancelBtn = back.querySelector('[data-act="cancel"]');
       if (cancelBtn) cancelBtn.textContent = cancelLabel;
       const previous = document.activeElement;
@@ -57,5 +57,5 @@
   }
 
   global.alert = function (message) { enqueue(message); };
-  global.appConfirm = function (message, opts = {}) { return enqueue(message, Object.assign({ confirm: true, confirmLabel: 'Aceptar' }, opts)); };
+  global.appConfirm = function (message, opts = {}) { return enqueue(message, Object.assign({ confirm: true, confirmLabel: t('dialog.accept') }, opts)); };
 })(typeof window !== 'undefined' ? window : globalThis);

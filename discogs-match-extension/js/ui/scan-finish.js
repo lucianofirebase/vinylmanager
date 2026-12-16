@@ -19,7 +19,7 @@ function setScanPanelPhase(phase, detail) {
   card.classList.add('is-finishing');
   card.classList.toggle('is-done', phase === 'done');
   const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
-  set('status-title', phase === 'done' ? 'Análisis completo' : 'Casi listo');
+  set('status-title', phase === 'done' ? t('scan.finish.done') : t('scan.finish.almost'));
   set('progress-text', detail || '');
   set('progress-percent', '100%');
   const bar = document.getElementById('progress-bar');

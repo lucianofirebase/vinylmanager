@@ -11,7 +11,7 @@ function getShippingPolicyService() {
 // Nombre del país como lo muestra el selector de país de envío ("Brazil" → "Brasil").
 function shippingCountryLabel(country) {
   const value = String(country || '').trim();
-  if (!value) return 'tu país';
+  if (!value) return t('ship.yourCountry');
   const select = typeof document !== 'undefined' ? document.getElementById('buyer-country') : null;
   const option = select ? Array.from(select.options).find(o => o.value === value) : null;
   return (option && option.textContent.replace(/\s*\([A-Z]{2,3}\)\s*$/, '').trim()) || value;
@@ -61,35 +61,35 @@ function buildShippingPolicyBadgeHtml(policy, buyerCountryVal) {
   const state = shippingPolicyState(policy, buyerCountryVal);
 
   if (state === 'loading') {
-    return shippingStatusChip('loading', `<span class="text-[11px]" aria-hidden="true">⏳</span><span>Consultando envío a ${country}…</span>`,
-      'Consultando la política de envío del vendedor en Discogs');
+    return shippingStatusChip('loading', `<span class="text-[11px]" aria-hidden="true">⏳</span><span>${t('ship.checking', { country })}</span>`,
+      t('ship.checkingTip'));
   }
 
   if (state === 'no_ships') {
-    return shippingStatusChip('no-ships', `<span aria-hidden="true">✗</span><span>No envía a ${country}</span>`,
-      'Según su política de envío en Discogs, este vendedor no envía a tu país');
+    return shippingStatusChip('no-ships', `<span aria-hidden="true">✗</span><span>${t('ship.noShips', { country })}</span>`,
+      t('ship.noShipsTip'));
   }
 
   if (state === 'unknown') {
     const reason = policy.httpStatus === 401
-      ? 'Conectá tu cuenta de Discogs para ver la política de envío del vendedor.'
-      : `La política de envío no dice si envía a tu país${policy.error ? ` (${policy.error})` : ''}. Consultalo con el vendedor en Discogs.`;
-    return shippingStatusChip('unknown', `<span aria-hidden="true">?</span><span>Envío a ${country}: a consultar</span>`, reason);
+      ? t('ship.unknown401')
+      : t('ship.unknownTip', { error: policy.error ? ` (${policy.error})` : '' });
+    return shippingStatusChip('unknown', `<span aria-hidden="true">?</span><span>${t('ship.unknown', { country })}</span>`, reason);
   }
 
   const cheapest = cheapestShippingMethod(policy);
   const cost = cheapest
-    ? (cheapest.price === 0 ? ' · gratis' : ` · desde ${escapeHTML(typeof formatPrice === 'function' ? formatPrice(cheapest.price, cheapest.currency || policy.currency) : `${cheapest.currency || policy.currency || ''} ${cheapest.price}`)}`)
+    ? (cheapest.price === 0 ? t('ship.costFree') : t('ship.costFrom', { price: '' }) + `${escapeHTML(typeof formatPrice === 'function' ? formatPrice(cheapest.price, cheapest.currency || policy.currency) : `${cheapest.currency || policy.currency || ''} ${cheapest.price}`)}`)
     : '';
-  const shipsChip = shippingStatusChip('ships', `<span aria-hidden="true">✓</span><span>Envía a ${country}${cost}</span>`,
-    cheapest ? `Envío más barato informado por el vendedor (${cheapest.name || 'estándar'})` : 'El vendedor envía a tu país; el costo lo calcula Discogs al comprar');
+  const shipsChip = shippingStatusChip('ships', `<span aria-hidden="true">✓</span><span>${t('ship.ships', { country })}${cost}</span>`,
+    cheapest ? t('ship.cheapestTip', { method: cheapest.name || t('ship.standard') }) : t('ship.shipsTip'));
 
   if (policy.freeShipping && policy.freeShippingMinimum != null) {
     const formatted = policy.formattedFreeShippingMinimum || `${policy.currency || 'EUR'} ${policy.freeShippingMinimum}`;
     return `<span class="inline-flex items-center gap-1.5 flex-wrap">
       ${shipsChip}
-      <span class="inline-flex items-center gap-1 border border-emerald-400 bg-emerald-50 text-emerald-900 px-2 py-0.5 text-[9.5px] font-mono uppercase font-bold shadow-2xs" data-tooltip="Envío gratis garantizado para compras mayores a este importe" data-tooltip-pos="top">
-        <span>🚚 Envío gratis desde ${escapeHTML(formatted)}</span>
+      <span class="inline-flex items-center gap-1 border border-emerald-400 bg-emerald-50 text-emerald-900 px-2 py-0.5 text-[9.5px] font-mono uppercase font-bold shadow-2xs" data-tooltip="${t('ship.freeTip')}" data-tooltip-pos="top">
+        <span>🚚 ${t('ship.freeFrom', { amount: escapeHTML(formatted) })}</span>
       </span>
     </span>`;
   }
@@ -171,7 +171,7 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
           shipsToCountry: false,
           freeShipping: false,
           status: 'error',
-          error: 'ID de vendedor no disponible'
+          error: t('ship.noSellerId')
         };
         updateSellerShippingBadgeInDOM(seller.name, seller.shippingPolicy, targetCountry);
         continue;
@@ -189,7 +189,7 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
             amount: policy.freeShippingMinimum,
             currency: policy.currency || 'USD',
             scope: 'asp_banner',
-            raw: `Envío gratis desde ${policy.formattedFreeShippingMinimum || policy.freeShippingMinimum}`
+            raw: t('ship.freeFrom', { amount: policy.formattedFreeShippingMinimum || policy.freeShippingMinimum })
           };
           seller.freeShippingThreshold = seller.aspBannerThreshold;
           let thresholdInSellerCurrency = seller.freeShippingThreshold.amount;

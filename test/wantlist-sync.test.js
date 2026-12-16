@@ -1,5 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
+require('./helpers/i18n.js');
 const WantlistSync = require('../discogs-match-extension/js/domain/wantlist-sync.js');
 
 const W = (...ids) => ids.map(id => ({ id }));

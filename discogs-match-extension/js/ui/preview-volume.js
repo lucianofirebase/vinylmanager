@@ -22,8 +22,8 @@
 
     const markup = `
       <div class="preview-player__volume">
-        <button type="button" data-pp-vol="mute" aria-label="Silenciar"><span class="material-symbols-outlined">volume_up</span></button>
-        <div class="preview-player__track preview-player__vol-track" data-pp-vol="slider" role="slider" aria-label="Volumen"
+        <button type="button" data-pp-vol="mute" aria-label="${t('player.mute')}" data-i18n-aria-label="player.mute"><span class="material-symbols-outlined">volume_up</span></button>
+        <div class="preview-player__track preview-player__vol-track" data-pp-vol="slider" role="slider" aria-label="${t('player.volume')}" data-i18n-aria-label="player.volume"
           aria-valuemin="0" aria-valuemax="100" tabindex="0"><div class="preview-player__vol-fill"></div></div>
       </div>`;
 
@@ -32,7 +32,8 @@
       const silent = vol.muted || vol.level === 0;
       root.querySelector('[data-pp-vol="mute"] .material-symbols-outlined').textContent =
         silent ? 'volume_off' : (vol.level < 50 ? 'volume_down' : 'volume_up');
-      root.querySelector('[data-pp-vol="mute"]').setAttribute('aria-label', silent ? 'Activar sonido' : 'Silenciar');
+      root.querySelector('[data-pp-vol="mute"]').setAttribute('aria-label', silent ? t('player.unmute') : t('player.mute'));
+      root.querySelector('[data-pp-vol="mute"]').setAttribute('data-i18n-aria-label', silent ? 'player.unmute' : 'player.mute');
       root.querySelector('.preview-player__vol-fill').style.width = `${silent ? 0 : vol.level}%`;
       const slider = root.querySelector('[data-pp-vol="slider"]');
       slider.setAttribute('aria-valuenow', String(silent ? 0 : vol.level));

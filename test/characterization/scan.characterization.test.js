@@ -78,7 +78,7 @@ describe('caracterización: startMarketplaceScan', () => {
     assert.deepStrictEqual(r.noAccount, { scanned: 0, isScanning: false });
     assert.strictEqual(r.ok.scanned, 1, 'con país y cuenta conectada escanea');
     // Ya no hay token personal: la única forma es la cuenta conectada ("Conectar con Discogs").
-    assert.deepStrictEqual(r.alerts, ['Por favor selecciona tu país de destino antes de escanear.', 'Conectá tu cuenta de Discogs antes de escanear: en Ajustes, tocá "Conectar con Discogs".']);
+    assert.deepStrictEqual(r.alerts, ['Por favor seleccioná tu país de destino antes de escanear.', 'Conectá tu cuenta de Discogs antes de escanear: en Ajustes, tocá "Conectar con Discogs".']);
   });
 
   test('lotes, discos, ofertas, vendedores, sesión e interfaz por escenario', async () => {

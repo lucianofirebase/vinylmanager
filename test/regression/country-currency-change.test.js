@@ -190,7 +190,7 @@ describe('cambiar país y moneda con vendedores ya analizados', () => {
       return { toasts: window.__toasts, ship: state.groupedSellers.find(s => s.name === 'ny').estimatedShipping };
     })()`);
     const msg = r.toasts.map(t => t.msg).join(' | ');
-    assert.match(msg, /Germany/);
+    assert.match(msg, /Alemania/); // nombre del país como lo muestra el selector (idioma activo)
     assert.doesNotMatch(msg, /Uruguay|\$U/);
     // 24 USD → 22.08 EUR
     assert.match(msg, /€22\.08/);

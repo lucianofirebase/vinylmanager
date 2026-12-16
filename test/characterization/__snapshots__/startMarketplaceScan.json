@@ -596,12 +596,12 @@
     "cleared": 0,
     "completedSaves": 0,
     "alerts": [
-      "Tu sesión en Discogs ha expirado o requiere resolver una verificación de navegador."
+      "Tu sesión en Discogs expiró o requiere resolver una verificación de navegador."
     ],
     "toasts": [
       [
         "error",
-        "Sesión de Discogs expirada. Inicia sesión en Discogs y presiona \"Reanudar\"."
+        "Sesión de Discogs expirada. Iniciá sesión en Discogs y presioná \"Reanudar\"."
       ]
     ],
     "policies": [

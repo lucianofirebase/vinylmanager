@@ -23,7 +23,7 @@ function setRestoreStep(index) {
   const bar = document.getElementById('cache-restore-progress-bar');
   if (bar && steps.length) bar.style.width = `${Math.round((Math.min(index + 0.5, steps.length) / steps.length) * 100)}%`;
   const status = document.getElementById('cache-restore-status-text');
-  if (status) status.textContent = index < steps.length ? `${steps[index].textContent.trim()}…` : 'Listo';
+  if (status) status.textContent = index < steps.length ? `${steps[index].textContent.trim()}…` : t('restore.ready');
 }
 
 // Muestra el paso, deja que se pinte, corre work() y completa el tiempo mínimo del paso.
@@ -63,8 +63,8 @@ function showRestoredScanStrip({ dateText, ageText, sellers, offers }) {
   const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
   set('cached-notice-datetime', dateText);
   set('cached-notice-age', ageText);
-  set('cached-notice-sellers', Number(sellers).toLocaleString('es-UY'));
-  set('cached-notice-matches', Number(offers).toLocaleString('es-UY'));
+  set('cached-notice-sellers', I18n.formatNumber(sellers));
+  set('cached-notice-matches', I18n.formatNumber(offers));
   strip.style.display = 'flex';
   clearTimeout(restoredStripShowTimer);
   restoredStripShowTimer = setTimeout(() => strip.classList.add('is-visible'), 16);
@@ -90,8 +90,8 @@ function showRestoreOffer({ dateText, ageText, sellers, offers, alone = false },
   const set = (key, text) => { const el = strip.querySelector(`[data-offer="${key}"]`); if (el) el.textContent = text; };
   set('date', dateText);
   set('age', ageText);
-  set('sellers', Number(sellers).toLocaleString('es-UY'));
-  set('offers', Number(offers).toLocaleString('es-UY'));
+  set('sellers', I18n.formatNumber(sellers));
+  set('offers', I18n.formatNumber(offers));
   strip.querySelector('#btn-restore-offer-accept').onclick = () => { hideRestoreOffer(); onAccept(); };
   strip.querySelector('#btn-restore-offer-dismiss').onclick = () => { hideRestoreOffer(); if (onDismiss) onDismiss(); };
   strip.style.display = 'flex';

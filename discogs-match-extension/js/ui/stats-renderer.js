@@ -138,25 +138,25 @@ function calculateAndRenderStats() {
       const worldCount = getWorldCount(w);
       const locations = w.unshippableLocations || [];
       const locationsText = locations.length > 0
-        ? `<span class="badge-seller-countries font-mono text-[9px] text-muted-graphite uppercase" title="Vendedores ubicados en: ${escapeHTML(locations.join(', '))}">📍 ${escapeHTML(locations.slice(0, 3).join(', '))}${locations.length > 3 ? ' +' + (locations.length - 3) : ''}</span>`
+        ? `<span class="badge-seller-countries font-mono text-[9px] text-muted-graphite uppercase" title="${t('nfs.sellersIn', { list: escapeHTML(locations.join(', ')) })}">📍 ${escapeHTML(locations.slice(0, 3).join(', '))}${locations.length > 3 ? ' +' + (locations.length - 3) : ''}</span>`
         : '';
       
       const badgeHtml = isUnverified
         ? `<div class="flex items-center gap-1.5 mt-1">
-             <span class="badge-unverified font-mono text-[9px] font-bold uppercase bg-surface-low text-muted-graphite border border-hairline-light px-1.5 py-0.5" title="Este disco todavía no se escaneó o su escaneo falló. Volvé a escanear para saber si hay copias.">⏳ Sin verificar · volvé a escanear</span>
+             <span class="badge-unverified font-mono text-[9px] font-bold uppercase bg-surface-low text-muted-graphite border border-hairline-light px-1.5 py-0.5" title="${t('nfs.unverifiedTip')}">⏳ ${t('nfs.unverified')}</span>
            </div>`
         : isBlocked
         ? `<div class="flex items-center flex-wrap gap-1.5 mt-1">
-             <span class="badge-shipping-blocked font-mono text-[9px] font-bold uppercase bg-amber-50 text-amber-800 border border-amber-300 px-1.5 py-0.5">🌍 ${worldCount > 0 ? worldCount + ' en venta' : 'En venta'} · Sin envío a ${escapeHTML(buyerCountryVal)}</span>
+             <span class="badge-shipping-blocked font-mono text-[9px] font-bold uppercase bg-amber-50 text-amber-800 border border-amber-300 px-1.5 py-0.5">🌍 ${worldCount > 0 ? t('nfs.forSaleN', { n: worldCount }) : t('nfs.forSale')} · ${t('nfs.noShipTo', { country: escapeHTML(shippingCountryLabel(buyerCountryVal)) })}</span>
              ${locationsText}
            </div>`
         : `<div class="flex items-center gap-1.5 mt-1">
-             <span class="badge-truly-unavailable font-mono text-[9px] font-bold uppercase bg-prada-red-bg text-prada-red border border-prada-red/40 px-1.5 py-0.5">🚫 0 en venta en Discogs</span>
+             <span class="badge-truly-unavailable font-mono text-[9px] font-bold uppercase bg-prada-red-bg text-prada-red border border-prada-red/40 px-1.5 py-0.5">🚫 ${t('nfs.zero')}</span>
            </div>`;
 
       const discogsBtn = (isBlocked || isUnverified)
-        ? `<a href="https://www.discogs.com/sell/release/${w ? w.id : ''}?limit=100" target="_blank" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1 shadow-2xs" title="Ver copias en venta en otros países"><span>OFERTAS (${!isUnverified && worldCount > 0 ? worldCount : '↗'})</span><span class="material-symbols-outlined text-[12px]">open_in_new</span></a>`
-        : `<a href="https://www.discogs.com/release/${w ? w.id : ''}" target="_blank" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1 shadow-2xs" title="Ver ficha técnica en Discogs"><span>FICHA DISCOGS</span><span class="material-symbols-outlined text-[12px]">open_in_new</span></a>`;
+        ? `<a href="https://www.discogs.com/sell/release/${w ? w.id : ''}?limit=100" target="_blank" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1 shadow-2xs" title="${t('nfs.otherCountriesTip')}"><span>${t('nfs.listings')} (${!isUnverified && worldCount > 0 ? worldCount : '↗'})</span><span class="material-symbols-outlined text-[12px]">open_in_new</span></a>`
+        : `<a href="https://www.discogs.com/release/${w ? w.id : ''}" target="_blank" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1 shadow-2xs" title="${t('nfs.releaseTip')}"><span>${t('nfs.release')}</span><span class="material-symbols-outlined text-[12px]">open_in_new</span></a>`;
 
       return `
         <div class="not-for-sale-row shrink-0 flex items-center justify-between p-3 border border-hairline-light bg-pure-white hover:border-pitch-black transition-all shadow-2xs font-mono" data-category="${isUnverified ? 'pending' : (isBlocked ? 'blocked' : 'zero')}" data-release-id="${w ? escapeHTML(String(w.id)) : ''}">
@@ -165,8 +165,8 @@ function calculateAndRenderStats() {
               ${(!w || !w.image) ? `<span class="flex items-center justify-center h-full text-muted-graphite"><span class="material-symbols-outlined text-lg">album</span></span>` : ''}
             </div>
             <div class="not-for-sale-text text-left min-w-0 flex-1">
-              <span class="not-for-sale-title font-sans font-extrabold text-xs uppercase tracking-tight text-pitch-black block truncate" title="${escapeHTML(w ? w.title : '')}">${escapeHTML(w ? w.title : 'Desconocido')}</span>
-              <span class="not-for-sale-artist text-[10px] text-muted-graphite uppercase tracking-wider block truncate mt-0.5" title="${escapeHTML(w ? w.artist : '')}">${escapeHTML(w ? w.artist : 'Desconocido')}</span>
+              <span class="not-for-sale-title font-sans font-extrabold text-xs uppercase tracking-tight text-pitch-black block truncate" title="${escapeHTML(w ? w.title : '')}">${escapeHTML(w ? w.title : t('common.unknown'))}</span>
+              <span class="not-for-sale-artist text-[10px] text-muted-graphite uppercase tracking-wider block truncate mt-0.5" title="${escapeHTML(w ? w.artist : '')}">${escapeHTML(w ? w.artist : t('common.unknown'))}</span>
               ${badgeHtml}
               <div class="stock-check-slot mt-1"></div>
             </div>
@@ -202,29 +202,29 @@ function calculateAndRenderStats() {
           <!-- CHEAPEST VINYL (ACCESIBLES RANKING CON PAGINACIÓN E INFINITO) -->
           <div class="stats-card-rich relative shadow-[4px_4px_0px_rgba(0,0,0,0.04)]" id="card-cheapest-ranking">
             <div class="absolute top-0 left-0 right-0 h-1 bg-prada-emerald"></div>
-            <div class="stats-card-badge text-prada-emerald bg-emerald-50 border-prada-emerald/30">[ MÁS ACCESIBLES ]</div>
+            <div class="stats-card-badge text-prada-emerald bg-emerald-50 border-prada-emerald/30">${t('cheap.badge')}</div>
             
             <div class="mb-3 pr-28">
               <h3 class="font-sans font-extrabold text-base uppercase tracking-tight text-pitch-black flex items-center gap-2">
-                <span>💰 Más accesibles</span>
+                <span>💰 ${t('cheap.title')}</span>
                 <span class="text-xs font-mono font-normal text-muted-graphite">(${allCheapestReleases.length})</span>
               </h3>
               <p class="font-mono text-[11px] text-muted-graphite mt-0.5 leading-relaxed">
-                Ranking de menor a mayor precio de entrada. Navega o despliega todo para priorizar tus compras.
+                ${t('cheap.sub')}
               </p>
             </div>
 
             <!-- Filter & Page Size Selector Bar -->
             <div class="flex items-center justify-between gap-2 mb-2.5 pb-2.5 border-b border-hairline-light flex-wrap font-mono text-[10px]">
               <div class="flex items-center gap-1">
-                <span class="text-muted-graphite uppercase font-bold text-[9px] mr-0.5">VER:</span>
+                <span class="text-muted-graphite uppercase font-bold text-[9px] mr-0.5">${t('page.view')}</span>
                 <button type="button" class="btn-cheapest-size px-2 py-0.5 border border-pitch-black bg-pitch-black text-pure-white font-bold cursor-pointer transition-colors shadow-2xs" data-size="5">5</button>
                 <button type="button" class="btn-cheapest-size px-2 py-0.5 border border-hairline-dark bg-pure-white text-pitch-black font-semibold hover:border-pitch-black cursor-pointer transition-colors shadow-2xs" data-size="10">10</button>
                 <button type="button" class="btn-cheapest-size px-2 py-0.5 border border-hairline-dark bg-pure-white text-pitch-black font-semibold hover:border-pitch-black cursor-pointer transition-colors shadow-2xs" data-size="25">25</button>
-                <button type="button" class="btn-cheapest-size px-2 py-0.5 border border-hairline-dark bg-pure-white text-pitch-black font-semibold hover:border-pitch-black cursor-pointer transition-colors shadow-2xs" data-size="all" data-tooltip="Ver todos los discos en una lista continua con scroll" data-tooltip-pos="top">TODOS ∞</button>
+                <button type="button" class="btn-cheapest-size px-2 py-0.5 border border-hairline-dark bg-pure-white text-pitch-black font-semibold hover:border-pitch-black cursor-pointer transition-colors shadow-2xs" data-size="all" data-tooltip="${t('cheap.allTip')}" data-tooltip-pos="top">${t('cheap.all')}</button>
               </div>
               <div class="relative min-w-[130px] flex-1 sm:flex-initial">
-                <input type="text" id="cheapest-filter-input" placeholder="🔍 FILTRAR DISCO..." class="w-full text-[10px] uppercase font-mono px-2 py-1 border border-hairline-dark bg-pure-white text-pitch-black placeholder:text-muted-graphite focus:border-pitch-black focus:outline-none shadow-2xs" />
+                <input type="text" id="cheapest-filter-input" placeholder="${t('cheap.filter')}" class="w-full text-[10px] uppercase font-mono px-2 py-1 border border-hairline-dark bg-pure-white text-pitch-black placeholder:text-muted-graphite focus:border-pitch-black focus:outline-none shadow-2xs" />
               </div>
             </div>
 
@@ -246,9 +246,9 @@ function calculateAndRenderStats() {
           <div id="stats-not-for-sale-card" class="stats-card-rich flex flex-col relative shadow-[4px_4px_0px_rgba(0,0,0,0.04)] min-h-0">
             <div class="absolute top-0 left-0 right-0 h-1 bg-amber-500"></div>
             <div class="mb-4 shrink-0">
-              <h3 class="font-sans font-extrabold text-base uppercase tracking-tight text-pitch-black">⚠️ Discos sin stock directo (${wantsNotForSale.length})</h3>
+              <h3 class="font-sans font-extrabold text-base uppercase tracking-tight text-pitch-black">⚠️ ${t('nfs.title', { n: wantsNotForSale.length })}</h3>
               <p class="font-mono text-xs text-muted-graphite mt-1 leading-relaxed">
-                Filtra entre vinilos con <strong>stock existente sin envío</strong> a ${escapeHTML(buyerCountryVal)} y vinilos <strong>agotados a nivel mundial</strong>.
+                ${t('nfs.sub', { country: escapeHTML(shippingCountryLabel(buyerCountryVal)) })}
               </p>
             </div>
 
@@ -256,33 +256,33 @@ function calculateAndRenderStats() {
             <div class="flex items-center justify-between gap-2 mb-3 flex-wrap font-mono shrink-0">
               <div class="not-for-sale-tabs flex gap-2 flex-wrap font-mono">
                 <button type="button" class="not-for-sale-tab-btn active cursor-pointer" data-filter="all"
-                  data-tooltip="Mostrar todos los vinilos sin envío directo disponible" data-tooltip-pos="top">
-                  TODOS (${wantsNotForSale.length})
+                  data-tooltip="${t('nfs.tabAllTip')}" data-tooltip-pos="top">
+                  ${t('nfs.tabAll', { n: wantsNotForSale.length })}
                 </button>
                 <button type="button" class="not-for-sale-tab-btn cursor-pointer" data-filter="blocked"
-                  data-tooltip="Ver vinilos con copias disponibles pero bloqueados para envío a ${escapeHTML(buyerCountryVal)}" data-tooltip-pos="top">
-                  🌍 NO ENVÍAN A ${escapeHTML(buyerCountryVal)} (${wantsBlockedByShipping.length})
+                  data-tooltip="${t('nfs.tabBlockedTip', { country: escapeHTML(shippingCountryLabel(buyerCountryVal)) })}" data-tooltip-pos="top">
+                  🌍 ${t('nfs.tabBlocked', { country: escapeHTML(shippingCountryLabel(buyerCountryVal)), n: wantsBlockedByShipping.length })}
                 </button>
                 <button type="button" class="not-for-sale-tab-btn cursor-pointer" data-filter="zero"
-                  data-tooltip="Ver discos que ninguna tienda en el mundo tiene actualmente en venta" data-tooltip-pos="top">
-                  🚫 AGOTADOS MUNDIALMENTE (${wantsTrulyUnavailable.length})
+                  data-tooltip="${t('nfs.tabZeroTip')}" data-tooltip-pos="top">
+                  🚫 ${t('nfs.tabZero', { n: wantsTrulyUnavailable.length })}
                 </button>
                 ${wantsUnverified.length > 0 ? `<button type="button" class="not-for-sale-tab-btn cursor-pointer" data-filter="pending"
-                  data-tooltip="Discos todavía sin escanear o cuyo escaneo falló: no se sabe si hay copias" data-tooltip-pos="top">
-                  ⏳ SIN VERIFICAR (${wantsUnverified.length})
+                  data-tooltip="${t('nfs.tabPendingTip')}" data-tooltip-pos="top">
+                  ⏳ ${t('nfs.tabPending', { n: wantsUnverified.length })}
                 </button>` : ''}
               </div>
-              ${wantsNotForSale.length > 0 ? `<button type="button" id="btn-rescan-not-for-sale" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 shadow-2xs cursor-pointer ml-auto disabled:opacity-60 disabled:cursor-wait" data-tooltip="Volver a consultar Discogs solo para estos ${wantsNotForSale.length} discos, sin usar el caché" data-tooltip-pos="top">
+              ${wantsNotForSale.length > 0 ? `<button type="button" id="btn-rescan-not-for-sale" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 shadow-2xs cursor-pointer ml-auto disabled:opacity-60 disabled:cursor-wait" data-tooltip="${t('nfs.rescanTip', { n: wantsNotForSale.length })}" data-tooltip-pos="top">
                 <span class="material-symbols-outlined text-[14px]">refresh</span>
-                <span class="btn-rescan-text" data-progress-label data-progress-text="REESCANEANDO">REESCANEAR (${wantsNotForSale.length})</span>
+                <span class="btn-rescan-text" data-progress-label data-progress-text="${t('nfs.rescanning')}">${t('nfs.rescan', { n: wantsNotForSale.length })}</span>
               </button>` : ''}
-              ${stockCheckWants.length > 0 ? `<button type="button" id="btn-stock-check" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 shadow-2xs cursor-pointer disabled:opacity-60 disabled:cursor-wait" data-tooltip="Consulta rápida: cuántas copias hay hoy en venta en el mundo y desde qué precio, sin reescanear (${stockCheckWants.length} discos sin copias o sin verificar)" data-tooltip-pos="top">
+              ${stockCheckWants.length > 0 ? `<button type="button" id="btn-stock-check" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 shadow-2xs cursor-pointer disabled:opacity-60 disabled:cursor-wait" data-tooltip="${t('nfs.stockTip', { n: stockCheckWants.length })}" data-tooltip-pos="top">
                 <span class="material-symbols-outlined text-[14px]">travel_explore</span>
-                <span data-progress-label>¿HAY STOCK? (${stockCheckWants.length})</span>
+                <span data-progress-label>${t('nfs.stock', { n: stockCheckWants.length })}</span>
               </button>` : ''}
-              <button type="button" id="btn-toggle-not-for-sale-height" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 shadow-2xs cursor-pointer ml-auto" data-tooltip="Alternar entre ajustar la lista al alto del bloque o desplegar todos los discos hacia abajo" data-tooltip-pos="top">
+              <button type="button" id="btn-toggle-not-for-sale-height" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 shadow-2xs cursor-pointer ml-auto" data-tooltip="${t('nfs.toggleTip')}" data-tooltip-pos="top">
                 <span class="material-symbols-outlined text-[14px]">unfold_more</span>
-                <span class="btn-toggle-text">DESPLEGAR</span>
+                <span class="btn-toggle-text">${t('nfs.expand')}</span>
               </button>
             </div>
             
@@ -293,7 +293,7 @@ function calculateAndRenderStats() {
                  ...wantsUnverified.map(w => renderNotForSaleItem(w, false, true))].join('')
               ) : `
                 <p class="font-mono text-xs text-muted-graphite p-8 text-center bg-ivory-warm border border-hairline-dark">
-                  ✓ ¡Excelente! Todos los discos de tu lista tienen al menos una copia disponible para comprar hoy.
+                  ${t('nfs.allAvailable')}
                 </p>
               `}
               <div id="not-for-sale-empty-tab" class="font-mono text-xs text-muted-graphite p-8 text-center bg-ivory-warm border border-hairline-dark" style="display: none;"></div>
@@ -319,7 +319,7 @@ function calculateAndRenderStats() {
     if (rescanBtn) {
       rescanBtn.disabled = !!state.isScanning;
       rescanBtn.addEventListener('click', () => {
-        runRescanFromButton(rescanBtn, wantsNotForSale, (n) => `${n} discos sin stock directo actualizados`,
+        runRescanFromButton(rescanBtn, wantsNotForSale, (n) => t('nfs.rescanDone', { n }),
           [statsView.querySelector('.not-for-sale-list')]);
       });
     }
@@ -347,11 +347,11 @@ function calculateAndRenderStats() {
           if (visibleCount === 0) {
             emptyTabEl.style.display = 'block';
             if (filter === 'blocked') {
-              emptyTabEl.innerHTML = `✓ No tienes vinilos bloqueados para envío a <strong>${escapeHTML(buyerCountryVal)}</strong>.`;
+              emptyTabEl.innerHTML = t('nfs.emptyBlocked', { country: `<strong>${escapeHTML(shippingCountryLabel(buyerCountryVal))}</strong>` });
             } else if (filter === 'zero') {
-              emptyTabEl.innerHTML = `✓ No tienes vinilos agotados mundialmente (0 copias).`;
+              emptyTabEl.innerHTML = t('nfs.emptyZero');
             } else {
-              emptyTabEl.innerHTML = `✓ No hay vinilos en esta categoría.`;
+              emptyTabEl.innerHTML = t('nfs.emptyCategory');
             }
           } else {
             emptyTabEl.style.display = 'none';
@@ -397,14 +397,14 @@ function calculateAndRenderStats() {
         const text = toggleHeightBtn.querySelector('.btn-toggle-text');
         if (isExpanded) {
           if (icon) icon.textContent = 'unfold_less';
-          if (text) text.textContent = 'COLAPSAR';
+          if (text) text.textContent = t('nfs.collapse');
           if (col2Card) {
             col2Card.style.height = 'auto';
             col2Card.style.maxHeight = 'none';
           }
         } else {
           if (icon) icon.textContent = 'unfold_more';
-          if (text) text.textContent = 'DESPLEGAR';
+          if (text) text.textContent = t('nfs.expand');
           syncStatsColumnsHeight();
         }
       });
@@ -435,7 +435,7 @@ function calculateAndRenderStats() {
       }
 
       if (filtered.length === 0) {
-        container.innerHTML = `<p class="font-mono text-xs text-muted-graphite py-6 text-center">No se encontraron discos que coincidan con la búsqueda.</p>`;
+        container.innerHTML = `<p class="font-mono text-xs text-muted-graphite py-6 text-center">${t('cheap.noResults')}</p>`;
         paginationBar.innerHTML = '';
         return;
       }
@@ -468,13 +468,13 @@ function calculateAndRenderStats() {
           <div class="stats-album-layout flex items-center justify-between py-2 border-b border-hairline-light font-mono hover:bg-ivory-warm/70 px-1.5 transition-colors">
             <div class="stats-album-cover w-11 h-11 border border-hairline-dark bg-bone shrink-0 shadow-2xs" style="background-image: url('${(w && w.image) ? w.image : ''}'); background-size: cover; background-position: center;"></div>
             <div class="stats-album-info ml-3 flex-1 min-w-0 text-left">
-              <span class="font-sans font-bold text-xs uppercase tracking-tight text-pitch-black block truncate" title="${escapeHTML(w ? w.title : '')}">${globalRank}. ${escapeHTML(w ? w.title : 'Desconocido')}</span>
-              <span class="text-[10px] text-muted-graphite uppercase tracking-wider block truncate mt-0.5" title="${escapeHTML(w ? w.artist : '')}">${escapeHTML(w ? w.artist : 'Desconocido')}</span>
+              <span class="font-sans font-bold text-xs uppercase tracking-tight text-pitch-black block truncate" title="${escapeHTML(w ? w.title : '')}">${globalRank}. ${escapeHTML(w ? w.title : t('common.unknown'))}</span>
+              <span class="text-[10px] text-muted-graphite uppercase tracking-wider block truncate mt-0.5" title="${escapeHTML(w ? w.artist : '')}">${escapeHTML(w ? w.artist : t('common.unknown'))}</span>
               <div class="flex items-center justify-between mt-1 flex-wrap gap-2">
                 <span class="font-mono font-bold text-xs text-emerald-700">${formatPrice(l.priceVal, l.currency)}</span>
-                <span class="text-[9px] text-muted-graphite uppercase">👤 ${escapeHTML(l.sellerName || 'Vendedor')} (${escapeHTML(l.shipsFrom || 'N/A')})</span>
+                <span class="text-[9px] text-muted-graphite uppercase">👤 ${escapeHTML(l.sellerName || t('common.seller'))} (${escapeHTML(l.shipsFrom || 'N/A')})</span>
                 <a href="${escapeHTML(discogsOfferUrl(l))}" target="_blank" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black text-[9px] font-mono font-bold uppercase px-2 py-0.5 transition-colors shadow-2xs"
-                  data-tooltip="Abrir la oferta más accesible de este disco en Discogs" data-tooltip-pos="left">Ver Oferta ↗</a>
+                  data-tooltip="${t('cheap.openTip')}" data-tooltip-pos="left">${t('cheap.open')}</a>
               </div>
             </div>
           </div>
@@ -485,21 +485,21 @@ function calculateAndRenderStats() {
       // Render Pagination Bar
       if (totalPages <= 1) {
         paginationBar.innerHTML = `
-          <span class="uppercase text-[10px] text-muted-graphite">Mostrando ${totalItems} discos</span>
-          <span class="text-emerald-700 font-bold uppercase text-[10px]">PRECIOS MÁS ACCESIBLES</span>
+          <span class="uppercase text-[10px] text-muted-graphite">${t('cheap.showing', { n: totalItems })}</span>
+          <span class="text-emerald-700 font-bold uppercase text-[10px]">${t('cheap.prices')}</span>
         `;
       } else {
         paginationBar.innerHTML = `
           <div class="flex items-center gap-1.5">
             <button type="button" id="btn-cheapest-prev" class="px-2 py-1 border border-hairline-dark bg-pure-white text-pitch-black hover:border-pitch-black cursor-pointer font-bold disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-[10px] shadow-2xs" ${cheapestState.page <= 1 ? 'disabled' : ''}>
-              &larr; ANTERIOR
+              &larr; ${t('cheap.prev')}
             </button>
             <button type="button" id="btn-cheapest-next" class="px-2 py-1 border border-hairline-dark bg-pure-white text-pitch-black hover:border-pitch-black cursor-pointer font-bold disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-[10px] shadow-2xs" ${cheapestState.page >= totalPages ? 'disabled' : ''}>
-              SIGUIENTE &rarr;
+              ${t('cheap.next')} &rarr;
             </button>
           </div>
           <span class="font-mono font-bold text-pitch-black text-[10px]">
-            PÁG. ${cheapestState.page} / ${totalPages} <span class="text-muted-graphite font-normal">(${startIdx + 1}–${endIdx} de ${totalItems})</span>
+            ${t('cheap.page', { page: cheapestState.page, total: totalPages })} <span class="text-muted-graphite font-normal">${t('cheap.range', { from: startIdx + 1, to: endIdx, n: totalItems })}</span>
           </span>
         `;
 
@@ -556,8 +556,8 @@ function calculateAndRenderStats() {
     statsView.innerHTML = `
       <div class="stats-card-rich" style="text-align: center; padding: 40px;">
         <span class="material-symbols-outlined text-4xl text-amber-500 mb-2">bar_chart</span>
-        <h3 style="font-size: 16px; font-weight: 700; color: var(--on-surface);">No se pudieron calcular las estadísticas</h3>
-        <p style="font-size: 12px; color: var(--tertiary); margin: 8px 0 16px;">Ocurrió un detalle al procesar los datos de tu lista: ${escapeHTML(err.message)}</p>
+        <h3 style="font-size: 16px; font-weight: 700; color: var(--on-surface);">${t('stats.error')}</h3>
+        <p style="font-size: 12px; color: var(--tertiary); margin: 8px 0 16px;">${t('stats.errorDetail', { msg: escapeHTML(err.message) })}</p>
       </div>
     `;
   }
