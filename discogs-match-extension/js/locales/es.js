@@ -333,6 +333,8 @@ I18n.add('es', {
   "cart.progressTitle": "Agregando discos de {seller} a tu carrito de Discogs",
   "cart.progressCount": "Disco {n} de {total}…",
   "cart.progressOpening": "Listo, abriendo el carrito…",
+  "cart.refreshTitle": { "one": "Actualizando 1 oferta en Discogs antes de agregarla", "other": "Actualizando {n} ofertas en Discogs antes de agregarlas" },
+  "cart.refreshCount": "{n} de {total} leídas…",
   "cart.done": { "one": "Agregamos 1 disco de {seller} a tu carrito de Discogs.", "other": "Agregamos {n} discos de {seller} a tu carrito de Discogs." },
   "cart.partial": "Agregamos {added} discos de {seller} a tu carrito; {failed} no se pudieron agregar (ya vendidos o no disponibles).",
   "cart.none": "Discogs no agregó ningún disco: puede que ya se hayan vendido. Probá volver a analizar este vendedor (↻).",

@@ -333,6 +333,8 @@ I18n.add('en', {
   "cart.progressTitle": "Adding records from {seller} to your Discogs cart",
   "cart.progressCount": "Record {n} of {total}…",
   "cart.progressOpening": "Done, opening the cart…",
+  "cart.refreshTitle": { "one": "Updating 1 listing on Discogs before adding it", "other": "Updating {n} listings on Discogs before adding them" },
+  "cart.refreshCount": "{n} of {total} read…",
   "cart.done": { "one": "Added 1 record from {seller} to your Discogs cart.", "other": "Added {n} records from {seller} to your Discogs cart." },
   "cart.partial": "Added {added} records from {seller} to your cart; {failed} could not be added (already sold or unavailable).",
   "cart.none": "Discogs did not add any record: they may have sold. Try scanning this seller again (↻).",

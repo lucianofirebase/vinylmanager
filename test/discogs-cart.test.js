@@ -43,3 +43,15 @@ test('si todo falla devuelve error', async () => {
   const r = await DiscogsCart.addListings(['9'], { fetchText: async () => { throw new Error('red'); }, wait: async () => {} });
   assert.deepStrictEqual(r, { status: 'error', added: [], failed: ['9'] });
 });
+
+test('releasesOf y releasesWithoutId: qué discos hay y cuáles no tienen ninguna oferta con id', () => {
+  const ls = [
+    { releaseId: 1, listingId: '100', priceVal: 5 },
+    { releaseId: 2, listingId: '', priceVal: 5 },
+    { releaseId: 2, listingId: '201', priceVal: 9 },
+    { releaseId: 3, listingId: '', priceVal: 5 }
+  ];
+  assert.deepStrictEqual(DiscogsCart.releasesOf(ls), ['1', '2', '3']);
+  assert.deepStrictEqual(DiscogsCart.releasesWithoutId(ls, ['1', '2', '3']), ['3']);
+  assert.deepStrictEqual(DiscogsCart.pickListings(ls, ['2']), ['201']);
+});

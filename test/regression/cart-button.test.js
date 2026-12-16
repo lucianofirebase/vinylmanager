@@ -26,10 +26,10 @@ describe('botón Al carrito', () => {
 
   test('cada vendedor y las opciones de compra tienen el botón, con la copia más barata de cada disco', async () => {
     const r = await ctx.page.evaluate(() => ({
-      seller: document.querySelector('#seller-card-tiendaA [data-action="add-to-cart"]')?.dataset.cartIds,
-      smart: [...document.querySelectorAll('#smart-purchase-card [data-action="add-to-cart"]')].map(b => b.dataset.cartIds)
+      seller: document.querySelector('#seller-card-tiendaA [data-action="add-to-cart"]')?.dataset.cartReleases,
+      smart: [...document.querySelectorAll('#smart-purchase-card [data-action="add-to-cart"]')].map(b => b.dataset.cartReleases)
     }));
-    assert.strictEqual(r.seller.split(',').sort().join(','), '102,201,301');
+    assert.strictEqual(r.seller.split(',').sort().join(','), '1,2,3');
     assert.ok(r.smart.length >= 1);
   });
 
@@ -71,5 +71,34 @@ describe('botón Al carrito', () => {
     });
     assert.deepStrictEqual(r.opened, []);
     assert.match(r.toast, /sesión de discogs\.com/);
+  });
+
+  test('las ofertas sin id (análisis viejo) se vuelven a leer antes de agregar: entran todas', async () => {
+    const r = await ctx.page.evaluate(async () => {
+      // tiendaA con un disco leído antes del arreglo de "/es/sell/item/": sin id.
+      state.allListings = state.allListings.map(l => l.releaseId === 3 ? { ...l, listingId: '' } : l);
+      groupListingsBySeller();
+      renderResults();
+      await new Promise(res => setTimeout(res, 200));
+      const reread = [];
+      window.rescanReleases = async (items, onProgress) => {
+        reread.push(...items.map(w => w.id));
+        state.allListings = state.allListings.map(l => l.releaseId === 3 ? { ...l, listingId: '399' } : l);
+        groupListingsBySeller();
+        if (onProgress) onProgress(items.length, items.length);
+        return items.length;
+      };
+      const asked = [];
+      window.fetchThroughTab = async (u) => { asked.push(u.split('=')[1]); return `<a href="/sell/cart/?remove=${u.split('=')[1]}">x</a>`; };
+      chrome.tabs.create = () => {};
+      document.querySelector('.toast-container')?.replaceChildren();
+      const btn = document.querySelector('#seller-card-tiendaA [data-action="add-to-cart"]');
+      btn.click();
+      await new Promise(res => setTimeout(res, 4500));
+      return { reread, asked: asked.sort(), toast: document.querySelector('.toast-container')?.textContent || '' };
+    });
+    assert.deepStrictEqual(r.reread, [3]);
+    assert.deepStrictEqual(r.asked, ['102', '201', '399']);
+    assert.match(r.toast, /Agregamos 3 discos de tiendaA/);
   });
 });
