@@ -104,6 +104,15 @@ function escapeHTML(str) {
   );
 }
 
+// Enlace a una oferta en Discogs. La URL guardada se usa solo si es https de discogs.com; si no, se arma con el
+// ID de la oferta o del disco (codificados). Va siempre escapado al meterlo en un href.
+function discogsOfferUrl(listing) {
+  const l = listing || {};
+  if (typeof l.listingUrl === 'string' && /^https:\/\/([a-z0-9-]+\.)?discogs\.com\//i.test(l.listingUrl)) return l.listingUrl;
+  if (l.listingId) return 'https://www.discogs.com/sell/item/' + encodeURIComponent(String(l.listingId));
+  return 'https://www.discogs.com/release/' + encodeURIComponent(String(l.releaseId || ''));
+}
+
 
 function renderGoldmineTag(cond, isSleeve) {
   const c = (cond || '').toUpperCase().trim();

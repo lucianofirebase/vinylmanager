@@ -214,6 +214,7 @@ I18n.add('es', {
   "row.listenAria": "Escuchar {title}",
   "row.listenTip": "Escuchar los temas de este disco",
   "row.openListingTip": "Abrir esta oferta específica del vendedor en Discogs",
+  "row.openListing": "Ver Oferta",
 
   // Tarjeta de vendedor
   "card.officialTip": "Tarifa oficial verificada por la API de Discogs para tu país",
@@ -610,5 +611,6 @@ I18n.add('es', {
   "local.orderHello": "¡Hola! Me interesan los siguientes vinilos de su catálogo:",
   "local.orderStar": " (★ Favorito)",
   "local.orderBye": "¿Siguen disponibles? ¡Muchas gracias!",
-  "local.copied": "¡Copiada la lista de pedido al portapapeles! Pegala directamente en WhatsApp o Instagram para enviarla a la disquería."
+  "local.copied": "¡Copiada la lista de pedido al portapapeles! Pegala directamente en WhatsApp o Instagram para enviarla a la disquería.",
+  "scan.canceledKeepResults": "Análisis cancelado: se mantienen los resultados anteriores."
 });

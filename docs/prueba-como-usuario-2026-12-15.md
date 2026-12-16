@@ -54,3 +54,28 @@ navegador vuelve a los resultados (la prueba usaba `history.back()` desde un scr
 7. Animaciones: números que cuentan al aparecer, transición entre vistas, tarjetas "esqueleto" mientras se consulta el envío.
 
 Capturas: `u-00` … `u-21` en el scratchpad de la sesión (`C:\Users\PERSONAL\AppData\Local\Temp\claude\s\485317013639\scratchpad`).
+
+## Segunda vuelta: intentar romperla (2026-12-16)
+
+Con la cuenta conectada y los análisis con caché (~35 s para 877 discos en vez de ~7 min).
+
+### Encontrado y arreglado
+| # | Qué pasaba | Riesgo | Test |
+|---|---|---|---|
+| S1 | El enlace "Ver oferta" (tarjeta del vendedor y estadísticas) armaba el `href` con el ID y la URL de la oferta sin escapar: un valor raro de Discogs podía meter HTML, o un enlace `javascript:`. Ahora hay una sola función, `discogsOfferUrl` (`state.js`), que solo acepta https de discogs.com y codifica el ID. | Inyección de HTML (XSS) en la página de la extensión | `test/regression/hostile-discogs-data.test.js` |
+| S2 | Exportar a CSV o copiar para Sheets dejaba pasar un título o vendedor como `=HYPERLINK(...)`, que la planilla ejecuta como fórmula; un tab o salto de línea en un título desarmaba las filas del TSV. | Inyección de fórmulas en Excel/Sheets | ídem |
+| S3 | Cancelar un reanálisis guardaba los resultados parciales como si fuera un análisis terminado: se perdían los resultados completos anteriores, en pantalla y en "Retomá tu último análisis". Ahora vuelven los anteriores, con un aviso. | Pérdida de datos | `test/regression/cancel-rescan-keeps-results.test.js` |
+| S4 | Después de cancelar, el botón del escaneo siguiente decía "Cancelando..." desde el principio. | Confusión | ídem |
+
+### Probado y resistió
+- HTML y comillas en títulos, artistas, sellos, vendedores, países y estados de todas las vistas (lista, vendedores, detalle, estadísticas, inspector, coincidencias locales, planilla local de 3000 filas).
+- `localStorage` corrupto o manipulado: JSON roto, tipos equivocados, país con HTML, tasas negativas o `NaN`, wants con `null`. Arranca en el asistente sin errores.
+- Doble clic en "Usar caché", tres "↻" seguidos (avisa "Ya hay un escaneo en curso"), "Analizar" durante el escaneo (deshabilitado arriba y abajo).
+- Ocho cambios de país en dos segundos: termina con el último país, moneda y chips de envío coherentes.
+- Buscador con `(`, `[a-`, `\`, `.*`, 5000 caracteres y HTML: es texto plano, sin errores ni inyección.
+- `postMessage` del reproductor: solo acepta mensajes del iframe propio; `yt-relay.html` solo reenvía comandos de la API.
+
+### Menores (arreglados después, `test/regression/minor-ui-glitches.test.js`)
+- Doble clic en "Iniciar análisis" abría y cerraba el diálogo: ahora el fondo ignora el segundo clic de un doble clic.
+- El encabezado seguía diciendo "342 coincidencias" cuando la búsqueda dejaba 0 vendedores: ahora baja a 0.
+- "No se encontraron vendedores": textos en "tú"; pasados a la sesión del idioma.

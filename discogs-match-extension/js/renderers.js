@@ -609,7 +609,7 @@ function buildSellerListingRowsHtml(activeListings, seller, priorityIds, searchQ
             <span class="material-symbols-outlined">play_arrow</span>
           </button>
           ${renderRescanReleaseButton(list.releaseId)}
-          <a href="${list.listingUrl || (list.listingId ? 'https://www.discogs.com/sell/item/' + list.listingId : 'https://www.discogs.com/release/' + list.releaseId)}" target="_blank" class="w-7 h-7 border border-hairline-light hover:border-prada-blue hover:text-prada-blue flex items-center justify-center text-pitch-black transition-colors" title="Ver Oferta"
+          <a href="${escapeHTML(discogsOfferUrl(list))}" target="_blank" class="w-7 h-7 border border-hairline-light hover:border-prada-blue hover:text-prada-blue flex items-center justify-center text-pitch-black transition-colors" title="${t('row.openListing')}"
             data-tooltip="${t('row.openListingTip')}" data-tooltip-pos="left">
             <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
           </a>
@@ -938,6 +938,7 @@ function renderResults() {
   // UI Display
   if (filtered.length === 0) {
     cancelSellerCardsJob();
+    updateResultsTickers(filtered); // el encabezado seguía con las coincidencias de antes de filtrar
     showNoResultsView();
 
     // Only verify ASP if free shipping filter is active

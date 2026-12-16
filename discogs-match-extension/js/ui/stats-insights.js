@@ -11,7 +11,7 @@ function renderStatsInsights({ stats, classification, buyerCountryVal }) {
   const flag = (c) => (typeof getCountryFlag === 'function' ? getCountryFlag(c) : '');
   const pct = (n, total) => (total > 0 ? Math.round((n / total) * 100) : 0);
   const country = esc(shippingCountryLabel(buyerCountryVal));
-  const offerUrl = (l) => l.listingUrl || (l.listingId ? 'https://www.discogs.com/sell/item/' + encodeURIComponent(l.listingId) : 'https://www.discogs.com/release/' + encodeURIComponent(l.releaseId));
+  const offerUrl = discogsOfferUrl;
 
   // ── Disponibilidad: una barra apilada en vez de tres tarjetas sueltas ──
   const total = classification.totalWantsCount;

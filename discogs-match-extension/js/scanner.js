@@ -832,6 +832,10 @@ function checkScanPrerequisites() {
 // Escaneo nuevo: limpia ofertas, vendedores y registro. Reanudación: solo lo anuncia. Ambos casos registran telemetría.
 function announceScanStart(startIndex) {
   if (startIndex === 0) {
+    // Si el usuario cancela este análisis, vuelven los resultados completos anteriores (ver restorePreviousScanIfCancelled).
+    state.previousScanResults = state.groupedSellers && state.groupedSellers.length > 0
+      ? { allListings: state.allListings, groupedSellers: state.groupedSellers, scanCountry: state.scanCountry || null }
+      : null;
     state.allListings = [];
     state.groupedSellers = [];
     statusLogs.innerHTML = '';
@@ -847,6 +851,7 @@ function announceScanStart(startIndex) {
 
 // Bloquea botones, muestra la tarjeta de progreso y el radar, y oculta las vistas de resultados.
 function showScanProgressUI() {
+  if (cancelScanBtn.dataset.label) cancelScanBtn.innerHTML = cancelScanBtn.dataset.label; // quedaba "Cancelando..."
   startScanBtn.disabled = true;
   loadWantsBtn.disabled = true;
   const refreshWantsBtn = document.getElementById('refresh-wants-btn');
@@ -1117,7 +1122,7 @@ async function startMarketplaceScan(startIndex = 0) {
       }
     }
     
-    await finalizeScanResults();
+    if (!restorePreviousScanIfCancelled()) await finalizeScanResults();
   } catch (error) {
     scanInterrupted = true;
     reportScanError(error);
@@ -1355,8 +1360,25 @@ async function rescanReleases(items, onProgress = null) {
 }
 window.rescanReleases = rescanReleases;
 
+// Cancelar un reanálisis no puede tirar los resultados completos que había: antes se guardaban los parciales
+// como si fuera un análisis terminado (en pantalla y en lo guardado). Devuelve true si restauró.
+function restorePreviousScanIfCancelled() {
+  const previous = state.previousScanResults;
+  state.previousScanResults = null;
+  if (!state.cancelRequested || !previous) return false;
+  state.allListings = previous.allListings;
+  state.groupedSellers = previous.groupedSellers;
+  state.scanCountry = previous.scanCountry;
+  clearScanSession();
+  if (typeof closeAllProxyTabs === 'function') closeAllProxyTabs();
+  renderResults();
+  showToast(t('scan.canceledKeepResults'), 'info', 5000);
+  return true;
+}
+
 function cancelScan() {
   state.cancelRequested = true;
+  if (!cancelScanBtn.dataset.label) cancelScanBtn.dataset.label = cancelScanBtn.innerHTML;
   cancelScanBtn.textContent = t('scan.canceling');
   log(t('scan.cancelRequested'));
 }

@@ -214,6 +214,7 @@ I18n.add('en', {
   "row.listenAria": "Listen to {title}",
   "row.listenTip": "Listen to this record's tracks",
   "row.openListingTip": "Open this seller's listing on Discogs",
+  "row.openListing": "View listing",
 
   // Tarjeta de vendedor
   "card.officialTip": "Official rate verified by the Discogs API for your country",
@@ -610,5 +611,6 @@ I18n.add('en', {
   "local.orderHello": "Hi! I'm interested in these records from your catalog:",
   "local.orderStar": " (★ Favorite)",
   "local.orderBye": "Are they still available? Thanks a lot!",
-  "local.copied": "Order list copied to the clipboard! Paste it in WhatsApp or Instagram to send it to the shop."
+  "local.copied": "Order list copied to the clipboard! Paste it in WhatsApp or Instagram to send it to the shop.",
+  "scan.canceledKeepResults": "Analysis canceled: your previous results are kept."
 });
