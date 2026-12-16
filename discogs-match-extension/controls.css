@@ -213,3 +213,12 @@ select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
   .smart-actions > .btn-scroll-to-seller { flex: 1 1 100%; }
   .smart-actions > :not(.btn-scroll-to-seller) { flex: 1 1 0%; justify-content: center; min-width: 0; padding-left: 10px; padding-right: 10px; white-space: nowrap; }
 }
+
+/* Progreso de "Al carrito" (js/ui/cart-button.js): un aviso fijo con barra mientras se agregan los discos. */
+.cart-progress { min-width: 280px; align-items: center; }
+.cart-progress__icon { font-size: 20px; color: var(--prada-blue); flex-shrink: 0; }
+.cart-progress__body { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.cart-progress__title { font-weight: 600; }
+.cart-progress__count { font-family: "JetBrains Mono", monospace; font-size: 11.5px; color: var(--muted-graphite); }
+.cart-progress__track { display: block; height: 4px; background: var(--surface-low); overflow: hidden; }
+.cart-progress__bar { display: block; height: 100%; width: 0; background: var(--prada-blue); transition: width 300ms ease; }

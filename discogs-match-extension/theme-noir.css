@@ -707,3 +707,7 @@ html[data-theme="noir"] .toast-item.info { border-left-color: var(--noir-blue); 
 html[data-theme="noir"] .toast-item.success { border-left-color: var(--noir-emerald); }
 html[data-theme="noir"] .toast-item.warning { border-left-color: var(--noir-ochre); }
 html[data-theme="noir"] .toast-item.error { border-left-color: var(--noir-red); }
+html[data-theme="noir"] .cart-progress__icon { color: var(--noir-blue); }
+html[data-theme="noir"] .cart-progress__count { color: var(--noir-ink-muted); }
+html[data-theme="noir"] .cart-progress__track { background: var(--noir-surface-mid); }
+html[data-theme="noir"] .cart-progress__bar { background: var(--noir-blue); }

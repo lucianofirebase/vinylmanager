@@ -37,15 +37,22 @@ describe('botón Al carrito', () => {
     const r = await ctx.page.evaluate(async () => {
       const asked = [];
       const opened = [];
-      window.fetchThroughTab = async (u) => { asked.push(u); return `<a href="/sell/cart/?remove=${u.split('=')[1]}">x</a>`; };
+      window.fetchThroughTab = async (u) => { asked.push(u); await new Promise(r => setTimeout(r, 50)); return `<a href="/sell/cart/?remove=${u.split('=')[1]}">x</a>`; };
       chrome.tabs = Object.assign(chrome.tabs || {}, { create: (o) => opened.push(o.url) });
       const btn = document.querySelector('#seller-card-tiendaA [data-action="add-to-cart"]');
       btn.click();
       const during = btn.disabled;
+      await new Promise(r => setTimeout(r, 20));
+      const card = document.querySelector('.cart-progress');
+      const progress = card && { title: card.querySelector('.cart-progress__title').textContent, count: card.querySelector('.cart-progress__count').textContent, spinning: btn.querySelector('.material-symbols-outlined').classList.contains('is-spinning') };
       await new Promise(res => { const t = setInterval(() => { if (!btn.disabled) { clearInterval(t); res(); } }, 100); });
-      return { during, asked: asked.map(u => u.split('=')[1]).sort(), opened, toast: document.querySelector('.toast-container')?.textContent || '' };
+      await new Promise(r => setTimeout(r, 400));
+      return { during, progress, progressGone: !document.querySelector('.cart-progress'), iconBack: btn.querySelector('.material-symbols-outlined').textContent.trim(), asked: asked.map(u => u.split('=')[1]).sort(), opened, toast: document.querySelector('.toast-container')?.textContent || '' };
     });
     assert.strictEqual(r.during, true);
+    assert.deepStrictEqual(r.progress, { title: 'Agregando discos de tiendaA a tu carrito de Discogs', count: 'Disco 1 de 3…', spinning: true });
+    assert.strictEqual(r.progressGone, true, 'el progreso queda en pantalla al terminar');
+    assert.strictEqual(r.iconBack, 'add_shopping_cart');
     assert.deepStrictEqual(r.asked, ['102', '201', '301']);
     assert.deepStrictEqual(r.opened, ['https://www.discogs.com/sell/cart/']);
     assert.match(r.toast, /Agregamos 3 discos de tiendaA/);
