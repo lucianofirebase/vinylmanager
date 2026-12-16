@@ -173,6 +173,14 @@
 }
 .hdr-search input::placeholder { color: var(--soft-stone); }
 
+/* ── Tablet / ventana angosta: las 4 pestañas (~470 px) más orden y buscador (~470 px) no entran en una fila.
+   Antes la tira de pestañas se achicaba y "Lista de deseos" quedaba cortada contra el orden. Pasan a dos filas. ── */
+@media (min-width: 768px) and (max-width: 1040px) {
+  .hdr-tabs { height: auto; flex-wrap: wrap; row-gap: 0; }
+  #tab-navigation { height: 46px; flex: 1 1 100%; }
+  .hdr-tabs .hdr-filters__end { margin-left: auto; padding: 0 0 10px; }
+}
+
 /* ── Celular ── */
 @media (max-width: 767px) {
   .hdr-bar { height: 56px; padding: 0 14px; }
