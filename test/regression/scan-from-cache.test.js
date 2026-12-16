@@ -19,7 +19,7 @@ for (const mode of ['extension', 'web']) {
           const entry = {
             version: 4, timestamp: Date.now() - 30 * 60 * 1000, worldCountExact: true, totalWorldListings: 3,
             unshippableCount: 1, unshippableLocations: ['Japan'], communityStats: null,
-            listings: [{ releaseId: 42, sellerName: 'jeff', priceVal: 20, currency: 'EUR' }, { releaseId: 42, sellerName: 'decks', priceVal: 25, currency: 'EUR' }]
+            listings: [{ releaseId: 42, listingId: '4201', sellerName: 'jeff', priceVal: 20, currency: 'EUR' }, { releaseId: 42, listingId: '4202', sellerName: 'decks', priceVal: 25, currency: 'EUR' }]
           };
           if (typeof chrome !== 'undefined' && chrome.storage) await new Promise(res => chrome.storage.local.set({ [key]: entry }, res));
           else localStorage.setItem(key, JSON.stringify(entry));

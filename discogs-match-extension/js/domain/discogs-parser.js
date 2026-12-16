@@ -605,9 +605,11 @@
           if (mediaCondClass === 'VG+') mediaCondClass = 'VGplus';
           if (mediaCondClass === 'G+') mediaCondClass = 'Gplus';
 
-          const itemLink = row.querySelector('a[href^="/sell/item/"]');
-          const listingUrl = itemLink ? `https://www.discogs.com${itemLink.getAttribute('href')}` : '';
-          const listingId = itemLink ? itemLink.getAttribute('href').split('/').pop() : '';
+          // Discogs en otro idioma antepone el idioma ("/es/sell/item/123"), y algunos enlaces traen "?ev=…".
+          const itemLink = row.querySelector('a[href*="/sell/item/"]');
+          const itemMatch = itemLink ? (itemLink.getAttribute('href') || '').match(/\/sell\/item\/(\d+)/) : null;
+          const listingId = itemMatch ? itemMatch[1] : '';
+          const listingUrl = listingId ? `https://www.discogs.com/sell/item/${listingId}` : '';
 
           listings.push({
             releaseId,

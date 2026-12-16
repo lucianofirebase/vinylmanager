@@ -677,7 +677,10 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
       }
       
       // Allow version 4, or version 3 ONLY if it had valid listings (ignore stale 0-listing v3 caches to re-detect shipping restrictions)
-      if (cacheData && (cacheData.version === 4 || (cacheData.version === 3 && cacheData.listings && cacheData.listings.length > 0))) {
+      // Ofertas guardadas sin id (leídas antes de reconocer los enlaces "/es/sell/item/…"): se vuelven a leer,
+      // porque sin id no hay "Al carrito" ni enlace a la oferta.
+      const missingIds = cacheData && Array.isArray(cacheData.listings) && cacheData.listings.some(l => l && !l.listingId);
+      if (cacheData && !missingIds && (cacheData.version === 4 || (cacheData.version === 3 && cacheData.listings && cacheData.listings.length > 0))) {
         const now = Date.now();
         cacheAgeHours = (now - cacheData.timestamp) / (1000 * 60 * 60);
         
