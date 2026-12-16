@@ -656,7 +656,7 @@ function prepareScanCountryStep() {
   if (!step || !select) return needsCountry;
   if (select.options.length === 0 && buyerCountry) {
     select.innerHTML = buyerCountry.innerHTML;
-    if (select.options[0] && !select.options[0].value) select.options[0].textContent = 'Elegí tu país…';
+    if (select.options[0] && !select.options[0].value) select.options[0].textContent = t('scan.chooseCountry');
   }
   step.style.display = needsCountry ? '' : 'none';
   const setEnabled = (enabled) => modeButtons.forEach(b => {

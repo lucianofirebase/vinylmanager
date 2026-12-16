@@ -329,5 +329,6 @@ I18n.add('en', {
   "player.noVideos": "This record has no videos",
   "player.loadingTracks": "Loading tracks…",
   "player.end": "End of record",
-  "player.scanLock": "Preview isn't available while scanning. Wait for it to finish."
+  "player.scanLock": "Preview isn't available while scanning. Wait for it to finish.",
+  "scan.chooseCountry": "Choose your country…"
 });

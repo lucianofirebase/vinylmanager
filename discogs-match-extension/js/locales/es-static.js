@@ -441,5 +441,8 @@ I18n.add('es', {
   "p.agrupa_compras_para_maximizar_discos": "Agrupa compras para maximizar discos por tienda y minimizar fletes internacionales.",
   "p.cruce_local_drive": "CRUCE LOCAL & DRIVE",
   "p.compara_tu_wantlist_con_planillas": "Compara tu Wantlist con planillas de stock de disquerías uruguayas al instante.",
-  "p.abrir_dashboard_pro": "ABRIR DASHBOARD PRO"
+  "p.abrir_dashboard_pro": "ABRIR DASHBOARD PRO",
+  "h.scan_country_title": "1 · ¿A qué país te lo mandan?",
+  "h.scan_country_aria": "País al que te envían los discos",
+  "h.scan_country_hint": "Lo necesitamos para saber qué vendedores te envían y cuánto cuesta. Lo podés cambiar después en la ruedita."
 });

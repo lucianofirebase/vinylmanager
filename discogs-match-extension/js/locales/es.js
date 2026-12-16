@@ -329,5 +329,6 @@ I18n.add('es', {
   "player.noVideos": "Este disco no tiene videos",
   "player.loadingTracks": "Cargando temas…",
   "player.end": "Fin del disco",
-  "player.scanLock": "La pre-escucha no está disponible mientras se escanea. Esperá a que termine."
+  "player.scanLock": "La pre-escucha no está disponible mientras se escanea. Esperá a que termine.",
+  "scan.chooseCountry": "Elegí tu país…"
 });

@@ -441,5 +441,8 @@ I18n.add('en', {
   "p.agrupa_compras_para_maximizar_discos": "Groups purchases to get the most records per shop and the least international shipping.",
   "p.cruce_local_drive": "LOCAL & DRIVE MATCHING",
   "p.compara_tu_wantlist_con_planillas": "Compares your Wantlist with stock sheets from Uruguayan record shops instantly.",
-  "p.abrir_dashboard_pro": "OPEN DASHBOARD PRO"
+  "p.abrir_dashboard_pro": "OPEN DASHBOARD PRO",
+  "h.scan_country_title": "1 · Where should it ship?",
+  "h.scan_country_aria": "Country your records ship to",
+  "h.scan_country_hint": "We need it to know which sellers ship to you and what it costs. You can change it later under the gear icon."
 });
