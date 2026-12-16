@@ -113,7 +113,7 @@ function log(message, type = 'info') {
   console.log(`[Log] ${message}`);
   logEventCount++;
   window.logEventCount = logEventCount;
-  if (logCountBadge) logCountBadge.textContent = `${logEventCount} eventos`;
+  if (logCountBadge) logCountBadge.textContent = t('log.events', { n: logEventCount });
   if (logLatestTicker) logLatestTicker.textContent = message;
 
   if (statusLogs) {

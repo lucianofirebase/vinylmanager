@@ -1,3 +1,4 @@
+require('./helpers/i18n.js');
 /**
  * WantlistStats.compute: números de la pestaña "Estadísticas" (precio por disco, total de la lista,
  * países, estados Goldmine, favoritos, copia única y tienda con más discos).

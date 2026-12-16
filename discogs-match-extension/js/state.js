@@ -118,11 +118,10 @@ function renderGoldmineTag(cond, isSleeve) {
   let displayCond = c;
   if (c.includes('GENERIC')) {
     bg = 'border-hairline-light bg-stone-100 text-muted-graphite';
-    displayCond = 'GENÉRICA';
+    displayCond = t('grade.genericShort');
   }
-  const typeLabel = isSleeve ? 'Funda / Portada' : 'Disco / Vinilo';
-  const val = displayCond || (isSleeve ? 'GENÉRICA' : 'VG+');
-  const tooltipText = `Estado Goldmine del ${typeLabel}: ${val}`;
+  const val = displayCond || (isSleeve ? t('grade.genericShort') : 'VG+');
+  const tooltipText = t(isSleeve ? 'grade.tipSleeve' : 'grade.tipMedia', { val });
   return `<span class="border ${bg} px-2 py-0.5 text-[9px] font-mono uppercase shadow-2xs cursor-help" data-tooltip="${escapeHTML(tooltipText)}" data-tooltip-pos="top">${escapeHTML(val)}</span>`;
 }
 

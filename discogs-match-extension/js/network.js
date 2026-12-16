@@ -35,8 +35,8 @@ async function retryOnRateLimit(fn, retries = 5, initialDelay = 2200) {
         const sleepTimeMs = Math.round(delay * jitterMultiplier);
         const sleepSec = (sleepTimeMs / 1000).toFixed(1);
 
-        log(`[Anti-Rate-Limit] Límite de consultas Discogs detectado. Pausando ${sleepSec}s (reintento ${attempt}/${retries})...`, 'action');
-        if (logLatestTicker) logLatestTicker.textContent = `[Enfriamiento ${sleepSec}s] Protegiendo sesión ante límite 429...`;
+        log(t('net.rateLimit', { s: sleepSec, attempt, retries }), 'action');
+        if (logLatestTicker) logLatestTicker.textContent = t('net.cooldown', { s: sleepSec });
 
         // Establish global lock so parallel batch requests pause as well
         let cooldownResolver;

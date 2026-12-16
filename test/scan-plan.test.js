@@ -1,5 +1,6 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert');
+require('./helpers/i18n.js');
 const ScanPlan = require('../discogs-match-extension/js/domain/scan-plan.js');
 
 describe('ScanPlan.nextBatchSize', () => {

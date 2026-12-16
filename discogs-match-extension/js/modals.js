@@ -464,12 +464,12 @@ function escapeCSVCell(val) {
 }
 
 function generateWantsTSV(items = (state.wants || [])) {
-  const headers = ['Artista', 'Título', 'Año', 'Prioritario (★)', 'Discogs ID', 'Imagen Cover', 'URL Discogs'];
+  const headers = ['csv.artist', 'csv.title', 'csv.year', 'csv.priority', 'csv.discogsId', 'csv.cover', 'csv.discogsUrl'].map(k => t(k));
   const rows = items.map(item => [
     item.artist || '',
     item.title || '',
     item.year || '',
-    item.isPriority ? '★ SÍ' : 'NO',
+    item.isPriority ? t('csv.yesStar') : t('csv.no'),
     item.id || '',
     item.image || '',
     `https://www.discogs.com/release/${item.id}`
@@ -479,12 +479,12 @@ function generateWantsTSV(items = (state.wants || [])) {
 }
 
 function generateWantsCSV(items = (state.wants || [])) {
-  const headers = ['Artista', 'Título', 'Año', 'Prioritario (★)', 'Discogs ID', 'URL Discogs'];
+  const headers = ['csv.artist', 'csv.title', 'csv.year', 'csv.priority', 'csv.discogsId', 'csv.discogsUrl'].map(k => t(k));
   const rows = items.map(item => [
     escapeCSVCell(item.artist || ''),
     escapeCSVCell(item.title || ''),
     escapeCSVCell(item.year || ''),
-    escapeCSVCell(item.isPriority ? 'SÍ' : 'NO'),
+    escapeCSVCell(item.isPriority ? t('csv.yes') : t('csv.no')),
     escapeCSVCell(item.id || ''),
     escapeCSVCell(`https://www.discogs.com/release/${item.id}`)
   ]);
@@ -494,7 +494,7 @@ function generateWantsCSV(items = (state.wants || [])) {
 }
 
 function generateOffersCSV(listings = (state.allListings || [])) {
-  const headers = ['Vendedor', 'País Vendedor', 'Reputación Vendedor', 'Artista', 'Título', 'Estado Vinilo', 'Estado Tapa', 'Precio', 'Moneda', 'Envío Estimado USD', 'Total Estimado USD', 'Link Oferta'];
+  const headers = ['csv.seller', 'csv.sellerCountry', 'csv.sellerRating', 'csv.artist', 'csv.title', 'csv.media', 'csv.sleeve', 'csv.price', 'csv.currency', 'csv.estShipping', 'csv.estTotal', 'csv.link'].map(k => t(k));
   const rows = listings.map(l => [
     escapeCSVCell(l.sellerName || ''),
     escapeCSVCell(l.sellerCountry || ''),
@@ -520,7 +520,7 @@ async function handleCopySheetsAction() {
   
   let textToCopy = '';
   if (scope === 'offers' && state.allListings && state.allListings.length > 0) {
-    const headers = ['Vendedor', 'País', 'Reputación', 'Artista', 'Título', 'Estado Vinilo', 'Precio', 'Envío USD', 'Total USD', 'Link Oferta'];
+    const headers = ['csv.seller', 'csv.country', 'csv.rating', 'csv.artist', 'csv.title', 'csv.media', 'csv.price', 'csv.shippingUsd', 'csv.totalUsd', 'csv.link'].map(k => t(k));
     const rows = state.allListings.map(l => [
       l.sellerName || '', l.sellerCountry || '', l.sellerRating ? `${l.sellerRating}%` : '',
       l.artist || '', l.releaseTitle || '', l.condition || '', l.price || 0,

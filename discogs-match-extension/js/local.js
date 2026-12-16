@@ -17,10 +17,10 @@ function openWishlistSheetModal(matrix = null) {
   const desc = document.getElementById('local-modal-desc');
   const runBtn = document.getElementById('btn-run-local-match');
 
-  if (badge) badge.textContent = '[ IMPORTACIÓN DE WISHLIST / PLANILLA ]';
-  if (title) title.textContent = 'Mapear Columnas de tu Lista de Deseos';
-  if (desc) desc.textContent = 'Asigna las columnas de Artista y Título para importar tus discos y chequear vendedores al instante.';
-  if (runBtn) runBtn.innerHTML = '🚀 IMPORTAR DISCOS Y CHEQUEAR VENDEDORES';
+  if (badge) badge.textContent = t('local.importBadge');
+  if (title) title.textContent = t('local.importTitle');
+  if (desc) desc.textContent = t('local.importDesc');
+  if (runBtn) runBtn.textContent = t('local.importRun');
 
   localSheetModal.style.display = 'flex';
   localSheetModal.classList.add('open');
@@ -59,7 +59,7 @@ function handleAnalyzeOnboardSheet() {
           openWishlistSheetModal(matrix);
         } catch (err) {
           console.error('Error al parsear Excel XLSX:', err);
-          alert('No se pudo leer el archivo Excel (.xlsx).');
+          alert(t('local.xlsxError'));
         }
       };
       reader.readAsArrayBuffer(file);
@@ -91,10 +91,10 @@ function openLocalSheetModal() {
   const desc = document.getElementById('local-modal-desc');
   const runBtn = document.getElementById('btn-run-local-match');
 
-  if (badge) badge.textContent = '[ CATÁLOGO LOCAL / SHEETS ]';
-  if (title) title.textContent = 'Cruzar Planilla Local (Drive / Excel)';
-  if (desc) desc.textContent = 'Copia el stock de disquerías locales uruguayas para encontrar coincidencias inmediatas con tu Wantlist.';
-  if (runBtn) runBtn.innerHTML = '🔍 Cruzar con mi Wantlist';
+  if (badge) badge.textContent = t('local.matchBadge');
+  if (title) title.textContent = t('local.matchTitle');
+  if (desc) desc.textContent = t('local.matchDesc');
+  if (runBtn) runBtn.textContent = t('local.matchRun');
 
   localSheetModal.style.display = 'flex';
   localSheetModal.classList.add('open');
@@ -136,7 +136,7 @@ function handleAnalyzeLocalSheet() {
           processParsedLocalMatrix(matrix);
         } catch (err) {
           console.error('Error al parsear Excel XLSX:', err);
-          alert('No se pudo leer el archivo Excel (.xlsx). Asegúrate de que no esté protegido con contraseña o corrupto.');
+          alert(t('local.xlsxErrorDetail'));
         }
       };
       reader.readAsArrayBuffer(file);
@@ -150,7 +150,7 @@ function handleAnalyzeLocalSheet() {
   }
   
   if (!rawText.trim()) {
-    alert('Por favor pegá el contenido de las celdas de la planilla o seleccioná un archivo Excel (.xlsx) o CSV.');
+    alert(t('local.needInput'));
     return;
   }
   
@@ -203,7 +203,7 @@ function detectHeaderRowOffset(matrix) {
 
 function processParsedLocalMatrix(rawMatrix) {
   if (!rawMatrix || rawMatrix.length === 0) {
-    alert('No se pudieron detectar filas válidas en el texto proporcionado.');
+    alert(t('local.noRows'));
     return;
   }
   
@@ -244,26 +244,26 @@ function renderLocalMappingTable(matrix) {
   
   let html = '<thead><tr>';
   for (let c = 0; c < colCount; c++) {
-    const headerName = firstRow[c] || `Columna ${c + 1}`;
+    const headerName = firstRow[c] || t('local.column', { n: c + 1 });
     const selectedType = candidateMappings[c] || 'ignore';
     const isAssigned = selectedType !== 'ignore';
     
     html += `
       <th class="p-3 border-b-2 border-hairline-dark bg-surface-low text-left font-mono" style="min-width: 175px; width: 175px; max-width: 175px; vertical-align: top;">
         <div class="flex items-center justify-between gap-1 mb-1">
-          <span class="text-[9px] font-bold uppercase tracking-wider text-muted-graphite">COLUMNA ${c + 1}</span>
-          ${isAssigned ? '<span class="text-[8.5px] font-bold px-1 bg-prada-red text-pure-white shadow-xs">ACTIVA</span>' : ''}
+          <span class="text-[9px] font-bold uppercase tracking-wider text-muted-graphite">${t('local.columnUpper', { n: c + 1 })}</span>
+          ${isAssigned ? `<span class="text-[8.5px] font-bold px-1 bg-prada-red text-pure-white shadow-xs">${t('local.active')}</span>` : ''}
         </div>
         <div class="font-sans font-bold text-xs uppercase text-pitch-black truncate mb-2" title="${escapeHTML(headerName)}">${escapeHTML(headerName)}</div>
         <select class="col-mapper-select w-full ${isAssigned ? 'border-2 border-prada-red bg-prada-red-bg text-prada-red font-extrabold' : 'border border-hairline-dark bg-pure-white text-pitch-black font-bold'} font-mono text-[10.5px] uppercase py-1.5 pl-2 pr-6 focus:outline-none cursor-pointer shadow-xs transition-colors" data-col="${c}" style="appearance: none; background-image: url('data:image/svg+xml,%3Csvg xmlns=\\'http://www.w3.org/2000/svg\\' fill=\\'none\\' viewBox=\\'0 0 24 24\\' stroke=\\'%231a1a1a\\'%3E%3Cpath stroke-linecap=\\'round\\' stroke-linejoin=\\'round\\' stroke-width=\\'2\\' d=\\'M19 9l-7 7-7-7\\'%3E%3C/path%3E%3C/svg%3E'); background-repeat: no-repeat; background-position: right 6px center; background-size: 11px;">
-          <option value="ignore" ${selectedType === 'ignore' ? 'selected' : ''}>-- Ignorar --</option>
-          <option value="artist" ${selectedType === 'artist' ? 'selected' : ''}>🎤 Artista</option>
-          <option value="title" ${selectedType === 'title' ? 'selected' : ''}>🎵 Título / Álbum</option>
-          <option value="price" ${selectedType === 'price' ? 'selected' : ''}>💰 Precio</option>
-          <option value="discogs_id" ${selectedType === 'discogs_id' ? 'selected' : ''}>🆔 ID / Link Discogs</option>
-          <option value="condition" ${selectedType === 'condition' ? 'selected' : ''}>⭐ Estado / Grado</option>
-          <option value="format" ${selectedType === 'format' ? 'selected' : ''}>💿 Formato</option>
-          <option value="favorite" ${selectedType === 'favorite' ? 'selected' : ''}>★ Favorito</option>
+          <option value="ignore" ${selectedType === 'ignore' ? 'selected' : ''}>${t('local.colIgnore')}</option>
+          <option value="artist" ${selectedType === 'artist' ? 'selected' : ''}>🎤 ${t('h.artista')}</option>
+          <option value="title" ${selectedType === 'title' ? 'selected' : ''}>🎵 ${t('local.colTitle')}</option>
+          <option value="price" ${selectedType === 'price' ? 'selected' : ''}>💰 ${t('local.colPrice')}</option>
+          <option value="discogs_id" ${selectedType === 'discogs_id' ? 'selected' : ''}>🆔 ${t('local.colId')}</option>
+          <option value="condition" ${selectedType === 'condition' ? 'selected' : ''}>⭐ ${t('local.colCondition')}</option>
+          <option value="format" ${selectedType === 'format' ? 'selected' : ''}>💿 ${t('local.colFormat')}</option>
+          <option value="favorite" ${selectedType === 'favorite' ? 'selected' : ''}>★ ${t('local.colFavorite')}</option>
         </select>
       </th>
     `;
@@ -353,7 +353,7 @@ function handleRunLocalMatch() {
   });
   
   if (!Object.values(mapping).includes('artist') && !Object.values(mapping).includes('title') && !Object.values(mapping).includes('discogs_id')) {
-    alert('Debes asignar al menos una columna de Artista, Título o Discogs ID.');
+    alert(t('local.needColumn'));
     return;
   }
   
@@ -399,7 +399,7 @@ function handleRunLocalMatch() {
         format: format || 'Vinyl',
         condition: condition || '',
         priceLimit: price || '',
-        notes: 'Importado de planilla',
+        notes: t('local.importedNote'),
         isPriority,
         thumb: '',
         forSaleCount: 0
@@ -407,7 +407,7 @@ function handleRunLocalMatch() {
     }
 
     if (importedWants.length === 0) {
-      alert('No se encontraron filas con datos de vinilos válidos.');
+      alert(t('local.noValidRows'));
       return;
     }
 
@@ -422,7 +422,7 @@ function handleRunLocalMatch() {
     if (typeof enrichWantlistStats === 'function') enrichWantlistStats();
     showWantlistManager();
     
-    showToast(`¡${importedWants.length} vinilos importados a tu lista de deseos!`, 'success');
+    showToast(t('local.imported', { n: importedWants.length }), 'success');
     log(`Wishlist importada desde planilla: ${importedWants.length} vinilos cargados.`, 'success');
 
     // Automatically prompt to scan/check sellers without split screen
@@ -433,7 +433,7 @@ function handleRunLocalMatch() {
   }
 
   if (!state.wants || state.wants.length === 0) {
-    alert('Primero debes cargar tu Lista de Deseos (Wantlist) de Discogs.');
+    alert(t('local.needWants'));
     return;
   }
   
@@ -458,7 +458,7 @@ function handleRunLocalMatch() {
   }
   
   switchTab('local');
-  log(`Cruce con planilla local completado. ¡Encontradas ${matches.length} coincidencias!`, 'success');
+  log(t('local.matchDone', { n: matches.length }), 'success');
 }
 
 function renderLocalMatches() {
@@ -470,17 +470,17 @@ function renderLocalMatches() {
   if (matches.length === 0) {
     localView.innerHTML = `
       <div class="flex items-center justify-end mb-4 pb-3 border-b border-hairline-light flex-wrap gap-2">
-        <span class="font-mono text-[10px] text-muted-graphite uppercase tracking-widest">COINCIDENCIAS CON CATÁLOGO LOCAL</span>
+        <span class="font-mono text-[10px] text-muted-graphite uppercase tracking-widest">${t('local.matchesHeader')}</span>
       </div>
       <div class="border-2 border-dashed border-hairline-dark bg-pure-white p-10 sm:p-14 text-center max-w-xl mx-auto my-8 shadow-xs">
         <div class="text-4xl mb-3">🇺🇾</div>
-        <h3 class="font-sans font-extrabold text-lg uppercase tracking-tight text-pitch-black mb-2">Sin coincidencias locales cargadas</h3>
+        <h3 class="font-sans font-extrabold text-lg uppercase tracking-tight text-pitch-black mb-2">${t('local.emptyTitle')}</h3>
         <p class="font-mono text-xs text-muted-graphite max-w-md mx-auto mb-6 leading-relaxed">
-          Pegá las celdas o subí el archivo del catálogo de cualquier disquería local (Google Sheets o Excel) para cruzarlo automáticamente con tu Wantlist.
+          ${t('local.emptyText')}
         </p>
-        <button id="btn-open-local-modal-empty" class="bg-pitch-black hover:bg-prada-red text-pure-white font-mono font-bold text-xs uppercase tracking-wider px-6 py-3 transition-colors cursor-pointer shadow-xs inline-flex items-center gap-2" data-tooltip="Abrir ventana para pegar o subir planilla de stock de disquería local" data-tooltip-pos="top">
+        <button id="btn-open-local-modal-empty" class="bg-pitch-black hover:bg-prada-red text-pure-white font-mono font-bold text-xs uppercase tracking-wider px-6 py-3 transition-colors cursor-pointer shadow-xs inline-flex items-center gap-2" data-tooltip="${t('local.openTip')}" data-tooltip-pos="top">
           <span class="material-symbols-outlined text-[16px]">cloud_download</span>
-          <span>CARGAR PLANILLA LOCAL</span>
+          <span>${t('local.load')}</span>
         </button>
       </div>
     `;
@@ -494,7 +494,7 @@ function renderLocalMatches() {
   
   let html = `
     <div class="flex items-center justify-end mb-4 pb-3 border-b border-hairline-light flex-wrap gap-2">
-      <span class="font-mono text-[10px] text-muted-graphite uppercase tracking-widest">COINCIDENCIAS CON CATÁLOGO LOCAL</span>
+      <span class="font-mono text-[10px] text-muted-graphite uppercase tracking-widest">${t('local.matchesHeader')}</span>
     </div>
 
     <!-- Editorial Hero Strip -->
@@ -503,27 +503,27 @@ function renderLocalMatches() {
       <div class="flex flex-col gap-1 pt-1">
         <div class="flex items-center gap-2 flex-wrap">
           <span class="text-[10px] font-mono tracking-wider uppercase bg-prada-red text-pure-white px-2 py-0.5 font-bold shadow-xs">
-            CATÁLOGO LOCAL
+            ${t('local.catalog')}
           </span>
           <span class="text-[11px] font-mono uppercase text-prada-blue font-semibold border border-blue-200 bg-blue-50 px-2 py-0.5">
             🇺🇾 URUGUAY / DRIVE
           </span>
         </div>
         <h2 class="font-sans font-extrabold text-xl sm:text-2xl uppercase tracking-tight mt-1 text-pitch-black">
-          COINCIDENCIAS EN DISQUERÍA LOCAL
+          ${t('local.heroTitle')}
         </h2>
         <p class="font-mono text-xs text-muted-graphite mt-0.5">
-          SE ENCONTRARON <span class="font-bold text-prada-red">${matches.length} VINILOS</span> DE TU WANTLIST EN LA PLANILLA (${priorityMatchesCount} MARCADOS COMO FAVORITOS ★).
+          ${t('local.heroSummary', { records: `<span class="font-bold text-prada-red">${t('local.records', { n: matches.length })}</span>`, fav: priorityMatchesCount })}
         </p>
       </div>
       <div class="flex items-center gap-3 shrink-0 flex-wrap">
-        <button id="btn-reopen-local-modal" class="border-2 border-pitch-black text-pitch-black hover:bg-surface-low font-mono font-bold text-xs uppercase tracking-wider px-4 py-2.5 transition-colors cursor-pointer flex items-center gap-2 shadow-xs" data-tooltip="Importar o mapear otra planilla de catálogo local" data-tooltip-pos="top">
+        <button id="btn-reopen-local-modal" class="border-2 border-pitch-black text-pitch-black hover:bg-surface-low font-mono font-bold text-xs uppercase tracking-wider px-4 py-2.5 transition-colors cursor-pointer flex items-center gap-2 shadow-xs" data-tooltip="${t('local.otherTip')}" data-tooltip-pos="top">
           <span class="material-symbols-outlined text-[15px]">sync</span>
-          <span>CARGAR OTRA PLANILLA</span>
+          <span>${t('local.other')}</span>
         </button>
-        <button id="btn-copy-local-matches" class="bg-emerald-700 hover:bg-emerald-800 text-pure-white font-mono font-bold text-xs uppercase tracking-wider px-4 py-2.5 transition-colors cursor-pointer flex items-center gap-2 shadow-xs" data-tooltip="Copiar al portapapeles todos los discos coincidentes para enviar a la disquería" data-tooltip-pos="top">
+        <button id="btn-copy-local-matches" class="bg-emerald-700 hover:bg-emerald-800 text-pure-white font-mono font-bold text-xs uppercase tracking-wider px-4 py-2.5 transition-colors cursor-pointer flex items-center gap-2 shadow-xs" data-tooltip="${t('local.copyTip')}" data-tooltip-pos="top">
           <span class="material-symbols-outlined text-[15px]">content_copy</span>
-          <span>COPIAR LISTA DE PEDIDO</span>
+          <span>${t('local.copy')}</span>
         </button>
       </div>
     </div>
@@ -540,7 +540,7 @@ function renderLocalMatches() {
       <div class="border-2 ${isPri ? 'border-prada-red shadow-[4px_4px_0px_rgba(224,43,32,0.1)]' : 'border-hairline-dark hover:border-pitch-black shadow-[4px_4px_0px_rgba(0,0,0,0.04)]'} bg-pure-white p-5 flex flex-col justify-between relative transition-all group">
         ${isPri ? `
           <span class="absolute top-3 right-3 text-[9px] font-mono font-bold uppercase tracking-wider bg-prada-red text-pure-white px-2 py-0.5 shadow-xs">
-            ★ FAVORITO
+            ★ ${t('local.favorite')}
           </span>
         ` : ''}
         
@@ -560,28 +560,28 @@ function renderLocalMatches() {
             </div>
             <div class="min-w-0 flex-1 ${isPri ? 'pr-20' : ''}">
               <p class="font-sans font-extrabold text-sm uppercase tracking-tight text-pitch-black truncate" title="${escapeHTML(item.title || '')}">
-                ${escapeHTML(item.title || 'Desconocido')}
+                ${escapeHTML(item.title || t('common.unknown'))}
               </p>
               <p class="font-mono text-xs text-prada-blue font-bold uppercase tracking-wider truncate mb-1.5" title="${escapeHTML(item.artist || '')}">
-                ${escapeHTML(item.artist || 'Varios Artistas')}
+                ${escapeHTML(item.artist || t('local.variousArtists'))}
               </p>
               <span class="inline-block text-[9px] font-mono uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 font-bold">
-                ${escapeHTML(m.matchReason || 'Coincidencia')}
+                ${escapeHTML(m.matchReason || t('local.match'))}
               </span>
             </div>
           </div>
           
           <div class="border border-hairline-dark bg-ivory-warm p-3 flex flex-col gap-2 font-mono text-xs shadow-xs">
             <div class="flex items-start justify-between gap-2">
-              <span class="text-[9px] uppercase tracking-wider text-muted-graphite font-semibold shrink-0">PLANILLA:</span>
+              <span class="text-[9px] uppercase tracking-wider text-muted-graphite font-semibold shrink-0">${t('local.sheet')}</span>
               <span class="font-bold text-pitch-black truncate text-right text-[11px]" title="${escapeHTML(m.sellerArtist || '')} - ${escapeHTML(m.sellerTitle || '')}">
                 ${escapeHTML(m.sellerArtist || '')} - ${escapeHTML(m.sellerTitle || '')}
               </span>
             </div>
             <div class="flex items-center justify-between border-t border-hairline-light pt-2">
-              <span class="text-[9px] uppercase tracking-wider text-muted-graphite font-semibold">PRECIO LOCAL:</span>
+              <span class="text-[9px] uppercase tracking-wider text-muted-graphite font-semibold">${t('local.price')}</span>
               <span class="font-extrabold text-prada-red text-sm">
-                ${escapeHTML(m.sellerPrice || 'CONSULTAR')}
+                ${escapeHTML(m.sellerPrice || t('local.ask'))}
               </span>
             </div>
             ${m.sellerFormat || m.sellerCondition ? `
@@ -613,16 +613,16 @@ async function copyLocalMatchesToClipboard() {
   const matches = state.localMatches || [];
   if (matches.length === 0) return;
   
-  const textLines = ['¡Hola! Me interesan los siguientes vinilos de su catálogo:', ''];
+  const textLines = [t('local.orderHello'), ''];
   matches.forEach((m, idx) => {
-    const star = m.wantItem.isPriority ? ' (★ Favorito)' : '';
+    const star = m.wantItem.isPriority ? t('local.orderStar') : '';
     textLines.push(`${idx + 1}. ${m.sellerArtist || m.wantItem.artist} - ${m.sellerTitle || m.wantItem.title} ${m.sellerPrice ? `[${m.sellerPrice}]` : ''}${star}`);
   });
-  textLines.push('', '¿Siguen disponibles? ¡Muchas gracias!');
+  textLines.push('', t('local.orderBye'));
   
   const success = await copyTextToClipboard(textLines.join('\n'));
   if (success) {
-    alert('¡Copiada la lista de pedido al portapapeles! Pegala directamente en WhatsApp o Instagram para enviarla a la disquería.');
+    alert(t('local.copied'));
   }
 }
 

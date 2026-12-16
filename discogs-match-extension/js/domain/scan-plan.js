@@ -32,11 +32,11 @@
     const avgSecPerItem = liveScannedCount > 0 ? (elapsedTimeSec / liveScannedCount) : 0.4;
     const estSecRemaining = Math.round(remainingCount * avgSecPerItem);
     if (estSecRemaining < 60) {
-      return ` • ⏱️ Restan ~${Math.max(1, estSecRemaining)} seg`;
+      return t('eta.seconds', { s: Math.max(1, estSecRemaining) });
     }
     const mins = Math.floor(estSecRemaining / 60);
     const secs = estSecRemaining % 60;
-    return ` • ⏱️ Restan ~${mins} min ${secs > 0 ? secs + ' seg' : ''}`;
+    return secs > 0 ? t('eta.minSec', { m: mins, s: secs }) : t('eta.min', { m: mins });
   }
 
   const COMMUNITY_TRUTHY_FIELDS = ['lowPrice', 'highPrice', 'ratingValue', 'catalogNumber', 'recordLabel'];
