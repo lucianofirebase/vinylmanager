@@ -108,6 +108,17 @@ let isPolicyBatchLoading = false;
 // Último pedido que llegó con un lote en curso (al refrescar un vendedor o al cambiar de país): se atiende al
 // terminar; si no, las tarjetas nuevas quedan en "Consultando envío" para siempre.
 let pendingPolicyBatch = null;
+// Vendedores cuya tarjeta está en pantalla esperando su política: se consultan aunque estén más abajo de los
+// primeros 20 del ranking (antes un vendedor en el puesto 87 quedaba en "Consultando envío" para siempre).
+const requestedPolicySellers = new Set();
+const POLICY_TOP_SELLERS = 20;
+
+// Une dos pedidos sin repetir vendedores; el objeto más nuevo gana (al reagrupar se crean objetos nuevos).
+function mergePolicyRequests(older, newer) {
+  const byName = new Map();
+  for (const s of [...(older || []), ...(newer || [])]) if (s && s.name) byName.set(s.name, s);
+  return [...byName.values()];
+}
 
 function activePolicyCountry() {
   return ((typeof state !== 'undefined' && state?.buyerCountry) || (buyerCountry && buyerCountry.value) || '').trim();
@@ -116,7 +127,8 @@ function activePolicyCountry() {
 async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
   if (!sellers || sellers.length === 0) return;
   if (isPolicyBatchLoading) {
-    pendingPolicyBatch = { sellers, country: buyerCountryVal };
+    const sameCountry = pendingPolicyBatch && pendingPolicyBatch.country === buyerCountryVal;
+    pendingPolicyBatch = { sellers: sameCountry ? mergePolicyRequests(pendingPolicyBatch.sellers, sellers) : sellers, country: buyerCountryVal };
     return;
   }
   const policyService = getShippingPolicyService();
@@ -131,7 +143,14 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
   isPolicyBatchLoading = true;
   let updatedFreeShipping = false;
   try {
-    const batch = candidates.slice(0, 20); // Top 20 sellers in view
+    // Los primeros del ranking, los que el usuario tiene en pantalla (primero) y los que ya están en caché
+    // (no cuestan una consulta). El resto se consulta cuando su tarjeta aparece en pantalla.
+    const cachedFor = (s) => Boolean(s.sellerId && typeof policyService.getFromCache === 'function' &&
+      policyService.getFromCache(Number(s.sellerId) || s.sellerId, targetCountry));
+    const batch = candidates
+      .filter((s, i) => i < POLICY_TOP_SELLERS || requestedPolicySellers.has(s.name) || cachedFor(s))
+      .sort((a, b) => Number(requestedPolicySellers.has(b.name)) - Number(requestedPolicySellers.has(a.name)));
+    batch.forEach(s => requestedPolicySellers.delete(s.name));
 
     // Si el país cambia a mitad del lote, se corta: sus respuestas ya no corresponden a las tarjetas.
     const countryChanged = () => { const now = activePolicyCountry(); return Boolean(now) && now !== targetCountry; };
@@ -218,6 +237,36 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
       pendingPolicyBatch = null;
       loadSellerShippingPolicies(next.sellers, next.country);
     }
+  }
+}
+
+// Tarjetas que muestran "Consultando envío": al entrar en pantalla piden su política (ver requestedPolicySellers).
+let shippingBadgeObserver = null;
+
+function currentPolicyCountry() {
+  return ((typeof buyerCountry !== 'undefined' && buyerCountry ? buyerCountry.value : (typeof state !== 'undefined' && state?.buyerCountry)) || 'Uruguay').trim();
+}
+
+function onShippingBadgesVisible(entries) {
+  const names = new Set();
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    shippingBadgeObserver.unobserve(entry.target);
+    if (entry.target.isConnected && entry.target.querySelector('[data-ship-state="loading"]')) {
+      names.add(entry.target.id.replace('shipping-policy-badge-', ''));
+    }
+  }
+  if (names.size === 0) return;
+  names.forEach(n => requestedPolicySellers.add(n));
+  loadSellerShippingPolicies((state.groupedSellers || []).filter(s => names.has(s.name)), currentPolicyCountry());
+}
+
+function watchShippingPolicyBadges(cards) {
+  if (typeof IntersectionObserver === 'undefined') return;
+  if (!shippingBadgeObserver) shippingBadgeObserver = new IntersectionObserver(onShippingBadgesVisible, { rootMargin: '300px 0px' });
+  for (const card of cards || []) {
+    const badge = card && card.querySelector && card.querySelector('.seller-shipping-policy-badge-wrapper');
+    if (badge && badge.querySelector('[data-ship-state="loading"]')) shippingBadgeObserver.observe(badge);
   }
 }
 

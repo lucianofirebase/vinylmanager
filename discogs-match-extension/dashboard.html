@@ -1561,6 +1561,18 @@
         Discogs.
       </p>
 
+      <!-- País: si todavía no se eligió, se pide acá antes de poder analizar (js/modals.js) -->
+      <div id="scan-country-step" class="scan-country-step mb-5" style="display: none;">
+        <label for="scan-country-select" class="block font-mono text-[10px] font-bold uppercase tracking-widest text-pitch-black mb-2">
+          1 · ¿A qué país te lo mandan?
+        </label>
+        <div class="scan-country-field flex items-center gap-2 border border-pitch-black bg-pure-white px-3 py-2.5">
+          <span class="material-symbols-outlined text-[16px] text-prada-blue shrink-0 pointer-events-none">location_on</span>
+          <select id="scan-country-select" aria-label="País al que te envían los discos" class="w-full bg-transparent text-xs font-bold uppercase font-sans text-pitch-black focus:outline-none cursor-pointer"></select>
+        </div>
+        <p class="font-mono text-[10px] text-muted-graphite mt-2">Lo necesitamos para saber qué vendedores te envían y cuánto cuesta. Lo podés cambiar después en la ruedita.</p>
+      </div>
+
       <!-- Choice Cards -->
       <div class="space-y-3 mb-6 font-mono">
         <!-- Option 1: Cached (Fast) -->

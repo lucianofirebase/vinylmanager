@@ -144,3 +144,13 @@ select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
 .ship-status--ships { color: var(--color-green); border-color: color-mix(in srgb, var(--color-green) 45%, transparent); background: color-mix(in srgb, var(--color-green) 8%, transparent); }
 .ship-status--no-ships { color: #A3231A; border-color: color-mix(in srgb, #A3231A 40%, transparent); background: color-mix(in srgb, #A3231A 7%, transparent); }
 .ship-status--unknown { color: #7A5A0E; border-color: color-mix(in srgb, var(--color-amber) 50%, transparent); background: color-mix(in srgb, var(--color-amber) 10%, transparent); }
+
+/* Diálogo de modo de análisis: mientras falta el país (paso "¿A qué país te lo mandan?"), los modos esperan. */
+#scan-cache-modal .is-waiting-country { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+#scan-cache-modal .scan-country-field:focus-within { outline: 2px solid var(--prada-red); outline-offset: 1px; }
+
+/* Tarjeta de vendedor: el bloque del nombre no baja de 260 px. Sin esto, entre ~900 y ~1000 px de ancho los
+   números y los botones se quedaban con todo y el nombre del vendedor desaparecía (ancho 0); ahora, cuando no
+   entra todo en una fila, los números pasan a la fila de abajo (el contenedor ya tiene flex-wrap). */
+.seller-card .seller-card-identity { flex: 1 1 260px; min-width: 260px; }
+@media (max-width: 400px) { .seller-card .seller-card-identity { min-width: 0; } }

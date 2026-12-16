@@ -621,8 +621,11 @@ function openScanCacheModal(e) {
     return;
   }
 
+  // Sin país no se puede analizar: el diálogo lo pide primero (antes avisaba recién después de elegir el modo,
+  // y en la lista de deseos no había ningún selector de país a la vista).
+  const needsCountry = prepareScanCountryStep();
   const rememberPref = localStorage.getItem('remember_scan_cache_choice') === 'true';
-  if (rememberPref) {
+  if (rememberPref && !needsCountry) {
     const savedUseCache = localStorage.getItem('use_scan_cache') !== 'false';
     syncCacheState(savedUseCache);
     startMarketplaceScan();
@@ -637,6 +640,42 @@ function openScanCacheModal(e) {
   }
 }
 window.openScanCacheModal = openScanCacheModal;
+
+// País elegido para el análisis (el mismo que exige checkScanPrerequisites en scanner.js).
+function currentScanCountry() {
+  return (typeof buyerCountry !== 'undefined' && buyerCountry && buyerCountry.value) || localStorage.getItem('buyer_country') || '';
+}
+
+// Muestra el paso "¿A qué país te lo mandan?" si falta el país y deshabilita los modos hasta elegirlo.
+// Devuelve true si falta el país.
+function prepareScanCountryStep() {
+  const step = document.getElementById('scan-country-step');
+  const select = document.getElementById('scan-country-select');
+  const needsCountry = !currentScanCountry();
+  const modeButtons = ['btn-scan-with-cache', 'btn-scan-live-direct'].map(id => document.getElementById(id)).filter(Boolean);
+  if (!step || !select) return needsCountry;
+  if (select.options.length === 0 && buyerCountry) {
+    select.innerHTML = buyerCountry.innerHTML;
+    if (select.options[0] && !select.options[0].value) select.options[0].textContent = 'Elegí tu país…';
+  }
+  step.style.display = needsCountry ? '' : 'none';
+  const setEnabled = (enabled) => modeButtons.forEach(b => {
+    b.disabled = !enabled;
+    b.classList.toggle('is-waiting-country', !enabled);
+  });
+  setEnabled(!needsCountry);
+  if (needsCountry) {
+    select.value = '';
+    select.onchange = () => {
+      if (!select.value) return;
+      buyerCountry.value = select.value;
+      buyerCountry.dispatchEvent(new Event('change', { bubbles: true }));
+      setEnabled(true);
+    };
+    setTimeout(() => select.focus(), 50);
+  }
+  return needsCountry;
+}
 
 function closeScanCacheModal() {
   const scanCacheModal = document.getElementById('scan-cache-modal');

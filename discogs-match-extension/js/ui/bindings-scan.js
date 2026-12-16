@@ -23,8 +23,19 @@ function bindMainControls() {
     refreshWantsBtn.addEventListener('click', refreshWantlistIncremental);
   }
   // startScanBtn and mobileStartScanBtn listeners are wired below to openScanCacheModal
+  mirrorDisabledState(loadWantsBtn, mobileLoadWantsBtn);
+  mirrorDisabledState(startScanBtn, document.getElementById('mobile-start-scan-btn'));
   cancelScanBtn.addEventListener('click', cancelScan);
   clearCacheBtn.addEventListener('click', clearScanCache);
+}
+
+// La barra de acciones del celular repite "Actualizar" y "Analizar" del header: mientras el escaneo los
+// deshabilita (scanner.js), los de abajo también (antes se podían tocar en pleno escaneo).
+function mirrorDisabledState(source, target) {
+  if (!source || !target || typeof MutationObserver === 'undefined') return;
+  const sync = () => { target.disabled = source.disabled; };
+  sync();
+  new MutationObserver(sync).observe(source, { attributes: true, attributeFilter: ['disabled'] });
 }
 
 // Gestor de la lista de deseos, modal de caché, botones de escanear y aviso flotante.

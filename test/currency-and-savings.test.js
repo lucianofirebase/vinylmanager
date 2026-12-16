@@ -18,6 +18,13 @@ describe('monedas', () => {
     for (const code of codes) assert.ok(CURRENCY_MAP[code] && CURRENCY_MAP[code].rate > 0, `falta cotización de ${code}`);
   });
 
+  test('los pesos (ARS, CLP, COP, UYU) no se muestran con el mismo "$" que el dólar', () => {
+    for (const code of ['ARS', 'CLP', 'COP', 'UYU']) {
+      assert.notStrictEqual(CURRENCY_MAP[code].symbol, CURRENCY_MAP.USD.symbol, code);
+    }
+    assert.ok(CurrencyService.formatPrice(1000, 'ARS', 'ARS').startsWith('AR$'));
+  });
+
   test('"MX$" es peso mexicano y "ZAR" es rand, no dólares', () => {
     assert.strictEqual(CurrencyService.detectCurrencyInContext('MX$350.00'), 'MXN');
     assert.strictEqual(CurrencyService.detectCurrencyInContext('ZAR 300.00'), 'ZAR');

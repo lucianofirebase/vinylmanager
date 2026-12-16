@@ -135,7 +135,7 @@ function createSellerCard(seller, idx, ctx) {
 
     <!-- Collapsed Header Strip -->
     <div class="px-4 sm:px-6 py-3.5 sm:py-4 flex flex-wrap items-center justify-between gap-4 transition-colors shadow-sm bg-pure-white" id="header-strip-${seller.name}" style="${isAutoExpanded ? 'background-color: #FDF2F1;' : ''}">
-      <div class="flex items-center gap-3 sm:gap-6 min-w-0 flex-1">
+      <div class="seller-card-identity flex items-center gap-3 sm:gap-6 min-w-0 flex-1">
         <span class="font-mono font-bold text-xs text-prada-red bg-prada-red-bg px-2 py-0.5 border border-prada-red/30 shrink-0 cursor-help"
           data-tooltip="${t('card.rankTip', { rank: rankNumber })}" data-tooltip-pos="top">#${rankNumber}</span>
         <div class="flex flex-col min-w-0">
@@ -317,7 +317,10 @@ function appendSellerCardsBatch(job, count) {
     }
   }
   bindResultsGridEvents(fragment);
+  const cards = [...fragment.children];
   job.grid.appendChild(fragment);
+  // Las tarjetas que quedan en "Consultando envío" piden su política al aparecer en pantalla.
+  if (typeof watchShippingPolicyBadges === 'function') watchShippingPolicyBadges(cards);
   if (job.next >= job.sellers.length) cancelSellerCardsJob();
 }
 
