@@ -39,7 +39,50 @@
       : t('sync.unchanged', { total });
   }
 
-  const WantlistSync = { diff, progressText, summaryText };
+  /** Un disco de la respuesta de /users/{u}/wants de la API, con la forma que usa la app. dateAdded: ISO de Discogs. */
+  function fromApiItem(item) {
+    const info = item.basic_information || {};
+    const community = info.community;
+    return {
+      id: item.id || info.id,
+      title: info.title || `Disco #${item.id}`,
+      artist: (info.artists || []).map(a => a.name).join(', ') || 'Desconocido',
+      year: info.year || '',
+      image: info.cover_image || info.thumb || '',
+      genres: info.genres || [],
+      styles: info.styles || [],
+      formats: (info.formats || []).map(f => f.name + (f.descriptions ? ` (${f.descriptions.join(', ')})` : '')).join(' • '),
+      labels: (info.labels || []).map(l => `${l.name}${l.catno ? ` - ${l.catno}` : ''}`).join(' • '),
+      wantCount: (community && (community.want || community.in_wantlist)) || 0,
+      haveCount: (community && community.have) || 0,
+      forSaleCount: (info.num_for_sale || info.numForSale) || item.num_for_sale || 0,
+      dateAdded: item.date_added || ''
+    };
+  }
+
+  /** Completa la fecha en que se agregó cada disco con la lista recién descargada (las listas guardadas antes no la tenían). */
+  function fillDatesAdded(current, fresh) {
+    const dates = new Map((fresh || []).filter(w => w.dateAdded).map(w => [w.id, w.dateAdded]));
+    (current || []).forEach(w => { if (!w.dateAdded && dates.has(w.id)) w.dateAdded = dates.get(w.id); });
+  }
+
+  /**
+   * Orden de la grilla de la lista de deseos (no cambia state.wants):
+   * 'discogs' = como vino; 'added-desc' = últimos agregados primero; 'added-asc' = los más viejos primero.
+   * Los discos sin fecha van al final, en su orden.
+   */
+  function sortWants(wants, mode) {
+    const list = (wants || []).slice();
+    if (mode !== 'added-desc' && mode !== 'added-asc') return list;
+    const dir = mode === 'added-desc' ? -1 : 1;
+    const time = (w) => { const t = Date.parse(w.dateAdded || ''); return Number.isNaN(t) ? null : t; };
+    return list.map((w, i) => ({ w, i, t: time(w) })).sort((a, b) => {
+      if (a.t === null || b.t === null) return (a.t === null) - (b.t === null) || a.i - b.i;
+      return (a.t - b.t) * dir || a.i - b.i;
+    }).map(x => x.w);
+  }
+
+  const WantlistSync = { diff, progressText, summaryText, fromApiItem, fillDatesAdded, sortWants };
 
   if (typeof global !== 'undefined') global.WantlistSync = WantlistSync;
   if (typeof module !== 'undefined' && module.exports) module.exports = WantlistSync;

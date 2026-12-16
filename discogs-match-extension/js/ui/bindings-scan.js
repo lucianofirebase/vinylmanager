@@ -29,6 +29,22 @@ function bindMainControls() {
   clearCacheBtn.addEventListener('click', clearScanCache);
 }
 
+// Orden de la lista de deseos (por fecha en que se agregó cada disco). Se recuerda entre visitas.
+function bindWantsSort() {
+  const select = document.getElementById('wants-sort');
+  if (!select) return;
+  const saved = localStorage.getItem('wants_sort');
+  if (saved && [...select.options].some(o => o.value === saved)) select.value = saved;
+  select.addEventListener('change', () => {
+    localStorage.setItem('wants_sort', select.value);
+    const byDate = select.value !== 'discogs';
+    if (byDate && (state.wants || []).length > 0 && !state.wants.some(w => w.dateAdded)) {
+      showToast(t('wants.sortNeedsDates'), 'info', 6000);
+    }
+    renderWantsListInManager(true);
+  });
+}
+
 // La barra de acciones del celular repite "Actualizar" y "Analizar" del header: mientras el escaneo los
 // deshabilita (scanner.js), los de abajo también (antes se podían tocar en pleno escaneo).
 function mirrorDisabledState(source, target) {
@@ -125,6 +141,8 @@ function bindWantlistManagerAndScan() {
   if (btnDensityCompact) btnDensityCompact.addEventListener('click', () => setGridDensity('compact'));
   if (btnDensityStandard) btnDensityStandard.addEventListener('click', () => setGridDensity('standard'));
   setGridDensity(localStorage.getItem('wants_grid_density') || 'compact');
+
+  bindWantsSort();
 
   if (wantsSearchInput) {
     const debouncedFilterWants = typeof debounce === 'function' ? debounce(filterWantsInManager, 180) : filterWantsInManager;

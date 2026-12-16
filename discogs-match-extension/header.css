@@ -181,6 +181,10 @@
   .hdr-tabs .hdr-filters__end { margin-left: auto; padding: 0 0 10px; }
 }
 
+/* Orden de la lista de deseos: el mismo chip de los filtros, a la altura del buscador de la lista (40 px). */
+.wants-sort-chip { height: 40px; border-radius: 20px; flex-shrink: 0; }
+@media (max-width: 767px) { .wants-sort-chip { justify-content: space-between; } .wants-sort-chip select { flex: 1; } }
+
 /* ── Celular ── */
 @media (max-width: 767px) {
   .hdr-bar { height: 56px; padding: 0 14px; }

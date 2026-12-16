@@ -179,6 +179,7 @@ I18n.add('en', {
   "fav.noneTip": "You haven't starred any record as a favorite (★)",
   "filter.europe": "Europe (region)",
   "wants.noSearchResults": "No records match your search.",
+  "wants.sortNeedsDates": "To sort by date, tap “Update list” so the dates you added each record come from Discogs.",
   "wants.starAria": "Prioritize record",
   "wants.star": "Star as favorite",
   "wants.unstar": "Remove from priorities",

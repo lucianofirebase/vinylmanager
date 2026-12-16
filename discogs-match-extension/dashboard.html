@@ -886,6 +886,17 @@
               <input type="text" id="wants-search-input" placeholder="BUSCAR DISCO O ARTISTA..." aria-label="Buscar disco o artista en la lista de deseos" class="bg-transparent font-mono text-xs uppercase text-pitch-black focus:outline-none w-full placeholder:text-muted-graphite tracking-wide leading-normal" data-i18n-placeholder="h.buscar_disco_o_artista_3" data-i18n-aria-label="h.buscar_disco_o_artista_en">
             </div>
 
+            <label class="hdr-chip hdr-chip--sort wants-sort-chip" for="wants-sort"
+              data-tooltip="Orden de la lista de deseos" data-tooltip-pos="bottom" data-i18n-tooltip="h.orden_de_la_lista">
+              <span class="material-symbols-outlined hdr-chip__icon" aria-hidden="true">swap_vert</span>
+              <select id="wants-sort" aria-label="Orden de la lista de deseos" data-i18n-aria-label="h.orden_de_la_lista">
+                <option value="discogs" selected data-i18n="h.orden_como_en_discogs">Como en Discogs</option>
+                <option value="added-desc" data-i18n="h.orden_ultimos_agregados">Últimos agregados</option>
+                <option value="added-asc" data-i18n="h.orden_primeros_agregados">Primeros agregados</option>
+              </select>
+              <span class="material-symbols-outlined hdr-chip__caret" aria-hidden="true">expand_more</span>
+            </label>
+
             <!-- Right: Action Buttons & Primary CTA -->
             <div class="wantlist-actions-group">
               <!-- Hidden checkboxes kept for code backwards-compatibility -->

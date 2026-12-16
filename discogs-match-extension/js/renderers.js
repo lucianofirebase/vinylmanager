@@ -109,7 +109,8 @@ function renderWantsListInManager(resetPage = false) {
   wantsListGrid.innerHTML = '';
   const searchVal = (wantsSearchInput ? wantsSearchInput.value : '').toLowerCase().trim();
   
-  const filteredWants = state.wants.filter(w => {
+  const sortSelect = document.getElementById('wants-sort');
+  const filteredWants = WantlistSync.sortWants(state.wants, sortSelect ? sortSelect.value : 'discogs').filter(w => {
     if (!searchVal) return true;
     return (w.title || '').toLowerCase().includes(searchVal) || (w.artist || '').toLowerCase().includes(searchVal);
   });

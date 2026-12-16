@@ -368,20 +368,7 @@ async function loadWantlist() {
         
         if (data && data.wants && data.wants.length > 0) {
           console.log(`[WantlistAPI] Página ${page} parseada con éxito. Encontrados ${data.wants.length} vinilos deseados.`);
-          const pageWants = data.wants.map(item => ({
-            id: item.id || (item.basic_information && item.basic_information.id),
-            title: item.basic_information?.title || `Disco #${item.id}`,
-            artist: (item.basic_information?.artists || []).map(a => a.name).join(', ') || 'Desconocido',
-            year: item.basic_information?.year || '',
-            image: item.basic_information?.cover_image || item.basic_information?.thumb || '',
-            genres: item.basic_information?.genres || [],
-            styles: item.basic_information?.styles || [],
-            formats: (item.basic_information?.formats || []).map(f => f.name + (f.descriptions ? ` (${f.descriptions.join(', ')})` : '')).join(' • '),
-            labels: (item.basic_information?.labels || []).map(l => `${l.name}${l.catno ? ` - ${l.catno}` : ''}`).join(' • '),
-            wantCount: (item.basic_information?.community && (item.basic_information.community.want || item.basic_information.community.in_wantlist)) || 0,
-            haveCount: (item.basic_information?.community && item.basic_information.community.have) || 0,
-            forSaleCount: (item.basic_information && (item.basic_information.num_for_sale || item.basic_information.numForSale)) || item.num_for_sale || 0
-          }));
+          const pageWants = data.wants.map(WantlistSync.fromApiItem);
           
           loadedWants.push(...pageWants);
           totalPages = data.pagination ? data.pagination.pages : 1;
@@ -1155,20 +1142,7 @@ async function refreshWantlistIncremental() {
         const data = JSON.parse(jsonText);
         
         if (data && data.wants && data.wants.length > 0) {
-          const pageWants = data.wants.map(item => ({
-            id: item.id || (item.basic_information && item.basic_information.id),
-            title: item.basic_information?.title || `Disco #${item.id}`,
-            artist: (item.basic_information?.artists || []).map(a => a.name).join(', ') || 'Desconocido',
-            year: item.basic_information?.year || '',
-            image: item.basic_information?.cover_image || item.basic_information?.thumb || '',
-            genres: item.basic_information?.genres || [],
-            styles: item.basic_information?.styles || [],
-            formats: (item.basic_information?.formats || []).map(f => f.name + (f.descriptions ? ` (${f.descriptions.join(', ')})` : '')).join(' • '),
-            labels: (item.basic_information?.labels || []).map(l => `${l.name}${l.catno ? ` - ${l.catno}` : ''}`).join(' • '),
-            wantCount: (item.basic_information?.community && (item.basic_information.community.want || item.basic_information.community.in_wantlist)) || 0,
-            haveCount: (item.basic_information?.community && item.basic_information.community.have) || 0,
-            forSaleCount: (item.basic_information && (item.basic_information.num_for_sale || item.basic_information.numForSale)) || item.num_for_sale || 0
-          }));
+          const pageWants = data.wants.map(WantlistSync.fromApiItem);
           newWants.push(...pageWants);
           totalPages = data.pagination.pages;
           page++;
@@ -1208,6 +1182,7 @@ async function refreshWantlistIncremental() {
     
     const previousWants = state.wants.slice();
     const { added: newlyAddedWants, removed: removedWants } = WantlistSync.diff(previousWants, newWants);
+    WantlistSync.fillDatesAdded(state.wants, newWants);
     
     log(t('refresh.diff', { added: newlyAddedWants.length, removed: removedWants.length }), 'info');
     

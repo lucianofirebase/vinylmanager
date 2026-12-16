@@ -22,3 +22,29 @@ test('summaryText: primera carga, cambios y sin cambios', () => {
   assert.strictEqual(WantlistSync.summaryText(W(1), W(1, 2, 3)), 'Lista actualizada: 3 discos (+2 nuevos).');
   assert.strictEqual(WantlistSync.summaryText(W(1, 2), W(1, 2)), 'Lista actualizada: 2 discos, sin cambios.');
 });
+
+// ── Orden por fecha en que se agregó cada disco ──
+const D = (id, dateAdded) => ({ id, dateAdded });
+
+test('fromApiItem guarda la fecha en que se agregó el disco (date_added de la API)', () => {
+  const w = WantlistSync.fromApiItem({ id: 7, date_added: '2024-05-01T10:00:00-07:00', basic_information: { title: 'Parallel Lines', artists: [{ name: 'Blondie' }], year: 1978 } });
+  assert.strictEqual(w.id, 7);
+  assert.strictEqual(w.title, 'Parallel Lines');
+  assert.strictEqual(w.artist, 'Blondie');
+  assert.strictEqual(w.dateAdded, '2024-05-01T10:00:00-07:00');
+  assert.strictEqual(WantlistSync.fromApiItem({ id: 8 }).dateAdded, '');
+});
+
+test('sortWants: últimos agregados primero, los más viejos primero, o como vino; sin fecha al final', () => {
+  const wants = [D(1, '2023-01-01T00:00:00Z'), D(2, ''), D(3, '2025-03-01T00:00:00Z'), D(4, '2024-06-01T00:00:00Z'), D(5, undefined)];
+  assert.deepStrictEqual(WantlistSync.sortWants(wants, 'added-desc').map(w => w.id), [3, 4, 1, 2, 5]);
+  assert.deepStrictEqual(WantlistSync.sortWants(wants, 'added-asc').map(w => w.id), [1, 4, 3, 2, 5]);
+  assert.deepStrictEqual(WantlistSync.sortWants(wants, 'discogs').map(w => w.id), [1, 2, 3, 4, 5]);
+  assert.deepStrictEqual(wants.map(w => w.id), [1, 2, 3, 4, 5], 'no reordena la lista original');
+});
+
+test('fillDatesAdded completa la fecha de los discos guardados sin pisar las que ya tienen', () => {
+  const current = [D(1, ''), D(2, '2020-01-01T00:00:00Z'), D(3)];
+  WantlistSync.fillDatesAdded(current, [D(1, '2024-01-01T00:00:00Z'), D(2, '2099-01-01T00:00:00Z'), D(9, '2024-02-02T00:00:00Z')]);
+  assert.deepStrictEqual(current.map(w => w.dateAdded), ['2024-01-01T00:00:00Z', '2020-01-01T00:00:00Z', undefined]);
+});

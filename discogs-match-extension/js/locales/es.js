@@ -179,6 +179,7 @@ I18n.add('es', {
   "fav.noneTip": "No has marcado ningún disco como favorito (★)",
   "filter.europe": "Europa (Región)",
   "wants.noSearchResults": "No se encontraron vinilos en la búsqueda.",
+  "wants.sortNeedsDates": "Para ordenar por fecha, tocá «Actualizar lista»: así se traen de Discogs las fechas en que agregaste cada disco.",
   "wants.starAria": "Priorizar disco",
   "wants.star": "Destacar disco favorito",
   "wants.unstar": "Quitar de prioritarios",
