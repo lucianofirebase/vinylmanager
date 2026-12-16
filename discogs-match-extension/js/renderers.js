@@ -105,7 +105,10 @@ function renderWantsListInManager(resetPage = false) {
   const wantsListGrid = document.getElementById('wants-list-grid');
   const paginationBar = document.getElementById('wants-pagination-bar') || wantsPaginationBar;
   if (!wantsListGrid) return;
-  
+
+  // Al ordenar o buscar, los discos que siguen en pantalla se deslizan a su nuevo lugar.
+  const wantKey = el => el.dataset.wantId;
+  const wantsBefore = MotionPolish.flipCapture(wantsListGrid, '.record-card', wantKey);
   wantsListGrid.innerHTML = '';
   const searchVal = (wantsSearchInput ? wantsSearchInput.value : '').toLowerCase().trim();
   
@@ -160,6 +163,7 @@ function renderWantsListInManager(resetPage = false) {
 
     card.className = `record-card record-card-animated bg-pure-white border border-hairline-dark p-2.5 flex flex-col items-center relative transition-all duration-200 hover:shadow-md cursor-pointer ${item.isPriority ? 'active-priority' : ''}`;
     card.style.animationDelay = `${Math.min(index * 0.02, 0.5)}s`;
+    card.dataset.wantId = String(item.id);
     card.dataset.title = displayTitle.toLowerCase();
     card.dataset.artist = displayArtist.toLowerCase();
     
@@ -252,6 +256,7 @@ function renderWantsListInManager(resetPage = false) {
 
     wantsListGrid.appendChild(card);
   });
+  MotionPolish.flipPlay(wantsListGrid, '.record-card', wantKey, wantsBefore, 'record-card-animated');
 
   // Render Archival Pagination Bar
   if (paginationBar) {

@@ -126,6 +126,7 @@ function navigateToView(viewName, pushHistory = true) {
     if (wantlistManager) {
       wantlistManager.style.display = 'block';
       renderWantsListInManager();
+      MotionPolish.enterView(wantlistManager);
     }
     currentAppView = 'wantlist';
   } else if (viewName.startsWith('results')) {
@@ -618,7 +619,9 @@ function switchTab(tabName, pushHistory = false) {
 
   if (tabName === 'stats' && typeof calculateAndRenderStats === 'function') {
     calculateAndRenderStats();
+    MotionPolish.animateStats(statsView);
   }
+  MotionPolish.enterView({ sellers: resultsViewWrapper, stats: statsView, local: localView }[tabName]);
   if (tabName === 'local' && typeof renderLocalMatches === 'function') {
     renderLocalMatches();
   }

@@ -182,3 +182,26 @@ select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
 .sales-box__recent li { display: grid; grid-template-columns: 6.5em 1fr auto; gap: 8px; padding: 3px 0; border-top: 1px solid var(--hairline-light); }
 .sales-box__recent li span:nth-child(2) { color: var(--muted-graphite); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sales-box__link { font-size: 12px; font-weight: 700; color: var(--prada-blue); }
+
+/* ── Avisos (showToast en renderers.js) ──
+   No tenían estilo: se agregaban como texto suelto al final de la página. Abajo a la derecha, apilados;
+   en celular, a lo ancho y por encima de #mobile-action-bar. La entrada y salida están en motion.css. */
+.toast-container {
+  position: fixed; right: 20px; bottom: 20px; z-index: 2147482500;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+  max-width: min(420px, calc(100vw - 40px)); pointer-events: none;
+}
+.toast-item {
+  pointer-events: auto; display: flex; align-items: flex-start; gap: 10px;
+  padding: 12px 14px; background: var(--pure-white); color: var(--pitch-black);
+  border: 1px solid var(--hairline-dark); border-left: 3px solid var(--prada-blue);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.06);
+  font-family: var(--font-read); font-size: 13px; line-height: 1.45;
+}
+.toast-item.success { border-left-color: var(--prada-emerald); }
+.toast-item.warning { border-left-color: var(--prada-ochre); }
+.toast-item.error { border-left-color: var(--prada-red); }
+.toast-item .toast-icon { flex-shrink: 0; line-height: 1.3; }
+@media (max-width: 767px) {
+  .toast-container { left: 12px; right: 12px; bottom: 84px; max-width: none; align-items: stretch; }
+}

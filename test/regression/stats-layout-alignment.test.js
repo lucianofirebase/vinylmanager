@@ -29,6 +29,8 @@ describe('alineación de Estadísticas', () => {
         navigateToView('results-sellers', false);
         switchTab('stats');
         await new Promise(res => setTimeout(res, 300));
+        // Estadísticas entra animada (motion-polish.js): medir cuando terminó.
+        await Promise.all(document.getAnimations().map(an => an.finished.catch(() => {})));
         const rows = [...document.querySelectorAll('.st-charts')].map(grid => {
           const byTop = new Map();
           [...grid.children].forEach(c => { const b = c.getBoundingClientRect(); const k = Math.round(b.top); byTop.set(k, [...(byTop.get(k) || []), Math.round(b.bottom)]); });

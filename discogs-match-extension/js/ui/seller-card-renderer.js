@@ -328,10 +328,14 @@ function renderSellerCardsProgressively(grid, sellers, ctx) {
   cancelSellerCardsJob();
   // Mientras faltan tandas, la grilla conserva su alto: así no salta el scroll de quien está más abajo.
   const previousHeight = grid.offsetHeight;
+  // Al filtrar u ordenar, los vendedores que siguen en pantalla se deslizan a su nuevo lugar (MotionPolish).
+  const sellerKey = el => el.id;
+  const before = MotionPolish.flipCapture(grid, '.seller-card', sellerKey);
   grid.innerHTML = '';
   const job = sellerCardsJob = { grid, sellers, ctx, next: 0, timer: null };
   if (sellers.length > SELLER_CARDS_FIRST_BATCH) grid.style.minHeight = previousHeight + 'px';
   appendSellerCardsBatch(job, SELLER_CARDS_FIRST_BATCH);
+  MotionPolish.flipPlay(grid, '.seller-card', sellerKey, before, 'seller-card-reveal');
   const step = () => {
     if (sellerCardsJob !== job) return;
     appendSellerCardsBatch(job, SELLER_CARDS_BATCH);
