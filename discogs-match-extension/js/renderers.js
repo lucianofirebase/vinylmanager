@@ -940,6 +940,7 @@ function renderResults() {
   // UI Display
   if (filtered.length === 0) {
     cancelSellerCardsJob();
+    updateResultsTickers(filtered); // el encabezado seguía con las coincidencias de antes de filtrar
     showNoResultsView();
 
     // Only verify ASP if free shipping filter is active

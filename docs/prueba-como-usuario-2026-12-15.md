@@ -75,7 +75,7 @@ Con la cuenta conectada y los análisis con caché (~35 s para 877 discos en vez
 - Buscador con `(`, `[a-`, `\`, `.*`, 5000 caracteres y HTML: es texto plano, sin errores ni inyección.
 - `postMessage` del reproductor: solo acepta mensajes del iframe propio; `yt-relay.html` solo reenvía comandos de la API.
 
-### Menores, sin arreglar
-- Doble clic en "Iniciar análisis" abre y cierra el diálogo (el segundo clic cae en el fondo).
-- El encabezado sigue diciendo "342 coincidencias" aunque la búsqueda deje 0 vendedores.
-- "No se encontraron vendedores": textos en "tú" ("Prueba reduciendo…"); lo cubre la sesión del idioma.
+### Menores (arreglados después, `test/regression/minor-ui-glitches.test.js`)
+- Doble clic en "Iniciar análisis" abría y cerraba el diálogo: ahora el fondo ignora el segundo clic de un doble clic.
+- El encabezado seguía diciendo "342 coincidencias" cuando la búsqueda dejaba 0 vendedores: ahora baja a 0.
+- "No se encontraron vendedores": textos en "tú"; pasados a la sesión del idioma.

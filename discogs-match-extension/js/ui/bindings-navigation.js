@@ -181,7 +181,9 @@ function bindModalDismiss() {
   // Close modals on overlay backdrop click
   document.querySelectorAll('.modal-overlay').forEach(modal => {
     modal.addEventListener('click', (e) => {
-      if (e.target === modal) {
+      // e.detail ≥ 2: segundo clic de un doble clic en el botón que abrió el diálogo; cae en el fondo recién
+      // aparecido y lo cerraba al instante (p. ej. doble clic en "Iniciar análisis").
+      if (e.target === modal && e.detail < 2) {
         modal.style.display = 'none';
       }
     });
