@@ -159,11 +159,12 @@ function buildSmartPurchaseOptionCard({ number, theme, label, highlight, data, w
           ${savings}
         </div>
 
-        <div class="flex items-center gap-3 pt-5 mt-4">
+        <div class="smart-actions flex items-center gap-3 pt-5 mt-4">
           <button class="btn-scroll-to-seller flex-1 ${theme.button} text-pure-white text-xs font-mono font-bold py-3 uppercase tracking-wider transition-colors flex items-center justify-center gap-2 shadow-xs cursor-pointer" data-scroll-to="${escapeHTML(seller.name)}" type="button" data-tooltip="${t('smart.goToShopTip')}" data-tooltip-pos="top">
             <span class="material-symbols-outlined text-[16px]">inventory_2</span>
             <span>${t('smart.seeTheir', { n: count })}</span>
           </button>
+          ${cartButtonHTML(seller.listings, seller.name)}
           <a class="border-2 border-pitch-black text-pitch-black hover:bg-surface-low px-5 py-3 text-xs font-mono uppercase tracking-wider transition-colors flex items-center gap-1.5 font-bold cursor-pointer shrink-0" href="https://www.discogs.com/seller/${encodeURIComponent(seller.name)}/mywants" target="_blank" rel="noreferrer" aria-label="${t('smart.openShopAria', { seller: escapeHTML(seller.name) })}" data-tooltip="${t('smart.openShopTip')}" data-tooltip-pos="top">
             <span>${t('smart.viewOnDiscogs')}</span>
             <span class="material-symbols-outlined text-[14px]">open_in_new</span>

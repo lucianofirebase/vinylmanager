@@ -217,6 +217,7 @@ function createSellerCard(seller, idx, ctx) {
           data-tooltip="${t('card.rescanTip')}" data-tooltip-pos="top">
           <span class="material-symbols-outlined text-[16px] pointer-events-none">refresh</span>
         </button>
+        ${cartButtonHTML(activeListings, seller.name, 'icon')}
         <a class="border border-hairline-light hover:border-prada-blue px-4 py-2 text-[10px] uppercase tracking-widest text-pitch-black hover:text-prada-blue transition-colors flex items-center gap-1 font-semibold cursor-pointer" href="https://www.discogs.com/seller/${encodeURIComponent(seller.name)}/mywants" target="_blank" rel="noreferrer"
           data-tooltip="${t('card.discogsTip')}" data-tooltip-pos="top">
           <span>DISCOGS</span>

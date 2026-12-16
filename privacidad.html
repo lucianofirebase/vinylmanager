@@ -49,6 +49,9 @@
       <li><strong>Historial de ventas de un disco</strong> (lo que se pagó por él en Discogs), solo cuando abrís un disco o
         lo pedís en Estadísticas. Discogs solo lo muestra con tu sesión de discogs.com iniciada: la extensión lee esa
         página desde una pestaña de discogs.com, como si la abrieras vos, y no ve ni guarda tus datos de sesión.</li>
+      <li><strong>Tu carrito de Discogs</strong>, solo cuando tocás "Al carrito": la extensión agrega esas ofertas a tu
+        carrito con tu sesión de discogs.com, como si tocaras "Añadir al carrito" en cada una. Nunca compra: el pedido lo
+        confirmás vos en Discogs.</li>
       <li><strong>Tus preferencias:</strong> país de envío, moneda, filtros, tema claro u oscuro y los discos que marcás
         como prioritarios.</li>
       <li>Opcional: una <strong>planilla</strong> (Excel o CSV) que elijas cargar para comparar con tu stock. Se lee en tu
@@ -107,7 +110,7 @@
       <p>Discogs Wishlist Matcher reads your Discogs wantlist and the public Discogs marketplace to find sellers who have
         the most records from your list. When you open a record (or ask for it in Stats), it also reads that record's
         Discogs sales history, which Discogs only shows while you are signed in to discogs.com; it is kept for 3 weeks in
-        your browser. It also reads your Discogs account's shipping country, to scan for that country. Results, your wantlist copy and your settings stay in your browser. To connect
+        your browser. It also reads your Discogs account's shipping country, to scan for that country. When you press "To cart", it adds those listings to your Discogs cart with your discogs.com session; it never places an order. Results, your wantlist copy and your settings stay in your browser. To connect
         your Discogs account (OAuth 1.0a), the project's Cloudflare Worker keeps your Discogs access token encrypted and
         only signs read-only requests that the extension sends to Discogs; it never sees your password, wantlist or
         results. Data is shared only with Discogs, Cloudflare (hosting), YouTube (optional previews) and Google Fonts.

@@ -205,3 +205,11 @@ select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
 @media (max-width: 767px) {
   .toast-container { left: 12px; right: 12px; bottom: 84px; max-width: none; align-items: stretch; }
 }
+
+/* Botones de cada opción de compra (smart-purchase-renderer.js): "Ver sus discos", "Al carrito" y "Ver en Discogs".
+   En pantallas angostas no entran en una fila: el principal ocupa la primera y los otros dos se reparten la segunda. */
+.smart-actions { flex-wrap: wrap; }
+@media (max-width: 639px) {
+  .smart-actions > .btn-scroll-to-seller { flex: 1 1 100%; }
+  .smart-actions > :not(.btn-scroll-to-seller) { flex: 1 1 0%; justify-content: center; min-width: 0; padding-left: 10px; padding-right: 10px; white-space: nowrap; }
+}
