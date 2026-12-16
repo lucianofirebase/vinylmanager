@@ -915,9 +915,9 @@ function updateLiveScanMetrics() {
   if (metricSellersCount) metricSellersCount.textContent = uniqueSellers.size;
   if (metricMatchesCount) metricMatchesCount.textContent = state.allListings.length;
   const liveTickerSellers = document.getElementById('ticker-sellers-count');
-  if (liveTickerSellers) liveTickerSellers.textContent = uniqueSellers.size.toLocaleString();
+  if (liveTickerSellers) liveTickerSellers.textContent = I18n.formatNumber(uniqueSellers.size);
   const liveTickerMatches = document.getElementById('ticker-matches-count');
-  if (liveTickerMatches) liveTickerMatches.textContent = state.allListings.length.toLocaleString();
+  if (liveTickerMatches) liveTickerMatches.textContent = I18n.formatNumber(state.allListings.length);
   
 }
 

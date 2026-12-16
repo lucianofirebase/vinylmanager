@@ -372,7 +372,8 @@ class CurrencyService {
     const info = this.currencyMap[targetCurrency] || { symbol: targetCurrency + ' ' };
 
     if (isNoCents) {
-      return `${info.symbol}${Math.round(converted).toLocaleString('es-UY')}`;
+      // Separador de miles del idioma de la interfaz (es: 1.110, en: 1,110).
+      return `${info.symbol}${I18n.formatNumber(Math.round(converted))}`;
     }
     return `${info.symbol}${converted.toFixed(2)}`;
   }

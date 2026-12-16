@@ -99,7 +99,7 @@ I18n.add('en', {
   "stats.kpi.totalNote": { "one":"{n} record, cheapest copy of each, before shipping", "other":"{n} records, cheapest copy of each, before shipping" },
   "stats.kpi.totalEmpty": "No copies ship to your country yet",
   "stats.kpi.median": "Typical price per record",
-  "stats.kpi.medianNote": "Half cost less. They range from {min} to {max}",
+  "stats.kpi.medianNote": "Half of them cost less. They range from {min} to {max}",
   "stats.kpi.medianEmpty": "No prices yet",
   "stats.kpi.seller": "Shop with most of your records",
   "stats.kpi.sellerNote": "{seller} · {subtotal} + shipping ≈ {shipping}, all in one parcel",

@@ -42,6 +42,7 @@ const VISIBLE_TEXT = (selector) => {
     if (cs.display === 'none' || cs.visibility === 'hidden' || el.hidden) return;
     for (const n of el.childNodes) {
       if (n.nodeType === 3) parts.push(n.textContent);
+      else if (n.nodeType === 1 && n.tagName === 'SELECT') parts.push(n.selectedOptions[0] ? n.selectedOptions[0].textContent : '');
       else if (n.nodeType === 1 && !['SCRIPT', 'STYLE', 'OPTION'].includes(n.tagName)) walk(n);
     }
     for (const a of ['title', 'placeholder', 'aria-label', 'data-tooltip']) if (el.getAttribute(a)) parts.push(el.getAttribute(a));
@@ -82,6 +83,7 @@ describe('idioma de la interfaz', () => {
     ['header y ajustes', `document.getElementById('hdr-settings-menu').hidden = false`, 'header'],
     ['wantlist', `navigateToView('wantlist', false); renderWantsListInManager(false)`, '#wantlist-manager'],
     ['resultados', `navigateToView('results-sellers', false); switchTab('sellers'); renderResults()`, '#results-view-wrapper'],
+    ['filtros de resultados', `navigateToView('results-sellers', false)`, '#filter-toolbar'],
     ['estadísticas', `navigateToView('results-sellers', false); switchTab('stats'); calculateAndRenderStats()`, '#stats-view'],
     ['pre-escucha', `PreviewPlayer.start({ releaseId: '1', title: 'Record 1', artist: 'Band 1', cover: '' })`, '#preview-player']
   ]) {

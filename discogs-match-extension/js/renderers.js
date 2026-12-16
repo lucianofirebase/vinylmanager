@@ -81,7 +81,7 @@ function animateCounter(elementId, startVal, endVal, duration = 800) {
     const progress = Math.min(elapsed / duration, 1);
     const easeProgress = 1 - (1 - progress) * (1 - progress);
     const currentVal = Math.floor(startVal + (endVal - startVal) * easeProgress);
-    el.textContent = currentVal.toLocaleString();
+    el.textContent = I18n.formatNumber(currentVal);
     
     if (progress < 1) {
       requestAnimationFrame(step);
@@ -462,7 +462,7 @@ function populateCountryFilter() {
   const sortedCountries = Array.from(uniqueMap.values()).sort((a, b) => a.localeCompare(b));
 
   // Build options HTML
-  let optionsHtml = `<option value="all">${t('h.cualquier_pais')}</option>`;
+  let optionsHtml = `<option value="all" data-i18n="h.cualquier_pais">${t('h.cualquier_pais')}</option>`;
   optionsHtml += `<option value="Europe">${t('filter.europe')}</option>`;
 
   sortedCountries.forEach(countryName => {

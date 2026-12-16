@@ -118,7 +118,7 @@ function log(message, type = 'info') {
 
   if (statusLogs) {
     const p = document.createElement('p');
-    p.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+    p.textContent = `[${new Date().toLocaleTimeString(I18n.locale())}] ${message}`;
     if (type === 'error') p.style.color = '#f87171';
     else if (type === 'success') p.style.color = '#34d399';
     else p.style.color = '#e2e8f0';
