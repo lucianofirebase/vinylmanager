@@ -13,6 +13,10 @@ describe('resultados en distintos anchos', () => {
   let ctx;
   before(async () => {
     ctx = await openDashboard({ mode: 'extension' });
+    // Sin red no carga la fuente de íconos (Material Symbols) y cada ícono se dibuja como su nombre
+    // ("expand_more"): en CI (Linux, letras más anchas) eso solo cortaba las pestañas 90 px. Con la fuente cargada
+    // el ícono es un cuadrado de 1em; se simula así para medir el layout real.
+    await ctx.page.addStyleTag({ content: '.material-symbols-outlined { display: inline-block; width: 1em; overflow: hidden; white-space: nowrap; }' });
     await ctx.page.evaluate(() => {
       state.wants = [1, 2, 3].map(id => ({ id, title: 'Disco ' + id, artist: 'Artista' }));
       state.allListings = [1, 2, 3].map(id => ({ releaseId: id, sellerName: 'tienda.larga.de', sellerId: 7, shipsFrom: 'Germany', currency: 'EUR',

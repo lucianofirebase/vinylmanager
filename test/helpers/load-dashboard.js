@@ -81,7 +81,8 @@ function fakeChromeInitScript() {
 async function openDashboard(opts = {}) {
   const mode = opts.mode || 'extension';
   const browser = await launchBrowser();
-  const context = await browser.newContext();
+  // La app elige el idioma según el navegador: en CI (Linux, en-US) arrancaba en inglés y los tests esperan español.
+  const context = await browser.newContext({ locale: 'es-UY' });
   const page = await context.newPage();
   const errors = [];
   const consoleErrors = [];
