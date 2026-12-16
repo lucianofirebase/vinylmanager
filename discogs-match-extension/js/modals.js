@@ -341,9 +341,9 @@ function applySettingsFromModal() {
     if (typeof calculateAndRenderStats === 'function') calculateAndRenderStats();
   }
 
-  // Re-render wantlist manager if open
-  const wantsModal = document.getElementById('wants-manager-modal');
-  if (wantsModal && (wantsModal.classList.contains('open') || wantsModal.style.display !== 'none')) {
+  // Re-render the wantlist if it is on screen (#wantlist-manager; it used to look for a #wants-manager-modal that no longer exists)
+  const wantsManager = document.getElementById('wantlist-manager');
+  if (wantsManager && wantsManager.style.display !== 'none') {
     if (typeof renderWantsListInManager === 'function') {
       renderWantsListInManager();
     }
