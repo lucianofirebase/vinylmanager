@@ -90,6 +90,26 @@ describe('historial de ventas', () => {
     assert.strictEqual(r.after, 1, 'pasadas 3 semanas vuelve a pedir');
   });
 
+  test('el ↻ de un vendedor también consulta las ventas de sus discos y pinta las marcas', async () => {
+    const r = await ctx.page.evaluate(async () => {
+      state.wants.push({ id: 3, title: 'Tres', artist: 'Y' }, { id: 4, title: 'Cuatro', artist: 'Z' });
+      state.allListings.push(...[3, 4].map(id => ({ releaseId: id, listingId: 'L' + id, sellerName: 'otra', sellerId: 2, shipsFrom: 'Uruguay', currency: 'USD', priceVal: 30, shippingVal: 5, rating: 100, ratingCount: 10, thresholds: {} })));
+      groupListingsBySeller(); renderResults(); flushSellerCards();
+      document.querySelectorAll('.seller-card .btn-collapse').forEach(b => b.click());
+      rescanReleases = window.rescanReleases = async (items) => items.length; // el reescaneo de ofertas no es lo que se prueba
+      const before = window.__requests.length;
+      document.querySelector('.btn-rescan-seller[data-seller-name="otra"]').click();
+      for (let i = 0; i < 40 && !(DiscogsSalesHistory.cached('3') && DiscogsSalesHistory.cached('4')); i++) await new Promise(res => setTimeout(res, 100));
+      await new Promise(res => setTimeout(res, 50));
+      return {
+        requested: window.__requests.slice(before).map(u => u.split('/').pop()),
+        badges: ['3', '4'].map(id => document.querySelector(`.sales-badge-slot[data-sales-release="${id}"]`).textContent.trim())
+      };
+    });
+    assert.deepStrictEqual(r.requested, ['3', '4']);
+    assert.deepStrictEqual(r.badges, ['+51% vs ventas', '+51% vs ventas']);
+  });
+
   test('Estadísticas: resume los discos consultados y ofrece consultar el resto', async () => {
     const r = await ctx.page.evaluate(() => {
       switchTab('stats');
@@ -97,7 +117,7 @@ describe('historial de ventas', () => {
       return card && { text: card.innerText, button: !!card.querySelector('[data-action="sales-history-check"]') };
     });
     assert.ok(r, 'aparece la tarjeta');
-    assert.match(r.text, /1 de 1 discos consultados tienen hoy una copia por debajo/);
+    assert.match(r.text, /1 de 3 discos consultados tienen hoy una copia por debajo/);
     assert.match(r.text, /Samtengle Swing/);
     assert.ok(r.button, 'ofrece consultar el disco que falta');
   });

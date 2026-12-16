@@ -4,11 +4,12 @@
  * - salesBadgeSlot(listing): lugar en la fila de una oferta; se llena solo con lo ya guardado (no genera pedidos).
  * - showInspectorSalesHistory(releaseId, listing): sección del detalle del disco; acá sí se consulta.
  * - salesHistoryCard(releases, helpers): tarjeta de Estadísticas con un botón que consulta de a MAX_BATCH discos.
+ * - checkSalesHistory(ids): consulta los que no estén guardados, uno por vez (también lo usa el "↻" de un vendedor).
  */
 
 const SALES_MAX_BATCH = 30;
 const SALES_BATCH_PAUSE_MS = 1500;
-let salesBatchRunning = false;
+let salesQueue = Promise.resolve();
 
 function salesRateToUSD(code) {
   const info = CURRENCY_MAP[code];
@@ -116,29 +117,44 @@ function salesHistoryCard(releases, { card, discRow }) {
      ${button}<p class="sales-check-status" role="status"></p>`);
 }
 
-async function runSalesHistoryBatch(button) {
-  if (salesBatchRunning) return;
-  salesBatchRunning = true;
-  const status = button.parentElement.querySelector('.sales-check-status');
-  button.disabled = true;
-  try {
-    const stats = WantlistStats.compute({ wants: state.wants || [], listings: state.allListings || [], toUSD: listingPriceUSD });
-    const ids = stats.releases.map(r => String(r.listing.releaseId)).filter(id => !DiscogsSalesHistory.cached(id)).slice(0, SALES_MAX_BATCH);
+/**
+ * Consulta el historial de los discos que todavía no lo tienen guardado, uno por vez y con pausa, y pinta sus
+ * marcas a medida que llega. Las consultas se encolan: dos pedidos seguidos no se pisan.
+ * @returns {Promise<{ checked: number, status: 'ok'|'login' }>}
+ */
+function checkSalesHistory(releaseIds, onProgress = () => {}) {
+  const run = async () => {
+    const ids = [...new Set((releaseIds || []).map(String))].filter(id => !DiscogsSalesHistory.cached(id));
+    let checked = 0;
     for (let i = 0; i < ids.length; i++) {
-      if (status) status.textContent = t('sales.stats.progress', { done: i + 1, total: ids.length });
+      onProgress(i + 1, ids.length);
       const result = await DiscogsSalesHistory.get(ids[i]);
-      if (result.status === 'login') {
-        if (status) status.textContent = t('sales.login');
-        return;
-      }
+      if (result.status === 'login') return { checked, status: 'login' };
+      if (result.status === 'ok') checked++;
       paintSalesBadges(ids[i]);
       if (i < ids.length - 1) await new Promise(r => setTimeout(r, SALES_BATCH_PAUSE_MS));
     }
-    calculateAndRenderStats();
-  } finally {
-    salesBatchRunning = false;
+    return { checked, status: 'ok' };
+  };
+  const job = salesQueue.then(run, run);
+  salesQueue = job.catch(() => {});
+  return job;
+}
+
+async function runSalesHistoryBatch(button) {
+  const status = button.parentElement.querySelector('.sales-check-status');
+  button.disabled = true;
+  const stats = WantlistStats.compute({ wants: state.wants || [], listings: state.allListings || [], toUSD: listingPriceUSD });
+  const ids = stats.releases.map(r => String(r.listing.releaseId)).filter(id => !DiscogsSalesHistory.cached(id)).slice(0, SALES_MAX_BATCH);
+  const result = await checkSalesHistory(ids, (done, total) => {
+    if (status) status.textContent = t('sales.stats.progress', { done, total });
+  });
+  if (result.status === 'login') {
+    if (status) status.textContent = t('sales.login');
     if (button.isConnected) button.disabled = false;
+    return;
   }
+  calculateAndRenderStats();
 }
 
 document.addEventListener('click', (e) => {
@@ -147,5 +163,5 @@ document.addEventListener('click', (e) => {
 });
 
 if (typeof window !== 'undefined') {
-  Object.assign(window, { salesBadgeSlot, paintSalesBadges, showInspectorSalesHistory, salesHistoryCard });
+  Object.assign(window, { salesBadgeSlot, paintSalesBadges, showInspectorSalesHistory, salesHistoryCard, checkSalesHistory });
 }

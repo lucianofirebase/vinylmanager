@@ -44,6 +44,10 @@ async function runRescanFromButton(btn, items, doneMessage, targets = []) {
   try {
     const done = await rescanReleases(items, showProgress);
     showToast(doneMessage(done), 'success', 3500);
+    // También lo que se pagó por esos discos (los que no estén guardados), para la marca "vs ventas" de cada oferta.
+    checkSalesHistory(items.map(w => w.id)).then(r => {
+      if (r.status === 'login') showToast(t('sales.login'), 'info', 6000);
+    });
   } catch (e) {
     log(t('rescan.errorLog', { msg: e.message }), 'error');
     showToast(t('rescan.errorToast', { msg: e.message }), 'error', 4000);
