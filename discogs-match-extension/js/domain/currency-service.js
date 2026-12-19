@@ -227,6 +227,10 @@ class CurrencyService {
   constructor() {
     this.currencyMap = CURRENCY_MAP;
     this.countryConfig = COUNTRY_CONFIG;
+    // Valores fijos de fábrica (antes de que se apliquen las cotizaciones manuales o automáticas).
+    this.factoryRates = Object.fromEntries(Object.entries(CURRENCY_MAP).map(([code, info]) => [code, info.rate]));
+    // Cotizaciones del día (unidades por 1 USD), las pone js/infrastructure/exchange-rates.js.
+    this.autoRates = {};
   }
 
   getCountryFlag(country) {
@@ -283,6 +287,8 @@ class CurrencyService {
         if (!isNaN(val) && val > 0) return val;
       }
     } catch (e) {}
+
+    if (this.autoRates && this.autoRates[currencyCode] > 0) return this.autoRates[currencyCode];
 
     if (countryName && this.countryConfig[countryName]) {
       return this.countryConfig[countryName].defaultUnitsPerUSD;

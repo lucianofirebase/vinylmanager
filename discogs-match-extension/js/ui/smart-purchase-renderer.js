@@ -223,24 +223,26 @@ function revealSmartPurchase(smartPurchaseCard) {
   }
 }
 
+// Abre la tarjeta del vendedor en el listado y la centra en pantalla (también la usa budget-planner-ui.js).
+function scrollToSellerCard(sellerName) {
+  if (!sellerName) return;
+  // Auto-expand seller listings accordion
+  if (typeof expandSellerCard === 'function') {
+    expandSellerCard(sellerName);
+  }
+  const targetCard = document.getElementById('seller-card-' + sellerName);
+  if (targetCard) {
+    targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
 // Botones que llevan a la tarjeta del vendedor (y la expanden) y al listado de resultados.
 function bindSmartPurchaseEvents(smartPurchaseCard) {
   // Attach event listeners for scrolling to and auto-expanding seller cards
   smartPurchaseCard.querySelectorAll('[data-scroll-to]').forEach(link => {
     link.addEventListener('click', (e) => {
       e.preventDefault();
-      const sellerName = link.getAttribute('data-scroll-to');
-      if (!sellerName) return;
-
-      // Auto-expand seller listings accordion
-      if (typeof expandSellerCard === 'function') {
-        expandSellerCard(sellerName);
-      }
-
-      const targetCard = document.getElementById('seller-card-' + sellerName);
-      if (targetCard) {
-        targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
+      scrollToSellerCard(link.getAttribute('data-scroll-to'));
     });
   });
 

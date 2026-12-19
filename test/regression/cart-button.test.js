@@ -1,6 +1,7 @@
 /**
  * "Al carrito": las opciones de compra y cada vendedor tienen un botón que agrega a tu carrito de Discogs la
- * copia más barata de cada disco (/sell/cart/?add=<id>) y después abre el carrito.
+ * copia más barata de cada disco (/sell/cart/?add=<id>). El progreso va en un panel flotante (cart-progress-panel.js)
+ * que no bloquea la app y, al terminar, ofrece abrir el carrito (no lo abre solo).
  */
 const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert');
@@ -33,7 +34,7 @@ describe('botón Al carrito', () => {
     assert.ok(r.smart.length >= 1);
   });
 
-  test('al tocarlo agrega cada oferta, avisa y abre el carrito', async () => {
+  test('al tocarlo agrega cada oferta, el panel muestra el resultado y abre el carrito solo si se pide', async () => {
     const r = await ctx.page.evaluate(async () => {
       const asked = [];
       const opened = [];
@@ -43,19 +44,43 @@ describe('botón Al carrito', () => {
       btn.click();
       const during = btn.disabled;
       await new Promise(r => setTimeout(r, 20));
-      const card = document.querySelector('.cart-progress');
-      const progress = card && { title: card.querySelector('.cart-progress__title').textContent, count: card.querySelector('.cart-progress__count').textContent, spinning: btn.querySelector('.material-symbols-outlined').classList.contains('is-spinning') };
+      const panel = document.querySelector('.cart-panel');
+      const progress = panel && { title: panel.querySelector('.cart-panel__title').textContent, count: panel.querySelector('.cart-panel__count').textContent, now: panel.querySelector('.cart-panel__now-title').textContent, spinning: btn.querySelector('.material-symbols-outlined').classList.contains('is-spinning') };
       await new Promise(res => { const t = setInterval(() => { if (!btn.disabled) { clearInterval(t); res(); } }, 100); });
+      await new Promise(r => setTimeout(r, 800));
+      const done = document.querySelector('.cart-panel.is-done');
+      const result = done && { title: done.querySelector('.cart-panel__title').textContent, text: done.querySelector('.cart-panel__now-title').textContent, slabs: done.querySelectorAll('.cp-slab').length, openedBefore: opened.length };
+      done.querySelector('.cart-panel__actions [data-cp="open"]').click();
       await new Promise(r => setTimeout(r, 400));
-      return { during, progress, progressGone: !document.querySelector('.cart-progress'), iconBack: btn.querySelector('.material-symbols-outlined').textContent.trim(), asked: asked.map(u => u.split('=')[1]).sort(), opened, toast: document.querySelector('.toast-container')?.textContent || '' };
+      return { during, progress, result, panelGone: !document.querySelector('.cart-panel'), iconBack: btn.querySelector('.material-symbols-outlined').textContent.trim(), asked: asked.map(u => u.split('=')[1]).sort(), opened };
     });
     assert.strictEqual(r.during, true);
-    assert.deepStrictEqual(r.progress, { title: 'Agregando discos de tiendaA a tu carrito de Discogs', count: 'Disco 1 de 3…', spinning: true });
-    assert.strictEqual(r.progressGone, true, 'el progreso queda en pantalla al terminar');
+    assert.deepStrictEqual(r.progress, { title: 'Agregando discos de tiendaA a tu carrito de Discogs', count: 'Disco 1 de 3…', now: 'Disco 1', spinning: true });
+    assert.deepStrictEqual(r.result, { title: '¡Listo! 3 discos en tu carrito', text: 'Agregamos 3 discos de tiendaA a tu carrito de Discogs.', slabs: 3, openedBefore: 0 });
+    assert.strictEqual(r.panelGone, true, '"Abrir carrito" cierra el panel');
     assert.strictEqual(r.iconBack, 'add_shopping_cart');
     assert.deepStrictEqual(r.asked, ['102', '201', '301']);
     assert.deepStrictEqual(r.opened, ['https://www.discogs.com/sell/cart/']);
-    assert.match(r.toast, /Agregamos 3 discos de tiendaA/);
+  });
+
+  test('lo agregado queda como "Ya en el carrito", deshabilitado, también en las opciones de compra', async () => {
+    const r = await ctx.page.evaluate(() => {
+      const seller = document.querySelector('#seller-card-tiendaA [data-action="add-to-cart"]');
+      const smart = [...document.querySelectorAll('#smart-purchase-card [data-action="add-to-cart"]')].find(b => b.dataset.seller === 'tiendaA');
+      return { seller: { disabled: seller.disabled, inCart: seller.classList.contains('is-in-cart'), label: seller.getAttribute('aria-label') }, smart: smart && { disabled: smart.disabled, text: smart.querySelector('.btn-add-to-cart__label').textContent } };
+    });
+    assert.deepStrictEqual(r.seller, { disabled: true, inCart: true, label: 'Ya en el carrito' });
+    assert.deepStrictEqual(r.smart, { disabled: true, text: 'Ya en el carrito' });
+  });
+
+  test('si en Discogs sacaste algo del carrito, el botón vuelve a habilitarse (y agrega solo lo que falta)', async () => {
+    const r = await ctx.page.evaluate(() => {
+      DiscogsCart.replaceAdded(['102', '201']); // el carrito real ya no tiene el 301
+      refreshCartButtons();
+      const btn = document.querySelector('#seller-card-tiendaA [data-action="add-to-cart"]');
+      return { disabled: btn.disabled, releases: btn.dataset.cartReleases, label: btn.getAttribute('aria-label') };
+    });
+    assert.deepStrictEqual(r, { disabled: false, releases: '3', label: 'Al carrito (1)' });
   });
 
   test('sin sesión de discogs.com avisa y no abre el carrito', async () => {
@@ -67,14 +92,16 @@ describe('botón Al carrito', () => {
       const btn = document.querySelector('#seller-card-tiendaB [data-action="add-to-cart"]');
       btn.click();
       await new Promise(res => setTimeout(res, 300));
-      return { opened, toast: document.querySelector('.toast-container')?.textContent || '' };
+      return { opened, toast: document.querySelector('.toast-container')?.textContent || '', panel: !!document.querySelector('.cart-panel.is-in') };
     });
     assert.deepStrictEqual(r.opened, []);
     assert.match(r.toast, /sesión de discogs\.com/);
+    assert.strictEqual(r.panel, false, 'sin sesión el panel se cierra y queda el aviso');
   });
 
   test('las ofertas sin id (análisis viejo) se vuelven a leer antes de agregar: entran todas', async () => {
     const r = await ctx.page.evaluate(async () => {
+      localStorage.removeItem(DiscogsCart.CART_MEMORY_KEY);
       // tiendaA con un disco leído antes del arreglo de "/es/sell/item/": sin id.
       state.allListings = state.allListings.map(l => l.releaseId === 3 ? { ...l, listingId: '' } : l);
       groupListingsBySeller();
@@ -95,10 +122,37 @@ describe('botón Al carrito', () => {
       const btn = document.querySelector('#seller-card-tiendaA [data-action="add-to-cart"]');
       btn.click();
       await new Promise(res => setTimeout(res, 4500));
-      return { reread, asked: asked.sort(), toast: document.querySelector('.toast-container')?.textContent || '' };
+      return { reread, asked: asked.sort(), result: document.querySelector('.cart-panel.is-done .cart-panel__now-title')?.textContent || '' };
     });
     assert.deepStrictEqual(r.reread, [3]);
     assert.deepStrictEqual(r.asked, ['102', '201', '399']);
-    assert.match(r.toast, /Agregamos 3 discos de tiendaA/);
+    assert.match(r.result, /Agregamos 3 discos de tiendaA/);
+  });
+
+  test('el panel no bloquea la app: se minimiza a una pastilla y se vuelve a abrir', async () => {
+    const r = await ctx.page.evaluate(async () => {
+      let release;
+      window.fetchThroughTab = (u) => new Promise(res => { release = () => res(`<a href="/sell/cart/?remove=${u.split('=')[1]}">x</a>`); });
+      document.querySelector('#seller-card-tiendaB [data-action="add-to-cart"]').click();
+      await new Promise(res => setTimeout(res, 100));
+      const panel = document.querySelector('.cart-panel');
+      panel.querySelector('[data-cp="min"]').click();
+      const pill = panel.querySelector('.cart-panel__pill');
+      const min = { pill: getComputedStyle(pill).display, card: getComputedStyle(panel.querySelector('.cart-panel__card')).display, text: pill.textContent.trim(), width: panel.getBoundingClientRect().width };
+      // La app sigue respondiendo debajo: el panel no tapa la pantalla.
+      const covers = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2).closest('.cart-panel');
+      pill.click();
+      const expanded = getComputedStyle(panel.querySelector('.cart-panel__card')).display;
+      release();
+      await new Promise(res => setTimeout(res, 900));
+      return { min, covers: !!covers, expanded, done: panel.classList.contains('is-done') };
+    });
+    assert.deepStrictEqual(r.min.pill, 'inline-flex');
+    assert.strictEqual(r.min.card, 'none');
+    assert.match(r.min.text, /Carrito 1\/1/);
+    assert.ok(r.min.width < 260, 'la pastilla es chica');
+    assert.strictEqual(r.covers, false);
+    assert.strictEqual(r.expanded, 'block');
+    assert.strictEqual(r.done, true);
   });
 });

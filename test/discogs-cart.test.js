@@ -21,15 +21,18 @@ test('agrega de a una, con pausa, y cuenta lo que Discogs agregó', async () => 
   const asked = [];
   const waits = [];
   const progress = [];
+  const items = [];
   const r = await DiscogsCart.addListings(['1', '2', '3'], {
     fetchText: async u => { asked.push(u); return u.endsWith('=2') ? '<p>no disponible</p>' : cartWith(u.split('=')[1]); },
     wait: async ms => { waits.push(ms); },
-    onProgress: (d, t) => progress.push(`${d}/${t}`)
+    onProgress: (d, t) => progress.push(`${d}/${t}`),
+    onItem: (id, ok) => items.push(`${id}:${ok}`)
   });
   assert.deepStrictEqual(asked, ['1', '2', '3'].map(id => `https://www.discogs.com/sell/cart/?add=${id}`));
   assert.deepStrictEqual(waits, [1200, 1200]);
   assert.deepStrictEqual(r, { status: 'ok', added: ['1', '3'], failed: ['2'] });
   assert.deepStrictEqual(progress, ['0/3', '1/3', '2/3', '3/3']);
+  assert.deepStrictEqual(items, ['1:true', '2:false', '3:true'], 'onItem avisa el resultado de cada uno');
 });
 
 test('sin sesión corta enseguida y no sigue pidiendo', async () => {
@@ -54,4 +57,27 @@ test('releasesOf y releasesWithoutId: qué discos hay y cuáles no tienen ningun
   assert.deepStrictEqual(DiscogsCart.releasesOf(ls), ['1', '2', '3']);
   assert.deepStrictEqual(DiscogsCart.releasesWithoutId(ls, ['1', '2', '3']), ['3']);
   assert.deepStrictEqual(DiscogsCart.pickListings(ls, ['2']), ['201']);
+});
+
+function memoryStorage() {
+  const data = {};
+  return { getItem: k => (k in data ? data[k] : null), setItem: (k, v) => { data[k] = String(v); }, data };
+}
+
+test('recuerda lo agregado, lo reemplaza con el carrito real y olvida lo viejo', () => {
+  const st = memoryStorage();
+  DiscogsCart.rememberAdded(['10', '11'], st);
+  assert.deepStrictEqual([...DiscogsCart.addedIds(st)].sort(), ['10', '11']);
+  DiscogsCart.replaceAdded(['11', '12'], st);
+  assert.deepStrictEqual([...DiscogsCart.addedIds(st)].sort(), ['11', '12']);
+  st.setItem(DiscogsCart.CART_MEMORY_KEY, JSON.stringify({ 13: Date.now() - 30 * 864e5, 14: Date.now() }));
+  assert.deepStrictEqual([...DiscogsCart.addedIds(st)], ['14'], 'lo de hace un mes se olvida');
+});
+
+test('readCart: los ids del carrito; sin sesión o con error no inventa un carrito vacío', async () => {
+  const page = '<html>' + 'x'.repeat(3000) + cartWith('5') + cartWith('6') + cartWith('5') + '</html>';
+  assert.deepStrictEqual(await DiscogsCart.readCart({ fetchText: async () => page }), { status: 'ok', ids: ['5', '6'] });
+  assert.strictEqual((await DiscogsCart.readCart({ fetchText: async () => LOGIN })).status, 'login');
+  assert.strictEqual((await DiscogsCart.readCart({ fetchText: async () => '' })).status, 'error');
+  assert.strictEqual((await DiscogsCart.readCart({ fetchText: async () => { throw new Error('red'); } })).status, 'error');
 });

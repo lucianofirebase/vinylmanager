@@ -17,6 +17,8 @@ paths:
   - `controls.css`: controles propios (listas desplegables, diálogos, checkbox, radio, scrollbars).
   - `stats.css`: resumen de la pestaña Estadísticas (números clave y gráficos de barras de `js/ui/stats-insights.js`).
   - `player.css`: pre-escucha (barra fija, lista de temas desplegable, volumen y botones de escuchar).
+  - `cart-panel.css`: panel flotante de "Al carrito" (cajón 3D, pastilla minimizada); colores en variables --cp-*.
+  - `budget.css`: presupuesto ("¿Cuánto querés gastar?", selectores y compras que entran) en "Dónde te conviene comprar".
   - `motion.css`: animaciones, tooltips, transiciones del escaneo y del análisis restaurado.
   - `theme-noir.css`: tema oscuro; reasigna colores y hace ajustes tipográficos de legibilidad (tamaño mínimo,
     tracking, fuente de títulos). No cambia layout (anchos, márgenes, display).

@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { matchTrack, tracksFromRelease, tracksWithoutVideo, searchLinks } = require('../discogs-match-extension/js/domain/release-tracks.js');
+const { matchTrack, tracksFromRelease, tracksWithoutVideo, fullTracklist, searchLinks } = require('../discogs-match-extension/js/domain/release-tracks.js');
 
 const ytId = (uri) => (uri.match(/(?:v=|youtu\.be\/)([\w-]{11})/) || [])[1] || '';
 
@@ -59,4 +59,25 @@ test('searchLinks: buscar en YouTube y abrir en Discogs', () => {
     discogs: 'https://www.discogs.com/release/123'
   });
   assert.strictEqual(searchLinks({ title: 'Solo' }).discogs, '');
+});
+
+test('fullTracklist: todo el disco, con encabezados, partes y el video de cada tema si lo hay', () => {
+  const ytId = (u) => (u.match(/v=([\w-]{11})/) || [])[1] || '';
+  const data = {
+    tracklist: [
+      { type_: 'heading', title: 'Side A' },
+      { type_: 'track', position: 'A1', title: 'Exprés', duration: '4:10' },
+      { type_: 'track', position: 'A2', title: 'Sin video', duration: '' },
+      { type_: 'index', position: 'B', title: 'La suite', sub_tracks: [{ position: 'B1', title: 'Parte uno', duration: '2:00' }] }
+    ],
+    videos: [{ uri: 'https://www.youtube.com/watch?v=AAAAAAAAAAA', title: 'Banda - Exprés (Original Mix)' }]
+  };
+  assert.deepStrictEqual(fullTracklist(data, ytId), [
+    { heading: 'Side A' },
+    { position: 'A1', title: 'Exprés', duration: '4:10', videoId: 'AAAAAAAAAAA' },
+    { position: 'A2', title: 'Sin video', duration: '', videoId: '' },
+    { position: 'B', title: 'La suite', duration: '', videoId: '' },
+    { position: 'B1', title: 'Parte uno', duration: '2:00', videoId: '', sub: true }
+  ]);
+  assert.deepStrictEqual(fullTracklist(null, ytId), []);
 });

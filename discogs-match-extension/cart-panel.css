@@ -1,0 +1,249 @@
+/* cart-panel.css — Panel de progreso de "Al carrito" (js/ui/cart-progress-panel.js).
+   Flota abajo a la izquierda (los avisos van a la derecha), no bloquea la app y se minimiza a una pastilla.
+   La escena es un cajón de discos en 3D hecho con CSS (sin librerías): el disco en curso flota sobre el cajón con el
+   vinilo asomando y girando, y cae adentro cuando Discogs lo confirma; si no se pudo, rebota y se va.
+   Colores: variables --cp-* (Noir las reasigna en theme-noir.css). Las animaciones están todas dentro de
+   prefers-reduced-motion: no-preference; sin ellas la escena queda quieta y los discos aparecen en el cajón. */
+
+.cart-panel {
+  --cp-bg: var(--pure-white, #fff);
+  --cp-ink: var(--pitch-black, #111);
+  --cp-muted: var(--muted-graphite, #666);
+  --cp-line: var(--hairline-dark, #1a1a1a);
+  --cp-surface: var(--surface-low, #f3f2ee);
+  --cp-surface-2: #e4e1d8;
+  --cp-accent: var(--prada-blue, #1f4e9c);
+  --cp-ok: var(--prada-emerald, #1f7a4d);
+  --cp-bad: var(--prada-red, #c0392b);
+  --cp-warn: var(--prada-ochre, #b8862b);
+  position: fixed; left: 20px; bottom: 20px; z-index: 2147482400;
+  width: 340px; max-width: calc(100vw - 40px);
+  color: var(--cp-ink); font-family: var(--font-read, "Hanken Grotesk", system-ui, sans-serif);
+  opacity: 0; transform: translateY(16px) scale(0.98);
+}
+.cart-panel.is-in { opacity: 1; transform: none; }
+.cart-panel.is-out { opacity: 0; transform: translateY(16px) scale(0.98); }
+.cart-panel [hidden] { display: none !important; }
+body.has-preview-player .cart-panel { bottom: 84px; }
+
+.cart-panel__card {
+  position: relative; overflow: hidden;
+  background: var(--cp-bg); border: 1px solid var(--cp-line);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18), 0 4px 12px rgba(0, 0, 0, 0.08);
+  padding: 14px 16px 16px;
+}
+.cart-panel__card::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--cp-accent);
+}
+.cart-panel.is-done .cart-panel__card::before { background: var(--cp-ok); }
+.cart-panel.is-partial .cart-panel__card::before { background: var(--cp-warn); }
+
+/* ── Encabezado ── */
+.cart-panel__head { display: flex; align-items: flex-start; gap: 6px; }
+.cart-panel__heading { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.cart-panel__eyebrow {
+  font-family: "JetBrains Mono", monospace; font-size: 10.5px; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--cp-muted);
+}
+.cart-panel__title { font-size: 14px; font-weight: 700; line-height: 1.3; }
+.cart-panel__icon-btn {
+  flex-shrink: 0; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid transparent; background: none; color: var(--cp-muted); cursor: pointer;
+}
+.cart-panel__icon-btn:hover { border-color: var(--cp-line); color: var(--cp-ink); }
+.cart-panel__icon-btn .material-symbols-outlined { font-size: 18px; }
+
+/* ── Escena 3D: cajón de 120 × 60 × 84 px, tapas de 86 px ── */
+.cart-panel__stage {
+  position: relative; height: 196px; margin: 6px -16px 4px; overflow: hidden;
+  perspective: 720px; perspective-origin: 50% 20%;
+  background: radial-gradient(ellipse 60% 55% at 50% 82%, color-mix(in srgb, var(--cp-accent) 12%, transparent), transparent 70%);
+}
+.cp-rig { position: absolute; left: 50%; top: 140px; width: 0; height: 0; transform-style: preserve-3d; }
+.cp-crate {
+  position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d;
+  transform: rotateX(-20deg) rotateY(-30deg);
+}
+.cp-shadow {
+  position: absolute; left: -92px; top: 34px; width: 184px; height: 30px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.28), transparent);
+}
+.cp-face {
+  position: absolute; left: 0; top: 0; box-sizing: border-box;
+  border: 1.5px solid var(--cp-ink); background-color: var(--cp-surface-2);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 18px, color-mix(in srgb, var(--cp-ink) 28%, transparent) 18px 19.5px);
+}
+.cp-face--front, .cp-face--back { width: 120px; height: 60px; margin: -30px 0 0 -60px; }
+.cp-face--front { transform: translateZ(42px); background-color: var(--cp-surface); }
+.cp-face--back { transform: translateZ(-42px); }
+.cp-face--left, .cp-face--right { width: 84px; height: 60px; margin: -30px 0 0 -42px; }
+.cp-face--left { transform: rotateY(-90deg) translateZ(60px); }
+.cp-face--right { transform: rotateY(90deg) translateZ(60px); background-color: var(--cp-surface); }
+.cp-face--bottom { width: 120px; height: 84px; margin: -42px 0 0 -60px; transform: rotateX(90deg) translateZ(-30px); }
+/* Manija calada y letras de plantilla en el frente. */
+.cp-face--front::after {
+  content: ""; position: absolute; left: 50%; top: 9px; width: 34px; height: 9px; margin-left: -17px;
+  border-radius: 5px; background: var(--cp-ink);
+}
+.cp-face--front span {
+  position: absolute; left: 0; right: 0; bottom: 7px; text-align: center;
+  font: 800 10px/1 "JetBrains Mono", monospace; letter-spacing: 0.34em; color: var(--cp-ink); opacity: 0.75;
+}
+
+/* Tapas: las del cajón (.cp-slab) y la del disco en curso (.cp-flyer__sleeve). */
+.cp-cover {
+  box-sizing: border-box; display: grid; place-items: center;
+  background-color: var(--cp-surface-2); background-size: cover; background-position: center;
+  border: 1px solid rgba(0, 0, 0, 0.45);
+  color: rgba(255, 255, 255, 0.94); font: 800 20px/1 "Inter Tight", "Inter", system-ui, sans-serif;
+  letter-spacing: 0.04em; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.cp-slab, .cp-flyer {
+  position: absolute; left: 0; top: 0; width: 86px; height: 86px; margin: -43px 0 0 -43px;
+  transform-style: preserve-3d;
+}
+/* Cada tapa sale un poco más o menos alta y torcida (--dy, --tilt, --rz: cart-progress-panel.js), así asoman
+   los bordes de las de atrás como en un cajón de verdad. */
+.cp-slab {
+  transform: translateY(calc(-14px + var(--dy, 0px))) translateZ(var(--z, 0px)) rotateX(var(--tilt, -8deg)) rotateZ(var(--rz, 0deg));
+  box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.25) inset, 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+
+.cp-flyer { opacity: 0; transform: translateY(-100px) translateZ(var(--z, 0px)); pointer-events: none; }
+.cp-flyer.is-hover, .cp-flyer.is-drop, .cp-flyer.is-fail { opacity: 1; }
+.cp-flyer__sleeve { position: absolute; inset: 0; transform: translateZ(1px); }
+.cp-vinyl { position: absolute; left: 5px; top: 5px; width: 76px; height: 76px; }
+.cp-flyer.is-hover .cp-vinyl { transform: translateX(36px); }
+.cp-vinyl__disc, .cp-mini-vinyl {
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #ece9e0 0 3%, var(--label, var(--cp-accent)) 3.5% 19%, #0c0c0c 19.5% 21%, transparent 21.5%),
+    conic-gradient(from 30deg, transparent 0 12%, rgba(255, 255, 255, 0.16) 16%, transparent 22% 62%, rgba(255, 255, 255, 0.1) 66%, transparent 72%),
+    repeating-radial-gradient(circle, #121212 0 1.6px, #1e1e1e 1.6px 3px);
+}
+.cp-vinyl__disc { width: 100%; height: 100%; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
+.cp-flyer.is-fail .cp-flyer__sleeve::after {
+  content: "✕"; position: absolute; inset: 0; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--cp-bad) 70%, transparent); color: #fff; font-size: 30px;
+}
+/* Mientras se releen ofertas sin id: un haz recorre la tapa. */
+.cart-panel.is-refreshing .cp-flyer__sleeve::before {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(to bottom, transparent 40%, color-mix(in srgb, var(--cp-accent) 55%, transparent) 50%, transparent 60%);
+  background-size: 100% 220%;
+}
+
+.cp-confetti { position: absolute; left: 50%; top: 64px; width: 0; height: 0; }
+.cp-confetti i { position: absolute; width: 6px; height: 10px; background: var(--c); opacity: 0; }
+
+/* ── Disco en curso, números y barra ── */
+.cart-panel__now { display: flex; flex-direction: column; gap: 1px; min-height: 36px; }
+.cart-panel__now-title, .cart-panel__now-artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cart-panel__now-title { font-size: 13px; font-weight: 600; }
+.cart-panel.is-done .cart-panel__now-title { white-space: normal; font-weight: 500; line-height: 1.45; }
+.cart-panel__now-artist { font-size: 12px; color: var(--cp-muted); }
+.cart-panel__meter {
+  display: flex; justify-content: space-between; gap: 8px; margin-top: 10px;
+  font-family: "JetBrains Mono", monospace; font-size: 11.5px; color: var(--cp-muted);
+}
+.cart-panel__count { color: var(--cp-ink); font-weight: 600; }
+.cart-panel__track { position: relative; height: 6px; margin-top: 6px; background: var(--cp-surface); overflow: hidden; }
+.cart-panel__bar { position: relative; display: block; height: 100%; width: 0; background: var(--cp-accent); overflow: hidden; }
+.cart-panel.is-done .cart-panel__bar { background: var(--cp-ok); }
+.cart-panel__tally { display: flex; gap: 14px; margin-top: 8px; font-family: "JetBrains Mono", monospace; font-size: 11.5px; }
+.cart-panel__tally:has(span:empty + span:empty) { display: none; }
+.cart-panel__tally .is-ok { color: var(--cp-ok); }
+.cart-panel__tally .is-bad { color: var(--cp-bad); }
+.cart-panel__hint { margin: 10px 0 0; font-size: 12px; line-height: 1.4; color: var(--cp-muted); }
+
+.cart-panel__actions { display: flex; gap: 8px; margin-top: 14px; }
+.cart-panel__primary, .cart-panel__secondary {
+  height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+  font: 700 11.5px/1 "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: 0.08em;
+}
+.cart-panel__primary { flex: 1; background: var(--cp-ink); color: var(--cp-bg); border: 1px solid var(--cp-ink); }
+.cart-panel__primary .material-symbols-outlined { font-size: 17px; }
+.cart-panel__secondary { padding: 0 14px; background: none; color: var(--cp-ink); border: 1px solid var(--cp-line); }
+.cart-panel__secondary:hover { background: var(--cp-surface); }
+
+/* ── Minimizado: una pastilla con el vinilo girando y la cuenta ── */
+.cart-panel__pill {
+  display: none; position: relative; overflow: hidden; align-items: center; gap: 10px;
+  height: 44px; padding: 0 16px 0 11px; cursor: pointer;
+  background: var(--cp-bg); color: var(--cp-ink); border: 1px solid var(--cp-line);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16);
+  font: 600 12px/1 "JetBrains Mono", monospace;
+}
+.cart-panel.is-min { width: auto; }
+.cart-panel.is-min .cart-panel__pill { display: inline-flex; }
+.cart-panel.is-min .cart-panel__card { display: none; }
+.cp-mini-vinyl { width: 22px; height: 22px; flex-shrink: 0; }
+.cart-panel__pill-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--cp-accent); }
+.cart-panel.is-done .cart-panel__pill-bar { background: var(--cp-ok); }
+
+@media (max-width: 767px) {
+  .cart-panel { left: 12px; right: 12px; width: auto; max-width: none; bottom: 84px; }
+  .cart-panel.is-min { right: auto; }
+  .cart-panel__stage { height: 156px; }
+  .cp-rig { top: 112px; scale: 0.8; }
+  body.has-cart-panel .toast-container { bottom: auto; top: 72px; }
+}
+
+/* ── Movimiento ── */
+@media (prefers-reduced-motion: no-preference) {
+  .cart-panel { transition: opacity 0.25s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), bottom 0.3s ease; }
+  .cp-crate { animation: cpSway 7s ease-in-out infinite; }
+  .cart-panel.is-done .cp-crate { animation: cpCelebrate 1.3s cubic-bezier(0.3, 1.25, 0.5, 1) both, cpSway 7s ease-in-out 1.3s infinite; }
+  .cp-rig.is-bump { animation: cpBump 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  .cp-vinyl { transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .cp-vinyl__disc, .cart-panel:not(.is-done) .cp-mini-vinyl { animation: cpSpin 1.8s linear infinite; }
+  .cp-flyer.is-hover { animation: cpHover 2.6s ease-in-out infinite; }
+  .cp-flyer.is-drop { animation: cpDrop 0.62s cubic-bezier(0.55, 0, 0.75, 0.25) forwards; }
+  .cp-flyer.is-fail { animation: cpFail 0.72s ease-in forwards; }
+  .cart-panel.is-refreshing .cp-flyer__sleeve::before { animation: cpScan 1.2s linear infinite; }
+  .cp-confetti i { animation: cpBurst 1.1s cubic-bezier(0.2, 0.7, 0.3, 1) var(--d, 0s) forwards; }
+  .cart-panel__now.is-swap { animation: cpSwap 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+  .cart-panel__bar, .cart-panel__pill-bar { transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+  .cart-panel:not(.is-done) .cart-panel__bar::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+    animation: cpShimmer 1.4s ease-in-out infinite;
+  }
+}
+@keyframes cpSpin { to { transform: rotate(360deg); } }
+@keyframes cpSway {
+  0%, 100% { transform: rotateX(-20deg) rotateY(-34deg); }
+  50% { transform: rotateX(-17deg) rotateY(-20deg); }
+}
+@keyframes cpCelebrate {
+  from { transform: rotateX(-20deg) rotateY(-34deg); }
+  to { transform: rotateX(-20deg) rotateY(326deg); }
+}
+@keyframes cpBump {
+  35% { transform: translateY(5px) scale(1.04, 0.95); }
+}
+@keyframes cpHover {
+  0%, 100% { transform: translateY(-100px) translateZ(var(--z, 0px)) rotateY(-12deg) rotateZ(-2deg); }
+  50% { transform: translateY(-110px) translateZ(var(--z, 0px)) rotateY(12deg) rotateZ(2deg); }
+}
+@keyframes cpDrop {
+  0% { transform: translateY(-100px) translateZ(var(--z, 0px)) rotateX(0); }
+  25% { transform: translateY(-114px) translateZ(var(--z, 0px)) rotateX(-4deg); }
+  88% { transform: translateY(-10px) translateZ(var(--z, 0px)) rotateX(-8deg); }
+  100% { transform: translateY(-14px) translateZ(var(--z, 0px)) rotateX(-8deg); }
+}
+@keyframes cpFail {
+  0% { transform: translateY(-100px) translateZ(var(--z, 0px)); }
+  12% { transform: translate(-9px, -100px) translateZ(var(--z, 0px)); }
+  24% { transform: translate(9px, -100px) translateZ(var(--z, 0px)); }
+  36% { transform: translate(-5px, -100px) translateZ(var(--z, 0px)); }
+  100% { transform: translate(30px, -30px) translateZ(calc(var(--z, 0px) + 150px)) rotateX(75deg) rotateZ(25deg); opacity: 0; }
+}
+@keyframes cpScan { from { background-position: 0 100%; } to { background-position: 0 0; } }
+@keyframes cpBurst {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  65% { opacity: 1; transform: translate(var(--dx), var(--dy)) rotate(calc(var(--r) * 0.7)); }
+  100% { opacity: 0; transform: translate(calc(var(--dx) * 1.15), calc(var(--dy) + 55px)) rotate(var(--r)); }
+}
+@keyframes cpSwap { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes cpShimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }

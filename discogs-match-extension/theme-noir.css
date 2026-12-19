@@ -707,7 +707,47 @@ html[data-theme="noir"] .toast-item.info { border-left-color: var(--noir-blue); 
 html[data-theme="noir"] .toast-item.success { border-left-color: var(--noir-emerald); }
 html[data-theme="noir"] .toast-item.warning { border-left-color: var(--noir-ochre); }
 html[data-theme="noir"] .toast-item.error { border-left-color: var(--noir-red); }
-html[data-theme="noir"] .cart-progress__icon { color: var(--noir-blue); }
-html[data-theme="noir"] .cart-progress__count { color: var(--noir-ink-muted); }
-html[data-theme="noir"] .cart-progress__track { background: var(--noir-surface-mid); }
-html[data-theme="noir"] .cart-progress__bar { background: var(--noir-blue); }
+/* Búsqueda por nombre de disco: la fila que coincide y sus marcas (renderers.js: is-search-hit,
+   highlight-marker-title, highlight-matched-text, highlight-marker-price). Las reglas de dashboard.css son amarillo
+   claro con !important y dejaban el título claro de Noir sobre fondo claro: acá van en tonos ocre oscuros. */
+html[data-theme="noir"] .seller-listing-row.is-search-hit {
+  background-color: var(--noir-ochre-bg) !important;
+  border-left-color: var(--noir-ochre) !important;
+  border-top-color: color-mix(in srgb, var(--noir-ochre) 45%, transparent) !important;
+  border-bottom-color: color-mix(in srgb, var(--noir-ochre) 45%, transparent) !important;
+}
+html[data-theme="noir"] .seller-listing-row.is-search-hit:hover {
+  background-color: color-mix(in srgb, var(--noir-ochre) 16%, var(--noir-card)) !important;
+  border-left-color: var(--noir-ochre) !important;
+}
+html[data-theme="noir"] .highlight-marker-title {
+  background-color: transparent !important;
+  color: var(--noir-ink) !important;
+  border-bottom-color: var(--noir-ochre) !important;
+  box-shadow: none !important;
+}
+html[data-theme="noir"] .highlight-matched-text {
+  background: var(--noir-ochre) !important;
+  color: var(--noir-bg) !important;
+  text-decoration-color: color-mix(in srgb, var(--noir-bg) 55%, var(--noir-ochre)) !important;
+}
+html[data-theme="noir"] .highlight-marker-price {
+  background-color: transparent !important;
+  color: var(--noir-ochre) !important;
+  border-color: var(--noir-ochre) !important;
+  box-shadow: none !important;
+}
+
+/* Presupuesto (budget.css): solo sus variables de color. */
+html[data-theme="noir"] .budget-planner {
+  --bp-bg: var(--noir-bg-raised); --bp-card: var(--noir-card); --bp-ink: var(--noir-ink); --bp-muted: var(--noir-ink-muted);
+  --bp-line: var(--noir-line-strong); --bp-soft-line: var(--noir-line); --bp-surface: var(--noir-surface-mid);
+  --bp-accent: var(--noir-emerald); --bp-accent-bg: var(--noir-emerald-bg); --bp-warn: var(--noir-ochre);
+  --bp-solid: var(--noir-elevated); --bp-on-solid: var(--noir-ink);
+}
+/* Panel de "Al carrito" (cart-panel.css): solo sus variables de color. */
+html[data-theme="noir"] .cart-panel {
+  --cp-bg: var(--noir-card); --cp-ink: var(--noir-ink); --cp-muted: var(--noir-ink-muted);
+  --cp-line: var(--noir-line-strong); --cp-surface: var(--noir-surface-mid); --cp-surface-2: var(--noir-surface-low);
+  --cp-accent: var(--noir-blue); --cp-ok: var(--noir-emerald); --cp-bad: var(--noir-red); --cp-warn: var(--noir-ochre);
+}

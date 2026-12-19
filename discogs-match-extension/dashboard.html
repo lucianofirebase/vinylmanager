@@ -22,6 +22,8 @@
   <link rel="stylesheet" href="header.css">
   <link rel="stylesheet" href="controls.css">
   <link rel="stylesheet" href="player.css">
+  <link rel="stylesheet" href="cart-panel.css">
+  <link rel="stylesheet" href="budget.css">
   <link rel="stylesheet" href="stats.css">
   <link rel="stylesheet" href="theme-noir.css">
   <script src="js/core/i18n.js"></script>
@@ -986,6 +988,9 @@
               </div>
             </div>
 
+            <!-- Presupuesto: "¿Cuánto querés gastar?" y las compras que entran (js/ui/budget-planner-ui.js) -->
+            <div id="budget-planner" class="budget-planner" hidden></div>
+
             <!-- Bento Cards Grid (Dynamically Populated) -->
             <div class="smart-purchase-card w-full" id="smart-purchase-card" style="display: none;">
               <!-- Dynamically populated Bento Grid for Opción A & Opción B -->
@@ -1389,6 +1394,7 @@
             <div>
               <label for="settings-rate-uyu" id="settings-rate-title" class="font-bold text-pitch-black text-[11px] block cursor-pointer" data-i18n="h.cotizacion_dolar_uyu_por_1">Cotización Dólar (UYU por 1 USD):</label>
               <span id="settings-rate-subtitle" class="text-[10px] text-muted-graphite" data-i18n="h.usado_para_convertir_precios_en">Usado para convertir precios en pesos uruguayos</span>
+              <span id="settings-rate-auto" class="settings-rate-auto" hidden></span>
             </div>
             <div class="flex items-center gap-1.5"
               data-tooltip="Ingresá cuántas unidades de tu moneda local equivalen a 1 USD" data-tooltip-pos="left" data-i18n-tooltip="h.introduce_cuantas_unidades_de_tu">
@@ -1759,6 +1765,12 @@
               </div>
             </div>
 
+            <!-- Lista de temas del disco (js/modals.js: renderInspectorTracklist; estilos en controls.css) -->
+            <section id="inspector-tracklist" class="tracklist-box" hidden>
+              <h5 class="tracklist-box__title"><span data-i18n="h.tracklist">Lista de temas</span> <span class="tracklist-box__count"></span></h5>
+              <ol class="tracklist-box__list"></ol>
+            </section>
+
             <!-- Ventas recientes en Discogs (js/ui/sales-history-renderer.js) -->
             <section id="inspector-sales-history" class="sales-box" hidden>
               <h5 class="sales-box__title" data-i18n="h.ventas_recientes_en_discogs">Ventas recientes en Discogs</h5>
@@ -1961,6 +1973,7 @@
   <script src="js/infrastructure/discogs-sales-history.js"></script>
   <script src="js/infrastructure/discogs-account-country.js"></script>
   <script src="js/infrastructure/discogs-cart.js"></script>
+  <script src="js/infrastructure/exchange-rates.js"></script>
   <script src="js/network.js"></script>
 
   <!-- Layer 3: Pure Domain & Business Logic (0 DOM) -->
@@ -1969,6 +1982,7 @@
   <script src="js/domain/discogs-parser.js"></script>
   <script src="js/domain/shop-api-client.js"></script>
   <script src="js/domain/optimizer-service.js"></script>
+  <script src="js/domain/budget-planner.js"></script>
   <script src="js/domain/local-matcher.js"></script>
   <script src="js/domain/scan-plan.js"></script>
   <script src="js/domain/release-tracks.js"></script>
@@ -1979,10 +1993,12 @@
   <!-- Layer 4: Orchestration & Domain Services -->
 
   <!-- Layer 5: UI Presentation Components -->
+  <script src="js/ui/cart-progress-panel.js"></script>
   <script src="js/ui/cart-button.js"></script>
   <script src="js/ui/smart-purchase-renderer.js"></script>
   <script src="js/ui/shipping-policy-renderer.js"></script>
   <script src="js/ui/sales-history-renderer.js"></script>
+  <script src="js/ui/budget-planner-ui.js"></script>
   <script src="js/ui/motion-polish.js"></script>
   <script src="js/ui/stats-insights.js"></script>
   <script src="js/ui/stats-renderer.js"></script>

@@ -1,0 +1,272 @@
+/**
+ * Vinyl Stock Manager • Presupuesto (js/ui/budget-planner-ui.js)
+ * "¿Cuánto querés gastar?" en "Dónde te conviene comprar" (#budget-planner en dashboard.html), con dos selectores:
+ * qué priorizar (más discos / favoritos ★ / mejores precios) y tiendas (una sola / combinar). Con un monto,
+ * BudgetPlanner (js/domain/budget-planner.js) arma hasta 3 compras que entran con el envío incluido; cada una
+ * muestra sus discos por tienda y "Al carrito". renderSmartPurchase (optimizer.js) le pasa las tiendas que pasan
+ * los filtros. Lo elegido se guarda en localStorage (monto con su moneda). Estilos: budget.css.
+ * "Ver la tienda" abre la tienda en el listado con los discos de esa compra primero y resaltados.
+ */
+
+const BUDGET_STORAGE_KEY = 'vsm_budget';
+const BUDGET_DEFAULTS = { amount: null, currency: null, priority: 'count', stores: 1 };
+const budgetUI = { sellers: [], targetReleases: [], timer: null };
+
+function budgetSettings() {
+  try { return Object.assign({}, BUDGET_DEFAULTS, JSON.parse(localStorage.getItem(BUDGET_STORAGE_KEY) || '{}')); }
+  catch (e) { return Object.assign({}, BUDGET_DEFAULTS); }
+}
+
+function saveBudgetSettings(patch) {
+  const next = Object.assign(budgetSettings(), patch);
+  try { localStorage.setItem(BUDGET_STORAGE_KEY, JSON.stringify(next)); } catch (e) {}
+  return next;
+}
+
+// El presupuesto va en la moneda en que se muestran los precios ("original" no es una moneda: USD).
+function budgetCurrency() {
+  const shown = (typeof appStore !== 'undefined' && appStore.get('displayCurrency')) || state.displayCurrency || 'USD';
+  return shown !== 'original' && CURRENCY_MAP[shown] ? shown : 'USD';
+}
+
+// El monto guardado, pasado a la moneda de ahora si cambió.
+function budgetAmount(settings, currency) {
+  if (!(settings.amount > 0)) return null;
+  if (!settings.currency || settings.currency === currency) return settings.amount;
+  return Math.round(CurrencyService.convertPrice(settings.amount, settings.currency, currency));
+}
+
+function budgetDealOf(listing, priceUSD) {
+  const cmp = SalesHistory.compare(priceUSD, cachedSalesSummary(listing.releaseId));
+  return cmp ? cmp.diff : null;
+}
+
+function budgetBarHTML(settings) {
+  const currency = budgetCurrency();
+  const amount = budgetAmount(settings, currency);
+  const seg = (group, value, label, tip) => `
+        <button type="button" class="budget-seg__btn" data-budget-${group}="${value}" aria-pressed="${String(settings[group]) === String(value)}" data-tooltip="${escapeHTML(tip)}" data-tooltip-pos="top">${label}</button>`;
+  return `
+    <div class="budget-bar">
+      <label class="budget-bar__field" for="budget-amount">
+        <span class="budget-bar__label">${t('budget.label')}</span>
+        <span class="budget-bar__input">
+          <span class="budget-bar__currency">${escapeHTML(CURRENCY_MAP[currency].symbol)}</span>
+          <input id="budget-amount" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"
+            placeholder="${escapeHTML(t('budget.placeholder'))}" value="${amount ? escapeHTML(I18n.formatNumber(amount)) : ''}">
+          <button type="button" class="budget-bar__clear" data-budget-clear aria-label="${escapeHTML(t('budget.clear'))}"${amount ? '' : ' hidden'}>
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        </span>
+      </label>
+      <div class="budget-seg" role="group" aria-label="${escapeHTML(t('budget.priority'))}">
+        <span class="budget-seg__title">${t('budget.priority')}</span>
+        <div class="budget-seg__btns">${seg('priority', 'count', t('budget.p.count'), t('budget.p.countTip'))}${seg('priority', 'favorites', '★ ' + t('budget.p.favorites'), t('budget.p.favoritesTip'))}${seg('priority', 'deals', t('budget.p.deals'), t('budget.p.dealsTip'))}
+        </div>
+      </div>
+      <div class="budget-seg" role="group" aria-label="${escapeHTML(t('budget.stores'))}">
+        <span class="budget-seg__title">${t('budget.stores')}</span>
+        <div class="budget-seg__btns">${seg('stores', 1, t('budget.s.one'), t('budget.s.oneTip'))}${seg('stores', 3, t('budget.s.combo'), t('budget.s.comboTip'))}
+        </div>
+      </div>
+    </div>
+    <div class="budget-results" aria-live="polite"></div>`;
+}
+
+function budgetStoreHTML(store) {
+  const seller = store.seller;
+  const shipping = store.shippingUSD < 0.005 ? t('budget.store.freeShipping') : t('budget.store.shipping', { amount: formatPrice(store.shippingUSD, 'USD') });
+  const gallery = buildSmartPurchaseGalleryHtml({ name: seller.name, listings: store.listings }, SMART_PURCHASE_GALLERY_THEMES.blue, 8);
+  return `
+        <div class="budget-store" data-seller="${escapeHTML(seller.name)}" data-picks="${escapeHTML(store.listings.map(l => l.listingId || '').join(','))}" data-releases="${escapeHTML(store.listings.map(l => l.releaseId).join(','))}">
+          <div class="budget-store__top">
+            <div class="budget-store__name">
+              <span aria-hidden="true">${getCountryFlag(seller.shipsFrom)}</span>
+              <strong>${escapeHTML(seller.name)}</strong>
+              <span class="budget-store__meta">${t('budget.plan.records', { n: store.listings.length })}</span>
+            </div>
+            <div class="budget-store__sum">${formatPrice(store.subtotalUSD, 'USD')} + ${shipping} = <strong>${formatPrice(store.totalUSD, 'USD')}</strong></div>
+          </div>
+          <div class="budget-store__covers">${gallery}</div>
+          <div class="budget-store__actions smart-actions">
+            <button type="button" class="budget-store__see" data-scroll-to="${escapeHTML(seller.name)}">
+              <span class="material-symbols-outlined" aria-hidden="true">inventory_2</span>${t('budget.store.see')}
+            </button>
+            ${cartButtonHTML(store.listings, seller.name)}
+          </div>
+        </div>`;
+}
+
+function budgetPlanHTML(plan, index, budgetUSD) {
+  const pct = Math.min(100, Math.round((plan.totalUSD / budgetUSD) * 100));
+  const facts = [];
+  if (plan.favorites) facts.push(t('budget.plan.favorites', { n: plan.favorites }));
+  if (plan.savingsUSD >= 0.5) facts.push(t('budget.plan.savings', { amount: formatPrice(plan.savingsUSD, 'USD') }));
+  if (plan.stores.length > 1) facts.push(t('budget.plan.stores', { n: plan.stores.length }));
+  return `
+      <article class="budget-plan${index === 0 ? ' is-best' : ''}" style="--i:${index}">
+        <header class="budget-plan__head">
+          <span class="budget-plan__rank">${index + 1}</span>
+          <div class="budget-plan__headline">
+            <strong>${t('budget.plan.records', { n: plan.count })}</strong>
+            ${index === 0 ? `<span class="budget-plan__badge">${t('budget.plan.best')}</span>` : ''}
+            ${facts.length ? `<span class="budget-plan__facts">${facts.join(' · ')}</span>` : ''}
+          </div>
+          <div class="budget-plan__total">
+            <strong>${formatPrice(plan.totalUSD, 'USD')}</strong>
+            <span>${t('budget.plan.left', { amount: formatPrice(Math.max(budgetUSD - plan.totalUSD, 0), 'USD') })}</span>
+          </div>
+        </header>
+        <div class="budget-plan__meter" role="img" aria-label="${escapeHTML(t('budget.plan.meter', { pct }))}"><span style="width:${pct}%"></span></div>
+        <div class="budget-plan__stores">${plan.stores.map(budgetStoreHTML).join('')}</div>
+      </article>`;
+}
+
+function renderBudgetResults() {
+  const root = document.getElementById('budget-planner');
+  if (!root) return;
+  const box = root.querySelector('.budget-results');
+  const settings = budgetSettings();
+  const currency = budgetCurrency();
+  const amount = budgetAmount(settings, currency);
+  root.querySelector('[data-budget-clear]').hidden = !amount;
+  root.classList.toggle('has-budget', !!amount);
+  if (!amount) { box.innerHTML = `<p class="budget-note">${t('budget.hint')}</p>`; return; }
+
+  const budgetUSD = amount * CurrencyService.getCurrencyRate(currency);
+  const target = new Set(budgetUI.targetReleases.map(String));
+  const sellers = budgetUI.sellers.map(s => ({ ...s, listings: (s.listings || []).filter(l => target.has(String(l.releaseId))) }));
+  const favorites = (state.wants || []).filter(w => w.isPriority && target.has(String(w.id))).map(w => w.id);
+  const args = {
+    sellers, favorites, budgetUSD, priority: settings.priority, maxSellers: Number(settings.stores) || 1,
+    shippingOf: (seller, listings) => calculateSellerShipping(seller, listings),
+    rateOf: (code) => CurrencyService.getCurrencyRate(code),
+    dealOf: budgetDealOf
+  };
+  const plans = BudgetPlanner.plan(args);
+
+  const notes = [];
+  if (settings.priority === 'favorites' && favorites.length === 0) notes.push(t('budget.noFavorites'));
+  if (settings.priority === 'deals') {
+    const withSales = [...target].filter(id => cachedSalesSummary(id)).length;
+    if (withSales < target.size / 2) notes.push(t('budget.fewSales', { n: withSales, total: target.size }));
+  }
+  const notesHTML = notes.map(n => `<p class="budget-note">${escapeHTML(n)}</p>`).join('');
+
+  if (!plans.length) {
+    const min = BudgetPlanner.cheapestEntryUSD(args);
+    box.innerHTML = notesHTML + `<p class="budget-note is-empty">${min ? t('budget.none', { amount: formatPrice(min, 'USD') }) : t('budget.noneAtAll')}</p>`;
+    return;
+  }
+  box.innerHTML = notesHTML + `<div class="budget-plans">${plans.map((p, i) => budgetPlanHTML(p, i, budgetUSD)).join('')}</div>`;
+}
+
+function bindBudgetPlanner(root) {
+  const apply = () => {
+    const input = root.querySelector('#budget-amount');
+    saveBudgetSettings({ amount: BudgetPlanner.parseAmount(input.value), currency: budgetCurrency() });
+    renderBudgetResults();
+  };
+  root.addEventListener('input', (e) => {
+    if (e.target.id !== 'budget-amount') return;
+    clearTimeout(budgetUI.timer);
+    budgetUI.timer = setTimeout(apply, 350);
+  });
+  root.addEventListener('keydown', (e) => {
+    if (e.target.id === 'budget-amount' && e.key === 'Enter') { clearTimeout(budgetUI.timer); apply(); }
+  });
+  root.addEventListener('focusout', (e) => {
+    if (e.target.id !== 'budget-amount') return;
+    const n = BudgetPlanner.parseAmount(e.target.value);
+    if (n) e.target.value = I18n.formatNumber(n);
+  });
+  root.addEventListener('click', (e) => {
+    const seg = e.target.closest('[data-budget-priority], [data-budget-stores]');
+    if (seg) {
+      const group = seg.dataset.budgetPriority ? 'priority' : 'stores';
+      const value = group === 'priority' ? seg.dataset.budgetPriority : Number(seg.dataset.budgetStores);
+      saveBudgetSettings({ [group]: value });
+      seg.parentElement.querySelectorAll('.budget-seg__btn').forEach(b => b.setAttribute('aria-pressed', String(b === seg)));
+      renderBudgetResults();
+      return;
+    }
+    if (e.target.closest('[data-budget-clear]')) {
+      clearTimeout(budgetUI.timer);
+      const input = root.querySelector('#budget-amount');
+      input.value = '';
+      saveBudgetSettings({ amount: null });
+      renderBudgetResults();
+      input.focus();
+      return;
+    }
+    const shop = e.target.closest('[data-scroll-to]');
+    if (shop) {
+      e.preventDefault();
+      const store = shop.closest('.budget-store');
+      if (store) showBudgetPicks(store.dataset.seller, store.dataset.picks.split(','), store.dataset.releases.split(','));
+      else scrollToSellerCard(shop.dataset.scrollTo);
+    }
+  });
+}
+
+// Abre la tienda en el listado y pone primero, resaltados, los discos de la compra (para escucharlos rápido).
+// Las filas van de a 10 por página (renderers.js): se reordenan, se renumeran las páginas y se vuelve a la 1.
+// El resaltado dura hasta que el listado se vuelve a dibujar (otro filtro u orden).
+function showBudgetPicks(sellerName, listingIds, releaseIds) {
+  expandSellerCard(sellerName);
+  const card = document.getElementById('seller-card-' + sellerName);
+  if (!card) return;
+  document.querySelectorAll('.seller-listing-row.is-budget-pick').forEach(r => r.classList.remove('is-budget-pick'));
+  const rows = [...card.querySelectorAll(`.seller-listing-row[data-seller="${CSS.escape(sellerName)}"]`)];
+  const byListing = new Set(listingIds.filter(Boolean));
+  const byRelease = new Set(releaseIds.map(String));
+  const isPick = (row) => {
+    const ref = row.querySelector('[data-release-id]');
+    if (!ref) return false;
+    return byListing.size ? byListing.has(ref.dataset.listingId) : byRelease.has(ref.dataset.releaseId);
+  };
+  const picks = rows.filter(isPick);
+  if (!picks.length) { scrollToSellerCard(sellerName); return; }
+  const parent = rows[0].parentElement;
+  const anchor = rows[0];
+  picks.forEach(row => parent.insertBefore(row, anchor));
+  [...card.querySelectorAll(`.seller-listing-row[data-seller="${CSS.escape(sellerName)}"]`)].forEach((row, i) => {
+    const page = Math.floor(i / 10) + 1;
+    row.setAttribute('data-page', page);
+    row.style.display = page === 1 ? '' : 'none';
+  });
+  goToSellerPage(sellerName, 1);
+  picks.forEach(row => {
+    row.dataset.budgetLabel = t('budget.pickTag');
+    row.classList.remove('is-budget-pick');
+    void row.offsetWidth;
+    row.classList.add('is-budget-pick');
+  });
+  picks[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+// La barra se arma una vez (si no, se perdería lo que se está escribiendo); se rehace si cambia la moneda o el idioma.
+function ensureBudgetBar(root) {
+  const signature = `${budgetCurrency()}|${t('budget.label')}`;
+  if (root.dataset.signature === signature) return;
+  root.dataset.signature = signature;
+  root.innerHTML = budgetBarHTML(budgetSettings());
+  if (!root.dataset.bound) { bindBudgetPlanner(root); root.dataset.bound = '1'; }
+}
+
+// Lo llama renderSmartPurchase con las tiendas que pasan los filtros y los discos a considerar.
+function updateBudgetPlanner(visibleSellers, targetReleases) {
+  const root = document.getElementById('budget-planner');
+  if (!root) return;
+  budgetUI.sellers = visibleSellers || [];
+  budgetUI.targetReleases = targetReleases || [];
+  root.hidden = budgetUI.sellers.length === 0;
+  if (root.hidden) return;
+  ensureBudgetBar(root);
+  renderBudgetResults();
+}
+
+document.addEventListener('vsm:language-change', () => {
+  const root = document.getElementById('budget-planner');
+  if (root && !root.hidden) updateBudgetPlanner(budgetUI.sellers, budgetUI.targetReleases);
+});

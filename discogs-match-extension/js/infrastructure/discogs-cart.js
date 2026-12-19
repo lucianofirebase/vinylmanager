@@ -11,12 +11,21 @@
  * releasesWithoutId(listings, releaseIds) → los discos sin ninguna oferta con id (leídos antes de que se
  *                                       reconocieran los enlaces "/es/sell/item/…"): hay que volver a leerlos.
  * addListings(ids, opts)  → { status: 'ok'|'login'|'error', added: [ids], failed: [ids] }
+ *                           opts.onProgress(i, total) antes de cada uno; opts.onItem(id, ok) después.
+ * Qué ya está en el carrito (para no volver a agregarlo; se guarda en localStorage, CART_MEMORY_DAYS):
+ * addedIds(storage)        → Set de ids de oferta
+ * rememberAdded(ids)       suma los que se agregaron
+ * readCart(opts)           → { status: 'ok'|'login'|'error', ids } leyendo la página del carrito de Discogs
+ *                            (cada oferta del carrito tiene su enlace "?remove=<id>"); con 'ok' se puede
+ *                            reemplazar lo recordado: replaceAdded(ids).
  */
 (function (global) {
   'use strict';
 
   const CART_URL = 'https://www.discogs.com/sell/cart/';
   const PAUSE_MS = 1200;
+  const CART_MEMORY_KEY = 'vsm_cart_added';
+  const CART_MEMORY_DAYS = 14;
 
   const listingIdOf = (l) => {
     const m = String((l && l.listingId) || '').match(/^(\d+)/);
@@ -65,13 +74,54 @@
       } catch (e) {
         failed.push(id);
       }
+      if (opts.onItem) opts.onItem(id, added[added.length - 1] === id);
       if (i < ids.length - 1 && pause > 0) await wait(pause);
     }
     if (opts.onProgress) opts.onProgress(ids.length, ids.length);
     return { status: added.length ? 'ok' : 'error', added, failed };
   }
 
-  const DiscogsCart = { CART_URL, pickListings, releasesOf, releasesWithoutId, addListings };
+  const storageOf = (storage) => storage || (typeof global.localStorage !== 'undefined' ? global.localStorage : null);
+
+  // { id: fecha en ms }; lo de más de CART_MEMORY_DAYS se olvida (el carrito de Discogs no se sincronizó desde entonces).
+  function loadMemory(storage) {
+    const st = storageOf(storage);
+    if (!st) return {};
+    try {
+      const raw = JSON.parse(st.getItem(CART_MEMORY_KEY) || '{}');
+      const limit = Date.now() - CART_MEMORY_DAYS * 864e5;
+      return Object.fromEntries(Object.entries(raw).filter(([, at]) => Number(at) > limit));
+    } catch (e) { return {}; }
+  }
+  function saveMemory(memory, storage) {
+    const st = storageOf(storage);
+    if (st) try { st.setItem(CART_MEMORY_KEY, JSON.stringify(memory)); } catch (e) {}
+  }
+  function addedIds(storage) { return new Set(Object.keys(loadMemory(storage))); }
+  function rememberAdded(ids, storage) {
+    const memory = loadMemory(storage);
+    (ids || []).forEach(id => { if (id) memory[String(id)] = Date.now(); });
+    saveMemory(memory, storage);
+  }
+  function replaceAdded(ids, storage) {
+    const now = Date.now();
+    saveMemory(Object.fromEntries((ids || []).map(id => [String(id), now])), storage);
+  }
+
+  async function readCart(opts = {}) {
+    const fetchText = opts.fetchText || global.fetchThroughTab;
+    try {
+      const html = String(await fetchText(CART_URL) || '');
+      if (looksLikeLogin(html)) return { status: 'login', ids: [] };
+      // Una página casi vacía es un error, no un carrito vacío: no se borra lo recordado.
+      if (html.length < 2000 && !/sell\/cart/i.test(html)) return { status: 'error', ids: [] };
+      return { status: 'ok', ids: [...new Set([...html.matchAll(/sell\/cart\/\?remove=(\d+)/g)].map(m => m[1]))] };
+    } catch (e) {
+      return { status: 'error', ids: [] };
+    }
+  }
+
+  const DiscogsCart = { CART_URL, CART_MEMORY_KEY, listingIdOf, addedIds, rememberAdded, replaceAdded, readCart, pickListings, releasesOf, releasesWithoutId, addListings };
   global.DiscogsCart = DiscogsCart;
   if (typeof module !== 'undefined' && module.exports) module.exports = DiscogsCart;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -64,6 +64,24 @@
       .filter(Boolean);
   }
 
+  // El tracklist completo, para mostrar qué trae el disco (inspector): encabezados de lado/sección como
+  // { heading }, y cada tema { position, title, duration, videoId } (videoId: su video para escuchar, o '').
+  // Los temas con partes (type_ 'index', ej. una suite) van seguidos de sus partes con sub: true.
+  function fullTracklist(data, extractYouTubeId = global.extractYouTubeId) {
+    const { tracklist, byTrack } = collect(data, extractYouTubeId);
+    const rows = [];
+    tracklist.forEach((t, i) => {
+      if (!t || !t.title) return;
+      if (t.type_ === 'heading') { rows.push({ heading: t.title }); return; }
+      const video = byTrack.get(i);
+      rows.push({ position: t.position || '', title: t.title, duration: t.duration || '', videoId: video ? video.id : '' });
+      (t.type_ === 'index' ? t.sub_tracks || [] : []).forEach(s => {
+        if (s && s.title) rows.push({ position: s.position || '', title: s.title, duration: s.duration || '', videoId: '', sub: true });
+      });
+    });
+    return rows;
+  }
+
   // Salidas cuando no se puede escuchar acá: buscar el disco en YouTube o abrir su página en Discogs.
   function searchLinks({ releaseId, artist, title } = {}) {
     const query = [artist, title].filter(Boolean).join(' ');
@@ -73,7 +91,7 @@
     };
   }
 
-  const ReleaseTracks = { matchTrack, tracksFromRelease, tracksWithoutVideo, searchLinks };
+  const ReleaseTracks = { matchTrack, tracksFromRelease, tracksWithoutVideo, fullTracklist, searchLinks };
   global.ReleaseTracks = ReleaseTracks;
   if (typeof module !== 'undefined' && module.exports) module.exports = ReleaseTracks;
 })(typeof window !== 'undefined' ? window : globalThis);

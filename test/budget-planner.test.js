@@ -1,0 +1,89 @@
+/**
+ * BudgetPlanner: las mejores compras que entran en un presupuesto, con envío incluido.
+ * Envío de prueba: 10 por pedido + 2 por disco extra; gratis desde 4 discos en la tienda "gratis".
+ */
+const { test } = require('node:test');
+const assert = require('node:assert');
+const BudgetPlanner = require('../discogs-match-extension/js/domain/budget-planner.js');
+
+const l = (releaseId, priceVal) => ({ releaseId, priceVal, currency: 'USD' });
+const shippingOf = (seller, ls) => (seller.name === 'gratis' && ls.length >= 4 ? 0 : ls.length ? 10 + 2 * (ls.length - 1) : 0);
+const base = { shippingOf, rateOf: () => 1 };
+
+const A = { name: 'A', currency: 'USD', listings: [l(1, 5), l(2, 6), l(3, 30), l(4, 8)] };
+const B = { name: 'B', currency: 'USD', listings: [l(5, 4), l(6, 4)] };
+
+test('una tienda: los discos más baratos que entran con su envío', () => {
+  // A: 5+6+8 = 19 + envío 14 = 33 ≤ 40; agregar el de 30 no entra.
+  const [best] = BudgetPlanner.plan({ ...base, sellers: [A, B], budgetUSD: 40 });
+  assert.strictEqual(best.stores.length, 1);
+  assert.strictEqual(best.stores[0].seller.name, 'A');
+  assert.deepStrictEqual(best.stores[0].listings.map(x => x.releaseId).sort(), [1, 2, 4]);
+  assert.strictEqual(best.count, 3);
+  assert.strictEqual(best.totalUSD, 33);
+  assert.ok(best.totalUSD <= 40);
+});
+
+test('devuelve hasta 3 opciones, la mejor primero, y nada si no alcanza', () => {
+  const plans = BudgetPlanner.plan({ ...base, sellers: [A, B], budgetUSD: 40 });
+  assert.deepStrictEqual(plans.map(p => p.stores[0].seller.name), ['A', 'B']);
+  assert.deepStrictEqual(BudgetPlanner.plan({ ...base, sellers: [A, B], budgetUSD: 10 }), []);
+  assert.strictEqual(BudgetPlanner.cheapestEntryUSD({ ...base, sellers: [A, B] }), 14);
+});
+
+test('combinar tiendas suma los envíos y consigue más discos si entran', () => {
+  const [single] = BudgetPlanner.plan({ ...base, sellers: [A, B], budgetUSD: 60, maxSellers: 1 });
+  const [combo] = BudgetPlanner.plan({ ...base, sellers: [A, B], budgetUSD: 60, maxSellers: 3 });
+  assert.strictEqual(single.count, 3);
+  assert.strictEqual(combo.stores.length, 2);
+  assert.strictEqual(combo.count, 5); // A: 1,2,4 (33) + B: 5,6 (8 + 12 = 20) = 53
+  assert.strictEqual(combo.totalUSD, 53);
+});
+
+test('combinando, cada opción tiene otra tienda principal', () => {
+  const C = { name: 'C', currency: 'USD', listings: [l(7, 3), l(8, 3)] };
+  const plans = BudgetPlanner.plan({ ...base, sellers: [A, B, C], budgetUSD: 80, maxSellers: 3 });
+  const leads = plans.map(p => p.stores[0].seller.name);
+  assert.strictEqual(new Set(leads).size, leads.length, leads.join(','));
+  assert.strictEqual(plans[0].count, 7, 'la primera sigue siendo la mejor');
+});
+
+test('favoritos primero: entra el ★ aunque sea caro', () => {
+  const [best] = BudgetPlanner.plan({ ...base, sellers: [A], budgetUSD: 50, priority: 'favorites', favorites: [3] });
+  const ids = best.stores[0].listings.map(x => x.releaseId);
+  assert.ok(ids.includes(3), 'el favorito entra');
+  assert.strictEqual(best.favorites, 1);
+  assert.ok(best.totalUSD <= 50);
+});
+
+test('mejores precios: prioriza los más baratos que lo que se vendieron y suma el ahorro', () => {
+  const deals = { 2: -0.4, 4: 0.3 }; // el 2 está 40 % debajo de la mediana; el 4, caro
+  const [best] = BudgetPlanner.plan({ ...base, sellers: [A], budgetUSD: 26, priority: 'deals', dealOf: (lst) => deals[lst.releaseId] ?? null });
+  const ids = best.stores[0].listings.map(x => x.releaseId);
+  assert.strictEqual(ids[0], 2);
+  assert.ok(best.savingsUSD > 3.9 && best.savingsUSD < 4.1, `ahorro ${best.savingsUSD}`); // 6 / 0.6 − 6 = 4
+});
+
+test('el envío gratis desde cierta cantidad puede hacer entrar más discos', () => {
+  const G = { name: 'gratis', currency: 'USD', listings: [l(1, 5), l(2, 5), l(3, 5), l(4, 5)] };
+  // 3 discos: 15 + 14 = 29; 4 discos: 20 + 0 = 20.
+  const [best] = BudgetPlanner.plan({ ...base, sellers: [G], budgetUSD: 29 });
+  assert.strictEqual(best.count, 4);
+  assert.strictEqual(best.totalUSD, 20);
+});
+
+test('convierte cada moneda a USD', () => {
+  const E = { name: 'E', currency: 'EUR', listings: [{ releaseId: 1, priceVal: 10, currency: 'EUR' }] };
+  const [best] = BudgetPlanner.plan({ shippingOf: () => 10, rateOf: (c) => (c === 'EUR' ? 1.1 : 1), sellers: [E], budgetUSD: 22 });
+  assert.ok(Math.abs(best.totalUSD - 22) < 1e-9);
+});
+
+test('parseAmount entiende miles y decimales', () => {
+  assert.strictEqual(BudgetPlanner.parseAmount('8.000'), 8000);
+  assert.strictEqual(BudgetPlanner.parseAmount('$U 8.000'), 8000);
+  assert.strictEqual(BudgetPlanner.parseAmount('8,000'), 8000);
+  assert.strictEqual(BudgetPlanner.parseAmount('1.250.000'), 1250000);
+  assert.strictEqual(BudgetPlanner.parseAmount('12,50'), 12.5);
+  assert.strictEqual(BudgetPlanner.parseAmount('abc'), null);
+  assert.strictEqual(BudgetPlanner.parseAmount('0'), null);
+});

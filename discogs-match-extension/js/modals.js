@@ -193,6 +193,7 @@ function updateSettingsExchangeRateUI(currencyCode) {
     if (rateSymbol) rateSymbol.textContent = '$';
     rateInput.value = '1.0';
     rateInput.disabled = true;
+    renderRateSource(null);
   } else {
     if (rateContainer) rateContainer.style.display = 'flex';
     if (rateTitle) rateTitle.textContent = t('rate.title', { code: currInfo.code });
@@ -205,8 +206,54 @@ function updateSettingsExchangeRateUI(currencyCode) {
       ? getCurrencyUnitsPerUSD(currInfo.code)
       : 1.0;
     rateInput.value = units;
+    rateInput.dataset.shown = String(units);
+    renderRateSource(currInfo.code);
   }
 }
+
+// De dónde sale la cotización de la moneda (js/infrastructure/exchange-rates.js): del día, puesta a mano o aproximada.
+function renderRateSource(code) {
+  const el = document.getElementById('settings-rate-auto');
+  if (!el) return;
+  if (!code) { el.hidden = true; el.innerHTML = ''; return; }
+  const auto = ExchangeRates.info(code);
+  const fmt = (n) => I18n.formatNumber(n, { maximumFractionDigits: n < 10 ? 4 : 2 });
+  let html;
+  if (ExchangeRates.isManual(code)) {
+    html = escapeHTML(t('rate.src.manual')) + ' <button type="button" class="settings-rate-auto__btn" data-rate-auto="' + escapeHTML(code) + '">'
+      + escapeHTML(auto ? t('rate.src.useAuto', { value: fmt(auto.unitsPerUSD) }) : t('rate.src.useFactory')) + '</button>';
+  } else if (auto) {
+    const today = new Date().toDateString() === new Date(auto.at).toDateString();
+    html = escapeHTML(today ? t('rate.src.autoToday') : t('rate.src.autoOn', { date: new Date(auto.at).toLocaleDateString(I18n.locale()) }));
+  } else {
+    html = escapeHTML(t('rate.src.approx'));
+  }
+  el.innerHTML = html;
+  el.hidden = false;
+}
+
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-rate-auto]');
+  if (!btn) return;
+  ExchangeRates.clearManual(btn.dataset.rateAuto);
+  const select = document.getElementById('settings-currency');
+  updateSettingsExchangeRateUI(select ? select.value : btn.dataset.rateAuto);
+});
+
+// Llegaron las cotizaciones del día: precios y Ajustes (si está abierto) se vuelven a dibujar.
+window.addEventListener('vsm:rates-updated', () => {
+  const modal = document.getElementById('settings-modal');
+  if (modal && modal.classList.contains('open')) {
+    const select = document.getElementById('settings-currency');
+    const input = document.getElementById('settings-rate-uyu');
+    // Si estás escribiendo una cotización, no se la cambia.
+    if (select && document.activeElement !== input) updateSettingsExchangeRateUI(select.value);
+  }
+  if (typeof state !== 'undefined' && state.groupedSellers && state.groupedSellers.length > 0) {
+    if (typeof renderResults === 'function') renderResults();
+    if (typeof calculateAndRenderStats === 'function') calculateAndRenderStats();
+  }
+});
 
 function closeSettingsModal() {
   const modal = document.getElementById('settings-modal');
@@ -310,7 +357,11 @@ function applySettingsFromModal() {
       ? getCurrencyForCountry(selectedCountry)
       : selectedCurr;
       
-    if (!isNaN(val) && val > 0) {
+    // Solo cuenta como cotización a mano si se cambió el valor que se mostraba (antes se guardaba siempre,
+    // y así una cotización automática nunca se habría usado).
+    const shown = parseFloat(rateInput.dataset.shown);
+    const edited = !(shown > 0) || Math.abs(val - shown) > 1e-9 * shown;
+    if (!isNaN(val) && val > 0 && edited) {
       if (typeof setCustomCurrencyRate === 'function') {
         setCustomCurrencyRate(activeCode, val);
       }
@@ -392,6 +443,7 @@ function resetDefaultSettingsAction() {
   if (typeof window !== 'undefined' && window.currencyService && window.currencyService.currencyMap && window.currencyService.currencyMap.UYU) {
     window.currencyService.currencyMap.UYU.rate = 0.025;
   }
+  ExchangeRates.apply(); // sin cotización a mano vuelve la del día
 
   const turboRadio = document.getElementById('settings-cache-turbo');
   if (turboRadio) turboRadio.checked = true;
@@ -867,6 +919,10 @@ async function openQuickInspector(sellerName, releaseId, listingId = null) {
   if (videoCountEl) videoCountEl.textContent = '0';
   if (videosList) videosList.innerHTML = `<p class="text-[10px] text-muted-graphite p-2 font-mono">${t('inspector.searchingDiscogs')}</p>`;
 
+  // La lista de temas es la del disco anterior hasta que llegan los detalles de este.
+  const tracklistBox = document.getElementById('inspector-tracklist');
+  if (tracklistBox) tracklistBox.hidden = true;
+
   // Open modal smoothly
   modal.style.display = 'flex';
 
@@ -903,7 +959,41 @@ function playInspectorVideo(videoId, title) {
   if (iframe && videoId) {
     iframe.src = buildYouTubeEmbedUrl(videoId);
   }
+  document.querySelectorAll('#inspector-tracklist .tracklist-box__row').forEach(row => {
+    row.classList.toggle('is-playing', !!videoId && row.dataset.videoId === videoId);
+  });
 }
+
+// Lista de temas del disco: qué trae de verdad, aunque no todos tengan video para escuchar.
+// Los que tienen video se pueden tocar para escucharlos en el inspector.
+function renderInspectorTracklist(releaseData) {
+  const box = document.getElementById('inspector-tracklist');
+  if (!box) return;
+  const rows = releaseData ? ReleaseTracks.fullTracklist(releaseData, extractYouTubeId) : [];
+  const tracks = rows.filter(r => !r.heading && !r.sub);
+  if (!tracks.length) { box.hidden = true; return; }
+  box.querySelector('.tracklist-box__count').textContent = '(' + I18n.formatNumber(tracks.length) + ')';
+  box.querySelector('.tracklist-box__list').innerHTML = rows.map(r => {
+    if (r.heading) return `<li class="tracklist-box__heading">${escapeHTML(r.heading)}</li>`;
+    const label = [r.position, r.title].filter(Boolean).join(' ');
+    const inner = `<span class="tracklist-box__pos">${escapeHTML(r.position)}</span>
+        <span class="tracklist-box__name">${escapeHTML(r.title)}</span>
+        <span class="tracklist-box__dur">${escapeHTML(r.duration)}</span>`;
+    const cls = 'tracklist-box__row' + (r.sub ? ' is-sub' : '');
+    if (!r.videoId) {
+      return `<li><div class="${cls}" data-tooltip="${escapeHTML(t('tracklist.noVideo'))}" data-tooltip-pos="top">
+        <span class="material-symbols-outlined tracklist-box__icon is-off" aria-hidden="true">music_off</span>${inner}</div></li>`;
+    }
+    return `<li><button type="button" class="${cls}" data-video-id="${escapeHTML(r.videoId)}" data-video-title="${escapeHTML(label)}" aria-label="${escapeHTML(t('tracklist.play', { track: label }))}">
+        <span class="material-symbols-outlined tracklist-box__icon" aria-hidden="true">play_arrow</span>${inner}</button></li>`;
+  }).join('');
+  box.hidden = false;
+}
+
+document.addEventListener('click', (e) => {
+  const row = e.target.closest('#inspector-tracklist button.tracklist-box__row');
+  if (row) playInspectorVideo(row.dataset.videoId, row.dataset.videoTitle);
+});
 
 function renderInspectorGenres(genres = [], styles = []) {
   const container = document.getElementById('inspector-genres-container');
@@ -964,6 +1054,7 @@ async function loadReleaseAudioAndGenres(releaseId, artist, title) {
   if (releaseData) {
     renderInspectorGenres(releaseData.genres, releaseData.styles);
   }
+  renderInspectorTracklist(releaseData);
 
   // Process Videos
   const iframe = document.getElementById('inspector-youtube-iframe');

@@ -784,6 +784,12 @@ window.getSavedCompletedScan = getSavedCompletedScan;
 // Initialize Application and detect user session
 async function initApp() {
   log('Iniciando Discogs Wishlist Matcher...');
+
+  // Cotizaciones del día: primero las guardadas (para que los precios salgan bien desde el inicio), después
+  // se piden de nuevo si tienen más de medio día (js/infrastructure/exchange-rates.js).
+  ExchangeRates.migrateManual();
+  ExchangeRates.apply();
+  ExchangeRates.refresh();
   
   // Check GPU Hardware Acceleration
   checkHardwareAcceleration();

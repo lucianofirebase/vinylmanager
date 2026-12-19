@@ -3,24 +3,69 @@
  * En las opciones de compra (smart-purchase-renderer.js) y en cada vendedor (seller-card-renderer.js).
  * El botón lleva los discos del vendedor. Al tocarlo: si alguno no tiene id de oferta (leído antes de que se
  * reconocieran los enlaces "/es/sell/item/…"), primero lo vuelve a leer (rescanReleases); después agrega la copia
- * más barata de cada disco (DiscogsCart.pickListings) con la sesión de discogs.com y abre el carrito en Discogs.
+ * más barata de cada disco (DiscogsCart.pickListings) con la sesión de discogs.com. El progreso se ve en un panel
+ * flotante (cart-progress-panel.js) que no bloquea la app; al terminar ofrece abrir el carrito en Discogs.
  */
 
+// Discos de estas ofertas que ya están en el carrito (alguna oferta de ese disco en la tienda fue agregada).
+function cartReleasesState(listings, releases) {
+  const added = DiscogsCart.addedIds();
+  const inCart = releases.filter(r => (listings || []).some(l => String(l.releaseId) === r && added.has(DiscogsCart.listingIdOf(l))));
+  return { inCart, pending: releases.filter(r => !inCart.includes(r)) };
+}
+
 // variant: 'full' (botón con texto, opciones de compra) o 'icon' (cuadrado, tarjeta de vendedor).
+// Si todos sus discos ya están en el carrito queda deshabilitado ("Ya en el carrito"); si están algunos, agrega
+// solo los que faltan. data-cart-all guarda todos, para volver a calcularlo (refreshCartButtons).
 function cartButtonHTML(listings, sellerName, variant = 'full') {
   const releases = DiscogsCart.releasesOf(listings);
   if (releases.length === 0) return '';
-  const label = t('cart.add', { n: releases.length });
-  const attrs = `type="button" data-action="add-to-cart" data-cart-releases="${escapeHTML(releases.join(','))}" data-seller="${escapeHTML(sellerName)}" data-tooltip="${escapeHTML(t('cart.tip', { n: releases.length }))}" data-tooltip-pos="top"`;
+  syncCartOnce();
+  const { inCart, pending } = cartReleasesState(listings, releases);
+  const done = pending.length === 0;
+  const label = done ? t('cart.inCart') : t('cart.add', { n: pending.length });
+  const tip = done ? t('cart.inCartTip', { n: releases.length })
+    : t('cart.tip', { n: pending.length }) + (inCart.length ? ' ' + t('cart.someInCart', { n: inCart.length }) : '');
+  const icon = done ? 'shopping_cart_checkout' : 'add_shopping_cart';
+  const attrs = `type="button" data-action="add-to-cart" data-cart-releases="${escapeHTML(pending.join(','))}" data-cart-all="${escapeHTML(releases.join(','))}" data-cart-variant="${variant}" data-seller="${escapeHTML(sellerName)}" data-tooltip="${escapeHTML(tip)}" data-tooltip-pos="top"${done ? ' disabled aria-disabled="true"' : ''}`;
+  const stateClass = done ? ' is-in-cart' : '';
   if (variant === 'icon') {
-    return `<button ${attrs} aria-label="${escapeHTML(label)}" class="btn-add-to-cart w-8 h-8 border border-hairline-light hover:border-pitch-black flex items-center justify-center text-pitch-black transition-colors cursor-pointer disabled:opacity-50">
-          <span class="material-symbols-outlined text-[16px] pointer-events-none">add_shopping_cart</span>
+    return `<button ${attrs} aria-label="${escapeHTML(label)}" class="btn-add-to-cart${stateClass} w-8 h-8 border border-hairline-light hover:border-pitch-black flex items-center justify-center text-pitch-black transition-colors cursor-pointer disabled:opacity-50">
+          <span class="material-symbols-outlined text-[16px] pointer-events-none">${icon}</span>
         </button>`;
   }
-  return `<button ${attrs} class="btn-add-to-cart border-2 border-pitch-black text-pitch-black hover:bg-surface-low px-4 py-3 text-xs font-mono uppercase tracking-wider transition-colors flex items-center gap-1.5 font-bold cursor-pointer shrink-0 disabled:opacity-50">
-            <span class="material-symbols-outlined text-[15px] pointer-events-none">add_shopping_cart</span>
+  return `<button ${attrs} class="btn-add-to-cart${stateClass} border-2 border-pitch-black text-pitch-black hover:bg-surface-low px-4 py-3 text-xs font-mono uppercase tracking-wider transition-colors flex items-center gap-1.5 font-bold cursor-pointer shrink-0 disabled:opacity-50">
+            <span class="material-symbols-outlined text-[15px] pointer-events-none">${icon}</span>
             <span class="btn-add-to-cart__label">${label}</span>
           </button>`;
+}
+
+// Vuelve a dibujar los botones de carrito que hay en pantalla con lo que hoy está en el carrito.
+function refreshCartButtons() {
+  document.querySelectorAll('[data-action="add-to-cart"][data-cart-all]').forEach(btn => {
+    if (btn.getAttribute('aria-busy') === 'true') return;
+    const all = new Set(btn.dataset.cartAll.split(','));
+    const seller = (state.groupedSellers || []).find(s => s.name === btn.dataset.seller);
+    if (!seller) return;
+    const html = cartButtonHTML(seller.listings.filter(l => all.has(String(l.releaseId))), seller.name, btn.dataset.cartVariant || 'full');
+    if (html) btn.outerHTML = html;
+  });
+}
+
+// Una vez por sesión se lee el carrito real de Discogs: si sacaste algo allá, el botón vuelve a habilitarse.
+// Solo en la extensión (en la web no hay sesión de discogs.com que usar). Si falla, queda lo recordado.
+let cartSyncStarted = false;
+function syncCartOnce() {
+  if (cartSyncStarted || typeof chrome === 'undefined' || !chrome.tabs) return;
+  cartSyncStarted = true;
+  setTimeout(async () => {
+    try {
+      const cart = await DiscogsCart.readCart();
+      if (cart.status !== 'ok' || cartJobRunning) return;
+      DiscogsCart.replaceAdded(cart.ids);
+      refreshCartButtons();
+    } catch (e) { /* sin carrito leído: queda lo recordado */ }
+  }, 0);
 }
 
 function openDiscogsCart() {
@@ -30,44 +75,14 @@ function openDiscogsCart() {
 
 let cartJobRunning = false;
 
-// Tarjeta fija de progreso (con el estilo de los avisos, controls.css): cada disco tarda uno o dos segundos y
-// sin esto no se ve que esté pasando algo. update(done, total) mueve la barra; close() la saca.
-function showCartProgress(sellerName, total) {
-  let container = document.querySelector('.toast-container');
-  if (!container) {
-    container = document.createElement('div');
-    container.className = 'toast-container';
-    document.body.appendChild(container);
-  }
-  const card = document.createElement('div');
-  card.className = 'toast-item cart-progress';
-  card.setAttribute('role', 'status');
-  card.innerHTML = `
-    <span class="material-symbols-outlined cart-progress__icon is-spinning" aria-hidden="true">progress_activity</span>
-    <div class="cart-progress__body">
-      <span class="cart-progress__title">${escapeHTML(t('cart.progressTitle', { seller: sellerName }))}</span>
-      <span class="cart-progress__count"></span>
-      <span class="cart-progress__track"><span class="cart-progress__bar"></span></span>
-    </div>`;
-  container.appendChild(card);
-  requestAnimationFrame(() => card.classList.add('show'));
-  const count = card.querySelector('.cart-progress__count');
-  const bar = card.querySelector('.cart-progress__bar');
-  const title = card.querySelector('.cart-progress__title');
-  // mode 'refresh': volviendo a leer ofertas sin id antes de agregar.
-  const update = (done, all, mode = 'add') => {
-    title.textContent = mode === 'refresh' ? t('cart.refreshTitle', { n: all }) : t('cart.progressTitle', { seller: sellerName });
-    if (mode === 'refresh') count.textContent = t('cart.refreshCount', { n: Math.min(done, all), total: all });
-    else count.textContent = done < all ? t('cart.progressCount', { n: done + 1, total: all }) : t('cart.progressOpening');
-    bar.style.width = `${Math.round((done / Math.max(all, 1)) * 100)}%`;
-  };
-  update(0, total);
-  return {
-    update,
-    close() {
-      card.classList.remove('show');
-      setTimeout(() => card.remove(), 300);
-    }
+// Título, artista y tapa de cada oferta, para el panel: vienen de la wantlist (por el disco de la oferta).
+function cartItemInfo(listings) {
+  const wants = new Map((state.wants || []).map(w => [String(w.id), w]));
+  const byListing = new Map((listings || []).map(l => [DiscogsCart.listingIdOf(l), l]));
+  return (id) => {
+    const l = byListing.get(String(id)) || {};
+    const w = wants.get(String(l.releaseId)) || {};
+    return { id: l.releaseId || id, title: w.title || '', artist: w.artist || '', image: w.image || w.thumb || '' };
   };
 }
 
@@ -86,35 +101,39 @@ async function addSellerToCart(btn) {
   btn.disabled = true;
   btn.setAttribute('aria-busy', 'true');
   if (iconEl) { iconEl.textContent = 'progress_activity'; iconEl.classList.add('is-spinning'); }
-  const progress = showCartProgress(sellerName, releases.length);
+  const progress = CartProgressPanel.open({ seller: sellerName, total: releases.length });
   try {
     const missing = DiscogsCart.releasesWithoutId(sellerListings(), releases);
     if (missing.length) {
-      progress.update(0, missing.length, 'refresh');
+      progress.refresh(0, missing.length);
       const missingSet = new Set(missing);
-      await rescanReleases((state.wants || []).filter(w => missingSet.has(String(w.id))), (d, total) => progress.update(d, total, 'refresh'));
+      await rescanReleases((state.wants || []).filter(w => missingSet.has(String(w.id))), (d, total) => progress.refresh(d, total));
     }
     // Después de releer, un disco puede ya no estar en venta en esta tienda: se cuenta como no agregado.
     const ids = DiscogsCart.pickListings(sellerListings(), releases);
     const gone = releases.length - ids.length;
+    const infoOf = cartItemInfo(sellerListings());
+    progress.start(ids.length, Math.max(gone, 0), ids.map(infoOf));
     const result = ids.length ? await DiscogsCart.addListings(ids, {
       onProgress: (done, total) => {
-        progress.update(done, total);
+        if (done < total) progress.item(done, infoOf(ids[done]));
         if (labelEl) labelEl.textContent = t('cart.progress', { done: Math.min(done + 1, total), total });
-      }
+      },
+      onItem: (id, ok) => { progress.result(ok); if (ok) DiscogsCart.rememberAdded([id]); }
     }) : { status: 'error', added: [], failed: [] };
     result.failed = result.failed.concat(Array(Math.max(gone, 0)).fill(null));
-    progress.close();
     if (result.status === 'login') {
+      progress.close();
       showToast(t('cart.login'), 'warning', 8000);
     } else if (result.added.length === 0) {
+      progress.close();
       showToast(t('cart.none'), 'error', 7000);
     } else {
-      const msg = result.failed.length
-        ? t('cart.partial', { added: result.added.length, failed: result.failed.length, seller: btn.dataset.seller })
-        : t('cart.done', { n: result.added.length, seller: btn.dataset.seller });
-      showToast(msg, result.failed.length ? 'warning' : 'success', 8000);
-      openDiscogsCart();
+      // Sin aviso aparte ni pestaña nueva: el panel queda con el resultado y el botón "Abrir carrito".
+      const message = result.failed.length
+        ? t('cart.partial', { added: result.added.length, failed: result.failed.length, seller: sellerName })
+        : t('cart.done', { n: result.added.length, seller: sellerName });
+      progress.finish({ added: result.added.length, failed: result.failed.length, message });
     }
   } catch (err) {
     progress.close();
@@ -125,6 +144,7 @@ async function addSellerToCart(btn) {
     btn.disabled = false;
     btn.removeAttribute('aria-busy');
     if (labelEl) labelEl.textContent = original;
+    refreshCartButtons(); // lo agregado pasa a "Ya en el carrito" en todos los botones
   }
 }
 
