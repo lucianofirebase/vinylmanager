@@ -8,16 +8,6 @@
 
 // Menú móvil y pestañas de resultados.
 function bindMobileMenuAndTabs() {
-  // Mobile Menu Toggle
-  const mobileMenuToggleBtn = document.getElementById('mobile-menu-toggle-btn');
-  const sidebarEl = document.getElementById('sidebar');
-  if (mobileMenuToggleBtn && sidebarEl) {
-    mobileMenuToggleBtn.addEventListener('click', () => {
-      sidebarEl.classList.toggle('hidden');
-      sidebarEl.classList.toggle('flex');
-    });
-  }
-
   // Tab Navigation switching
   const tabBtnSellers = document.getElementById('tab-btn-sellers');
   const tabBtnLocal = document.getElementById('tab-btn-local');
@@ -82,14 +72,6 @@ function bindUserMenu() {
 
 // Wizard de inicio: pasos, sincronizar, usuario, planilla y país.
 function bindWizard() {
-  // Onboarding Portal & Wizard Navigation
-  if (wizardNext1Btn) {
-    wizardNext1Btn.addEventListener('click', () => navigateToView('wizard-2'));
-  }
-  if (wizardNext2Btn) wizardNext2Btn.addEventListener('click', () => navigateToView('wizard-3'));
-  if (wizardBack2Btn) wizardBack2Btn.addEventListener('click', () => navigateToView('wizard-1'));
-  if (wizardBack3Btn) wizardBack3Btn.addEventListener('click', () => navigateToView('wizard-2'));
-  
   if (wizardSyncBtn) {
     wizardSyncBtn.addEventListener('click', () => loadWantlist());
   }
@@ -163,7 +145,6 @@ function bindBackNavigation() {
   const btnForwardToResults = document.getElementById('btn-forward-to-results');
   const bottomBtnForwardToResults = document.getElementById('bottom-btn-forward-to-results');
   const wizardResumeWantsBtn1 = document.getElementById('wizard-resume-wants-btn-1');
-  const wizardResumeWantsBtn3 = document.getElementById('wizard-resume-wants-btn-3');
 
   if (navBackBtn) navBackBtn.addEventListener('click', () => handleHierarchicalBack());
   if (btnBackToWants) btnBackToWants.addEventListener('click', () => navigateToView('wantlist'));
@@ -173,7 +154,6 @@ function bindBackNavigation() {
   if (btnForwardToResults) btnForwardToResults.addEventListener('click', () => navigateToView('results-sellers'));
   if (bottomBtnForwardToResults) bottomBtnForwardToResults.addEventListener('click', () => navigateToView('results-sellers'));
   if (wizardResumeWantsBtn1) wizardResumeWantsBtn1.addEventListener('click', () => navigateToView('wantlist'));
-  if (wizardResumeWantsBtn3) wizardResumeWantsBtn3.addEventListener('click', () => navigateToView('wantlist'));
 }
 
 // Cerrar modales con clic en el fondo, Escape o el botón atrás del navegador; usuario manual del wizard.

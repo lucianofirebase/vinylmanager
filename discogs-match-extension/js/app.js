@@ -15,16 +15,10 @@ function updateForwardAndBackButtons() {
 
   // Resume buttons in wizard
   const resume1 = document.getElementById('wizard-resume-wants-btn-1');
-  const resume3 = document.getElementById('wizard-resume-wants-btn-3');
   const text1 = document.getElementById('wizard-resume-wants-text-1');
-  const text3 = document.getElementById('wizard-resume-wants-text-3');
   if (resume1) {
     resume1.style.display = hasWants ? 'inline-flex' : 'none';
     if (text1) text1.textContent = t('wizard.resumeList', { n: state.wants.length });
-  }
-  if (resume3) {
-    resume3.style.display = hasWants ? 'inline-flex' : 'none';
-    if (text3) text3.textContent = t('wizard.goToList', { n: state.wants.length });
   }
 
   // Flecha <- del header: sube un nivel (ver getParentView). En la base no aparece.
@@ -176,7 +170,7 @@ function updateUserDropdownInfo() {
   const statusBadge = document.getElementById('user-dropdown-status-badge');
   const avatarEl = document.getElementById('user-dropdown-avatar');
   const userText = document.getElementById('user-dropdown-username');
-  const subtextEl = document.getElementById('user-dropdown-subtext') || document.getElementById('user-dropdown-method');
+  const subtextEl = document.getElementById('user-dropdown-method');
   const btnDisconnect = document.getElementById('btn-disconnect-session');
   const btnConnect = document.getElementById('btn-connect-session');
   
@@ -330,7 +324,6 @@ function setLoggedInUser(username) {
   updateUserDropdownInfo();
   updateMobileBar();
   
-  if (wizardNext1Btn) wizardNext1Btn.disabled = false;
   if (wizardSyncBtn) wizardSyncBtn.disabled = false;
 }
 

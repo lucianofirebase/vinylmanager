@@ -144,7 +144,6 @@ I18n.add('en', {
 
   // Navegación y cuenta
   "wizard.resumeList": { "one":"Continue with my list ({n} record)", "other":"Continue with my list ({n} records)" },
-  "wizard.goToList": { "one":"Go to my loaded list ({n} record)", "other":"Go to my loaded list ({n} records)" },
   "nav.backToSellers": "Back to Sellers",
   "nav.backToWantlist": "Back to your wantlist",
   "nav.backToWizard": "Back to the previous step",

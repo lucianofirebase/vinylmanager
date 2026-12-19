@@ -336,7 +336,7 @@ function renderSellerCardsProgressively(grid, sellers, ctx) {
   const job = sellerCardsJob = { grid, sellers, ctx, next: 0, timer: null };
   if (sellers.length > SELLER_CARDS_FIRST_BATCH) grid.style.minHeight = previousHeight + 'px';
   appendSellerCardsBatch(job, SELLER_CARDS_FIRST_BATCH);
-  MotionPolish.flipPlay(grid, '.seller-card', sellerKey, before, 'seller-card-reveal');
+  MotionPolish.flipPlay(grid, '.seller-card', sellerKey, before);
   const step = () => {
     if (sellerCardsJob !== job) return;
     appendSellerCardsBatch(job, SELLER_CARDS_BATCH);

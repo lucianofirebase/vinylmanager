@@ -4,9 +4,7 @@
  *  - Wizard step transitions
  *  - Star burst microanimation
  *  - Modal spring physics
- *  - Scroll reveal
- *  - Network graph (Canvas)
- *  - Progressive seller reveal
+ *  - Scroll reveal (initScrollReveal)
  *  - Counter animation
  *  - Turntable control
  */
@@ -92,21 +90,6 @@ function motionStarBurst(labelEl, isActive) {
 // ─────────────────────────────────────────────
 
 /**
- * Open a modal with spring animation.
- * @param {string} modalId - The modal overlay element ID
- */
-function motionOpenModal(modalId) {
-  const overlay = document.getElementById(modalId);
-  if (!overlay) return;
-  
-  overlay.style.display = 'flex';
-  // Force reflow
-  void overlay.offsetWidth;
-  overlay.classList.add('open');
-  document.body.style.overflow = 'hidden';
-}
-
-/**
  * Close a modal with spring-out animation.
  * @param {string} modalId - The modal overlay element ID
  */
@@ -146,16 +129,6 @@ function initScrollReveal() {
   );
 
   document.querySelectorAll('.scroll-reveal').forEach((el) =>
-    scrollRevealObserver.observe(el)
-  );
-}
-
-/**
- * Re-observe newly added scroll-reveal elements.
- */
-function observeNewScrollReveal() {
-  if (!scrollRevealObserver) return;
-  document.querySelectorAll('.scroll-reveal:not(.visible)').forEach((el) =>
     scrollRevealObserver.observe(el)
   );
 }
@@ -204,32 +177,6 @@ function motionAnimateCounter(elOrId, from, to, durationMs = 900, prefix = '', s
 }
 
 // ─────────────────────────────────────────────
-// 6. PROGRESSIVE SELLER REVEAL
-// ─────────────────────────────────────────────
-
-/**
- * Animate seller cards entering one-by-one with stagger.
- * @param {NodeList|Array} cards - DOM elements for seller cards
- */
-function motionRevealSellers(cards) {
-  const cardArray = Array.from(cards);
-  cardArray.forEach((card, i) => {
-    card.classList.add('seller-card-reveal');
-    card.style.animationDelay = `${Math.min(i * 0.06, 1.5)}s`;
-  });
-}
-
-/**
- * Animate rank badges appearing with spring.
- */
-function motionRevealRankBadges() {
-  document.querySelectorAll('.rank-badge').forEach((badge, i) => {
-    badge.style.animationDelay = `${i * 0.07 + 0.2}s`;
-    badge.classList.add('rank-badge-animate');
-  });
-}
-
-// ─────────────────────────────────────────────
 // 7. BENTO CARD REVEAL
 // ─────────────────────────────────────────────
 
@@ -250,132 +197,6 @@ function motionRevealBento(containerSelector) {
     void card.offsetWidth;
     card.style.opacity = '';
   });
-}
-
-// ─────────────────────────────────────────────
-// 8. NETWORK GRAPH CANVAS (Disc → Seller)
-// ─────────────────────────────────────────────
-
-let networkAnimFrameId = null;
-let networkPhase = 0;
-
-/**
- * Draw animated connection lines between disc nodes and seller nodes.
- * @param {HTMLCanvasElement} canvas
- * @param {Array} discNodes   [{x, y, label, color}]
- * @param {Array} sellerNodes [{x, y, label, matches, color}]
- * @param {number} progress   0 to 1 — how far the animation has progressed
- */
-function motionDrawNetworkGraph(canvas, discNodes, sellerNodes, progress = 1) {
-  if (!canvas) return;
-  
-  if (networkAnimFrameId) {
-    cancelAnimationFrame(networkAnimFrameId);
-    networkAnimFrameId = null;
-  }
-
-  const ctx = canvas.getContext('2d');
-  canvas.width  = canvas.offsetWidth  || 800;
-  canvas.height = canvas.offsetHeight || 300;
-
-  let t = 0;
-
-  function draw() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    t += 0.012;
-
-    const drawProgress = Math.min(t / 2, progress);
-
-    // Draw connections
-    discNodes.forEach((disc, di) => {
-      sellerNodes.forEach((seller, si) => {
-        const lineProgress = Math.max(0, Math.min(1, (drawProgress - di * 0.05 - si * 0.03) * 3));
-        if (lineProgress <= 0) return;
-
-        const startX = disc.x * canvas.width;
-        const startY = disc.y * canvas.height;
-        const endX   = seller.x * canvas.width;
-        const endY   = seller.y * canvas.height;
-
-        // Draw partial line
-        const cx = startX + (endX - startX) * lineProgress;
-        const cy = startY + (endY - startY) * lineProgress;
-
-        const alpha = lineProgress * 0.35 + Math.sin(t + di + si) * 0.05;
-        ctx.beginPath();
-        ctx.moveTo(startX, startY);
-        ctx.lineTo(cx, cy);
-        ctx.strokeStyle = `rgba(245, 166, 35, ${alpha})`;
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-      });
-    });
-
-    // Draw disc nodes
-    discNodes.forEach((disc, di) => {
-      const nodeProgress = Math.min(1, Math.max(0, (drawProgress - di * 0.05) * 4));
-      if (nodeProgress <= 0) return;
-
-      const x = disc.x * canvas.width;
-      const y = disc.y * canvas.height;
-      const r = 7 * nodeProgress;
-
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fillStyle = disc.color || 'rgba(131, 85, 0, 0.8)';
-      ctx.fill();
-
-      // Pulsing ring
-      const ringR = r + 4 + Math.sin(t * 1.5 + di) * 2;
-      ctx.beginPath();
-      ctx.arc(x, y, ringR, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(245, 166, 35, ${0.2 * nodeProgress})`;
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    });
-
-    // Draw seller nodes (larger, with intensity by matches)
-    sellerNodes.forEach((seller, si) => {
-      const nodeProgress = Math.min(1, Math.max(0, (drawProgress - 0.3 - si * 0.08) * 4));
-      if (nodeProgress <= 0) return;
-
-      const x = seller.x * canvas.width;
-      const y = seller.y * canvas.height;
-      const intensity = Math.min(1, (seller.matches || 1) / 5);
-      const r = (8 + intensity * 8) * nodeProgress;
-
-      // Glow
-      const glow = ctx.createRadialGradient(x, y, 0, x, y, r * 2);
-      glow.addColorStop(0, `rgba(245, 166, 35, ${0.3 * intensity * nodeProgress})`);
-      glow.addColorStop(1, 'rgba(245, 166, 35, 0)');
-      ctx.beginPath();
-      ctx.arc(x, y, r * 2, 0, Math.PI * 2);
-      ctx.fillStyle = glow;
-      ctx.fill();
-
-      // Core
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fillStyle = seller.color || `rgba(212, 160, 23, ${0.7 + intensity * 0.3})`;
-      ctx.fill();
-    });
-
-    if (t < 2.5) {
-      networkAnimFrameId = requestAnimationFrame(draw);
-    }
-  }
-
-  draw();
-}
-
-/**
- * Stop the network graph animation.
- */
-function motionStopNetworkGraph() {
-  if (networkAnimFrameId) {
-    cancelAnimationFrame(networkAnimFrameId);
-    networkAnimFrameId = null;
-  }
 }
 
 // ─────────────────────────────────────────────
@@ -465,26 +286,6 @@ function motionShowScanCard() {
   motionStartTurntable();
 }
 
-function motionHideScanCard() {
-  const card = document.getElementById('status-card');
-  const dock = document.getElementById('scan-logger-dock');
-  if (dock) dock.style.display = 'none';
-  if (!card) return;
-
-  card.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
-  card.style.opacity = '0';
-  card.style.transform = 'translateY(-10px) scale(0.98)';
-
-  setTimeout(() => {
-    card.style.display = 'none';
-    card.style.opacity = '';
-    card.style.transform = '';
-    card.style.transition = '';
-  }, 420);
-
-  motionStopTurntable();
-}
-
 // ─────────────────────────────────────────────
 // 11. METRIC CARD ANIMATIONS
 // ─────────────────────────────────────────────
@@ -523,33 +324,6 @@ function motionRevealSavings(elementId) {
   const el = document.getElementById(elementId);
   if (!el) return;
   el.classList.add('savings-highlight', 'savings-amount');
-}
-
-// ─────────────────────────────────────────────
-// 13. SKELETON LOADERS
-// ─────────────────────────────────────────────
-
-/**
- * Replace a container's contents with organic skeleton cards.
- * @param {string} containerId
- * @param {number} count
- */
-function motionShowSkeletons(containerId, count = 6) {
-  const container = document.getElementById(containerId);
-  if (!container) return;
-
-  container.innerHTML = '';
-  for (let i = 0; i < count; i++) {
-    const card = document.createElement('div');
-    card.className = 'skeleton-card';
-    card.style.animationDelay = `${i * 0.07}s`;
-    card.innerHTML = `
-      <div class="skeleton-organic skeleton-img"></div>
-      <div class="skeleton-organic skeleton-line long" style="animation-delay: ${i * 0.07 + 0.1}s"></div>
-      <div class="skeleton-organic skeleton-line short" style="animation-delay: ${i * 0.07 + 0.2}s"></div>
-    `;
-    container.appendChild(card);
-  }
 }
 
 // ─────────────────────────────────────────────
@@ -661,22 +435,15 @@ function motionPatchStarCards() {
 window.Motion = {
   goToStep:        motionGoToStep,
   starBurst:       motionStarBurst,
-  openModal:       motionOpenModal,
   closeModal:      motionCloseModal,
   animateCounter:  motionAnimateCounter,
-  revealSellers:   motionRevealSellers,
-  revealRankBadges:motionRevealRankBadges,
   revealBento:     motionRevealBento,
-  drawNetworkGraph:motionDrawNetworkGraph,
-  stopNetworkGraph:motionStopNetworkGraph,
   startTurntable:  motionStartTurntable,
   stopTurntable:   motionStopTurntable,
   updateCoverArt:  motionUpdateCoverArt,
   showScanCard:    motionShowScanCard,
-  hideScanCard:    motionHideScanCard,
   animateMetrics:  motionAnimateMetrics,
   revealSavings:   motionRevealSavings,
-  showSkeletons:   motionShowSkeletons,
   patchStarCards:  motionPatchStarCards,
   initTabIndicator:initTabIndicator,
   moveTabIndicator:motionMoveTabIndicator,

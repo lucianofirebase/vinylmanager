@@ -75,14 +75,9 @@ const btnRunLocalMatch = document.getElementById('btn-run-local-match');
 const btnBackLocalStep1 = document.getElementById('btn-back-local-step-1');
 
 // Onboarding Portal & Wizard Elements
-const wizardNext1Btn = document.getElementById('wizard-next-1-btn');
-const wizardNext2Btn = document.getElementById('wizard-next-2-btn');
-const wizardBack2Btn = document.getElementById('wizard-back-2-btn');
-const wizardBack3Btn = document.getElementById('wizard-back-3-btn');
 const wizardSyncBtn = document.getElementById('wizard-sync-btn');
 const wizardSyncLoader = document.getElementById('wizard-sync-loader');
 const wizardSyncText = document.getElementById('wizard-sync-text');
-const wizardDetectionText = document.getElementById('wizard-detection-text');
 const onboardSheetPasteArea = document.getElementById('onboard-sheet-paste-area');
 const onboardSheetFileInput = document.getElementById('onboard-sheet-file-input');
 const onboardFileName = document.getElementById('onboard-file-name');

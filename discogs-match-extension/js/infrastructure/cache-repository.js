@@ -7,7 +7,6 @@ class CacheRepository {
   constructor() {
     this.ASP_CACHE_PREFIX = 'discogs_asp_banner_v12_';
     this.ASP_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
-    this.LISTINGS_CACHE_PREFIX = 'discogs_cache_listings_';
     this.PRIORITY_IDS_PREFIX = 'discogs_priority_ids_';
     this.DEFAULT_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
   }
@@ -40,68 +39,6 @@ class CacheRepository {
         hasBanner: Boolean(threshold),
         threshold: threshold || null
       }));
-    } catch (e) {}
-  }
-
-  getListings(releaseId, maxAgeHours = 12) {
-    try {
-      const key = `${this.LISTINGS_CACHE_PREFIX}${releaseId}`;
-      const raw = localStorage.getItem(key);
-      if (!raw) return null;
-      const cached = JSON.parse(raw);
-      if (!cached || !cached.timestamp || !cached.listings) return null;
-      const ageHours = (Date.now() - cached.timestamp) / (1000 * 60 * 60);
-      if (ageHours > maxAgeHours) {
-        localStorage.removeItem(key);
-        return null;
-      }
-      return { listings: cached.listings, ageHours };
-    } catch (e) {
-      return null;
-    }
-  }
-
-  setListings(releaseId, listings) {
-    try {
-      const key = `${this.LISTINGS_CACHE_PREFIX}${releaseId}`;
-      localStorage.setItem(key, JSON.stringify({
-        timestamp: Date.now(),
-        listings
-      }));
-    } catch (e) {}
-  }
-
-  getReleaseListings(releaseId, buyerCountry = 'Uruguay', maxAgeHours = 12) {
-    try {
-      const countryKey = encodeURIComponent(String(buyerCountry || '').trim().toLowerCase());
-      const keyWithCountry = `${this.LISTINGS_CACHE_PREFIX}${releaseId}_${countryKey}`;
-      const raw = localStorage.getItem(keyWithCountry) || localStorage.getItem(`${this.LISTINGS_CACHE_PREFIX}${releaseId}`);
-      if (!raw) return null;
-      const cached = JSON.parse(raw);
-      if (!cached || !cached.timestamp || !cached.data) return null;
-      const ageHours = (Date.now() - cached.timestamp) / (1000 * 60 * 60);
-      if (ageHours > maxAgeHours) {
-        localStorage.removeItem(keyWithCountry);
-        return null;
-      }
-      return { ...cached.data, ageHours };
-    } catch (e) {
-      return null;
-    }
-  }
-
-  setReleaseListings(releaseId, buyerCountry = 'Uruguay', data = {}) {
-    try {
-      const countryKey = encodeURIComponent(String(buyerCountry || '').trim().toLowerCase());
-      const keyWithCountry = `${this.LISTINGS_CACHE_PREFIX}${releaseId}_${countryKey}`;
-      localStorage.setItem(keyWithCountry, JSON.stringify({
-        timestamp: Date.now(),
-        data
-      }));
-      // Backward-compatible mirror for legacy getListings callers
-      if (Array.isArray(data.listings)) {
-        this.setListings(releaseId, data.listings);
-      }
     } catch (e) {}
   }
 

@@ -144,7 +144,6 @@ I18n.add('es', {
 
   // Navegación y cuenta
   "wizard.resumeList": { "one":"Continuar con mi lista ({n} disco)", "other":"Continuar con mi lista ({n} discos)" },
-  "wizard.goToList": { "one":"Ir a mi lista cargada ({n} disco)", "other":"Ir a mi lista cargada ({n} discos)" },
   "nav.backToSellers": "Volver a Vendedores",
   "nav.backToWantlist": "Volver a tu lista de deseos",
   "nav.backToWizard": "Volver a el paso anterior",
