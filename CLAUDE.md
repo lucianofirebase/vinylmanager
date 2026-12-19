@@ -4,7 +4,9 @@ Extensión MV3 "Discogs Wishlist Matcher" (`discogs-match-extension/`) + auditor
 La extensión corre en **dos modos**: como extensión (con `chrome.storage`) y como web estática
 (GitHub Pages / iPhone: `index.html` → `dashboard.html`, sin objeto `chrome`, todo en `localStorage`).
 Se usa **solo la extensión** (decisión del usuario, 2026-12-15): la web no puede conectar una cuenta de Discogs.
-En GitHub Pages, `index.html` es la página de instalación (ya no redirige al dashboard), y Pages sigue sirviendo
+Publicada en la Chrome Web Store (aprobada 2026-12, visibilidad "no listada"): https://chromewebstore.google.com/detail/discogs-wishlist-matcher/kakkfindfpnbdppeekefacbnbjbejlio
+— ID `kakkfindfpnbdppeekefacbnbjbejlio`. En GitHub Pages, `index.html` es la página de instalación (botón a la tienda; la
+instalación a mano queda como alternativa), y Pages sigue sirviendo
 `yt-relay.html`, que la extensión usa para la pre-escucha.
 
 ## Qué corre de verdad (leer antes de editar)

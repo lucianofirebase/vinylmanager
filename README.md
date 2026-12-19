@@ -20,11 +20,17 @@ Extensión para **Google Chrome y Brave** que analiza los inventarios de vendedo
 
 ---
 
-## Instalación paso a paso
+## Instalación
 
-No necesitás saber programar ni tener una cuenta de GitHub. Solamente necesitás una computadora con Google Chrome o Brave.
+La extensión está en la Chrome Web Store (por ahora "no listada": se entra con el enlace):
 
-La extensión no está publicada en Chrome Web Store. Por eso, la instalación se realiza manualmente. Es un procedimiento sencillo que se hace una sola vez.
+**[AGREGAR DISCOGS WISHLIST MATCHER A CHROME](https://chromewebstore.google.com/detail/discogs-wishlist-matcher/kakkfindfpnbdppeekefacbnbjbejlio)**
+
+Funciona en Google Chrome, Brave o Edge en la computadora, y se actualiza sola.
+
+## Instalación manual (alternativa)
+
+Para probar cambios antes de que lleguen a la tienda. No necesitás saber programar ni tener una cuenta de GitHub.
 
 ### PASO 1 — Descargar la extensión
 

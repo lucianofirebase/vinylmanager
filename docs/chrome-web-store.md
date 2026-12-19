@@ -125,6 +125,6 @@ Comparar la lista de deseos de Discogs del usuario con el marketplace de Discogs
   - "No listada" para empezar: solo entra quien tiene el link.
   - "Pública" cuando ya esté probada.
 - **Regiones:** todas.
-- **Después de aprobada:**
-  - cambiar el botón de descarga de `index.html` (página de GitHub Pages) por el link de la tienda;
-  - dejar la instalación manual como alternativa.
+- **Aprobada en 2026-12** (no listada): https://chromewebstore.google.com/detail/discogs-wishlist-matcher/kakkfindfpnbdppeekefacbnbjbejlio
+  - `index.html` y el README ya apuntan a la tienda; la instalación manual queda como alternativa.
+  - Pendiente: pasar la visibilidad a "Pública" cuando se decida.

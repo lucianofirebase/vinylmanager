@@ -89,6 +89,9 @@
     }
     .box p { margin: 0; }
     .box p + p { margin-top: 8px; }
+    details.box summary { cursor: pointer; font-weight: 600; }
+    details.box[open] summary { margin-bottom: 12px; }
+    details.box ol.steps { border-top: 0; }
     a { color: var(--red-dark); }
     footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
     @media (max-width: 520px) {
@@ -109,34 +112,18 @@
     </header>
     <p class="lead">Encontrá los vendedores de Discogs que tienen más discos de tu lista de deseos, compará precios y envíos, y comprá juntos para ahorrar.</p>
 
-    <a class="download" href="https://github.com/lucianofirebase/vinylmanager/archive/refs/heads/main.zip">
-      <span aria-hidden="true">↓</span> Descargar la extensión (.zip)
+    <a class="download" href="https://chromewebstore.google.com/detail/discogs-wishlist-matcher/kakkfindfpnbdppeekefacbnbjbejlio">
+      <span aria-hidden="true">+</span> Agregar a Chrome
     </a>
-    <p class="note">Siempre es la última versión. Funciona en Google Chrome o Brave en la computadora; no en el celular.</p>
+    <p class="note">Gratis, desde la Chrome Web Store. Funciona en Google Chrome, Brave o Edge en la computadora; no en el celular.</p>
 
     <section aria-labelledby="instalar">
-      <span class="label">Una sola vez · 2 minutos</span>
+      <span class="label">Una sola vez · 1 minuto</span>
       <h2 id="instalar">Instalación</h2>
       <ol class="steps">
         <li>
-          <strong>Descomprimí el archivo</strong>
-          <p>Clic derecho sobre <code>vinylmanager-main.zip</code> → <em>Extraer todo…</em> Guardá la carpeta en un lugar que no vayas a borrar: el navegador la usa mientras la extensión esté instalada.</p>
-        </li>
-        <li>
-          <strong>Abrí la pantalla de extensiones</strong>
-          <p>Copiá esta dirección, pegala en la barra del navegador y apretá Enter:</p>
-          <div class="copy-row">
-            <button type="button" class="copy" data-copy="chrome://extensions">chrome://extensions</button>
-            <button type="button" class="copy" data-copy="brave://extensions">brave://extensions</button>
-          </div>
-        </li>
-        <li>
-          <strong>Activá el “Modo de desarrollador”</strong>
-          <p>Es el interruptor de arriba a la derecha. Hace falta porque la extensión no está en la tienda de Chrome.</p>
-        </li>
-        <li>
-          <strong>Tocá “Cargar descomprimida”</strong>
-          <p>Elegí la carpeta <code>discogs-match-extension</code>, que está dentro de <code>vinylmanager-main</code>.</p>
+          <strong>Agregala desde la tienda</strong>
+          <p>Tocá <a href="https://chromewebstore.google.com/detail/discogs-wishlist-matcher/kakkfindfpnbdppeekefacbnbjbejlio">Agregar a Chrome</a> y después <em>Agregar extensión</em>.</p>
         </li>
         <li>
           <strong>Fijala en la barra</strong>
@@ -144,7 +131,7 @@
         </li>
         <li>
           <strong>Conectá tu cuenta de Discogs</strong>
-          <p>Tocá <em>Conectar con Discogs</em> y autorizá el acceso en la página oficial de Discogs. Después elegí tu país y cargá tu lista de deseos.</p>
+          <p>Tocá <em>Conectar con Discogs</em> y autorizá el acceso en la página oficial de Discogs. Después cargá tu lista de deseos: el país de envío se toma de tu cuenta de Discogs.</p>
         </li>
       </ol>
     </section>
@@ -152,14 +139,41 @@
     <section aria-labelledby="actualizar">
       <span class="label">Cuando haya cambios</span>
       <h2 id="actualizar">Actualizar</h2>
-      <p>Descargá el .zip de nuevo, reemplazá el contenido de tu carpeta <code>discogs-match-extension</code> por el nuevo y tocá el botón de recargar de la extensión en la pantalla de extensiones. No la quites: así conservás tu cuenta conectada, tus ajustes y tus análisis guardados.</p>
+      <p>Se actualiza sola desde la tienda. Tu cuenta conectada, tus ajustes y tus análisis guardados se conservan.</p>
+    </section>
+
+    <section aria-labelledby="manual">
+      <span class="label">Alternativa</span>
+      <h2 id="manual">Instalarla a mano</h2>
+      <details class="box">
+        <summary>Sin la tienda, desde el código de GitHub (para probar cambios antes de que lleguen a la tienda)</summary>
+        <ol class="steps">
+          <li>
+            <strong>Descargá y descomprimí el código</strong>
+            <p><a href="https://github.com/lucianofirebase/vinylmanager/archive/refs/heads/main.zip">vinylmanager-main.zip</a> → clic derecho → <em>Extraer todo…</em> Guardá la carpeta en un lugar que no vayas a borrar.</p>
+          </li>
+          <li>
+            <strong>Abrí la pantalla de extensiones</strong>
+            <p>Copiá esta dirección, pegala en la barra del navegador y apretá Enter:</p>
+            <div class="copy-row">
+              <button type="button" class="copy" data-copy="chrome://extensions">chrome://extensions</button>
+              <button type="button" class="copy" data-copy="brave://extensions">brave://extensions</button>
+            </div>
+          </li>
+          <li>
+            <strong>Activá el “Modo de desarrollador” y tocá “Cargar descomprimida”</strong>
+            <p>Elegí la carpeta <code>discogs-match-extension</code>, que está dentro de <code>vinylmanager-main</code>. Para actualizarla, reemplazá esa carpeta por la nueva y tocá recargar en la pantalla de extensiones.</p>
+          </li>
+        </ol>
+      </details>
     </section>
 
     <section aria-labelledby="privacidad">
       <span class="label">Tu cuenta</span>
       <h2 id="privacidad">Qué permiso le das</h2>
       <div class="box">
-        <p>Autorizás la extensión en la página oficial de Discogs, sin darle tu contraseña ni ningún token. Discogs no ofrece un permiso “solo lectura”, pero la extensión únicamente <strong>lee</strong> tu lista de deseos y el marketplace: el servicio que firma sus pedidos rechaza cualquier cambio, así que no puede comprar, vender ni modificar nada de tu cuenta.</p>
+        <p>Autorizás la extensión en la página oficial de Discogs, sin darle tu contraseña ni ningún token. Discogs no ofrece un permiso “solo lectura”, pero con esa autorización la extensión únicamente <strong>lee</strong> tu lista de deseos y el marketplace: el servicio que firma sus pedidos rechaza cualquier cambio.</p>
+        <p>Lo único que cambia en Discogs es tu <strong>carrito</strong>, y solo cuando tocás <em>Al carrito</em>: agrega esos discos como si tocaras “Añadir al carrito” en cada uno. Nunca compra ni vende: el pedido lo confirmás vos en Discogs.</p>
         <p>Podés quitarle el acceso cuando quieras en Discogs → Ajustes → <a href="https://www.discogs.com/settings/applications">Aplicaciones</a>.</p>
       </div>
     </section>
