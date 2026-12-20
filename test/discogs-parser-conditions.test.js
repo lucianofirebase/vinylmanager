@@ -31,3 +31,13 @@ describe('DiscogsParser.parseConditionText', () => {
     assert.deepStrictEqual(parse(''), { mediaCondition: 'VG+', sleeveCondition: 'VG' });
   });
 });
+
+test('Discogs en español: el texto de ayuda no cambia el estado ("música" no es Mint)', () => {
+  // Texto real de una oferta en /es/sell/release (estado VG y VG+).
+  const vg = '  Estado del soporte:  Soporte:   Very Good (VG)\n     Evidente desgaste de los surcos y arañazos leves. El ruido superficial no supera a la música.\n\n Condición de la funda: Funda: Very Good (VG)  ';
+  const vgPlus = '  Estado del soporte:  Soporte:   Very Good Plus (VG+)\n     Mostrará algunas señales de que ha sido reproducido o manipulado por un dueño anterior que cuidó muy bien de él.\n\n Condición de la funda: Funda: Generic  ';
+  assert.deepStrictEqual(DiscogsParser.parseConditionText(vg, 'Very Good (VG)'), { mediaCondition: 'VG', sleeveCondition: 'VG' });
+  assert.deepStrictEqual(DiscogsParser.parseConditionText(vgPlus), { mediaCondition: 'VG+', sleeveCondition: 'Generic' });
+  assert.strictEqual(DiscogsParser.gradeFromText('Near Mint (NM or M-)'), 'NM');
+  assert.strictEqual(DiscogsParser.gradeFromText('Mint (M)'), 'M');
+});

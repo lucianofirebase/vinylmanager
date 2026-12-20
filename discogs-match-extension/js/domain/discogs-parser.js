@@ -19,15 +19,26 @@
   }
 
   // Grado Goldmine desde un texto ("Near Mint (NM or M-)", "VG+", ...). null si no se reconoce.
+  // Código entre paréntesis que Discogs pone en todos los idiomas: "Very Good (VG)", "Near Mint (NM or M-)".
+  const GRADE_CODE = /\((NM or M-|M-|NM|M|VG\+|VG|G\+|G|F|P)\)/i;
+  // Límites de palabra que entienden acentos: con \b, la "m" de "música" (texto de ayuda de VG en español)
+  // quedaba suelta y el disco se leía como Mint.
+  const word = (w) => new RegExp('(?<![\\p{L}\\p{N}])' + w + '(?![\\p{L}\\p{N}])', 'iu');
+
   function gradeFromText(text) {
-    if (/Near Mint|\bNM\b|\bM-(?!\w)/i.test(text)) return 'NM';
-    if (/\bMint\b|\bM\b/i.test(text) && !/Near/i.test(text)) return 'M';
+    const code = GRADE_CODE.exec(String(text || ''));
+    if (code) {
+      const c = code[1].toUpperCase();
+      return c === 'NM OR M-' || c === 'M-' ? 'NM' : c;
+    }
+    if (/Near Mint/i.test(text) || word('NM').test(text) || /(?<![\p{L}\p{N}])M-(?![\p{L}\p{N}])/iu.test(text)) return 'NM';
+    if (word('Mint').test(text) || word('M').test(text)) return 'M';
     if (/Very Good Plus|VG\+|VGplus/i.test(text)) return 'VG+';
-    if (/Very Good|\bVG\b/i.test(text)) return 'VG';
+    if (/Very Good/i.test(text) || word('VG').test(text)) return 'VG';
     if (/Good Plus|G\+|Gplus/i.test(text)) return 'G+';
-    if (/\bGood\b|\bG\b/i.test(text)) return 'G';
-    if (/\bFair\b|\bF\b/i.test(text)) return 'F';
-    if (/\bPoor\b|\bP\b/i.test(text)) return 'P';
+    if (word('Good').test(text) || word('G').test(text)) return 'G';
+    if (word('Fair').test(text) || word('F').test(text)) return 'F';
+    if (word('Poor').test(text) || word('P').test(text)) return 'P';
     return null;
   }
 
@@ -44,7 +55,7 @@
       const full = String(text || '').trim();
       let mediaText = full;
       let sleeveText = null;
-      const label = /Sleeve(?:\s+Condition)?\s*:/i.exec(full);
+      const label = /Sleeve(?:\s+Condition)?\s*:|Condici[oó]n de la funda\s*:/i.exec(full);
       if (label) {
         mediaText = full.slice(0, label.index);
         sleeveText = full.slice(label.index + label[0].length);

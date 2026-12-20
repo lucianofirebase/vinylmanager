@@ -17,7 +17,7 @@ for (const mode of ['extension', 'web']) {
           document.getElementById('buyer-country').value = 'Uruguay';
           const key = 'release_42_uruguay';
           const entry = {
-            version: 4, timestamp: Date.now() - 30 * 60 * 1000, worldCountExact: true, totalWorldListings: 3,
+            version: 5, timestamp: Date.now() - 30 * 60 * 1000, worldCountExact: true, totalWorldListings: 3,
             unshippableCount: 1, unshippableLocations: ['Japan'], communityStats: null,
             listings: [{ releaseId: 42, listingId: '4201', sellerName: 'jeff', priceVal: 20, currency: 'EUR' }, { releaseId: 42, listingId: '4202', sellerName: 'decks', priceVal: 25, currency: 'EUR' }]
           };

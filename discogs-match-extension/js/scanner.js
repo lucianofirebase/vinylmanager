@@ -681,11 +681,12 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
         }
       }
       
-      // Allow version 4, or version 3 ONLY if it had valid listings (ignore stale 0-listing v3 caches to re-detect shipping restrictions)
+      // Versión 5: el estado de los discos se lee bien en Discogs en español (antes un VG podía quedar como Mint);
+      // lo guardado con versiones anteriores se vuelve a leer.
       // Ofertas guardadas sin id (leídas antes de reconocer los enlaces "/es/sell/item/…"): se vuelven a leer,
       // porque sin id no hay "Al carrito" ni enlace a la oferta.
       const missingIds = cacheData && Array.isArray(cacheData.listings) && cacheData.listings.some(l => l && !l.listingId);
-      if (cacheData && !missingIds && (cacheData.version === 4 || (cacheData.version === 3 && cacheData.listings && cacheData.listings.length > 0))) {
+      if (cacheData && !missingIds && cacheData.version === 5) {
         const now = Date.now();
         cacheAgeHours = (now - cacheData.timestamp) / (1000 * 60 * 60);
         
@@ -741,7 +742,7 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
     // Save to cache with version 4 tag
     const cacheObj = {
       timestamp: Date.now(),
-      version: 4,
+      version: 5,
       listings: parsedListings,
       communityStats: communityStats,
       totalWorldListings: totalWorldListings,
