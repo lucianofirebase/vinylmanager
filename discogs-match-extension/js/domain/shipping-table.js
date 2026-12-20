@@ -10,8 +10,7 @@
  *    real: 5 vinilos = 251–1250 g y 11 vinilos = 2251–4750 g de la tabla de esa tienda.
  *  - en las tablas por cantidad, cada disco "cuenta como" N según el vendedor (por defecto, un 2×LP cuenta 2).
  * Un disco sin peso de referencia (7", 10", casete) no se suma: el resultado es un piso (partial). Si algo más
- * no se puede saber (rango "por cada adicional", métodos solo para
- * ciertos formatos), ese método no se usa; si no queda ninguno, null (la app usa su cálculo de siempre).
+ * no se puede saber (métodos solo para ciertos formatos), ese método no se usa; si no queda ninguno, null (la app usa su cálculo de siempre).
  *
  * mediaOf(formats)  → { grams, units } de un disco a partir de los formatos de Discogs
  *                     ([{ name, qty, descriptions }]); grams/units null si no se sabe.
@@ -53,15 +52,22 @@
   }
 
   // Precio del rango para ese valor (gramos o unidades): de menor a mayor, el máximo es inclusivo y max 0 es
-  // "y más" (va al final). Un rango sin máximo, sin precio o "por cada adicional" (no está documentado cómo
-  // suma) deja el método sin usar.
+  // "y más" (va al final). Un rango "por cada adicional" (overflowUnits) cobra el precio del rango anterior más
+  // su precio por cada overflowUnits de más: Juno_Records, "1: £21,99, y más: £7,75 por cada 1" dio exactamente
+  // lo de los carritos reales (6 discos £60,74; 26 discos con dos 2×LP = 28 unidades, £231,24).
+  // Un rango sin máximo o sin precio, o uno "por cada adicional" sin rango anterior, deja el método sin usar.
   function priceFor(ranges, value) {
     const list = ranges || [];
     if (list.some(r => r.price == null || r.max == null)) return null;
     const sorted = list.slice().sort((a, b) => (a.max === 0) - (b.max === 0) || a.max - b.max);
-    const range = sorted.find(r => r.max === 0 || value <= r.max);
-    if (!range || range.overflowUnits > 0) return null;
-    return range.price;
+    const i = sorted.findIndex(r => r.max === 0 || value <= r.max);
+    if (i < 0) return null;
+    const range = sorted[i];
+    if (!(range.overflowUnits > 0)) return range.price;
+    const prev = sorted[i - 1];
+    if (!prev) return null;
+    const extra = Math.ceil((value - prev.max) / range.overflowUnits);
+    return Math.round((prev.price + extra * range.price) * 100) / 100;
   }
 
   function applies(method, subtotal) {

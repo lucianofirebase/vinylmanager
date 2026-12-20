@@ -46,10 +46,20 @@ test('estimate: un disco sin peso de referencia no se suma; el resultado es un p
   assert.strictEqual(ShippingTable.estimate(policy, [seven, seven], 60), null, 'ninguno con peso: no se usa');
 });
 
-test('estimate: rangos "por cada adicional" o métodos por formato → no se adivina (null)', () => {
-  const overflow = { ...policy, methods: [{ name: 'X', rangeType: 'quantity', ranges: [{ price: 5, max: 1, overflowUnits: 0 }, { price: 2, max: 0, overflowUnits: 1 }], formatIds: [] }] };
-  assert.strictEqual(ShippingTable.estimate(overflow, lps(3), 60), null);
-  assert.strictEqual(ShippingTable.estimate(overflow, lps(1), 60).amount, 5);
+test('estimate: "por cada adicional" (tabla real de Juno_Records): coincide con los carritos', () => {
+  const juno = { status: 'success', country: 'Uruguay', currency: 'GBP', freeShipping: false, methods: [
+    { name: 'Standard', rangeType: 'quantity', constraintType: 'gte', constraintPrice: 0, formatIds: [],
+      ranges: [{ price: 21.99, max: 1, overflowUnits: 0 }, { price: 7.75, max: 0, overflowUnits: 1 }] },
+    { name: 'Standard', rangeType: 'quantity', constraintType: 'gte', constraintPrice: 0, formatIds: [1],
+      ranges: [{ price: 15.25, max: 1, overflowUnits: 0 }, { price: 1.99, max: 0, overflowUnits: 1 }] }] };
+  const doble = ShippingTable.mediaOf([{ name: 'Vinyl', qty: '2', descriptions: ['LP', 'Album'] }]);
+  assert.strictEqual(ShippingTable.estimate(juno, lps(6), 112.75).amount, 60.74, 'carrito real: 6 discos');
+  assert.strictEqual(ShippingTable.estimate(juno, [...lps(24), doble, doble], 458.68).amount, 231.24, 'carrito real: 26 discos, 28 unidades');
+  assert.strictEqual(ShippingTable.estimate(juno, lps(1), 20).amount, 21.99);
+  assert.strictEqual(ShippingTable.priceFor([{ price: 2, max: 0, overflowUnits: 1 }], 3), null, 'sin rango anterior: no se adivina');
+});
+
+test('estimate: métodos solo para ciertos formatos → no se adivina (null)', () => {
   const byFormat = { ...policy, methods: policy.methods.map(m => ({ ...m, formatIds: [1] })) };
   assert.strictEqual(ShippingTable.estimate(byFormat, lps(3), 60), null);
 });
