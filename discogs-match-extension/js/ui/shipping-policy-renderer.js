@@ -43,10 +43,12 @@ function shippingPolicyState(policy, country) {
   return 'unknown';
 }
 
-// Método de envío más barato con precio conocido (null si la política no informa costos).
+// Método de envío más barato con precio conocido (null si la política no informa costos). Solo los que valen
+// para cualquier pedido: no los limitados a ciertos formatos ni a un subtotal (p. ej. "solo menos de €20").
 function cheapestShippingMethod(policy) {
   const priced = (policy && Array.isArray(policy.methods) ? policy.methods : [])
-    .filter(m => m && typeof m.price === 'number' && isFinite(m.price) && m.price >= 0);
+    .filter(m => m && typeof m.price === 'number' && isFinite(m.price) && m.price >= 0)
+    .filter(m => !(m.formatIds && m.formatIds.length) && m.constraintType !== 'lt' && !(m.constraintType === 'gte' && m.constraintPrice > 0));
   if (priced.length === 0) return null;
   return priced.reduce((min, m) => (m.price < min.price ? m : min));
 }
@@ -142,6 +144,9 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
 
   isPolicyBatchLoading = true;
   let updatedFreeShipping = false;
+  let gotShippingTable = false; // una tabla de envío nueva cambia los envíos estimados (js/domain/shipping-table.js)
+  // Si el país cambia a mitad del lote, se corta: sus respuestas ya no corresponden a las tarjetas.
+  const countryChanged = () => { const now = activePolicyCountry(); return Boolean(now) && now !== targetCountry; };
   try {
     // Los primeros del ranking, los que el usuario tiene en pantalla (primero) y los que ya están en caché
     // (no cuestan una consulta). El resto se consulta cuando su tarjeta aparece en pantalla.
@@ -152,8 +157,6 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
       .sort((a, b) => Number(requestedPolicySellers.has(b.name)) - Number(requestedPolicySellers.has(a.name)));
     batch.forEach(s => requestedPolicySellers.delete(s.name));
 
-    // Si el país cambia a mitad del lote, se corta: sus respuestas ya no corresponden a las tarjetas.
-    const countryChanged = () => { const now = activePolicyCountry(); return Boolean(now) && now !== targetCountry; };
     for (const seller of batch) {
       if (countryChanged()) break;
       let sId = seller.sellerId;
@@ -182,6 +185,7 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
         const policy = await policyService.getSellerShippingPolicy(sId, targetCountry);
         if (countryChanged()) break;
         seller.shippingPolicy = policy;
+        if (!fromCache && policy && Array.isArray(policy.methods) && policy.methods.some(m => m.ranges && m.ranges.length)) gotShippingTable = true;
 
         // If free shipping is officially confirmed, link to seller properties for threshold math
         if (policy && policy.freeShipping && policy.freeShippingMinimum != null) {
@@ -229,7 +233,11 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
     }
   } finally {
     isPolicyBatchLoading = false;
-    if (updatedFreeShipping && typeof filterFreeShipping !== 'undefined' && filterFreeShipping && filterFreeShipping.checked && typeof renderResults === 'function') {
+    // Con tablas nuevas se recalculan los totales de cada tienda y se vuelve a dibujar (las que ya estaban en
+    // caché se usan desde el primer dibujo, así que esto no se repite en bucle).
+    if (gotShippingTable && !countryChanged() && typeof renderResults === 'function') {
+      scheduleTableRedraw();
+    } else if (updatedFreeShipping && typeof filterFreeShipping !== 'undefined' && filterFreeShipping && filterFreeShipping.checked && typeof renderResults === 'function') {
       renderResults();
     }
     if (pendingPolicyBatch) {
@@ -238,6 +246,19 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
       loadSellerShippingPolicies(next.sellers, next.country);
     }
   }
+}
+
+// Llegaron tablas de envío nuevas: se recalculan los totales y se redibuja UNA vez, cuando dejan de llegar
+// (al bajar por la lista llegan de a tandas; sin esto se redibujaría todo por cada tanda).
+let tableRedrawTimer = null;
+function scheduleTableRedraw() {
+  clearTimeout(tableRedrawTimer);
+  tableRedrawTimer = setTimeout(() => {
+    tableRedrawTimer = null;
+    if (isPolicyBatchLoading) return scheduleTableRedraw();
+    if (typeof groupListingsBySeller === 'function') groupListingsBySeller();
+    renderResults();
+  }, 2500);
 }
 
 // Tarjetas que muestran "Consultando envío": al entrar en pantalla piden su política (ver requestedPolicySellers).

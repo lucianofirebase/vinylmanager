@@ -274,3 +274,9 @@ div.tracklist-box__row .tracklist-box__name { color: var(--muted-graphite); }
 }
 .ship-note.is-exact { color: var(--prada-emerald); background: var(--prada-emerald-bg); }
 .ship-note.is-est { color: var(--muted-graphite); border-style: dashed; }
+
+/* "En tu carrito: N discos de esta tienda, envío X" (js/ui/shipping-notes.js: cartOrderLineHTML). */
+.ship-cart {
+  display: block; margin-top: 3px; color: var(--prada-emerald); cursor: help; white-space: normal;
+  font: 600 10px/1.35 "JetBrains Mono", monospace; letter-spacing: 0.02em;
+}

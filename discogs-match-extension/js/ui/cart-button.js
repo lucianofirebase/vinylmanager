@@ -75,21 +75,6 @@ async function applyCartFromDiscogs() {
   return true;
 }
 
-// Al lado de un envío: si es el exacto del carrito, o si es un estimado (2 o más discos que no son un pedido
-// del carrito: Discogs no publica cuánto cobra cada tienda por enviarlos juntos). Con un disco, el envío es el
-// que Discogs muestra en la oferta y no lleva nota.
-// opts.estimateOnly: la cifra mezcla otros envíos que no son exactos (lo usa el ahorro de la compra inteligente).
-function shippingNoteHTML(seller, listings, opts = {}) {
-  const list = listings || [];
-  const order = seller && list.length && !opts.estimateOnly ? CartExact.orderFor(seller.name, list) : null;
-  if (order) {
-    return `<span class="ship-note is-exact" data-tooltip="${escapeHTML(t('ship.exactTip', { method: order.method }) + (order.tax > 0 ? ' ' + t('ship.exactTax', { tax: formatPrice(order.tax, order.currency) }) : ''))}" data-tooltip-pos="top">✓ ${escapeHTML(t('ship.exact'))}</span>`;
-  }
-  const single = list.length === 1 && Number(list[0].shippingVal) > 0 && !opts.estimateOnly;
-  if (single || !list.length) return '';
-  return `<span class="ship-note is-est" data-tooltip="${escapeHTML(t('ship.estimateTip'))}" data-tooltip-pos="top">≈ ${escapeHTML(t('ship.estimate'))}</span>`;
-}
-
 // Al volver a la app (por ejemplo, después de cambiar el carrito en Discogs) se lee de nuevo, como mucho
 // una vez por minuto: así "exacto" no queda con un carrito viejo.
 let lastCartRead = 0;

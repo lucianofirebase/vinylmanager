@@ -78,6 +78,85 @@ describe('envío exacto del carrito', () => {
     for (const c of r) assert.match(c, /is-est/);
   });
 
+  test('pedido del carrito distinto: su envío es el mínimo si la compra lo incluye, y se muestra "En tu carrito"', async () => {
+    const r = await ctx.page.evaluate(async () => {
+      document.getElementById('buyer-country').value = 'Uruguay';
+      const seller = () => state.groupedSellers.find(s => s.name === 'tiendaA');
+      const estimate = ShippingEngine.calculateSellerShipping(seller(), seller().listings);
+      // En el carrito hay 2 de los 3 discos de tiendaA, con un envío real de 50.
+      CartExact.setOrders([{ ...cartOrder, items: cartOrder.items.slice(0, 2), subtotal: 19, shipping: 80, total: 99,
+        methods: [{ amount: 80, selected: true }, { amount: 50, selected: false }] }], 'Uruguay');
+      await new Promise(res => setTimeout(res, 50));
+      const three = calculateSellerShipping(seller(), seller().listings);
+      const two = calculateSellerShipping(seller(), seller().listings.filter(l => l.listingId !== '301'));
+      const oneOther = calculateSellerShipping(seller(), seller().listings.filter(l => l.listingId === '301'));
+      const line = document.querySelector('#seller-card-tiendaA .ship-cart');
+      seller().freeShippingThreshold = { amount: 100, currency: 'EUR' };
+      const withFreeShipping = calculateSellerShipping(seller(), seller().listings);
+      delete seller().freeShippingThreshold;
+      CartExact.setOrders([cartOrder], 'Uruguay');
+      return { estimate, three, two, oneOther, withFreeShipping, line: line && line.textContent.trim() };
+    });
+    assert.ok(r.estimate < 50);
+    assert.strictEqual(r.three, 50, 'con más discos, no menos que el método más barato del pedido del carrito');
+    assert.strictEqual(r.two, 80, 'los mismos discos que el carrito: el exacto (método elegido)');
+    assert.notStrictEqual(r.withFreeShipping, 50, 'con envío gratis desde un monto no hay piso');
+    assert.notStrictEqual(r.oneOther, 50, 'un disco que no está en el pedido: no se usa el del carrito');
+    assert.match(r.line, /^En tu carrito: 2 discos de esta tienda, envío €80[.,]00$/);
+  });
+
+  test('presupuesto: con algún envío estimado dice "≈ te sobran"; con todo exacto, "te sobran"', async () => {
+    const r = await ctx.page.evaluate(async () => {
+      const box = document.querySelector('.budget-planner') || document;
+      const input = box.querySelector('input[inputmode], input[type="text"], input[type="number"]');
+      if (!input) return null;
+      const read = () => [...document.querySelectorAll('.budget-plan__total span')].map(s => s.textContent.trim());
+      input.value = '500'; input.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise(res => setTimeout(res, 300));
+      CartExact.setOrders([], 'Uruguay');
+      await new Promise(res => setTimeout(res, 300));
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise(res => setTimeout(res, 300));
+      const est = read();
+      CartExact.setOrders([cartOrder], 'Uruguay');
+      await new Promise(res => setTimeout(res, 300));
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise(res => setTimeout(res, 300));
+      return { est, exact: read() };
+    });
+    assert.ok(r, 'hay campo de presupuesto');
+    assert.ok(r.est.length >= 1);
+    assert.ok(r.est.some(t => t.startsWith('≈ te sobran')), JSON.stringify(r.est));
+    assert.ok(r.exact.some(t => t.startsWith('te sobran')), JSON.stringify(r.exact));
+  });
+
+  test('con la tabla de envío de la tienda, el estimado de varios discos sale de la tabla (≈), no de la fórmula', async () => {
+    const r = await ctx.page.evaluate(async () => {
+      document.getElementById('buyer-country').value = 'Uruguay';
+      CartExact.setOrders([], 'Uruguay');
+      await new Promise(res => setTimeout(res, 50));
+      const lp = [{ name: 'Vinyl', qty: '1', descriptions: ['12"'] }];
+      state.wants = state.wants.map(w => ({ ...w, media: lp }));
+      const seller = state.groupedSellers.find(s => s.name === 'tiendaA');
+      const formula = ShippingEngine.calculateSellerShipping(seller, seller.listings);
+      seller.shippingPolicy = { status: 'success', country: 'Uruguay', currency: 'EUR', shipsToCountry: true, freeShipping: false,
+        methods: [{ name: 'Courier', rangeType: 'weight', constraintType: 'gte', constraintPrice: 0, formatIds: [],
+          ranges: [{ price: 49.99, max: 250, overflowUnits: 0 }, { price: 59.99, max: 1250, overflowUnits: 0 }, { price: 89.99, max: 0, overflowUnits: 0 }] }] };
+      const three = calculateSellerShipping(seller, seller.listings);
+      const one = calculateSellerShipping(seller, seller.listings.slice(0, 1));
+      document.getElementById('buyer-country').value = 'Germany';
+      const otherCountry = calculateSellerShipping(seller, seller.listings);
+      document.getElementById('buyer-country').value = 'Uruguay';
+      delete seller.shippingPolicy;
+      CartExact.setOrders([cartOrder], 'Uruguay');
+      return { formula, three, one, otherCountry };
+    });
+    assert.strictEqual(r.three, 59.99, '3 vinilos ≈ 690 g: rango 251–1250 g');
+    assert.notStrictEqual(r.formula, 59.99);
+    assert.strictEqual(r.one, 19.99, 'un disco: el envío publicado en la oferta');
+    assert.notStrictEqual(r.otherCountry, 59.99, 'la tabla es de otro país: no se usa');
+  });
+
   test('no es exacto si el país de la app no es el de la cuenta, si cambió un precio o sin país de la cuenta', async () => {
     const r = await ctx.page.evaluate(() => {
       const seller = () => state.groupedSellers.find(s => s.name === 'tiendaA');

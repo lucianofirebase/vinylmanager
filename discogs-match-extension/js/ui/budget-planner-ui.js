@@ -85,7 +85,7 @@ function budgetStoreHTML(store) {
               <strong>${escapeHTML(seller.name)}</strong>
               <span class="budget-store__meta">${t('budget.plan.records', { n: store.listings.length })}</span>
             </div>
-            <div class="budget-store__sum">${formatPrice(store.subtotalUSD, 'USD')} + ${shipping} = <strong>${formatPrice(store.totalUSD, 'USD')}</strong>${store.shippingUSD < 0.005 ? '' : shippingNoteHTML(seller, store.listings)}</div>
+            <div class="budget-store__sum">${formatPrice(store.subtotalUSD, 'USD')} + ${shipping} = <strong>${formatPrice(store.totalUSD, 'USD')}</strong>${store.shippingUSD < 0.005 ? '' : shippingNoteHTML(seller, store.listings)}${cartOrderLineHTML(seller, store.listings)}</div>
           </div>
           <div class="budget-store__covers">${gallery}</div>
           <div class="budget-store__actions smart-actions">
@@ -99,12 +99,15 @@ function budgetStoreHTML(store) {
 
 function budgetPlanHTML(plan, index, budgetUSD) {
   const pct = Math.min(100, Math.round((plan.totalUSD / budgetUSD) * 100));
+  // Si algún envío es estimado, lo que sobra también: no se afirma que entra (envío gratis o exacto = dato real).
+  const estimated = plan.stores.some(s => s.shippingUSD >= 0.005 && !isShippingExact(s.seller, s.listings));
+  const left = formatPrice(Math.max(budgetUSD - plan.totalUSD, 0), 'USD');
   const facts = [];
   if (plan.favorites) facts.push(t('budget.plan.favorites', { n: plan.favorites }));
   if (plan.savingsUSD >= 0.5) facts.push(t('budget.plan.savings', { amount: formatPrice(plan.savingsUSD, 'USD') }));
   if (plan.stores.length > 1) facts.push(t('budget.plan.stores', { n: plan.stores.length }));
   return `
-      <article class="budget-plan${index === 0 ? ' is-best' : ''}" style="--i:${index}">
+      <article class="budget-plan${index === 0 ? ' is-best' : ''}" style="--i:${index}"${estimated ? ' data-estimated' : ''}>
         <header class="budget-plan__head">
           <span class="budget-plan__rank">${index + 1}</span>
           <div class="budget-plan__headline">
@@ -113,8 +116,10 @@ function budgetPlanHTML(plan, index, budgetUSD) {
             ${facts.length ? `<span class="budget-plan__facts">${facts.join(' · ')}</span>` : ''}
           </div>
           <div class="budget-plan__total">
-            <strong>${formatPrice(plan.totalUSD, 'USD')}</strong>
-            <span>${t('budget.plan.left', { amount: formatPrice(Math.max(budgetUSD - plan.totalUSD, 0), 'USD') })}</span>
+            <strong>${estimated ? '≈ ' : ''}${formatPrice(plan.totalUSD, 'USD')}</strong>
+            ${estimated
+              ? `<span class="is-estimate" data-tooltip="${escapeHTML(t('budget.plan.estTip'))}" data-tooltip-pos="left">${t('budget.plan.leftEst', { amount: left })}</span>`
+              : `<span>${t('budget.plan.left', { amount: left })}</span>`}
           </div>
         </header>
         <div class="budget-plan__meter" role="img" aria-label="${escapeHTML(t('budget.plan.meter', { pct }))}"><span style="width:${pct}%"></span></div>
@@ -203,7 +208,7 @@ function bindBudgetPlanner(root) {
     if (shop) {
       e.preventDefault();
       const store = shop.closest('.budget-store');
-      if (store) showBudgetPicks(store.dataset.seller, store.dataset.picks.split(','), store.dataset.releases.split(','));
+      if (store) showBudgetPicks(store.dataset.seller, store.dataset.picks.split(','), store.dataset.releases.split(','), store.closest('[data-estimated]') !== null);
       else scrollToSellerCard(shop.dataset.scrollTo);
     }
   });
@@ -212,7 +217,8 @@ function bindBudgetPlanner(root) {
 // Abre la tienda en el listado y pone primero, resaltados, los discos de la compra (para escucharlos rápido).
 // Las filas van de a 10 por página (renderers.js): se reordenan, se renumeran las páginas y se vuelve a la 1.
 // El resaltado dura hasta que el listado se vuelve a dibujar (otro filtro u orden).
-function showBudgetPicks(sellerName, listingIds, releaseIds) {
+// estimated: el plan tiene envíos estimados, así que "entra en tu presupuesto" tampoco es seguro.
+function showBudgetPicks(sellerName, listingIds, releaseIds, estimated = false) {
   expandSellerCard(sellerName);
   const card = document.getElementById('seller-card-' + sellerName);
   if (!card) return;
@@ -237,7 +243,7 @@ function showBudgetPicks(sellerName, listingIds, releaseIds) {
   });
   goToSellerPage(sellerName, 1);
   picks.forEach(row => {
-    row.dataset.budgetLabel = t('budget.pickTag');
+    row.dataset.budgetLabel = t(estimated ? 'budget.pickTagEst' : 'budget.pickTag');
     row.classList.remove('is-budget-pick');
     void row.offsetWidth;
     row.classList.add('is-budget-pick');

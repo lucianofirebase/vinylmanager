@@ -12,8 +12,13 @@
  *
  * configure({ buyerCountry })       función que da el país que usa la app (la pone facade.js)
  * setOrders(orders, country)        guarda (memoria + localStorage, MAX_AGE_MS) y avisa 'vsm:cart-orders'
+ * cartOrderOf(sellerName)           → el pedido de esa tienda en el carrito (cualquier disco), o null
  * orderFor(sellerName, listings)    → pedido del carrito con exactamente esas ofertas, o null
  * shippingFor(seller, listings)     → envío exacto en la moneda de la tienda, o null
+ * floorFor(seller, listings)        → envío MÍNIMO seguro, o null: si esas ofertas incluyen todas las del pedido
+ *                                     del carrito (y alguna más), el envío no puede ser menor que el método más
+ *                                     barato de ese pedido. No se usa si la tienda tiene envío gratis desde un
+ *                                     monto (con más discos puede pasar a 0) ni si las monedas difieren.
  */
 (function (global) {
   'use strict';
@@ -50,13 +55,23 @@
     }
   }
 
+  // El carrito se calcula para el país de la cuenta: solo sirve si la app analiza ese mismo país.
+  const sameCountry = () => {
+    const here = String(buyerCountry() || '').trim().toLowerCase();
+    return Boolean(cartCountry && here && cartCountry.trim().toLowerCase() === here);
+  };
+
+  function cartOrderOf(sellerName) {
+    const name = String(sellerName || '').toLowerCase();
+    if (!name || !sameCountry()) return null;
+    return load().find(o => o.seller.toLowerCase() === name) || null;
+  }
+
   function orderFor(sellerName, listings) {
     const ids = (listings || []).map(l => global.DiscogsCart.listingIdOf(l));
     if (!ids.length || ids.some(id => !id)) return null;
     const order = global.CartOrders.orderFor(load(), sellerName, ids);
-    if (!order) return null;
-    const here = String(buyerCountry() || '').trim().toLowerCase();
-    if (!cartCountry || !here || cartCountry.trim().toLowerCase() !== here) return null;
+    if (!order || !sameCountry()) return null;
     // Mismo precio que en el carrito: si la tienda lo cambió, el total de la app ya no sería el del carrito.
     const priceOf = new Map(order.items.map(it => [String(it.listingId), it.price]));
     const samePrices = listings.every(l => {
@@ -67,16 +82,32 @@
   }
 
   // En la moneda de la tienda. El carrito y la tienda usan la misma moneda (la de la oferta); si no, se convierte.
-  function shippingFor(seller, listings) {
-    const order = seller && orderFor(seller.name, listings);
-    if (!order) return null;
+  function inSellerCurrency(order, seller) {
     const from = order.currency || seller.currency;
     if (!seller.currency || from === seller.currency) return order.shipping;
     const rate = (code) => global.CurrencyService.getCurrencyRate(code);
     return order.shipping * rate(from) / rate(seller.currency);
   }
 
-  const CartExact = { STORAGE_KEY, configure, setOrders, orderFor, shippingFor, get orders() { return load(); } };
+  function shippingFor(seller, listings) {
+    const order = seller && orderFor(seller.name, listings);
+    return order ? inSellerCurrency(order, seller) : null;
+  }
+
+  function floorFor(seller, listings) {
+    const order = seller && cartOrderOf(seller.name);
+    if (!order) return null;
+    const ids = new Set((listings || []).map(l => global.DiscogsCart.listingIdOf(l)).filter(Boolean));
+    if (ids.size <= order.items.length || !order.items.every(it => ids.has(String(it.listingId)))) return null;
+    const threshold = seller.freeShippingThreshold;
+    if (seller.hasFreeShippingUnlocked || (threshold && Number(threshold.amount) > 0)) return null;
+    if ((listings || []).some(l => l.currency && order.currency && l.currency !== order.currency)) return null;
+    const amounts = (order.methods || []).map(m => m.amount).filter(a => Number.isFinite(a));
+    if (!amounts.length) return null;
+    return inSellerCurrency({ ...order, shipping: Math.min(...amounts) }, seller);
+  }
+
+  const CartExact = { STORAGE_KEY, configure, setOrders, cartOrderOf, orderFor, shippingFor, floorFor, get orders() { return load(); } };
   global.CartExact = CartExact;
   if (typeof module !== 'undefined' && module.exports) module.exports = CartExact;
 })(typeof window !== 'undefined' ? window : globalThis);

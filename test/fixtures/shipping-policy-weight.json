@@ -1,0 +1,22 @@
+{
+  "_nota": "Política real de una tienda alemana para Uruguay (API v3 de Discogs, 2026-12), reducida. Comprobada con un carrito real: 5 vinilos = 59.99, 11 vinilos = 129.99.",
+  "seller_uid": 181681,
+  "currency": "EUR",
+  "policies": [
+    {
+      "id": 1,
+      "countries": ["Argentina", "Uruguay"],
+      "methods": [
+        { "name": "Economy - International Mail", "constraint_type": "lt", "constraint_price": 20, "range_type": "weight",
+          "ranges": [ { "price": 10.99, "max": 250, "overflow_units": 0 }, { "price": 19.99, "max": 750, "overflow_units": 0 }, { "price": 39.99, "max": 1750, "overflow_units": 0 } ],
+          "format_ids": [] },
+        { "name": "Standard - Courier", "constraint_type": "gte", "constraint_price": 0, "range_type": "weight",
+          "ranges": [ { "price": 49.99, "max": 250, "overflow_units": 0 }, { "price": 59.99, "max": 1250, "overflow_units": 0 }, { "price": 89.99, "max": 2250, "overflow_units": 0 },
+                      { "price": 129.99, "max": 4750, "overflow_units": 0 }, { "price": 149.99, "max": 9750, "overflow_units": 0 }, { "price": 1999.99, "max": 0, "overflow_units": 0 } ],
+          "format_ids": [] }
+      ],
+      "free_shipping": false,
+      "free_shipping_min_order_val": null
+    }
+  ]
+}

@@ -57,7 +57,9 @@
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && typeof parsed.timestamp === 'number') {
-              if (Date.now() - parsed.timestamp < this.ttlMs) {
+              // Las guardadas antes de leer los rangos de la tabla (sin "ranges") se vuelven a pedir.
+            const stale = parsed && parsed.data && Array.isArray(parsed.data.methods) && parsed.data.methods.some(m => !('ranges' in m));
+            if (Date.now() - parsed.timestamp < this.ttlMs && !stale) {
                 this._inMemoryCache.set(key, parsed);
                 return parsed.data;
               }
@@ -170,11 +172,20 @@
         }
       }
 
-      // Map shipping methods
+      // Métodos de envío. La API (v3) da la tabla de cada método: rangos por peso (gramos) o por cantidad,
+      // condición sobre el subtotal (lt = menor que, gte = al menos) y formatos a los que se limita.
+      // La usa js/domain/shipping-table.js para estimar el envío de varios discos.
+      const num = (v) => (v == null || v === '' || !isFinite(Number(v)) ? null : Number(v));
       const methods = Array.isArray(applicablePolicy.methods)
         ? applicablePolicy.methods.map(m => ({
             name: m.name || 'Standard Shipping',
-            price: m.price != null ? parseFloat(m.price) : null,
+            // Precio del primer rango ("desde"): el envío más bajo de ese método.
+            price: m.price != null ? parseFloat(m.price) : (Array.isArray(m.ranges) && m.ranges.length ? num(m.ranges[0].price) : null),
+            rangeType: m.range_type || null,
+            ranges: Array.isArray(m.ranges) ? m.ranges.map(r => ({ price: num(r.price), max: num(r.max), overflowUnits: num(r.overflow_units) || 0 })) : [],
+            constraintType: m.constraint_type || null,
+            constraintPrice: num(m.constraint_price),
+            formatIds: Array.isArray(m.format_ids) ? m.format_ids : [],
             currency: m.currency || applicablePolicy.currency || rawData.currency || 'USD',
             minWeight: m.min_weight ?? null,
             maxWeight: m.max_weight ?? null,

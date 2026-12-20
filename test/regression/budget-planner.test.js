@@ -96,6 +96,6 @@ describe('presupuesto', () => {
     assert.strictEqual(r.picked, r.planned);
     assert.strictEqual(r.first, true, 'van primero');
     assert.strictEqual(r.expanded, true);
-    assert.strictEqual(r.tag, '"En tu presupuesto"');
+    assert.strictEqual(r.tag, '"≈ En tu presupuesto"', 'la compra tiene envío estimado: no se afirma que entra');
   });
 });

@@ -21,18 +21,46 @@
   if (global.ShippingEngine) {
     // Si esas ofertas son exactamente un pedido del carrito de Discogs, el envío es el exacto del carrito
     // (js/infrastructure/cart-exact.js); si no, el cálculo de ShippingEngine (estimado con 2 o más discos).
-    if (global.CartExact) {
-      // El mismo país que usan las tarjetas (el selector "buyer-country"; si no está, el del estado).
-      global.CartExact.configure({
-        buyerCountry: () => {
-          const el = global.document && global.document.getElementById('buyer-country');
-          return (el && el.value) || (typeof state !== 'undefined' && state.buyerCountry) || '';
-        }
-      });
-    }
+    // El país que analiza la app: el mismo que usan las tarjetas (selector "buyer-country"; si no, el del estado).
+    const appCountry = () => {
+      const el = global.document && global.document.getElementById('buyer-country');
+      return (el && el.value) || (typeof state !== 'undefined' && state.buyerCountry) || '';
+    };
+    if (global.CartExact) global.CartExact.configure({ buyerCountry: appCountry });
+    // Formatos de cada disco de la lista (por release id), para el peso del envío. Se rehace si cambia la lista.
+    let mediaIndex = { wants: null, map: new Map() };
+    const mediaOfRelease = (releaseId) => {
+      const wants = typeof state !== 'undefined' ? state.wants : null;
+      if (mediaIndex.wants !== wants) mediaIndex = { wants, map: new Map((wants || []).map(w => [String(w.id), w.media])) };
+      const media = mediaIndex.map.get(String(releaseId));
+      return media ? global.ShippingTable.mediaOf(media) : { grams: null, units: null };
+    };
+    // 2 o más discos: la tabla de envío de la tienda para el país que se analiza (js/domain/shipping-table.js).
+    // Estimado (el peso de cada disco no se publica); null si la tienda no tiene tabla cargada o no alcanza.
+    const tableShipping = (seller, list) => {
+      if (!global.ShippingTable || !seller || !list || list.length < 2) return null;
+      const policy = typeof global.resolveSellerShippingPolicy === 'function'
+        ? global.resolveSellerShippingPolicy(seller, appCountry()) : seller.shippingPolicy;
+      if (!policy || policy.status !== 'success' || String(policy.country || '') !== String(appCountry())) return null;
+      const rate = (code) => global.CurrencyService.getCurrencyRate(code);
+      const toPolicy = (seller.currency && policy.currency && seller.currency !== policy.currency)
+        ? rate(seller.currency) / rate(policy.currency) : 1;
+      const subtotal = list.reduce((s, l) => s + (Number(l.priceVal) || 0), 0) * toPolicy;
+      const result = global.ShippingTable.estimate(policy, list.map(l => mediaOfRelease(l.releaseId)), subtotal);
+      return result ? result.amount / toPolicy : null;
+    };
     global.calculateSellerShipping = (seller, listingsList) => {
       const exact = global.CartExact ? global.CartExact.shippingFor(seller, listingsList) : null;
-      return exact != null ? exact : global.ShippingEngine.calculateSellerShipping(seller, listingsList);
+      if (exact != null) return exact;
+      let estimate = global.ShippingEngine.calculateSellerShipping(seller, listingsList);
+      // El envío gratis (umbral de la tienda) es un dato; si no, la tabla de la tienda mejora el estimado.
+      if (estimate > 0) {
+        const table = tableShipping(seller, listingsList);
+        if (table != null) estimate = table;
+      }
+      // Más discos que un pedido del carrito de esa tienda: el envío no puede ser menor que el de ese pedido.
+      const floor = global.CartExact ? global.CartExact.floorFor(seller, listingsList) : null;
+      return floor != null ? Math.max(estimate, floor) : estimate;
     };
     global.parseShippingPoliciesJson = (data, buyerCountryVal) =>
       global.ShippingEngine.parseShippingPoliciesJson(data, buyerCountryVal);

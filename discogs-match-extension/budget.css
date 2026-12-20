@@ -90,6 +90,8 @@
 .budget-plan__total { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; text-align: right; }
 .budget-plan__total strong { font: 700 18px/1 "JetBrains Mono", monospace; }
 .budget-plan__total span { font: 500 11px/1.2 "JetBrains Mono", monospace; color: var(--bp-accent); }
+/* Lo que sobra con algún envío estimado: no es seguro, no va en el color de "entra". */
+.budget-plan__total span.is-estimate { color: var(--muted-graphite); border-bottom: 1px dashed currentColor; cursor: help; }
 .budget-plan__meter { height: 8px; background: var(--bp-surface); border: 1px solid var(--bp-soft-line); overflow: hidden; }
 .budget-plan__meter span { display: block; height: 100%; background: var(--bp-accent); }
 

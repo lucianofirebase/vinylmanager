@@ -52,6 +52,8 @@
       genres: info.genres || [],
       styles: info.styles || [],
       formats: (info.formats || []).map(f => f.name + (f.descriptions ? ` (${f.descriptions.join(', ')})` : '')).join(' • '),
+      // Los formatos tal cual (con cantidad): para estimar el peso del envío (js/domain/shipping-table.js).
+      media: (info.formats || []).map(f => ({ name: f.name || '', qty: f.qty || '1', descriptions: f.descriptions || [] })),
       labels: (info.labels || []).map(l => `${l.name}${l.catno ? ` - ${l.catno}` : ''}`).join(' • '),
       wantCount: (community && (community.want || community.in_wantlist)) || 0,
       haveCount: (community && community.have) || 0,
@@ -60,10 +62,16 @@
     };
   }
 
-  /** Completa la fecha en que se agregó cada disco con la lista recién descargada (las listas guardadas antes no la tenían). */
+  /** Completa la fecha en que se agregó cada disco y sus formatos (media) con la lista recién descargada
+   *  (las listas guardadas antes no los tenían). */
   function fillDatesAdded(current, fresh) {
-    const dates = new Map((fresh || []).filter(w => w.dateAdded).map(w => [w.id, w.dateAdded]));
-    (current || []).forEach(w => { if (!w.dateAdded && dates.has(w.id)) w.dateAdded = dates.get(w.id); });
+    const byId = new Map((fresh || []).map(w => [w.id, w]));
+    (current || []).forEach(w => {
+      const f = byId.get(w.id);
+      if (!f) return;
+      if (!w.dateAdded && f.dateAdded) w.dateAdded = f.dateAdded;
+      if (!w.media && f.media) w.media = f.media;
+    });
   }
 
   /**

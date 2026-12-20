@@ -1,0 +1,67 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const ShippingTable = require('../discogs-match-extension/js/domain/shipping-table.js');
+const DiscogsShippingService = require('../discogs-match-extension/js/infrastructure/discogs-shipping.js');
+const RAW = require('./fixtures/shipping-policy-weight.json');
+
+const service = new (DiscogsShippingService.DiscogsShippingService || DiscogsShippingService)();
+const policy = service.normalizeResponse(RAW, 181681, 'Uruguay');
+const LP = ShippingTable.mediaOf([{ name: 'Vinyl', qty: '1', descriptions: ['12"', '33 ⅓ RPM'] }]);
+const lps = (n) => Array(n).fill(LP);
+
+test('la política v3 conserva la tabla: rangos, tipo y condición del subtotal', () => {
+  const courier = policy.methods.find(m => m.name === 'Standard - Courier');
+  assert.strictEqual(courier.rangeType, 'weight');
+  assert.strictEqual(courier.ranges.length, 6);
+  assert.deepStrictEqual(courier.ranges[1], { price: 59.99, max: 1250, overflowUnits: 0 });
+  assert.strictEqual(courier.price, 49.99, '"desde": el primer rango');
+  assert.strictEqual(policy.methods[0].constraintType, 'lt');
+});
+
+test('estimate: coincide con el carrito real (5 vinilos €59.99, 11 vinilos €129.99)', () => {
+  assert.deepStrictEqual(ShippingTable.estimate(policy, lps(5), 60), { amount: 59.99, method: 'Standard - Courier' });
+  assert.strictEqual(ShippingTable.estimate(policy, lps(11), 136.89).amount, 129.99);
+  assert.strictEqual(ShippingTable.estimate(policy, lps(4), 52).amount, 59.99);
+});
+
+test('estimate: el método más barato que aplica, con la condición del subtotal', () => {
+  assert.deepStrictEqual(ShippingTable.estimate(policy, lps(2), 15), { amount: 19.99, method: 'Economy - International Mail' }, 'menos de €20: Economy');
+  assert.strictEqual(ShippingTable.estimate(policy, lps(2), 25).amount, 59.99, '€20 o más: solo Courier');
+});
+
+test('mediaOf: 2×LP pesa y cuenta doble; 7" y formatos sin referencia no tienen peso', () => {
+  assert.deepStrictEqual(ShippingTable.mediaOf([{ name: 'Vinyl', qty: '2', descriptions: ['LP', 'Album'] }]), { grams: 460, units: 2 });
+  assert.deepStrictEqual(ShippingTable.mediaOf([{ name: 'Vinyl', qty: '1', descriptions: ['7"'] }]), { grams: null, units: 1 });
+  assert.deepStrictEqual(ShippingTable.mediaOf([{ name: 'Box Set', qty: '1' }, { name: 'CD', qty: '3' }]), { grams: 255, units: 3 });
+  assert.deepStrictEqual(ShippingTable.mediaOf(undefined), { grams: null, units: null });
+});
+
+test('estimate: sin peso conocido, rangos "por cada adicional" o métodos por formato → no se adivina (null)', () => {
+  const seven = ShippingTable.mediaOf([{ name: 'Vinyl', qty: '1', descriptions: ['7"'] }]);
+  assert.strictEqual(ShippingTable.estimate(policy, [LP, seven], 60), null);
+  const overflow = { ...policy, methods: [{ name: 'X', rangeType: 'quantity', ranges: [{ price: 5, max: 1, overflowUnits: 0 }, { price: 2, max: 0, overflowUnits: 1 }], formatIds: [] }] };
+  assert.strictEqual(ShippingTable.estimate(overflow, lps(3), 60), null);
+  assert.strictEqual(ShippingTable.estimate(overflow, lps(1), 60).amount, 5);
+  const byFormat = { ...policy, methods: policy.methods.map(m => ({ ...m, formatIds: [1] })) };
+  assert.strictEqual(ShippingTable.estimate(byFormat, lps(3), 60), null);
+});
+
+test('estimate: envío gratis desde un monto (dato de la tienda)', () => {
+  const free = { ...policy, freeShipping: true, freeShippingMinimum: 100 };
+  assert.strictEqual(ShippingTable.estimate(free, lps(5), 120).amount, 0);
+  assert.strictEqual(ShippingTable.estimate(free, lps(5), 60).amount, 59.99);
+});
+
+test('priceFor: ordena los rangos ("y más" al final) y no usa rangos sin máximo', () => {
+  const ranges = [{ price: 9, max: 0, overflowUnits: 0 }, { price: 5, max: 500, overflowUnits: 0 }, { price: 3, max: 250, overflowUnits: 0 }];
+  assert.strictEqual(ShippingTable.priceFor(ranges, 200), 3);
+  assert.strictEqual(ShippingTable.priceFor(ranges, 250), 3, 'el máximo es inclusivo');
+  assert.strictEqual(ShippingTable.priceFor(ranges, 251), 5);
+  assert.strictEqual(ShippingTable.priceFor(ranges, 9000), 9);
+  assert.strictEqual(ShippingTable.priceFor([{ price: 3, max: null, overflowUnits: 0 }, { price: 9, max: 0, overflowUnits: 0 }], 100), null);
+});
+
+test('mediaOf: un 10" LP no se toma como 12"', () => {
+  assert.deepStrictEqual(ShippingTable.mediaOf([{ name: 'Vinyl', qty: '1', descriptions: ['10"', 'LP'] }]), { grams: null, units: 1 });
+});
