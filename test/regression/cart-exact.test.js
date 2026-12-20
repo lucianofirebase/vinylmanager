@@ -130,7 +130,7 @@ describe('envío exacto del carrito', () => {
     assert.ok(r.exact.some(t => t.startsWith('te sobran')), JSON.stringify(r.exact));
   });
 
-  test('con la tabla de envío de la tienda, el estimado de varios discos sale de la tabla (≈), no de la fórmula', async () => {
+  test('con la tabla de envío de la tienda, el estimado (uno o varios discos) sale de la tabla (≈), no de la fórmula ni de la oferta', async () => {
     const r = await ctx.page.evaluate(async () => {
       document.getElementById('buyer-country').value = 'Uruguay';
       CartExact.setOrders([], 'Uruguay');
@@ -157,7 +157,8 @@ describe('envío exacto del carrito', () => {
     assert.strictEqual(r.noMedia, r.formula, 'sin formatos no hay peso: la fórmula');
     assert.strictEqual(r.three, 59.99, '3 vinilos ≈ 690 g: rango 251–1250 g (formatos completados después)');
     assert.notStrictEqual(r.formula, 59.99);
-    assert.strictEqual(r.one, 19.99, 'un disco: el envío publicado en la oferta');
+    // El carrito cobra según la tabla también con un disco (hhv: la oferta decía "+€30", el carrito cobró €10,99).
+    assert.strictEqual(r.one, 49.99, 'un disco ≈ 230 g: primer rango de la tabla, no el envío publicado en la oferta');
     assert.notStrictEqual(r.otherCountry, 59.99, 'la tabla es de otro país: no se usa');
   });
 

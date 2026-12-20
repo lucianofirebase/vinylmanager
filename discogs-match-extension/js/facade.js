@@ -38,10 +38,12 @@
       const want = wantIndex.map.get(String(releaseId));
       return want && want.media ? global.ShippingTable.mediaOf(want.media) : { grams: null, units: null };
     };
-    // 2 o más discos: la tabla de envío de la tienda para el país que se analiza (js/domain/shipping-table.js).
+    // La tabla de envío de la tienda para el país que se analiza (js/domain/shipping-table.js), también con un
+    // solo disco: el envío que muestra la página de una oferta no es el que cobra el carrito (hhv: "+€30" en la
+    // oferta; el carrito cobró €10,99 por un 12" de €12,99 y €59,99 por un 2×LP).
     // Estimado (el peso de cada disco no se publica); null si la tienda no tiene tabla cargada o no alcanza.
     const tableShipping = (seller, list) => {
-      if (!global.ShippingTable || !seller || !list || list.length < 2) return null;
+      if (!global.ShippingTable || !seller || !list || list.length < 1) return null;
       const policy = typeof global.resolveSellerShippingPolicy === 'function'
         ? global.resolveSellerShippingPolicy(seller, appCountry()) : seller.shippingPolicy;
       if (!policy || policy.status !== 'success' || String(policy.country || '') !== String(appCountry())) return null;
