@@ -12,7 +12,12 @@
  *   rateOf(code) → USD por unidad de esa moneda
  *   dealOf(listing, priceUSD) → diferencia con la mediana de ventas (−0.2 = 20 % más barato) o null
  * → hasta `limit` planes, el mejor primero:
- *   { stores: [{ seller, listings, subtotalUSD, shippingUSD, totalUSD }], count, favorites, totalUSD, savingsUSD }
+ *   { stores: [{ seller, listings, subtotalUSD, shippingUSD, totalUSD }], count, favorites, totalUSD, savingsUSD,
+ *     netSavingsUSD }
+ *   savingsUSD: lo que ahorrás en el precio de los discos frente a lo que se vendieron.
+ *   netSavingsUSD: ese ahorro menos el envío extra por combinar tiendas (todos los envíos menos el más caro, que
+ *   pagarías igual comprando en una sola). "Mejores precios" ordena por este: combinar solo gana si lo que
+ *   ahorrás en los discos de la otra tienda supera su envío.
  *
  * Las opciones llevan cada una otra tienda principal, para que no sean casi la misma compra.
  *
@@ -52,7 +57,7 @@
 
   // Comparación de planes: positivo si `a` es mejor que `b`.
   function better(priority, a, b) {
-    const keys = priority === 'favorites' ? ['favorites', 'count'] : priority === 'deals' ? ['savingsUSD', 'count'] : ['count'];
+    const keys = priority === 'favorites' ? ['favorites', 'count'] : priority === 'deals' ? ['netSavingsUSD', 'count'] : ['count'];
     for (const k of keys) {
       const d = (a[k] || 0) - (b[k] || 0);
       if (Math.abs(d) > 1e-9) return d;
@@ -106,7 +111,9 @@
     // Una tienda sin discos convierte la combinación en otra más chica, que ya se evalúa sola.
     if (stores.length !== combo.length || count === 0) return null;
     stores.sort((a, b) => b.listings.length - a.listings.length);
-    return { stores, count, favorites: favs, totalUSD: total, savingsUSD: savings };
+    const shippings = stores.map(s => s.shippingUSD);
+    const extraShippingUSD = shippings.reduce((s, x) => s + x, 0) - Math.max(...shippings);
+    return { stores, count, favorites: favs, totalUSD: total, savingsUSD: savings, netSavingsUSD: savings - extraShippingUSD };
   }
 
   function combinations(arr, k, start = 0, prefix = [], out = []) {

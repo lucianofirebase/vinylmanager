@@ -64,6 +64,22 @@ test('mejores precios: prioriza los más baratos que lo que se vendieron y suma 
   assert.ok(best.savingsUSD > 3.9 && best.savingsUSD < 4.1, `ahorro ${best.savingsUSD}`); // 6 / 0.6 − 6 = 4
 });
 
+test('mejores precios combinando: otra tienda solo entra si su ahorro supera su envío', () => {
+  // Caso real (hhv + Juno): "LA MEJOR" era 3 discos con 65 % de envío, peor que 5 discos de una sola tienda.
+  const deals = { h1: -0.5, h2: -0.5, j1: -0.5, k1: -0.5 };
+  const dealOf = (lst) => deals[lst.releaseId] ?? null;
+  const H = { name: 'H', currency: 'USD', listings: [l('h1', 10), l('h2', 10)] }; // ahorro 20, envío 12
+  const J = { name: 'J', currency: 'USD', listings: [l('j1', 6)] };                // ahorro 6, envío 10
+  const [best] = BudgetPlanner.plan({ ...base, sellers: [H, J], budgetUSD: 48, priority: 'deals', maxSellers: 3, dealOf });
+  assert.deepStrictEqual(best.stores.map(s => s.seller.name), ['H'], 'ahorrar 6 más pagando 10 de envío no conviene');
+  assert.strictEqual(best.netSavingsUSD, 20);
+  const K = { name: 'K', currency: 'USD', listings: [l('k1', 30)] };               // ahorro 30, envío 10
+  const [combo] = BudgetPlanner.plan({ ...base, sellers: [H, K], budgetUSD: 72, priority: 'deals', maxSellers: 3, dealOf });
+  assert.deepStrictEqual(combo.stores.map(s => s.seller.name).sort(), ['H', 'K'], 'ahorrar 30 pagando 10 de envío sí');
+  assert.strictEqual(combo.savingsUSD, 50);
+  assert.strictEqual(combo.netSavingsUSD, 40, '50 − 10: los envíos (12 + 10) menos el más caro (12), que se paga igual');
+});
+
 test('el envío gratis desde cierta cantidad puede hacer entrar más discos', () => {
   const G = { name: 'gratis', currency: 'USD', listings: [l(1, 5), l(2, 5), l(3, 5), l(4, 5)] };
   // 3 discos: 15 + 14 = 29; 4 discos: 20 + 0 = 20.
