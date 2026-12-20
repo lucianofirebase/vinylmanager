@@ -20,6 +20,14 @@ describe('botón Al carrito', () => {
       groupListingsBySeller();
       navigateToView('results-sellers', false);
       renderResults();
+      // Discogs simulado: ?add=<id> lo suma al carrito; la página del carrito lista lo que hay (como la real,
+      // larga y con un enlace ?remove= por oferta). Después de agregar, la app lee el carrito.
+      window.fakeCart = new Set();
+      window.fakeDiscogs = (u) => {
+        const add = String(u).match(/[?&]add=(\d+)/);
+        if (add) { fakeCart.add(add[1]); return `<a href="/sell/cart/?remove=${add[1]}">x</a>`; }
+        return '<html>' + ' '.repeat(2500) + [...fakeCart].map(id => `<a href="/sell/cart/?remove=${id}">x</a>`).join('') + '</html>';
+      };
     });
     await ctx.page.waitForTimeout(300);
   });
@@ -38,7 +46,7 @@ describe('botón Al carrito', () => {
     const r = await ctx.page.evaluate(async () => {
       const asked = [];
       const opened = [];
-      window.fetchThroughTab = async (u) => { asked.push(u); await new Promise(r => setTimeout(r, 50)); return `<a href="/sell/cart/?remove=${u.split('=')[1]}">x</a>`; };
+      window.fetchThroughTab = async (u) => { if (/add=/.test(u)) asked.push(u); await new Promise(r => setTimeout(r, 50)); return fakeDiscogs(u); };
       chrome.tabs = Object.assign(chrome.tabs || {}, { create: (o) => opened.push(o.url) });
       const btn = document.querySelector('#seller-card-tiendaA [data-action="add-to-cart"]');
       btn.click();
@@ -116,7 +124,7 @@ describe('botón Al carrito', () => {
         return items.length;
       };
       const asked = [];
-      window.fetchThroughTab = async (u) => { asked.push(u.split('=')[1]); return `<a href="/sell/cart/?remove=${u.split('=')[1]}">x</a>`; };
+      window.fetchThroughTab = async (u) => { if (/add=/.test(u)) asked.push(u.split('=')[1]); return fakeDiscogs(u); };
       chrome.tabs.create = () => {};
       document.querySelector('.toast-container')?.replaceChildren();
       const btn = document.querySelector('#seller-card-tiendaA [data-action="add-to-cart"]');
@@ -132,7 +140,7 @@ describe('botón Al carrito', () => {
   test('el panel no bloquea la app: se minimiza a una pastilla y se vuelve a abrir', async () => {
     const r = await ctx.page.evaluate(async () => {
       let release;
-      window.fetchThroughTab = (u) => new Promise(res => { release = () => res(`<a href="/sell/cart/?remove=${u.split('=')[1]}">x</a>`); });
+      window.fetchThroughTab = (u) => /add=/.test(u) ? new Promise(res => { release = () => res(fakeDiscogs(u)); }) : Promise.resolve(fakeDiscogs(u));
       document.querySelector('#seller-card-tiendaB [data-action="add-to-cart"]').click();
       await new Promise(res => setTimeout(res, 100));
       const panel = document.querySelector('.cart-panel');

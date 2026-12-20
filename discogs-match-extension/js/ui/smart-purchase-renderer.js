@@ -97,16 +97,18 @@ function buildSmartPurchaseOptionCard({ number, theme, label, highlight, data, w
   const name = hasFreeShipping
     ? `<mark class="highlight-matched-text" style="background:#fde047; color:#000000; font-weight:900; padding:1px 6px; text-decoration:underline; text-decoration-color:#ca8a04; text-decoration-thickness:2px;">${escapeHTML(seller.name)}</mark>`
     : escapeHTML(seller.name);
-  const shipping = data.shippingCost === 0 ? `<span class="text-emerald-700">${t('card.free')}</span>` : formatPrice(data.shippingCost, seller.currency);
+  const shipping = data.shippingCost === 0 ? `<span class="text-emerald-700">${t('card.free')}</span>` : formatPrice(data.shippingCost, seller.currency) + shippingNoteHTML(seller, seller.listings);
   const receiptCell = (first, tooltip, title, value, valueClass = 'text-pitch-black') => `
             <div class="${first ? '' : 'border-l border-hairline-light pl-3 '}cursor-help" data-tooltip="${tooltip}" data-tooltip-pos="top">
               <span class="text-[10px] uppercase tracking-wider text-muted-graphite font-semibold block">${title}</span>
               <span class="font-bold text-sm sm:text-base tracking-tight ${valueClass}">${value}</span>
             </div>`;
+  // El ahorro = cada disco solo (envío publicado en la oferta) − todo junto. Es exacto solo si todos los discos
+  // tienen su envío publicado y el pedido junto es el del carrito; si no, lleva "≈".
   const savings = data.estSavings > 0 ? `
           <p class="smart-purchase-savings font-mono text-xs text-emerald-800 font-semibold flex items-center gap-1.5 -mt-2">
             <span class="material-symbols-outlined text-[16px]">savings</span>
-            ${t('smart.savings', { amount: formatPrice(data.estSavings, seller.currency), n: count })}
+            ${t('smart.savings', { amount: formatPrice(data.estSavings, seller.currency), n: count })}${shippingNoteHTML(seller, seller.listings, { estimateOnly: !seller.listings.every(l => knownListingShipping(l) !== null) })}
           </p>` : '';
 
   return `

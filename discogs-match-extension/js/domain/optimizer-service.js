@@ -16,7 +16,8 @@
         return null;
       }
 
-      const calcShipping = shippingCalculator || global.ShippingEngine?.calculateSellerShipping || global.calculateSellerShipping;
+      // calculateSellerShipping de facade.js primero: usa el envío exacto del carrito cuando lo hay.
+      const calcShipping = shippingCalculator || global.calculateSellerShipping || global.ShippingEngine?.calculateSellerShipping;
       const currSvc = global.CurrencyService || {
         getCurrencyRate: (curr) => (global.CURRENCY_MAP?.[curr]?.rate || 1.0)
       };
@@ -131,7 +132,8 @@
     calculateWishlistCompletaStats(filteredSellers, targetReleases, shippingCalculator = null) {
       if (!Array.isArray(filteredSellers) || !Array.isArray(targetReleases)) return null;
 
-      const calcShipping = shippingCalculator || global.ShippingEngine?.calculateSellerShipping || global.calculateSellerShipping;
+      // calculateSellerShipping de facade.js primero: usa el envío exacto del carrito cuando lo hay.
+      const calcShipping = shippingCalculator || global.calculateSellerShipping || global.ShippingEngine?.calculateSellerShipping;
       const currSvc = global.CurrencyService || {
         getCurrencyRate: (curr) => (global.CURRENCY_MAP?.[curr]?.rate || 1.0)
       };
@@ -205,7 +207,8 @@
      */
     consolidatedShippingSavings(seller, shippingCalculator = null) {
       const listings = (seller && seller.listings) || [];
-      const calcShipping = shippingCalculator || global.ShippingEngine?.calculateSellerShipping || global.calculateSellerShipping;
+      // calculateSellerShipping de facade.js primero: usa el envío exacto del carrito cuando lo hay.
+      const calcShipping = shippingCalculator || global.calculateSellerShipping || global.ShippingEngine?.calculateSellerShipping;
       if (listings.length < 2 || typeof calcShipping !== 'function') return 0;
       const separate = listings.reduce((sum, l) => sum + calcShipping(seller, [l]), 0);
       const together = calcShipping(seller, listings);
@@ -271,16 +274,20 @@
 
       const sellerA = topSellersA[0];
       const subtotalA = (sellerA.listings || []).reduce((sum, l) => sum + (l.priceVal || 0), 0);
-      const totalCostA = sellerA.totalPrice || (subtotalA + (sellerA.estimatedShipping || 0));
-      const shippingCostA = Math.max(totalCostA - subtotalA, 0);
+      // El envío de las ofertas que se muestran (pueden ser menos que todas, por filtros), calculado ahora:
+      // así coincide con la nota "exacto"/"estimado" que se dibuja al lado.
+      // En centavos, como lo cobra Discogs (y como el total de cada tienda en parser.js).
+      const shippingOf = (s, fallback) => Math.round((typeof global.calculateSellerShipping === 'function' ? global.calculateSellerShipping(s, s.listings || []) : fallback) * 100) / 100;
+      const shippingCostA = Math.max(shippingOf(sellerA, (sellerA.totalPrice || subtotalA) - subtotalA), 0);
+      const totalCostA = subtotalA + shippingCostA;
       const estSavingsA = OptimizerService.consolidatedShippingSavings(sellerA);
       const coveragePercentA = (((sellerA.listings?.length || 0) / Math.max(totalWantsCount, 1)) * 100).toFixed(2);
       const avgCostPerPieceA = totalCostA / Math.max(sellerA.listings?.length || 1, 1);
 
       const sellerB = topSellersB[0] || topSellersA[1] || topSellersA[0];
       const subtotalB = (sellerB.listings || []).reduce((sum, l) => sum + (l.priceVal || 0), 0);
-      const totalCostB = sellerB.totalPrice || (subtotalB + (sellerB.estimatedShipping || 0));
-      const shippingCostB = Math.max(totalCostB - subtotalB, 0);
+      const shippingCostB = Math.max(shippingOf(sellerB, (sellerB.totalPrice || subtotalB) - subtotalB), 0);
+      const totalCostB = subtotalB + shippingCostB;
       const avgCostPerPieceB = totalCostB / Math.max(sellerB.listings?.length || 1, 1);
       const estSavingsB = sellerB === sellerA ? estSavingsA : OptimizerService.consolidatedShippingSavings(sellerB);
 

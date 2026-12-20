@@ -88,7 +88,8 @@ Comparar la lista de deseos de Discogs del usuario con el marketplace de Discogs
 | `tabs` | Abrir una pestaña de discogs.com (y reusarla) desde la que se leen las páginas del marketplace, y abrir enlaces a discogs.com en pestañas nuevas. |
 | `scripting` | Inyectar en esa pestaña de discogs.com el script que pide las páginas del marketplace, si el content script todavía no cargó. |
 | `declarativeNetRequest` | Enviar el encabezado `Referer: https://www.discogs.com/` en los pedidos de la extensión a discogs.com (imágenes y páginas), que Discogs exige. Regla fija en `rules.json`. |
-| Permiso de host `*.discogs.com`, `api.discogs.com` | Leer la lista de deseos (API de Discogs) y las ofertas, vendedores y envíos del marketplace de Discogs. No se accede a otros sitios. |
+| Permiso de host `*.discogs.com`, `api.discogs.com` | Leer la lista de deseos (API de Discogs) y las ofertas, vendedores y envíos del marketplace de Discogs. |
+| Permiso de host `itunes.apple.com` (nuevo en 1.1.0) | Buscar en el buscador público de iTunes el adelanto de 30 segundos de los temas que no tienen video en Discogs (solo se envían el artista y el título del disco). El buscador no admite pedidos desde una extensión sin este permiso. |
 
 **Código remoto:**
 

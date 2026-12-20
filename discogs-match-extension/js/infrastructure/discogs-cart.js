@@ -15,9 +15,11 @@
  * Qué ya está en el carrito (para no volver a agregarlo; se guarda en localStorage, CART_MEMORY_DAYS):
  * addedIds(storage)        → Set de ids de oferta
  * rememberAdded(ids)       suma los que se agregaron
- * readCart(opts)           → { status: 'ok'|'login'|'error', ids } leyendo la página del carrito de Discogs
+ * readCart(opts)           → { status: 'ok'|'login'|'error', ids, orders } leyendo la página del carrito de Discogs
  *                            (cada oferta del carrito tiene su enlace "?remove=<id>"); con 'ok' se puede
- *                            reemplazar lo recordado: replaceAdded(ids).
+ *                            reemplazar lo recordado: replaceAdded(ids). orders: pedido por tienda con el envío
+ *                            exacto (js/domain/cart-orders.js); country: el país de envío de la cuenta (Discogs
+ *                            calcula el carrito para esa dirección).
  */
 (function (global) {
   'use strict';
@@ -112,12 +114,15 @@
     const fetchText = opts.fetchText || global.fetchThroughTab;
     try {
       const html = String(await fetchText(CART_URL) || '');
-      if (looksLikeLogin(html)) return { status: 'login', ids: [] };
+      if (looksLikeLogin(html)) return { status: 'login', ids: [], orders: [] };
       // Una página casi vacía es un error, no un carrito vacío: no se borra lo recordado.
-      if (html.length < 2000 && !/sell\/cart/i.test(html)) return { status: 'error', ids: [] };
-      return { status: 'ok', ids: [...new Set([...html.matchAll(/sell\/cart\/\?remove=(\d+)/g)].map(m => m[1]))] };
+      if (html.length < 2000 && !/sell\/cart/i.test(html)) return { status: 'error', ids: [], orders: [] };
+      const orders = global.CartOrders ? global.CartOrders.parseCartOrders(html) : [];
+      const account = global.DiscogsAccountCountry;
+      const country = account ? (account.remember(html) || account.remembered()) : '';
+      return { status: 'ok', ids: [...new Set([...html.matchAll(/sell\/cart\/\?remove=(\d+)/g)].map(m => m[1]))], orders, country };
     } catch (e) {
-      return { status: 'error', ids: [] };
+      return { status: 'error', ids: [], orders: [] };
     }
   }
 

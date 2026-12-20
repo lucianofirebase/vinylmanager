@@ -32,7 +32,8 @@
   },
   "host_permissions": [
     "https://*.discogs.com/*",
-    "https://api.discogs.com/*"
+    "https://api.discogs.com/*",
+    "https://itunes.apple.com/*"
   ],
   "content_scripts": [
     {

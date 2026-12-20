@@ -76,7 +76,7 @@ test('recuerda lo agregado, lo reemplaza con el carrito real y olvida lo viejo',
 
 test('readCart: los ids del carrito; sin sesión o con error no inventa un carrito vacío', async () => {
   const page = '<html>' + 'x'.repeat(3000) + cartWith('5') + cartWith('6') + cartWith('5') + '</html>';
-  assert.deepStrictEqual(await DiscogsCart.readCart({ fetchText: async () => page }), { status: 'ok', ids: ['5', '6'] });
+  assert.deepStrictEqual(await DiscogsCart.readCart({ fetchText: async () => page }), { status: 'ok', ids: ['5', '6'], orders: [], country: '' });
   assert.strictEqual((await DiscogsCart.readCart({ fetchText: async () => LOGIN })).status, 'login');
   assert.strictEqual((await DiscogsCart.readCart({ fetchText: async () => '' })).status, 'error');
   assert.strictEqual((await DiscogsCart.readCart({ fetchText: async () => { throw new Error('red'); } })).status, 'error');

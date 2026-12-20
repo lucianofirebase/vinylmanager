@@ -2,6 +2,8 @@
  * Vinyl Stock Manager • Temas de un release para la pre-escucha (js/domain/release-tracks.js)
  * A partir de releases/{id} de la API de Discogs: los videos de YouTube que se pueden embeber,
  * nombrados con la posición del tracklist cuando se reconoce el tema ("A1 Exprés").
+ * apple (opcional): array alineado con el tracklist con la URL del adelanto de Apple Music de cada tema
+ * (js/infrastructure/apple-previews.js); un tema sin video pero con adelanto se escucha con ese audio.
  */
 (function (global) {
   const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -50,36 +52,54 @@
   }
   const label = (t) => [t.position, t.title].filter(Boolean).join(' ');
 
-  function tracksFromRelease(data, extractYouTubeId = global.extractYouTubeId) {
-    const { byTrack, others } = collect(data, extractYouTubeId);
-    return [...[...byTrack.entries()].sort((x, y) => x[0] - y[0]).map(([, t]) => t), ...others];
+  // Temas del tracklist sin video que tienen adelanto de Apple: índice → { audio, title, source }.
+  function appleByTrack(tracklist, byTrack, apple) {
+    const out = new Map();
+    (apple || []).forEach((url, i) => {
+      const t = tracklist[i];
+      if (url && t && t.title && !byTrack.has(i)) out.set(i, { audio: url, title: label(t), source: 'apple' });
+    });
+    return out;
+  }
+
+  function tracksFromRelease(data, extractYouTubeId = global.extractYouTubeId, apple = []) {
+    const { tracklist, byTrack, others } = collect(data, extractYouTubeId);
+    const all = new Map([...byTrack, ...appleByTrack(tracklist, byTrack, apple)]);
+    return [...[...all.entries()].sort((x, y) => x[0] - y[0]).map(([, t]) => t), ...others];
   }
 
   // Temas del tracklist que no tienen video para escuchar (la pre-escucha los muestra como no disponibles).
   // Se saltean los encabezados de lado/sección (type_ 'heading' o 'index').
-  function tracksWithoutVideo(data, extractYouTubeId = global.extractYouTubeId) {
+  function tracksWithoutVideo(data, extractYouTubeId = global.extractYouTubeId, apple = []) {
     const { tracklist, byTrack } = collect(data, extractYouTubeId);
     return tracklist
-      .map((t, i) => (t && t.title && (!t.type_ || t.type_ === 'track') && !byTrack.has(i) ? { title: label(t) } : null))
+      .map((t, i) => (t && t.title && (!t.type_ || t.type_ === 'track') && !byTrack.has(i) && !(apple || [])[i] ? { title: label(t) } : null))
       .filter(Boolean);
   }
 
   // El tracklist completo, para mostrar qué trae el disco (inspector): encabezados de lado/sección como
   // { heading }, y cada tema { position, title, duration, videoId } (videoId: su video para escuchar, o '').
   // Los temas con partes (type_ 'index', ej. una suite) van seguidos de sus partes con sub: true.
-  function fullTracklist(data, extractYouTubeId = global.extractYouTubeId) {
+  function fullTracklist(data, extractYouTubeId = global.extractYouTubeId, apple = []) {
     const { tracklist, byTrack } = collect(data, extractYouTubeId);
     const rows = [];
     tracklist.forEach((t, i) => {
       if (!t || !t.title) return;
       if (t.type_ === 'heading') { rows.push({ heading: t.title }); return; }
       const video = byTrack.get(i);
-      rows.push({ position: t.position || '', title: t.title, duration: t.duration || '', videoId: video ? video.id : '' });
+      const row = { position: t.position || '', title: t.title, duration: t.duration || '', videoId: video ? video.id : '' };
+      if (!video && (apple || [])[i]) row.apple = apple[i];
+      rows.push(row);
       (t.type_ === 'index' ? t.sub_tracks || [] : []).forEach(s => {
         if (s && s.title) rows.push({ position: s.position || '', title: s.title, duration: s.duration || '', videoId: '', sub: true });
       });
     });
     return rows;
+  }
+
+  // ¿Hace falta buscar adelantos de Apple? Solo si algún tema no tiene video.
+  function needsApple(data, extractYouTubeId = global.extractYouTubeId) {
+    return tracksWithoutVideo(data, extractYouTubeId).length > 0;
   }
 
   // Salidas cuando no se puede escuchar acá: buscar el disco en YouTube o abrir su página en Discogs.
@@ -91,7 +111,7 @@
     };
   }
 
-  const ReleaseTracks = { matchTrack, tracksFromRelease, tracksWithoutVideo, fullTracklist, searchLinks };
+  const ReleaseTracks = { matchTrack, tracksFromRelease, tracksWithoutVideo, fullTracklist, needsApple, searchLinks };
   global.ReleaseTracks = ReleaseTracks;
   if (typeof module !== 'undefined' && module.exports) module.exports = ReleaseTracks;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -60,13 +60,54 @@ function syncCartOnce() {
   cartSyncStarted = true;
   setTimeout(async () => {
     try {
-      const cart = await DiscogsCart.readCart();
-      if (cart.status !== 'ok' || cartJobRunning) return;
-      DiscogsCart.replaceAdded(cart.ids);
-      refreshCartButtons();
+      await applyCartFromDiscogs();
     } catch (e) { /* sin carrito leído: queda lo recordado */ }
   }, 0);
 }
+
+// Lee el carrito real: qué ofertas hay (botones "Ya en el carrito") y el envío exacto de cada pedido.
+async function applyCartFromDiscogs() {
+  const cart = await DiscogsCart.readCart();
+  if (cart.status !== 'ok' || cartJobRunning) return false;
+  DiscogsCart.replaceAdded(cart.ids);
+  CartExact.setOrders(cart.orders, cart.country);
+  refreshCartButtons();
+  return true;
+}
+
+// Al lado de un envío: si es el exacto del carrito, o si es un estimado (2 o más discos que no son un pedido
+// del carrito: Discogs no publica cuánto cobra cada tienda por enviarlos juntos). Con un disco, el envío es el
+// que Discogs muestra en la oferta y no lleva nota.
+// opts.estimateOnly: la cifra mezcla otros envíos que no son exactos (lo usa el ahorro de la compra inteligente).
+function shippingNoteHTML(seller, listings, opts = {}) {
+  const list = listings || [];
+  const order = seller && list.length && !opts.estimateOnly ? CartExact.orderFor(seller.name, list) : null;
+  if (order) {
+    return `<span class="ship-note is-exact" data-tooltip="${escapeHTML(t('ship.exactTip', { method: order.method }) + (order.tax > 0 ? ' ' + t('ship.exactTax', { tax: formatPrice(order.tax, order.currency) }) : ''))}" data-tooltip-pos="top">✓ ${escapeHTML(t('ship.exact'))}</span>`;
+  }
+  const single = list.length === 1 && Number(list[0].shippingVal) > 0 && !opts.estimateOnly;
+  if (single || !list.length) return '';
+  return `<span class="ship-note is-est" data-tooltip="${escapeHTML(t('ship.estimateTip'))}" data-tooltip-pos="top">≈ ${escapeHTML(t('ship.estimate'))}</span>`;
+}
+
+// Al volver a la app (por ejemplo, después de cambiar el carrito en Discogs) se lee de nuevo, como mucho
+// una vez por minuto: así "exacto" no queda con un carrito viejo.
+let lastCartRead = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || typeof chrome === 'undefined' || !chrome.tabs || cartJobRunning) return;
+  if (Date.now() - lastCartRead < 60000) return;
+  lastCartRead = Date.now();
+  applyCartFromDiscogs().catch(() => {});
+});
+
+// Cambió el carrito leído: los envíos y totales se vuelven a dibujar con los exactos.
+window.addEventListener('vsm:cart-orders', () => {
+  // Se reagrupa (totales de cada tienda) antes de dibujar: si no, el número sería el estimado viejo.
+  if (typeof state !== 'undefined' && state.groupedSellers && state.groupedSellers.length && typeof renderResults === 'function') {
+    if (typeof groupListingsBySeller === 'function') groupListingsBySeller();
+    renderResults();
+  }
+});
 
 function openDiscogsCart() {
   if (typeof chrome !== 'undefined' && chrome.tabs && chrome.tabs.create) chrome.tabs.create({ url: DiscogsCart.CART_URL });
@@ -145,6 +186,8 @@ async function addSellerToCart(btn) {
     btn.removeAttribute('aria-busy');
     if (labelEl) labelEl.textContent = original;
     refreshCartButtons(); // lo agregado pasa a "Ya en el carrito" en todos los botones
+    // El carrito ya tiene el pedido: se lee el envío exacto que calculó Discogs.
+    if (typeof chrome !== 'undefined' && chrome.tabs) applyCartFromDiscogs().catch(() => {});
   }
 }
 

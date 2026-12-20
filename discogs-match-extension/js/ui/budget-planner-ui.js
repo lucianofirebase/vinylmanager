@@ -85,7 +85,7 @@ function budgetStoreHTML(store) {
               <strong>${escapeHTML(seller.name)}</strong>
               <span class="budget-store__meta">${t('budget.plan.records', { n: store.listings.length })}</span>
             </div>
-            <div class="budget-store__sum">${formatPrice(store.subtotalUSD, 'USD')} + ${shipping} = <strong>${formatPrice(store.totalUSD, 'USD')}</strong></div>
+            <div class="budget-store__sum">${formatPrice(store.subtotalUSD, 'USD')} + ${shipping} = <strong>${formatPrice(store.totalUSD, 'USD')}</strong>${store.shippingUSD < 0.005 ? '' : shippingNoteHTML(seller, store.listings)}</div>
           </div>
           <div class="budget-store__covers">${gallery}</div>
           <div class="budget-store__actions smart-actions">

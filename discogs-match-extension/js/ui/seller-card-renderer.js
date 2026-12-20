@@ -199,6 +199,7 @@ function createSellerCard(seller, idx, ctx) {
             <span class="font-bold text-prada-blue text-xs sm:text-[13px] whitespace-nowrap block">
               ${formatPrice(activeShipping, seller.currency)}${sellerShippingWarning}
             </span>
+            ${shippingNoteHTML(seller, activeListings)}
             ${hasThreshold ? `
               <span class="text-[8.5px] text-blue-700 font-mono font-bold block mt-0.5">${t('card.freeFromShort', { threshold: formatPrice(thresholdAmount, thresholdCurrency) })}</span>
             ` : ''}

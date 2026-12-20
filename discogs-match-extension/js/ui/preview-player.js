@@ -13,16 +13,28 @@
  * En la extensión el video pasa por el puente yt-relay.html (ver buildYouTubeEmbedUrl en modals.js).
  * Si el disco no se puede escuchar (sin videos, error de Discogs, videos bloqueados o que no cargan),
  * la barra muestra un estado vacío con salidas útiles (js/ui/preview-empty.js).
+ * Los temas sin video que tienen adelanto de Apple Music (30 s, getApplePreviews de modals.js) se escuchan
+ * con un <audio> (js/ui/preview-audio.js) en el lugar que les toca en el disco.
  */
 (function () {
   let disc = null;         // { releaseId, title, artist, cover, tracks: null | [{ id, title, failed? }], missing: [{ title }], track: 0 }
   let playing = false;
+  // El inspector pidió pausa mientras la barra cargaba: cuando empiece a sonar, se pausa. Lo suelta el usuario
+  // al tocar la barra o un botón de escuchar.
+  let heldByInspector = false;
   let bar = null;
   let iframe = null;
   let progress = { current: 0, duration: 0 };
   let errorsInARow = 0;     // errores de YouTube seguidos: a los 3 se frena (no saltear todo en silencio)
   let volumeSent = false;   // el volumen se manda una vez por video, cuando YouTube ya responde
-  const volume = createPreviewVolume((func, args) => command(func, args));
+  const audio = createPreviewAudio({
+    onProgress: (current, duration) => { progress = { current, duration }; if (bar) paintProgress(); },
+    onState: (value) => { if (value) errorsInARow = 0; setPlaying(value); },
+    onEnded: () => next(),
+    onError: () => onPlayerError('apple')
+  });
+  const volume = createPreviewVolume((func, args) => { command(func, args); audio.command(func, args); });
+  const isAudio = () => Boolean(disc && disc.tracks && disc.tracks[disc.track] && disc.tracks[disc.track].audio);
   const empty = createPreviewEmpty();
   const tracksByRelease = new Map(); // releaseId → { tracks, missing } ya leídos (no se vuelven a pedir)
   let loadTimer = null;     // si el video no da señales en loadTimeoutMs, se avisa que no carga
@@ -96,6 +108,7 @@
   function command(func, args = []) { post({ event: 'command', func, args, id: 'preview-player', channel: 'widget' }); }
   function seekTo(sec) {
     if (!progress.duration) return;
+    if (isAudio()) return audio.seek(sec);
     command('seekTo', [Math.max(0, Math.min(sec, progress.duration - 1)), true]);
   }
 
@@ -123,7 +136,7 @@
 
   // 100/101/150: ese video no existe o no se puede embeber → se saltea con aviso.
   // Otros (p. ej. 153: YouTube no acepta el sitio que lo embebe) fallan para todos los videos → se frena.
-  const YT_ERRORS = { 2: 'player.yt.invalid', 5: 'player.yt.player', 100: 'player.yt.removed', 101: 'player.yt.notEmbeddable', 150: 'player.yt.notEmbeddable', 153: 'player.yt.site' };
+  const YT_ERRORS = { apple: 'player.appleFailed', 2: 'player.yt.invalid', 5: 'player.yt.player', 100: 'player.yt.removed', 101: 'player.yt.notEmbeddable', 150: 'player.yt.notEmbeddable', 153: 'player.yt.site' };
   function onPlayerError(code) {
     const item = disc;
     const track = item && item.tracks && item.tracks[item.track];
@@ -131,6 +144,7 @@
     track.failed = true;
     errorsInARow++;
     const reason = t(YT_ERRORS[code] || 'player.yt.generic');
+    if (code === 'apple') code = 'Apple';
     setPlaying(false);
     if (item.tracks.every(tr => tr.failed)) return showEmpty('all-failed', reason);
     if (errorsInARow >= 3) return showEmpty('stopped', t('player.reasonCode', { reason, code }));
@@ -148,6 +162,7 @@
     if (!item || !bar) return;
     clearTimeout(loadTimer);
     setPlaying(false);
+    audio.stop();
     if (item.tracks && item.tracks.length) command('pauseVideo');
     else {
       if (iframe.getAttribute('src')) iframe.src = 'about:blank'; // que no siga sonando el disco anterior
@@ -164,6 +179,10 @@
   }
 
   function setPlaying(value) {
+    if (value && heldByInspector) {
+      if (isAudio()) audio.pause(); else command('pauseVideo');
+      value = false;
+    }
     playing = value;
     if (!bar) return;
     const btn = $('[data-pp="toggle"]');
@@ -194,7 +213,9 @@
       if (disc !== item) return; // cambió mientras esperaba
       // Sin respuesta no se guarda nada: "Reintentar" vuelve a consultar.
       if (!data) return showEmpty(navigator.onLine === false ? 'offline' : 'api-error');
-      const found = { tracks: ReleaseTracks.tracksFromRelease(data, extractYouTubeId), missing: ReleaseTracks.tracksWithoutVideo(data, extractYouTubeId) };
+      const apple = await getApplePreviews(item.releaseId, data);
+      if (disc !== item) return;
+      const found = { tracks: ReleaseTracks.tracksFromRelease(data, extractYouTubeId, apple), missing: ReleaseTracks.tracksWithoutVideo(data, extractYouTubeId, apple) };
       tracksByRelease.set(item.releaseId, found);
       Object.assign(item, found);
       if (!item.cover && data.thumb) item.cover = data.thumb;
@@ -203,6 +224,15 @@
     if (!track) return showEmpty('no-videos');
     progress = { current: 0, duration: 0 };
     paintProgress();
+    bar.classList.toggle('is-audio', Boolean(track.audio));
+    $('.preview-player__video').style.backgroundImage = track.audio && item.cover ? `url("${String(item.cover).replace(/"/g, '%22')}")` : '';
+    if (track.audio) {
+      if (iframe.getAttribute('src') && iframe.getAttribute('src') !== 'about:blank') iframe.src = 'about:blank';
+      audio.play(track.audio);
+      setPlaying(true);
+      return paintInfo();
+    }
+    audio.stop();
     volumeSent = false;
     iframe.src = buildYouTubeEmbedUrl(track.id);
     const at = item.track;
@@ -218,7 +248,8 @@
     const isEmpty = Boolean(empty.reasonOf(bar));
     $('.preview-player__title').textContent = !isEmpty && track && track.title ? track.title : [item.artist, item.title].filter(Boolean).join(' — ');
     $('.preview-player__meta').textContent = status ||
-      [`${item.artist ? item.artist + ' — ' : ''}${item.title}`, item.tracks ? t('player.trackOf', { i: item.track + 1, n: item.tracks.length }) : ''].filter(Boolean).join(' · ');
+      [`${item.artist ? item.artist + ' — ' : ''}${item.title}`, item.tracks ? t('player.trackOf', { i: item.track + 1, n: item.tracks.length }) : '',
+        !isEmpty && track && track.audio ? t('player.applePreview') : ''].filter(Boolean).join(' · ');
     $('.preview-player__count').textContent = String(item.tracks ? item.tracks.length : 0);
     $('.preview-player__queue-btn').hidden = item.tracks ? !item.tracks.length : Boolean(empty.reasonOf(bar));
     paintTracks();
@@ -234,7 +265,7 @@
       <li class="${i === disc.track ? 'is-current' : ''}${tr.failed ? ' is-failed' : ''}">
         <button type="button" data-pp-jump="${i}"${i === disc.track ? ' aria-current="true"' : ''}${tr.failed ? ' disabled' : ''}>
           <span class="preview-player__queue-title">${escapeHTML(tr.title || t('player.trackN', { i: i + 1 }))}</span>
-          ${tr.failed ? note(t('player.unavailable')) : ''}
+          ${tr.failed ? note(t('player.unavailable')) : tr.audio ? note(t('player.appleTag')) : ''}
         </button>
       </li>`);
     if (missing.length) {
@@ -254,6 +285,7 @@
     // Último tema: se queda en el disco (se escucha disco por disco).
     setPlaying(false);
     if (iframe) command('pauseVideo');
+    audio.pause();
     if (item && item.tracks && item.tracks.length) paintInfo(t('player.end'));
   }
 
@@ -265,6 +297,7 @@
 
   function stop() {
     disc = null;
+    audio.stop();
     clearTimeout(loadTimer);
     if (bar) { bar.remove(); bar = null; iframe = null; }
     document.body.classList.remove('has-preview-player');
@@ -280,12 +313,18 @@
 
   function onBarClick(e) {
     const jump = e.target.closest('[data-pp-jump]');
-    if (jump && disc) { errorsInARow = 0; disc.track = +jump.getAttribute('data-pp-jump'); return playCurrent(); }
+    if (jump && disc) {
+      heldByInspector = false;
+      if (typeof stopInspectorAudio === 'function') stopInspectorAudio();
+      errorsInARow = 0; disc.track = +jump.getAttribute('data-pp-jump'); return playCurrent();
+    }
     const el = e.target.closest('[data-pp]');
     if (!el) return;
+    heldByInspector = false;
+    if (typeof stopInspectorAudio === 'function' && el.getAttribute('data-pp') !== 'toggle') stopInspectorAudio();
     const action = el.getAttribute('data-pp');
     if (action === 'next' || action === 'prev') errorsInARow = 0; // el usuario retoma a mano
-    if (action === 'toggle') { command(playing ? 'pauseVideo' : 'playVideo'); setPlaying(!playing); }
+    if (action === 'toggle') togglePlay();
     if (action === 'next') next();
     if (action === 'prev') prev();
     if (action === 'close') stop();
@@ -297,6 +336,15 @@
     }
   }
 
+  function togglePlay() {
+    heldByInspector = false;
+    // Al reanudar la barra se corta el adelanto del inspector: nunca suenan dos cosas.
+    if (!playing && typeof stopInspectorAudio === 'function') stopInspectorAudio();
+    if (isAudio()) { if (playing) audio.pause(); else audio.resume(); }
+    else command(playing ? 'pauseVideo' : 'playVideo');
+    setPlaying(!playing);
+  }
+
   // Pone a sonar un disco desde su primer tema. Si es el disco que ya suena, alterna pausa.
   function start(item) {
     if (!item) return;
@@ -304,10 +352,9 @@
       showToast(t('player.scanLock'), 'info', 3500);
       return;
     }
-    if (disc && disc.releaseId === item.releaseId) {
-      command(playing ? 'pauseVideo' : 'playVideo');
-      return setPlaying(!playing);
-    }
+    if (typeof stopInspectorAudio === 'function') stopInspectorAudio();
+    heldByInspector = false;
+    if (disc && disc.releaseId === item.releaseId) return togglePlay();
     build();
     document.body.classList.add('has-preview-player');
     errorsInARow = 0;
@@ -342,8 +389,16 @@
     start(itemFromButton(btn));
   }, true);
 
+  // Pausa sin cerrar la barra (lo usa el inspector al poner su propio audio, para que no suenen dos cosas).
+  // Si todavía está cargando (no suena aún), queda en espera y se pausa apenas empiece.
+  function pause() {
+    if (!disc) return;
+    if (playing) togglePlay();
+    heldByInspector = true;
+  }
+
   window.PreviewPlayer = {
-    start, next, prev, stop, volume,
+    start, next, prev, stop, pause, volume,
     get disc() { return disc; },
     get loadTimeoutMs() { return loadTimeoutMs; }, set loadTimeoutMs(ms) { loadTimeoutMs = ms; } // los tests lo acortan
   };

@@ -921,7 +921,8 @@ async function openQuickInspector(sellerName, releaseId, listingId = null) {
 
   // La lista de temas es la del disco anterior hasta que llegan los detalles de este.
   const tracklistBox = document.getElementById('inspector-tracklist');
-  if (tracklistBox) tracklistBox.hidden = true;
+  if (tracklistBox) { tracklistBox.hidden = true; tracklistBox.dataset.releaseId = ''; }
+  stopInspectorAudio();
 
   // Open modal smoothly
   modal.style.display = 'flex';
@@ -955,21 +956,53 @@ function playInspectorVideo(videoId, title) {
 
   if (nowPlaying) nowPlaying.textContent = title;
   if (placeholder) placeholder.style.display = 'none';
+  stopInspectorAudio();
 
   if (iframe && videoId) {
     iframe.src = buildYouTubeEmbedUrl(videoId);
   }
+  markInspectorTrack(row => !!videoId && row.dataset.videoId === videoId);
+}
+
+function markInspectorTrack(isCurrent) {
   document.querySelectorAll('#inspector-tracklist .tracklist-box__row').forEach(row => {
-    row.classList.toggle('is-playing', !!videoId && row.dataset.videoId === videoId);
+    row.classList.toggle('is-playing', isCurrent(row));
   });
+}
+
+// Adelanto de Apple Music (30 s) de un tema sin video: suena con un <audio>; el reproductor de YouTube se
+// vacía y su recuadro avisa qué se está escuchando.
+let inspectorAudio = null;
+function playInspectorAudio(url, title) {
+  const iframe = document.getElementById('inspector-youtube-iframe');
+  const placeholder = document.getElementById('inspector-player-placeholder');
+  const nowPlaying = document.getElementById('inspector-now-playing');
+  if (iframe) iframe.src = '';
+  if (placeholder) {
+    placeholder.style.display = 'flex';
+    placeholder.innerHTML = `
+      <span class="material-symbols-outlined text-4xl text-prada-red">graphic_eq</span>
+      <span class="text-xs uppercase font-mono font-bold tracking-wider">${escapeHTML(title)}</span>
+      <span class="text-[10px] text-muted-graphite font-sans">${escapeHTML(t('player.applePreview'))}</span>`;
+  }
+  if (nowPlaying) nowPlaying.textContent = title + ' · ' + t('player.applePreview');
+  if (window.PreviewPlayer) window.PreviewPlayer.pause();
+  if (!inspectorAudio) inspectorAudio = new Audio();
+  inspectorAudio.src = url;
+  const p = inspectorAudio.play();
+  if (p && p.catch) p.catch(() => {});
+  markInspectorTrack(row => row.dataset.audio === url);
+}
+function stopInspectorAudio() {
+  if (inspectorAudio) { inspectorAudio.pause(); inspectorAudio.removeAttribute('src'); }
 }
 
 // Lista de temas del disco: qué trae de verdad, aunque no todos tengan video para escuchar.
 // Los que tienen video se pueden tocar para escucharlos en el inspector.
-function renderInspectorTracklist(releaseData) {
+function renderInspectorTracklist(releaseData, apple = []) {
   const box = document.getElementById('inspector-tracklist');
   if (!box) return;
-  const rows = releaseData ? ReleaseTracks.fullTracklist(releaseData, extractYouTubeId) : [];
+  const rows = releaseData ? ReleaseTracks.fullTracklist(releaseData, extractYouTubeId, apple) : [];
   const tracks = rows.filter(r => !r.heading && !r.sub);
   if (!tracks.length) { box.hidden = true; return; }
   box.querySelector('.tracklist-box__count').textContent = '(' + I18n.formatNumber(tracks.length) + ')';
@@ -980,6 +1013,10 @@ function renderInspectorTracklist(releaseData) {
         <span class="tracklist-box__name">${escapeHTML(r.title)}</span>
         <span class="tracklist-box__dur">${escapeHTML(r.duration)}</span>`;
     const cls = 'tracklist-box__row' + (r.sub ? ' is-sub' : '');
+    if (r.apple) {
+      return `<li><button type="button" class="${cls}" data-audio="${escapeHTML(r.apple)}" data-video-title="${escapeHTML(label)}" aria-label="${escapeHTML(t('tracklist.playApple', { track: label }))}" data-tooltip="${escapeHTML(t('tracklist.appleTip'))}" data-tooltip-pos="top">
+        <span class="material-symbols-outlined tracklist-box__icon" aria-hidden="true">play_arrow</span>${inner}<span class="tracklist-box__apple">${escapeHTML(t('player.appleTag'))}</span></button></li>`;
+    }
     if (!r.videoId) {
       return `<li><div class="${cls}" data-tooltip="${escapeHTML(t('tracklist.noVideo'))}" data-tooltip-pos="top">
         <span class="material-symbols-outlined tracklist-box__icon is-off" aria-hidden="true">music_off</span>${inner}</div></li>`;
@@ -992,7 +1029,8 @@ function renderInspectorTracklist(releaseData) {
 
 document.addEventListener('click', (e) => {
   const row = e.target.closest('#inspector-tracklist button.tracklist-box__row');
-  if (row) playInspectorVideo(row.dataset.videoId, row.dataset.videoTitle);
+  if (row && row.dataset.audio) playInspectorAudio(row.dataset.audio, row.dataset.videoTitle);
+  else if (row) playInspectorVideo(row.dataset.videoId, row.dataset.videoTitle);
 });
 
 function renderInspectorGenres(genres = [], styles = []) {
@@ -1045,6 +1083,21 @@ async function getReleaseDetails(releaseId) {
   return releaseData || null;
 }
 
+// Adelantos de Apple Music de los temas sin video (js/infrastructure/apple-previews.js), alineados con el
+// tracklist. Solo se buscan si algún tema no tiene video. Los usan la pre-escucha y el inspector.
+const applePreviewsCache = new Map();
+async function getApplePreviews(releaseId, releaseData) {
+  const tracklist = (releaseData && releaseData.tracklist) || [];
+  if (!tracklist.length || !ReleaseTracks.needsApple(releaseData, extractYouTubeId)) return tracklist.map(() => '');
+  const key = String(releaseId);
+  if (!applePreviewsCache.has(key)) {
+    const artist = releaseData.artists_sort || ((releaseData.artists || [])[0] || {}).name || '';
+    applePreviewsCache.set(key, ApplePreviews.find({ releaseId: key, artist, title: releaseData.title, tracklist })
+      .catch(() => tracklist.map(() => '')));
+  }
+  return applePreviewsCache.get(key);
+}
+
 async function loadReleaseAudioAndGenres(releaseId, artist, title) {
   if (!releaseId) return;
 
@@ -1055,6 +1108,14 @@ async function loadReleaseAudioAndGenres(releaseId, artist, title) {
     renderInspectorGenres(releaseData.genres, releaseData.styles);
   }
   renderInspectorTracklist(releaseData);
+  // Los temas sin video se buscan en Apple Music; al llegar, la lista se vuelve a dibujar (si sigue este disco).
+  if (releaseData) {
+    const box = document.getElementById('inspector-tracklist');
+    if (box) box.dataset.releaseId = String(releaseId);
+    getApplePreviews(releaseId, releaseData).then(apple => {
+      if (box && box.dataset.releaseId === String(releaseId) && apple.some(Boolean)) renderInspectorTracklist(releaseData, apple);
+    });
+  }
 
   // Process Videos
   const iframe = document.getElementById('inspector-youtube-iframe');
@@ -1133,6 +1194,7 @@ function closeQuickInspector() {
     modal.style.display = 'none';
   }
   // Stop YouTube audio immediately
+  stopInspectorAudio();
   const iframe = document.getElementById('inspector-youtube-iframe');
   if (iframe) {
     iframe.src = '';

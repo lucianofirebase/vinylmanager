@@ -260,3 +260,17 @@ div.tracklist-box__row .tracklist-box__name { color: var(--muted-graphite); }
 .tracklist-box__pos { font: 700 10px/1.2 "JetBrains Mono", monospace; color: var(--muted-graphite); }
 .tracklist-box__name { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tracklist-box__dur { font: 10px/1.2 "JetBrains Mono", monospace; color: var(--muted-graphite); }
+/* Tema sin video que se escucha con el adelanto de Apple Music */
+.tracklist-box__row:has(.tracklist-box__apple) { grid-template-columns: 18px 34px 1fr auto auto; }
+.tracklist-box__apple {
+  padding: 1px 5px; border: 1px solid var(--hairline-dark); color: var(--muted-graphite);
+  font: 700 8px/1.3 "JetBrains Mono", monospace; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
+}
+
+/* Nota junto a un envío (js/ui/cart-button.js: shippingNoteHTML): exacto del carrito o estimado. */
+.ship-note {
+  display: inline-block; margin-left: 6px; padding: 1px 5px; border: 1px solid currentColor; cursor: help;
+  font: 700 9px/1.3 "JetBrains Mono", monospace; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; vertical-align: middle;
+}
+.ship-note.is-exact { color: var(--prada-emerald); background: var(--prada-emerald-bg); }
+.ship-note.is-est { color: var(--muted-graphite); border-style: dashed; }

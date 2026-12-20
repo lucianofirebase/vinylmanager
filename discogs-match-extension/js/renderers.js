@@ -607,7 +607,7 @@ function buildSellerListingRowsHtml(activeListings, seller, priorityIds, searchQ
         <div class="col-span-2 text-right font-mono text-[11px]">
           ${knownListingShipping(list) !== null
             ? `<span class="text-muted-graphite line-through text-[10px] block" data-tooltip="${t('row.shipKnownTip')}" data-tooltip-pos="top">${formatPrice(knownListingShipping(list), list.currency)}</span>`
-            : `<span class="text-muted-graphite line-through text-[10px] block" data-tooltip="${t('row.shipEstTip')}" data-tooltip-pos="top">≈ ${formatPrice(calculateSellerShipping(seller, [list]), seller.currency)}</span>`}
+            : `<span class="text-muted-graphite line-through text-[10px] block" data-tooltip="${t('row.shipEstTip')}" data-tooltip-pos="top">≈ ${formatPrice(ShippingEngine.calculateSellerShipping(seller, [list]), seller.currency)}</span>`}
           <span class="font-bold text-prada-emerald block" data-tooltip="${t('row.bundleTip')}" data-tooltip-pos="top">${t('row.bundle')} ${formatPrice(bundleItemShipping, seller.currency)}</span>
         </div>
         <div class="col-span-2 flex justify-center gap-1">

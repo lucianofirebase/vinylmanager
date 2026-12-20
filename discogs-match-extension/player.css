@@ -16,6 +16,9 @@ body.has-preview-player .main-content { padding-bottom: 72px; }
 
 .preview-player__video { width: 80px; height: 45px; flex-shrink: 0; background: #000; overflow: hidden; }
 .preview-player__video iframe { width: 100%; height: 100%; border: 0; display: block; }
+/* Adelanto de Apple Music (js/ui/preview-audio.js): sin video, se ve la tapa del disco */
+.preview-player.is-audio .preview-player__video { background-position: center; background-size: cover; }
+.preview-player.is-audio .preview-player__video iframe { visibility: hidden; }
 
 .preview-player__info { min-width: 0; flex: 1 1 220px; }
 .preview-player__title { font-family: 'Inter', system-ui, sans-serif; font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -30,7 +30,15 @@ describe('Noir sin superficies claras', () => {
           groupListingsBySeller();
           (0, eval)('(' + src + ')')();
         }, show.toString());
-        await ctx.page.waitForTimeout(400);
+        // El cambio de tema tiene transiciones de color: se espera a que terminen (no un tiempo fijo, que con la
+        // máquina cargada no alcanza).
+        await ctx.page.evaluate(async () => {
+          await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+          // Solo las transiciones (las animaciones que se repiten sin fin, como los spinners, no terminan nunca).
+          const transitions = document.getAnimations().filter(a => typeof CSSTransition !== 'undefined' && a instanceof CSSTransition);
+          await Promise.race([Promise.all(transitions.map(a => a.finished.catch(() => {}))), new Promise(r => setTimeout(r, 3000))]);
+        });
+        await ctx.page.waitForTimeout(100);
         const light = await ctx.page.evaluate(() => {
           const parse = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(',').map(Number); return { r: p[0], g: p[1], b: p[2], a: p[3] === undefined ? 1 : p[3] }; };
           const lum = ({ r, g, b }) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;

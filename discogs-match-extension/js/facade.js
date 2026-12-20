@@ -19,8 +19,21 @@
 
   // 2. Shipping & ASP APIs
   if (global.ShippingEngine) {
-    global.calculateSellerShipping = (seller, listingsList) =>
-      global.ShippingEngine.calculateSellerShipping(seller, listingsList);
+    // Si esas ofertas son exactamente un pedido del carrito de Discogs, el envío es el exacto del carrito
+    // (js/infrastructure/cart-exact.js); si no, el cálculo de ShippingEngine (estimado con 2 o más discos).
+    if (global.CartExact) {
+      // El mismo país que usan las tarjetas (el selector "buyer-country"; si no está, el del estado).
+      global.CartExact.configure({
+        buyerCountry: () => {
+          const el = global.document && global.document.getElementById('buyer-country');
+          return (el && el.value) || (typeof state !== 'undefined' && state.buyerCountry) || '';
+        }
+      });
+    }
+    global.calculateSellerShipping = (seller, listingsList) => {
+      const exact = global.CartExact ? global.CartExact.shippingFor(seller, listingsList) : null;
+      return exact != null ? exact : global.ShippingEngine.calculateSellerShipping(seller, listingsList);
+    };
     global.parseShippingPoliciesJson = (data, buyerCountryVal) =>
       global.ShippingEngine.parseShippingPoliciesJson(data, buyerCountryVal);
     global.parseFreeShippingThresholds = (fullRowText, currency, buyerCountryVal, sellerShipsFrom) =>
