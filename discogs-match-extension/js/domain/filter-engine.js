@@ -47,6 +47,23 @@ class FilterEngine {
   }
 
   /**
+   * Por disco, la copia más barata que cumple el estado mínimo, entre todas las copias de la tienda
+   * (seller.allCopies; sin ese dato, las de seller.listings). En el orden de seller.listings.
+   */
+  cheapestAcceptedCopies(seller, minCondRank) {
+    const pool = Array.isArray(seller.allCopies) ? seller.allCopies : (seller.listings || []);
+    const best = new Map();
+    pool.forEach(l => {
+      if (!l || this.getConditionRank(l.mediaCondition) < minCondRank) return;
+      const key = String(l.releaseId);
+      const prev = best.get(key);
+      if (!prev || (Number(l.priceVal) || 0) < (Number(prev.priceVal) || 0)) best.set(key, l);
+    });
+    const order = (seller.listings || []).map(l => String(l && l.releaseId));
+    return [...best.values()].sort((a, b) => order.indexOf(String(a.releaseId)) - order.indexOf(String(b.releaseId)));
+  }
+
+  /**
    * Filtra vendedores para la grilla de resultados. Es la lógica que usa renderResults
    * (movida desde renderers.js en la etapa 3.1, sin cambios de comportamiento).
    * Muta cada vendedor: displayListings y, desde el caché de ASP, aspBannerThreshold/freeShippingThreshold.
@@ -62,7 +79,7 @@ class FilterEngine {
     return sellers.filter(seller => {
       // Filter listings matching min condition requirement
       const validListings = minCondRank > 0
-        ? seller.listings.filter(l => this.getConditionRank(l.mediaCondition) >= minCondRank)
+        ? this.cheapestAcceptedCopies(seller, minCondRank)
         : seller.listings;
 
       seller.displayListings = validListings;

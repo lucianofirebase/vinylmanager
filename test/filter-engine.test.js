@@ -65,3 +65,14 @@ describe('FilterEngine.sortSellers', () => {
     assert.deepStrictEqual(names(order), ['listo-grande', 'listo-chico', 'eur', 'cerca', 'lejos', 'sin-umbral']);
   });
 });
+
+test('estado mínimo: si la copia más barata no lo cumple, se usa otra copia del mismo disco que sí', () => {
+  const vg = { releaseId: 935225, mediaCondition: 'VG', priceVal: 3.99 };
+  const vgPlus = { releaseId: 935225, mediaCondition: 'VG+', priceVal: 4.99 };
+  const otro = { releaseId: 1, mediaCondition: 'M', priceVal: 10 };
+  const soloVg = { releaseId: 2, mediaCondition: 'VG', priceVal: 5 };
+  const seller = { name: 'hhv', rating: 100, shipsFrom: 'Germany', listings: [otro, vg, soloVg], allCopies: [otro, vg, vgPlus, soloVg] };
+  const out = FilterEngine.applyFilters([seller], { minMatches: 1, minRating: 0, minCondRank: FilterEngine.getConditionRank('VG+') });
+  assert.strictEqual(out.length, 1);
+  assert.deepStrictEqual(seller.displayListings, [otro, vgPlus]);
+});

@@ -162,6 +162,12 @@ function groupListingsBySeller() {
       }
     }
     
+    // Todas las copias, también las repetidas: el filtro de estado elige la más barata que lo cumple
+    // (FilterEngine). Sin esto, con una copia VG a €3,99 y otra VG+ a €4,99 del mismo disco, "VG+ o superior"
+    // sacaba el disco entero.
+    if (!sellersMap[sName].allCopies) sellersMap[sName].allCopies = [];
+    sellersMap[sName].allCopies.push(listing);
+
     // Avoid double listings of same release by same seller (keep cheapest copy)
     const existing = sellersMap[sName].listings.find(l => l && String(l.releaseId) === String(listing.releaseId));
     if (existing) {

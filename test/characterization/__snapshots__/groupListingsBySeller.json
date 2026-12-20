@@ -51,6 +51,45 @@
         }
       }
     ],
+    "allCopies": [
+      {
+        "releaseId": 1,
+        "sellerName": "vinylhaus",
+        "shipsFrom": "Germany",
+        "priceVal": 42,
+        "currency": "EUR",
+        "rating": 99.6,
+        "ratingCount": 12345
+      },
+      {
+        "releaseId": 2,
+        "sellerName": "vinylhaus",
+        "shipsFrom": "Germany",
+        "priceVal": 30,
+        "currency": "EUR"
+      },
+      {
+        "releaseId": 2,
+        "sellerName": "vinylhaus",
+        "shipsFrom": "Germany",
+        "priceVal": 25,
+        "currency": "EUR"
+      },
+      {
+        "releaseId": 3,
+        "sellerName": "vinylhaus",
+        "shipsFrom": "Germany",
+        "priceVal": 15,
+        "currency": "EUR",
+        "thresholds": {
+          "aspBannerThreshold": {
+            "amount": 80,
+            "currency": "EUR",
+            "raw": "free shipping on orders over €80"
+          }
+        }
+      }
+    ],
     "isDomestic": false,
     "isEUToEU": false,
     "matchCount": 3,
@@ -73,6 +112,15 @@
     "officialShippingPrice": null,
     "officialShippingCurrency": null,
     "listings": [
+      {
+        "releaseId": 5,
+        "sellerName": "  ",
+        "shipsFrom": "",
+        "priceVal": 0,
+        "currency": "USD"
+      }
+    ],
+    "allCopies": [
       {
         "releaseId": 5,
         "sellerName": "  ",
@@ -111,6 +159,15 @@
         "currency": "USD"
       }
     ],
+    "allCopies": [
+      {
+        "releaseId": 4,
+        "sellerName": "tokyo_jazz",
+        "shipsFrom": "Japan",
+        "priceVal": 50,
+        "currency": "USD"
+      }
+    ],
     "isDomestic": false,
     "isEUToEU": false,
     "matchCount": 1,
@@ -133,6 +190,16 @@
     "officialShippingPrice": null,
     "officialShippingCurrency": null,
     "listings": [
+      {
+        "releaseId": 1,
+        "sellerName": "montevideo_discos",
+        "shipsFrom": "Uruguay",
+        "priceVal": 1250,
+        "currency": "UYU",
+        "isDirectFree": true
+      }
+    ],
+    "allCopies": [
       {
         "releaseId": 1,
         "sellerName": "montevideo_discos",
