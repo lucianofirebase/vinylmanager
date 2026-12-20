@@ -164,6 +164,8 @@ function renderBudgetResults() {
     return;
   }
   box.innerHTML = notesHTML + `<div class="budget-plans">${plans.map((p, i) => budgetPlanHTML(p, i, budgetUSD)).join('')}</div>`;
+  // Las tiendas de estas compras necesitan su tabla de envío (al llegar, se recalcula y se redibuja).
+  requestSellerShippingPolicies(plans.flatMap(p => p.stores.map(s => s.seller.name)));
 }
 
 function bindBudgetPlanner(root) {

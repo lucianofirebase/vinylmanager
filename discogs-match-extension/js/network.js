@@ -114,11 +114,14 @@ async function getOrCreateProxyTab() {
   // 1. If user already has any Discogs tab open, use it directly (0 new tabs opened!)
   try {
     const existingTabs = await new Promise((resolve) => {
-      chrome.tabs.query({ url: "*://*.discogs.com/*" }, (result) => resolve(result || []));
+      chrome.tabs.query({ url: "https://www.discogs.com/*" }, (result) => resolve(result || []));
     });
-    if (existingTabs.length > 0) {
-      console.log(`[ProxyFetch] Usando pestaña Discogs abierta del usuario (ID: ${existingTabs[0].id})`);
-      return existingTabs[0];
+    // Solo una pestaña ya cargada y despierta: en una dormida, a medio cargar o con una página de error,
+    // Chrome no deja hablar con la página ("Receiving end does not exist" / "Cannot access contents").
+    const usable = existingTabs.find(t => t.status === 'complete' && !t.discarded && !t.frozen);
+    if (usable) {
+      console.log(`[ProxyFetch] Usando pestaña Discogs abierta del usuario (ID: ${usable.id})`);
+      return usable;
     }
   } catch (e) {}
 

@@ -72,6 +72,12 @@
       ],
       [
         [
+          "ny_records"
+        ],
+        "Uruguay"
+      ],
+      [
+        [
           "ny_records",
           "vinylhaus"
         ],
@@ -256,6 +262,12 @@
           "ny_records"
         ],
         "Uruguay"
+      ],
+      [
+        [
+          "ny_records"
+        ],
+        "Uruguay"
       ]
     ],
     "radar": [
@@ -408,6 +420,12 @@
           "ny_records",
           "london_wax",
           "madrid_vinilos"
+        ],
+        "Uruguay"
+      ],
+      [
+        [
+          "vinylhaus"
         ],
         "Uruguay"
       ],
@@ -605,6 +623,12 @@
       ]
     ],
     "policies": [
+      [
+        [
+          "vinylhaus"
+        ],
+        "Uruguay"
+      ],
       [
         [
           "vinylhaus",

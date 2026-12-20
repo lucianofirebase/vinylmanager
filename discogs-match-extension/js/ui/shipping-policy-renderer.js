@@ -277,9 +277,18 @@ function onShippingBadgesVisible(entries) {
       names.add(entry.target.id.replace('shipping-policy-badge-', ''));
     }
   }
-  if (names.size === 0) return;
-  names.forEach(n => requestedPolicySellers.add(n));
-  loadSellerShippingPolicies((state.groupedSellers || []).filter(s => names.has(s.name)), currentPolicyCountry());
+  requestSellerShippingPolicies(names);
+}
+
+// Pide ya la política (y su tabla de envío) de esas tiendas, aunque su tarjeta no esté en pantalla: las usan
+// el presupuesto y la compra inteligente. Solo las que todavía no la tienen para el país (si no, nada).
+function requestSellerShippingPolicies(names) {
+  const country = currentPolicyCountry();
+  const wanted = new Set(names);
+  const sellers = (state.groupedSellers || []).filter(s => wanted.has(s.name) && !resolveSellerShippingPolicy(s, country));
+  if (sellers.length === 0) return;
+  sellers.forEach(s => requestedPolicySellers.add(s.name));
+  loadSellerShippingPolicies(sellers, country);
 }
 
 function watchShippingPolicyBadges(cards) {

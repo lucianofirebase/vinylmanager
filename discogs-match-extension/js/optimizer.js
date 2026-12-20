@@ -16,6 +16,8 @@ function renderSmartPurchase(filteredSellers) {
   // no todas las del vendedor. Copia superficial: no se toca el vendedor original.
   const visibleSellers = filteredSellers.map(s => (s.displayListings ? { ...s, listings: s.displayListings, forSaleTotal: s.listings.length } : s));
   const candidates = OptimizerService.calculateSmartPurchaseCandidates(visibleSellers, targetReleases, state.wants.length);
+  // Las tiendas recomendadas necesitan su tabla de envío aunque su tarjeta no esté en pantalla.
+  if (candidates) requestSellerShippingPolicies([candidates.sellerA, candidates.sellerB].filter(Boolean).map(c => c.seller.name));
   // "¿Cuánto querés gastar?": las compras que entran en el presupuesto, con las mismas tiendas y discos.
   updateBudgetPlanner(candidates ? visibleSellers : [], targetReleases);
   if (!candidates) {
