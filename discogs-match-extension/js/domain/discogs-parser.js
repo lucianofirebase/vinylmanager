@@ -42,6 +42,9 @@
     return null;
   }
 
+  // "Sin gastos de envío adicionales" (la tienda ya tiene un pedido tuyo en el carrito), en los idiomas de Discogs.
+  const NO_EXTRA_SHIPPING = /sin gastos de env[ií]o adicionales|no (?:additional|extra) shipping|keine zus[äa]tzlichen versandkosten|sans frais (?:de port|d['’]exp[ée]dition|de livraison) suppl[ée]mentaires/i;
+
   const DiscogsParser = {
     gradeFromText,
 
@@ -562,8 +565,14 @@
           let shippingVal = 0;
           let isShippingEstimated = false;
           let isDirectFree = false;
+          // Con discos de esa tienda en el carrito, Discogs muestra "+sin gastos de envío adicionales" en vez del
+          // envío: la tienda envía y el costo va en ese pedido. No es "envío desconocido" (antes la tienda entera
+          // quedaba como estimada y el filtro "Envía a mi país" la sacaba de los resultados).
+          const shipsWithCartOrder = NO_EXTRA_SHIPPING.test(shippingText);
 
-          if (shippingText) {
+          if (shipsWithCartOrder) {
+            shippingVal = 0;
+          } else if (shippingText) {
             const upperShipping = shippingText.toUpperCase();
             const hasDigits = /\d/.test(shippingText);
             const hasCondition = /(?:pedidos|orders|over|ab\s+\d|desde|partir|compras|solo|nur|only|domestic|innerhalb)/i.test(shippingText);
@@ -634,6 +643,7 @@
             currency,
             isShippingEstimated,
             isDirectFree,
+            shipsWithCartOrder,
             freeShippingThreshold,
             thresholds: parsedThresholds,
             mediaCondition,
