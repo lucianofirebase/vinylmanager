@@ -9,7 +9,8 @@
  *    Discogs por formato (GRAMS_PER_UNIT; dato del foro de Discogs, no oficial). Comprobado con un carrito
  *    real: 5 vinilos = 251–1250 g y 11 vinilos = 2251–4750 g de la tabla de esa tienda.
  *  - en las tablas por cantidad, cada disco "cuenta como" N según el vendedor (por defecto, un 2×LP cuenta 2).
- * Un disco sin peso de referencia (7", 10", casete) no se suma: el resultado es un piso (partial). Si algo más
+ *    7": 60 g (misma tabla del foro). Comprobado con un carrito real: un 7" solo de hhv cayó en el tramo ≤ 250 g.
+ * Un disco sin peso de referencia (10", casete) no se suma: el resultado es un piso (partial). Si algo más
  * no se puede saber (métodos solo para ciertos formatos), ese método no se usa; si no queda ninguno, null (la app usa su cálculo de siempre).
  *
  * mediaOf(formats)  → { grams, units } de un disco a partir de los formatos de Discogs
@@ -22,16 +23,17 @@
   'use strict';
 
   // Gramos de referencia por unidad de cada formato (sin embalaje). Solo los que tienen una referencia.
-  const GRAMS_PER_UNIT = { vinyl12: 230, cd: 85 };
+  const GRAMS_PER_UNIT = { vinyl12: 230, vinyl7: 60, cd: 85 };
   const CONTAINERS = /^(box set|all media)$/i;
 
   function kindOf(f) {
     const name = String((f && f.name) || '').toLowerCase();
     const desc = ((f && f.descriptions) || []).map(d => String(d).toLowerCase());
     if (name === 'vinyl') {
-      if (desc.some(d => d === '7"' || d === '10"')) return null; // un 10" LP no pesa como un 12"
+      if (desc.some(d => d === '10"')) return null; // un 10" LP no pesa como un 12"
+      if (desc.some(d => d === '7"')) return 'vinyl7';
       if (desc.some(d => d === '12"' || d === 'lp')) return 'vinyl12';
-      return null; // 7", 10" u otro: sin peso de referencia
+      return null; // 10" u otro: sin peso de referencia
     }
     if (name === 'cd') return 'cd';
     return null;

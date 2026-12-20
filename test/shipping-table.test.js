@@ -30,20 +30,26 @@ test('estimate: el método más barato que aplica, con la condición del subtota
   assert.strictEqual(ShippingTable.estimate(policy, lps(2), 25).amount, 59.99, '€20 o más: solo Courier');
 });
 
-test('mediaOf: 2×LP pesa y cuenta doble; 7" y formatos sin referencia no tienen peso', () => {
+test('mediaOf: 2×LP pesa y cuenta doble; 7" pesa 60 g; formatos sin referencia no tienen peso', () => {
   assert.deepStrictEqual(ShippingTable.mediaOf([{ name: 'Vinyl', qty: '2', descriptions: ['LP', 'Album'] }]), { grams: 460, units: 2 });
-  assert.deepStrictEqual(ShippingTable.mediaOf([{ name: 'Vinyl', qty: '1', descriptions: ['7"'] }]), { grams: null, units: 1 });
+  assert.deepStrictEqual(ShippingTable.mediaOf([{ name: 'Vinyl', qty: '1', descriptions: ['7"'] }]), { grams: 60, units: 1 });
+  assert.deepStrictEqual(ShippingTable.mediaOf([{ name: 'Cassette', qty: '1' }]), { grams: null, units: 1 });
   assert.deepStrictEqual(ShippingTable.mediaOf([{ name: 'Box Set', qty: '1' }, { name: 'CD', qty: '3' }]), { grams: 255, units: 3 });
   assert.deepStrictEqual(ShippingTable.mediaOf(undefined), { grams: null, units: null });
 });
 
 test('estimate: un disco sin peso de referencia no se suma; el resultado es un piso (partial)', () => {
-  const seven = ShippingTable.mediaOf([{ name: 'Vinyl', qty: '1', descriptions: ['7"'] }]);
+  const seven = ShippingTable.mediaOf([{ name: 'Cassette', qty: '1' }]);
   const withSeven = ShippingTable.estimate(policy, [...lps(5), seven], 60);
   assert.strictEqual(withSeven.amount, ShippingTable.estimate(policy, lps(5), 60).amount, 'como los 5 LP solos');
   assert.strictEqual(withSeven.partial, true);
   assert.strictEqual(ShippingTable.estimate(policy, lps(5), 60).partial, false);
   assert.strictEqual(ShippingTable.estimate(policy, [seven, seven], 60), null, 'ninguno con peso: no se usa');
+});
+
+test('estimate: un 7" solo de hhv (≤ 250 g, €16,99) = Economy €10,99, como cobró el carrito real', () => {
+  const seven = ShippingTable.mediaOf([{ name: 'Vinyl', qty: '1', descriptions: ['7"', 'Single', 'RE'] }]);
+  assert.strictEqual(ShippingTable.estimate(policy, [seven], 16.99).amount, 10.99);
 });
 
 test('estimate: "por cada adicional" (tabla real de Juno_Records): coincide con los carritos', () => {
