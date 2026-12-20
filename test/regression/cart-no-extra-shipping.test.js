@@ -41,3 +41,23 @@ describe('"sin gastos de envío adicionales" (tienda con pedido en el carrito)',
     assert.deepStrictEqual(r.tiendaNormal, { est: false, cart: false, val: 10.99, free: false });
   });
 });
+
+describe('tienda con algunas ofertas sin monto de envío ("+envío")', () => {
+  let ctx;
+  before(async () => { ctx = await openDashboard({ mode: 'extension' }); });
+  after(async () => { if (ctx) await ctx.close(); });
+
+  test('si alguna oferta muestra el envío, la tienda envía: no queda como estimada', async () => {
+    const r = await ctx.page.evaluate(() => {
+      const base = { rating: 99.5, ratingCount: 1000, shipsFrom: 'Germany', currency: 'EUR', priceVal: 14.99, mediaCondition: 'M' };
+      state.allListings = [
+        { ...base, releaseId: 1, sellerName: 'mixta', shippingVal: 30, isShippingEstimated: false },
+        { ...base, releaseId: 2, sellerName: 'mixta', shippingVal: 0, isShippingEstimated: true },
+        { ...base, releaseId: 3, sellerName: 'sinDato', shippingVal: 0, isShippingEstimated: true }
+      ];
+      groupListingsBySeller();
+      return Object.fromEntries(state.groupedSellers.map(s => [s.name, s.isShippingEstimated]));
+    });
+    assert.deepStrictEqual(r, { mixta: false, sinDato: true });
+  });
+});

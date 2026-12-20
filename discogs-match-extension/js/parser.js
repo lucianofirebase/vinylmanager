@@ -239,7 +239,10 @@ function groupListingsBySeller() {
       totalPrice: parseFloat(totalPrice.toFixed(2)),
       isDomestic,
       isEUToEU,
-      isShippingEstimated: seller.isShippingOfficial ? false : (seller.listings || []).some(l => l && l.isShippingEstimated),
+      // Envío desconocido solo si NINGUNA oferta muestra un envío a tu país. Discogs a veces muestra "+envío" sin
+      // monto en una oferta de una tienda que sí envía (pasó con hhv: 6 de 48); antes con una sola alcanzaba para
+      // marcar la tienda entera como estimada y el filtro "Envía a mi país" la sacaba.
+      isShippingEstimated: seller.isShippingOfficial ? false : !(seller.listings || []).some(l => l && !l.isShippingEstimated),
       isShippingOfficial: Boolean(seller.isShippingOfficial),
       officialShippingPrice: seller.officialShippingPrice !== undefined ? seller.officialShippingPrice : null,
       officialShippingCurrency: seller.officialShippingCurrency || null,
