@@ -727,6 +727,11 @@ async function restoreCompletedScanIfAvailable(savedUser, savedData = null) {
       }
       if (Array.isArray(data.wants) && data.wants.length > 0) {
         state.wants = cacheRepository.restorePriorityFlags(state.username || data.username, data.wants);
+        // Formatos que se completaron después de guardar este análisis (peso del envío).
+        try {
+          const cached = JSON.parse(localStorage.getItem(`discogs_wants_cache_${String(state.username || data.username || '').toLowerCase()}`) || '[]');
+          if (Array.isArray(cached)) WantlistSync.fillDatesAdded(state.wants, cached);
+        } catch (e) {}
       }
     });
 
@@ -768,6 +773,7 @@ async function restoreCompletedScanIfAvailable(savedUser, savedData = null) {
       offers: state.allListings.length
     });
     log(t('restore.doneLog', { shops: data.groupedSellers.length, age: ageStr, date: fullTimeStr }), 'success');
+    fillMissingWantMedia();
 
     return true;
   } catch (err) {

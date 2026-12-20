@@ -1131,6 +1131,34 @@ async function startMarketplaceScan(startIndex = 0) {
 }
 
 // Step 4: Incremental Wantlist Refresh
+// Discos de la lista sin formatos (guardados antes de que se usaran para el peso del envío): se descargan de la
+// API en segundo plano, se guardan y se recalculan los envíos. Una vez por sesión; sin efecto si no falta nada.
+let wantMediaFillStarted = false;
+async function fillMissingWantMedia() {
+  if (wantMediaFillStarted || !state.username || !(state.wants || []).some(w => !w.media)) return;
+  wantMediaFillStarted = true;
+  try {
+    const fresh = [];
+    let page = 1, totalPages = 1;
+    do {
+      const data = JSON.parse(await fetchDirect(`https://api.discogs.com/users/${state.username}/wants?page=${page}&per_page=100`));
+      if (!data || !Array.isArray(data.wants) || data.wants.length === 0) break;
+      fresh.push(...data.wants.map(WantlistSync.fromApiItem));
+      totalPages = data.pagination ? data.pagination.pages : 1;
+      page++;
+      if (page <= totalPages) await new Promise(r => setTimeout(r, 1200));
+    } while (page <= totalPages);
+    WantlistSync.fillDatesAdded(state.wants, fresh);
+    persistWantsCache();
+    if (!state.isScanning && (state.allListings || []).length > 0) {
+      groupListingsBySeller();
+      renderResults();
+    }
+  } catch (e) {
+    console.warn('[Wantlist] No se pudieron completar los formatos de los discos:', e.message);
+  }
+}
+
 async function refreshWantlistIncremental() {
   if (state.isScanning) return;
   

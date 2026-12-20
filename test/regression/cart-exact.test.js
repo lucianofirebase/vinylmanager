@@ -136,12 +136,15 @@ describe('envío exacto del carrito', () => {
       CartExact.setOrders([], 'Uruguay');
       await new Promise(res => setTimeout(res, 50));
       const lp = [{ name: 'Vinyl', qty: '1', descriptions: ['12"'] }];
-      state.wants = state.wants.map(w => ({ ...w, media: lp }));
+      state.wants = state.wants.map(w => ({ ...w, media: undefined }));
       const seller = state.groupedSellers.find(s => s.name === 'tiendaA');
       const formula = ShippingEngine.calculateSellerShipping(seller, seller.listings);
       seller.shippingPolicy = { status: 'success', country: 'Uruguay', currency: 'EUR', shipsToCountry: true, freeShipping: false,
         methods: [{ name: 'Courier', rangeType: 'weight', constraintType: 'gte', constraintPrice: 0, formatIds: [],
           ranges: [{ price: 49.99, max: 250, overflowUnits: 0 }, { price: 59.99, max: 1250, overflowUnits: 0 }, { price: 89.99, max: 0, overflowUnits: 0 }] }] };
+      const noMedia = calculateSellerShipping(seller, seller.listings);
+      // Los formatos se completan después (fillMissingWantMedia), en los mismos objetos de la lista.
+      state.wants.forEach(w => { w.media = lp; });
       const three = calculateSellerShipping(seller, seller.listings);
       const one = calculateSellerShipping(seller, seller.listings.slice(0, 1));
       document.getElementById('buyer-country').value = 'Germany';
@@ -149,9 +152,10 @@ describe('envío exacto del carrito', () => {
       document.getElementById('buyer-country').value = 'Uruguay';
       delete seller.shippingPolicy;
       CartExact.setOrders([cartOrder], 'Uruguay');
-      return { formula, three, one, otherCountry };
+      return { formula, noMedia, three, one, otherCountry };
     });
-    assert.strictEqual(r.three, 59.99, '3 vinilos ≈ 690 g: rango 251–1250 g');
+    assert.strictEqual(r.noMedia, r.formula, 'sin formatos no hay peso: la fórmula');
+    assert.strictEqual(r.three, 59.99, '3 vinilos ≈ 690 g: rango 251–1250 g (formatos completados después)');
     assert.notStrictEqual(r.formula, 59.99);
     assert.strictEqual(r.one, 19.99, 'un disco: el envío publicado en la oferta');
     assert.notStrictEqual(r.otherCountry, 59.99, 'la tabla es de otro país: no se usa');

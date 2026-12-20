@@ -27,13 +27,16 @@
       return (el && el.value) || (typeof state !== 'undefined' && state.buyerCountry) || '';
     };
     if (global.CartExact) global.CartExact.configure({ buyerCountry: appCountry });
-    // Formatos de cada disco de la lista (por release id), para el peso del envío. Se rehace si cambia la lista.
-    let mediaIndex = { wants: null, map: new Map() };
+    // Disco de la lista por release id, para el peso del envío (sus formatos se leen en el momento: se completan
+    // después de cargar la lista). El índice se rehace si cambia la lista.
+    let wantIndex = { wants: null, map: new Map() };
     const mediaOfRelease = (releaseId) => {
       const wants = typeof state !== 'undefined' ? state.wants : null;
-      if (mediaIndex.wants !== wants) mediaIndex = { wants, map: new Map((wants || []).map(w => [String(w.id), w.media])) };
-      const media = mediaIndex.map.get(String(releaseId));
-      return media ? global.ShippingTable.mediaOf(media) : { grams: null, units: null };
+      if (wantIndex.wants !== wants || wantIndex.size !== (wants || []).length) {
+        wantIndex = { wants, size: (wants || []).length, map: new Map((wants || []).map(w => [String(w.id), w])) };
+      }
+      const want = wantIndex.map.get(String(releaseId));
+      return want && want.media ? global.ShippingTable.mediaOf(want.media) : { grams: null, units: null };
     };
     // 2 o más discos: la tabla de envío de la tienda para el país que se analiza (js/domain/shipping-table.js).
     // Estimado (el peso de cada disco no se publica); null si la tienda no tiene tabla cargada o no alcanza.
