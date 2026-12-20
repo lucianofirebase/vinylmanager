@@ -20,13 +20,13 @@ test('la política v3 conserva la tabla: rangos, tipo y condición del subtotal'
 });
 
 test('estimate: coincide con el carrito real (5 vinilos €59.99, 11 vinilos €129.99)', () => {
-  assert.deepStrictEqual(ShippingTable.estimate(policy, lps(5), 60), { amount: 59.99, method: 'Standard - Courier' });
+  assert.deepStrictEqual(ShippingTable.estimate(policy, lps(5), 60), { amount: 59.99, method: 'Standard - Courier', partial: false });
   assert.strictEqual(ShippingTable.estimate(policy, lps(11), 136.89).amount, 129.99);
   assert.strictEqual(ShippingTable.estimate(policy, lps(4), 52).amount, 59.99);
 });
 
 test('estimate: el método más barato que aplica, con la condición del subtotal', () => {
-  assert.deepStrictEqual(ShippingTable.estimate(policy, lps(2), 15), { amount: 19.99, method: 'Economy - International Mail' }, 'menos de €20: Economy');
+  assert.deepStrictEqual(ShippingTable.estimate(policy, lps(2), 15), { amount: 19.99, method: 'Economy - International Mail', partial: false }, 'menos de €20: Economy');
   assert.strictEqual(ShippingTable.estimate(policy, lps(2), 25).amount, 59.99, '€20 o más: solo Courier');
 });
 
@@ -37,9 +37,16 @@ test('mediaOf: 2×LP pesa y cuenta doble; 7" y formatos sin referencia no tienen
   assert.deepStrictEqual(ShippingTable.mediaOf(undefined), { grams: null, units: null });
 });
 
-test('estimate: sin peso conocido, rangos "por cada adicional" o métodos por formato → no se adivina (null)', () => {
+test('estimate: un disco sin peso de referencia no se suma; el resultado es un piso (partial)', () => {
   const seven = ShippingTable.mediaOf([{ name: 'Vinyl', qty: '1', descriptions: ['7"'] }]);
-  assert.strictEqual(ShippingTable.estimate(policy, [LP, seven], 60), null);
+  const withSeven = ShippingTable.estimate(policy, [...lps(5), seven], 60);
+  assert.strictEqual(withSeven.amount, ShippingTable.estimate(policy, lps(5), 60).amount, 'como los 5 LP solos');
+  assert.strictEqual(withSeven.partial, true);
+  assert.strictEqual(ShippingTable.estimate(policy, lps(5), 60).partial, false);
+  assert.strictEqual(ShippingTable.estimate(policy, [seven, seven], 60), null, 'ninguno con peso: no se usa');
+});
+
+test('estimate: rangos "por cada adicional" o métodos por formato → no se adivina (null)', () => {
   const overflow = { ...policy, methods: [{ name: 'X', rangeType: 'quantity', ranges: [{ price: 5, max: 1, overflowUnits: 0 }, { price: 2, max: 0, overflowUnits: 1 }], formatIds: [] }] };
   assert.strictEqual(ShippingTable.estimate(overflow, lps(3), 60), null);
   assert.strictEqual(ShippingTable.estimate(overflow, lps(1), 60).amount, 5);

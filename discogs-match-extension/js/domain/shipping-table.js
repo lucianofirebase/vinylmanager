@@ -9,7 +9,8 @@
  *    Discogs por formato (GRAMS_PER_UNIT; dato del foro de Discogs, no oficial). Comprobado con un carrito
  *    real: 5 vinilos = 251–1250 g y 11 vinilos = 2251–4750 g de la tabla de esa tienda.
  *  - en las tablas por cantidad, cada disco "cuenta como" N según el vendedor (por defecto, un 2×LP cuenta 2).
- * Si algo no se puede saber (formato sin peso de referencia, rango "por cada adicional", métodos solo para
+ * Un disco sin peso de referencia (7", 10", casete) no se suma: el resultado es un piso (partial). Si algo más
+ * no se puede saber (rango "por cada adicional", métodos solo para
  * ciertos formatos), ese método no se usa; si no queda ninguno, null (la app usa su cálculo de siempre).
  *
  * mediaOf(formats)  → { grams, units } de un disco a partir de los formatos de Discogs
@@ -79,10 +80,14 @@
     for (const m of policy.methods) {
       if (!m || !Array.isArray(m.ranges) || !m.ranges.length || !applies(m, subtotal)) continue;
       const key = m.rangeType === 'weight' ? 'grams' : m.rangeType === 'quantity' ? 'units' : null;
-      if (!key || items.some(it => it[key] == null)) continue;
-      const value = items.reduce((s, it) => s + it[key], 0);
+      if (!key) continue;
+      // Discos sin valor de referencia (p. ej. un 7"): no se suman. Como el precio de una tabla no baja al
+      // agregar discos, lo que da es un piso del envío real (partial). Si no se conoce ninguno, no se usa.
+      const known = items.filter(it => it[key] != null);
+      if (!known.length) continue;
+      const value = known.reduce((s, it) => s + it[key], 0);
       const price = priceFor(m.ranges, value);
-      if (price != null && (!best || price < best.amount)) best = { amount: price, method: m.name };
+      if (price != null && (!best || price < best.amount)) best = { amount: price, method: m.name, partial: known.length < items.length };
     }
     return best;
   }
