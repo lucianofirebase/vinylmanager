@@ -30,6 +30,14 @@ function clearScanSession() {
 }
 
 // Persist final completed scan results across page reloads
+// Guarda la lista de deseos tal como está (con fechas y formatos) para restaurarla al abrir la app.
+function persistWantsCache(username = state.username || localStorage.getItem('discogs_username')) {
+  if (!username || !state.wants || !state.wants.length) return;
+  try {
+    localStorage.setItem(`discogs_wants_cache_${username.toLowerCase()}`, JSON.stringify(state.wants));
+  } catch (e) {}
+}
+
 function saveCompletedScanResults() {
   if (!state.groupedSellers || state.groupedSellers.length === 0) return;
   const username = state.username || localStorage.getItem('discogs_username') || 'default';
@@ -43,11 +51,7 @@ function saveCompletedScanResults() {
     wants: state.wants || []
   };
 
-  if (state.wants && state.wants.length > 0) {
-    try {
-      localStorage.setItem(`discogs_wants_cache_${username.toLowerCase()}`, JSON.stringify(state.wants));
-    } catch (e) {}
-  }
+  persistWantsCache(username);
 
   if (repo && typeof repo.saveCompletedScan === 'function') {
     repo.saveCompletedScan(username, payload);
@@ -474,6 +478,7 @@ async function loadWantlist() {
         haveCount: w.haveCount,
         wantCount: w.wantCount,
         year: w.year,
+        media: w.media, // formatos con cantidad: peso del envío (js/domain/shipping-table.js)
         forSaleCount: w.forSaleCount || 0,
         // undefined = todavía no escaneado (no confundir con "0 copias en el mundo").
         totalWorldListings: typeof w.totalWorldListings === 'number' ? w.totalWorldListings : undefined,
@@ -1189,6 +1194,7 @@ async function refreshWantlistIncremental() {
     const previousWants = state.wants.slice();
     const { added: newlyAddedWants, removed: removedWants } = WantlistSync.diff(previousWants, newWants);
     WantlistSync.fillDatesAdded(state.wants, newWants);
+    persistWantsCache(); // las fechas y formatos completados quedan guardados
     
     log(t('refresh.diff', { added: newlyAddedWants.length, removed: removedWants.length }), 'info');
     
