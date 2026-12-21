@@ -7,7 +7,8 @@
  *   sellers     [{ name, currency, listings: [{ releaseId, priceVal, currency }] }] (las que pasan los filtros)
  *   favorites   ids de los discos marcados con ★
  *   priority    'count' (más discos) | 'favorites' (★ primero) | 'deals' (más baratos que lo que se vendieron)
- *   maxSellers  1 (una tienda por opción) o hasta 3 (combinar tiendas; cada una suma su envío)
+ *   maxSellers  1 (una tienda por opción) o más (combinar: la primera opción usa todas las tiendas que hagan falta;
+ *               las otras son las mejores de 2 o 3 tiendas, para quien prefiere menos pedidos). Cada tienda suma su envío.
  *   shippingOf(seller, listings) → envío en la moneda del vendedor (ShippingEngine)
  *   rateOf(code) → USD por unidad de esa moneda
  *   dealOf(listing, priceUSD) → diferencia con la mediana de ventas (−0.2 = 20 % más barato) o null
@@ -28,6 +29,10 @@
  * primero, o los ★, o los de mejor precio frente a las ventas) y agrega cada uno a la tienda donde menos suma al
  * total (precio + lo que cambia el envío), mientras el total no pase el presupuesto. Las combinaciones salen de
  * las COMBO_POOL tiendas con más discos, para que el cálculo sea instantáneo.
+ *
+ * Todas las tiendas (fillAll): el mismo reparto sobre todas, y después lo mejora: mueve cada disco a otra tienda ya
+ * elegida si así baja el total, y vacía las tiendas con pocos discos si pasarlos a otras sale más barato que su
+ * envío. Lo que se ahorra se usa para sumar más discos; se repite hasta que no cambia nada (o MAX_ROUNDS).
  */
 (function (global) {
   'use strict';
@@ -68,37 +73,133 @@
     return b.totalUSD - a.totalUSD;
   }
 
-  function fill(combo, ctx) {
-    const { budgetUSD, shippingOf, rateOf, favorites, order } = ctx;
-    // Cada disco con sus opciones dentro de la combinación (una por tienda que lo tiene).
+  // Reparto en curso: qué discos van a cada tienda, cuánto cuesta cada una (discos + envío) y el total.
+  function newAssignment(combo, ctx) {
     const byRelease = new Map();
     combo.forEach(({ items }) => items.forEach(it => {
       if (!byRelease.has(it.releaseId)) byRelease.set(it.releaseId, []);
       byRelease.get(it.releaseId).push(it);
     }));
-    const releases = [...byRelease.values()].map(opts => opts.slice().sort((a, b) => a.priceUSD - b.priceUSD));
-    releases.sort((a, b) => order(a[0], b[0]));
+    const memo = new Map();
+    // Costo de una tienda con esos discos, en USD. Se guarda por tienda + copias: las mejoras repiten consultas.
+    const costOf = (seller, items) => {
+      if (!items.length) return 0;
+      const key = seller.name + '|' + items.map(x => x.listing.listingId || x.releaseId).sort().join(',');
+      if (memo.has(key)) return memo.get(key);
+      const subtotal = items.reduce((s, x) => s + x.priceUSD, 0);
+      const ship = (Number(ctx.shippingOf(seller, items.map(x => x.listing))) || 0) * (ctx.rateOf(seller.currency) || 1);
+      memo.set(key, subtotal + ship);
+      return subtotal + ship;
+    };
+    return {
+      byRelease, costOf, taken: new Set(), total: 0,
+      chosen: new Map(combo.map(({ seller }) => [seller, []])),
+      storeCost: new Map(combo.map(({ seller }) => [seller, 0]))
+    };
+  }
 
-    const chosen = new Map(combo.map(({ seller }) => [seller, []]));
-    const shipUSD = (seller, list) => (list.length ? (Number(shippingOf(seller, list)) || 0) * (rateOf(seller.currency) || 1) : 0);
-    const storeCost = new Map(combo.map(({ seller }) => [seller, 0]));
-    let total = 0;
-
+  // Agrega los discos que faltan, en el orden de la prioridad, cada uno donde menos suma, sin pasar el presupuesto.
+  function addReleases(a, ctx) {
+    const releases = [...a.byRelease.values()]
+      .filter(opts => !a.taken.has(opts[0].releaseId))
+      .map(opts => opts.slice().sort((x, y) => x.priceUSD - y.priceUSD));
+    releases.sort((x, y) => ctx.order(x[0], y[0]));
+    let added = 0;
     releases.forEach(opts => {
       let pick = null;
       opts.forEach(it => {
-        const list = chosen.get(it.seller).map(x => x.listing).concat(it.listing);
-        const subtotal = chosen.get(it.seller).reduce((s, x) => s + x.priceUSD, 0) + it.priceUSD;
-        const cost = subtotal + shipUSD(it.seller, list);
-        const delta = cost - storeCost.get(it.seller);
-        if (total + delta <= budgetUSD + 1e-9 && (!pick || delta < pick.delta)) pick = { it, cost, delta };
+        const cost = a.costOf(it.seller, a.chosen.get(it.seller).concat(it));
+        const delta = cost - a.storeCost.get(it.seller);
+        if (a.total + delta <= ctx.budgetUSD + 1e-9 && (!pick || delta < pick.delta)) pick = { it, cost, delta };
       });
       if (!pick) return;
-      chosen.get(pick.it.seller).push(pick.it);
-      storeCost.set(pick.it.seller, pick.cost);
-      total += pick.delta;
+      a.chosen.get(pick.it.seller).push(pick.it);
+      a.storeCost.set(pick.it.seller, pick.cost);
+      a.taken.add(pick.it.releaseId);
+      a.total += pick.delta;
+      added++;
     });
+    return added;
+  }
 
+  // Cambios de tienda que bajan el total: cada disco a otra tienda ya elegida, y vaciar tiendas con pocos discos.
+  const EMPTY_STORE_MAX = 8;
+  function improve(a) {
+    const EPS = 0.005;
+    const opened = () => [...a.chosen.keys()].filter(s => a.chosen.get(s).length);
+    const setStore = (seller, items) => { a.chosen.set(seller, items); a.storeCost.set(seller, a.costOf(seller, items)); };
+    // La otra tienda ya elegida donde ese disco suma menos.
+    const bestElsewhere = (releaseId, except) => {
+      let best = null;
+      a.byRelease.get(releaseId).forEach(o => {
+        if (o.seller === except || !a.chosen.get(o.seller).length) return;
+        const delta = a.costOf(o.seller, a.chosen.get(o.seller).concat(o)) - a.storeCost.get(o.seller);
+        if (!best || delta < best.delta) best = { o, delta };
+      });
+      return best;
+    };
+    let changed = false;
+    for (let pass = 0; pass < 4; pass++) {
+      let moved = false;
+      opened().forEach(seller => {
+        a.chosen.get(seller).slice().forEach(it => {
+          const rest = a.chosen.get(seller).filter(x => x !== it);
+          const gain = a.costOf(seller, rest) - a.storeCost.get(seller);
+          const to = bestElsewhere(it.releaseId, seller);
+          if (!to || gain + to.delta >= -EPS) return;
+          a.total += gain + to.delta;
+          setStore(seller, rest);
+          setStore(to.o.seller, a.chosen.get(to.o.seller).concat(to.o));
+          moved = true;
+        });
+      });
+      // Vaciar una tienda entera: conviene aunque mover sus discos de a uno no (su envío se paga igual).
+      opened().sort((x, y) => a.chosen.get(x).length - a.chosen.get(y).length).forEach(seller => {
+        const items = a.chosen.get(seller);
+        if (!items.length || items.length > EMPTY_STORE_MAX) return;
+        const chosenBefore = new Map([...a.chosen].map(([k, v]) => [k, v.slice()]));
+        const costBefore = new Map(a.storeCost);
+        let delta = -a.storeCost.get(seller);
+        setStore(seller, []);
+        const ok = items.every(it => {
+          const to = bestElsewhere(it.releaseId, seller);
+          if (!to) return false;
+          delta += to.delta;
+          setStore(to.o.seller, a.chosen.get(to.o.seller).concat(to.o));
+          return true;
+        });
+        if (ok && delta < -EPS) { a.total += delta; moved = true; return; }
+        a.chosen = chosenBefore;
+        a.storeCost = costBefore;
+      });
+      if (!moved) break;
+      changed = true;
+    }
+    return changed;
+  }
+
+  function fill(combo, ctx) {
+    const a = newAssignment(combo, ctx);
+    addReleases(a, ctx);
+    return summarize(a, ctx, combo.length);
+  }
+
+  // Todas las tiendas: reparto, mejoras y, con lo que se ahorró, más discos; hasta que no cambie nada.
+  const MAX_ROUNDS = 4;
+  function fillAll(stores, ctx) {
+    const a = newAssignment(stores, ctx);
+    for (let round = 0; round < MAX_ROUNDS; round++) {
+      const added = addReleases(a, ctx);
+      const improved = improve(a);
+      if (round > 0 && !added && !improved) break;
+    }
+    return summarize(a, ctx, null);
+  }
+
+  // El plan que se muestra. expectStores: cuántas tiendas tiene que usar (null = las que hagan falta).
+  function summarize(a, ctx, expectStores) {
+    const { favorites } = ctx;
+    const { chosen, storeCost, total } = a;
     const stores = [];
     let count = 0, favs = 0, savings = 0;
     chosen.forEach((items, seller) => {
@@ -112,7 +213,7 @@
       });
     });
     // Una tienda sin discos convierte la combinación en otra más chica, que ya se evalúa sola.
-    if (stores.length !== combo.length || count === 0) return null;
+    if ((expectStores !== null && stores.length !== expectStores) || count === 0) return null;
     stores.sort((a, b) => b.listings.length - a.listings.length);
     const shippings = stores.map(s => s.shippingUSD);
     const extraShippingUSD = shippings.reduce((s, x) => s + x, 0) - Math.max(...shippings);
@@ -150,6 +251,13 @@
     });
     plans.forEach(p => { if (picked.length < limit && !picked.includes(p)) picked.push(p); });
     picked.sort((a, b) => better(priority, b, a));
+    // Combinar no tiene tope de tiendas: va primero la compra con todas las que hagan falta, si es mejor.
+    const all = maxSellers > 1 && stores.length > 1 ? fillAll(stores, ctx) : null;
+    if (all && all.stores.length > 1 && (!picked.length || better(priority, all, picked[0]) > 0)) {
+      all.allStores = true;
+      if (picked.length >= limit) picked.pop();
+      picked.unshift(all);
+    }
     const bestFree = plans.find(p => p.freeShipping);
     if (bestFree && limit > 0 && !picked.some(p => p.freeShipping)) {
       if (picked.length >= limit) picked.pop();

@@ -3,14 +3,17 @@
  * "¿Cuánto querés gastar?" en "Dónde te conviene comprar" (#budget-planner en dashboard.html), con dos selectores:
  * qué priorizar (más discos / favoritos ★ / mejores precios) y tiendas (una sola / combinar). Con un monto,
  * BudgetPlanner (js/domain/budget-planner.js) arma hasta 3 compras que entran con el envío incluido; cada una
- * muestra sus discos por tienda y "Al carrito". renderSmartPurchase (optimizer.js) le pasa las tiendas que pasan
+ * muestra sus discos por tienda y "Al carrito". Con "Combinar" no hay tope de tiendas: de a muchas, se ven las
+ * primeras BUDGET_STORES_SHOWN y el resto con "Ver las otras". renderSmartPurchase (optimizer.js) le pasa las tiendas que pasan
  * los filtros. Lo elegido se guarda en localStorage (monto con su moneda). Estilos: budget.css.
  * "Ver la tienda" abre la tienda en el listado con los discos de esa compra primero y resaltados.
  */
 
 const BUDGET_STORAGE_KEY = 'vsm_budget';
 const BUDGET_DEFAULTS = { amount: null, currency: null, priority: 'count', stores: 1 };
-const budgetUI = { sellers: [], targetReleases: [], timer: null };
+const budgetUI = { sellers: [], targetReleases: [], timer: null, plans: [] };
+// Una compra con muchas tiendas muestra primero las que más discos ponen; el resto, con "Ver las otras".
+const BUDGET_STORES_SHOWN = 5;
 
 function budgetSettings() {
   try { return Object.assign({}, BUDGET_DEFAULTS, JSON.parse(localStorage.getItem(BUDGET_STORAGE_KEY) || '{}')); }
@@ -98,15 +101,29 @@ function budgetStoreHTML(store) {
         </div>`;
 }
 
-function budgetPlanHTML(plan, index, budgetUSD) {
+// Tiendas de una compra: las primeras, y las demás detrás de un botón (se dibujan al abrirlo).
+function budgetPlanStoresHTML(plan, index) {
+  const shown = plan.stores.slice(0, BUDGET_STORES_SHOWN).map(budgetStoreHTML).join('');
+  const rest = plan.stores.length - BUDGET_STORES_SHOWN;
+  if (rest <= 0) return shown;
+  return shown + `
+        <button type="button" class="budget-plan__more" data-budget-more="${index}">
+          <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>${t('budget.plan.moreStores', { n: rest })}
+        </button>`;
+}
+
+function budgetPlanHTML(plan, index, budgetUSD, available) {
   const pct = Math.min(100, Math.round((plan.totalUSD / budgetUSD) * 100));
   // Si algún envío es estimado, lo que sobra también: no se afirma que entra (envío gratis o exacto = dato real).
   const estimated = plan.stores.some(s => s.shippingUSD >= 0.005 && !isShippingExact(s.seller, s.listings));
   const left = formatPrice(Math.max(budgetUSD - plan.totalUSD, 0), 'USD');
+  // Si ya están todos los discos que se consiguen, lo que sobra no se puede gastar en más.
+  const allIn = plan.count >= available;
   const facts = [];
   if (plan.favorites) facts.push(t('budget.plan.favorites', { n: plan.favorites }));
   if (plan.savingsUSD >= 0.5) facts.push(t('budget.plan.savings', { amount: formatPrice(plan.savingsUSD, 'USD') }));
   if (plan.stores.length > 1) facts.push(t('budget.plan.stores', { n: plan.stores.length }));
+  if (allIn) facts.push(t('budget.plan.allIn'));
   return `
       <article class="budget-plan${index === 0 ? ' is-best' : ''}" style="--i:${index}"${estimated ? ' data-estimated' : ''}>
         <header class="budget-plan__head">
@@ -125,7 +142,7 @@ function budgetPlanHTML(plan, index, budgetUSD) {
           </div>
         </header>
         <div class="budget-plan__meter" role="img" aria-label="${escapeHTML(t('budget.plan.meter', { pct }))}"><span style="width:${pct}%"></span></div>
-        <div class="budget-plan__stores">${plan.stores.map(budgetStoreHTML).join('')}</div>
+        <div class="budget-plan__stores">${budgetPlanStoresHTML(plan, index)}</div>
       </article>`;
 }
 
@@ -165,9 +182,12 @@ function renderBudgetResults() {
     box.innerHTML = notesHTML + `<p class="budget-note is-empty">${min ? t('budget.none', { amount: formatPrice(min, 'USD') }) : t('budget.noneAtAll')}</p>`;
     return;
   }
-  box.innerHTML = notesHTML + `<div class="budget-plans">${plans.map((p, i) => budgetPlanHTML(p, i, budgetUSD)).join('')}</div>`;
-  // Las tiendas de estas compras necesitan su tabla de envío (al llegar, se recalcula y se redibuja).
-  requestSellerShippingPolicies(plans.flatMap(p => p.stores.map(s => s.seller.name)));
+  const available = new Set(sellers.flatMap(s => s.listings.map(l => String(l.releaseId)))).size;
+  budgetUI.plans = plans;
+  box.innerHTML = notesHTML + `<div class="budget-plans">${plans.map((p, i) => budgetPlanHTML(p, i, budgetUSD, available)).join('')}</div>`;
+  // Las tiendas a la vista necesitan su tabla de envío (al llegar, se recalcula y se redibuja). Las que están
+  // detrás de "Ver las otras" se piden al abrirlas: no se consulta por cientos de tiendas que nadie mira.
+  requestSellerShippingPolicies(plans.flatMap(p => p.stores.slice(0, BUDGET_STORES_SHOWN).map(s => s.seller.name)));
 }
 
 function bindBudgetPlanner(root) {
@@ -197,6 +217,16 @@ function bindBudgetPlanner(root) {
       saveBudgetSettings({ [group]: value });
       seg.parentElement.querySelectorAll('.budget-seg__btn').forEach(b => b.setAttribute('aria-pressed', String(b === seg)));
       renderBudgetResults();
+      return;
+    }
+    const more = e.target.closest('[data-budget-more]');
+    if (more) {
+      const plan = budgetUI.plans[Number(more.dataset.budgetMore)];
+      if (!plan) return;
+      const rest = plan.stores.slice(BUDGET_STORES_SHOWN);
+      more.insertAdjacentHTML('beforebegin', rest.map(budgetStoreHTML).join(''));
+      more.remove();
+      requestSellerShippingPolicies(rest.map(s => s.seller.name));
       return;
     }
     if (e.target.closest('[data-budget-clear]')) {

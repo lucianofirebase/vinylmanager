@@ -124,3 +124,34 @@ test('una compra con envío gratis siempre está entre las opciones, aunque ahor
   const generous = BudgetPlanner.plan({ ...base, sellers: shops.slice(2), budgetUSD: 45, priority: 'deals', dealOf });
   assert.strictEqual(generous.filter(p => p.freeShipping).length, 1);
 });
+
+test('combinar no tiene tope de tiendas: usa todas las que hagan falta', () => {
+  const stores = [1, 2, 3, 4, 5, 6].map(i => ({ name: 'T' + i, currency: 'USD', listings: [l(100 + i, 5)] }));
+  const [best] = BudgetPlanner.plan({ ...base, sellers: stores, budgetUSD: 1000, maxSellers: 3 });
+  assert.strictEqual(best.allStores, true);
+  assert.strictEqual(best.stores.length, 6);
+  assert.strictEqual(best.count, 6);
+  assert.strictEqual(best.totalUSD, 6 * 15);
+  // Una sola tienda sigue siendo una sola.
+  const [one] = BudgetPlanner.plan({ ...base, sellers: stores, budgetUSD: 1000, maxSellers: 1 });
+  assert.strictEqual(one.stores.length, 1);
+});
+
+test('todas las tiendas: no abre una tienda cuyo envío cuesta más que comprar ahí mismo en otra', () => {
+  // El disco 2 está 1 más barato en C, pero C cobra 10 de envío; en A suma solo 2.
+  const A2 = { name: 'A', currency: 'USD', listings: [l(1, 5), l(2, 6), l(3, 5)] };
+  const C = { name: 'C', currency: 'USD', listings: [l(2, 5)] };
+  const D = { name: 'D', currency: 'USD', listings: [l(9, 5)] };
+  const [best] = BudgetPlanner.plan({ ...base, sellers: [C, A2, D], budgetUSD: 1000, maxSellers: 3 });
+  assert.strictEqual(best.count, 4);
+  assert.deepStrictEqual(best.stores.map(s => s.seller.name).sort(), ['A', 'D']);
+  assert.strictEqual(best.totalUSD, 16 + 14 + 15);
+  assert.ok(best.stores.every(s => Math.abs(s.totalUSD - (s.subtotalUSD + s.shippingUSD)) < 1e-9));
+});
+
+test('todas las tiendas: nunca pasa el presupuesto', () => {
+  const stores = [1, 2, 3, 4, 5, 6].map(i => ({ name: 'T' + i, currency: 'USD', listings: [l(100 + i, 5), l(200 + i, 7)] }));
+  const plans = BudgetPlanner.plan({ ...base, sellers: stores, budgetUSD: 70, maxSellers: 3 });
+  plans.forEach(p => assert.ok(p.totalUSD <= 70 + 1e-9));
+  assert.ok(plans[0].count >= 4);
+});

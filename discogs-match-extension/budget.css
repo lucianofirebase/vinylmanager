@@ -116,6 +116,13 @@
   font: 700 11.5px/1 "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: 0.06em;
 }
 .budget-store__see .material-symbols-outlined { font-size: 16px; }
+.budget-plan__more {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; cursor: pointer;
+  background: transparent; color: var(--bp-ink); border: 1px dashed var(--bp-soft-line);
+  font: 700 11.5px/1 "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: 0.06em;
+}
+.budget-plan__more:hover { border-style: solid; border-color: var(--bp-ink); }
+.budget-plan__more .material-symbols-outlined { font-size: 18px; }
 .budget-store__actions .btn-add-to-cart { padding-top: 0; padding-bottom: 0; height: 42px; }
 
 /* Discos de la compra en el listado de la tienda ("Ver la tienda": showBudgetPicks). Usa las variables de
