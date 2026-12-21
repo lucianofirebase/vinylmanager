@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="utility-gaps.css">
   <link rel="stylesheet" href="motion.css">
+  <link rel="stylesheet" href="scan-crate.css">
   <link rel="stylesheet" href="type-scale.css">
   <link rel="stylesheet" href="header.css">
   <link rel="stylesheet" href="controls.css">
@@ -383,10 +384,6 @@
 
       <!-- PROGRESS / STATUS CARD: Spacious Centered Vinyl Digging Station -->
       <div class="scan-station-card" id="status-card" style="display: none;">
-        <!-- Architectural Precision Grid & Acoustic Radar Canvas -->
-        <canvas id="scan-radar-canvas"
-          class="absolute inset-0 w-full h-full pointer-events-none opacity-90 z-0"></canvas>
-
         <div class="relative z-10 flex flex-col items-center text-center">
 
           <!-- Top Header of Card: Live Step & ETA & Cancel Button -->
@@ -414,20 +411,15 @@
             </div>
           </div>
 
-          <!-- CENTERPIECE: Large 240px Album Sleeve + 220px Spinning Peeking Vinyl Disc -->
+          <!-- CENTERPIECE: la batea con el disco que se analiza al frente -->
           <div class="scan-centerpiece">
 
-            <!-- Vinyl Disc peeking & spinning behind sleeve (220px) -->
-            <div id="loading-turntable-container" class="scan-vinyl-disc turntable-vinyl">
-              <!-- Vinyl concentric micro-grooves -->
-              <div class="scan-vinyl-groove scan-vinyl-groove-1"></div>
-              <div class="scan-vinyl-groove scan-vinyl-groove-2"></div>
-              <div class="scan-vinyl-groove scan-vinyl-groove-3"></div>
-              <div class="scan-vinyl-groove scan-vinyl-groove-4"></div>
-              <!-- Vinyl Center label -->
-              <div class="scan-vinyl-label">
-                <div class="scan-vinyl-spindle"></div>
-              </div>
+            <!-- Batea (js/ui/scan-crate.js): analizados a la izquierda, los que faltan a la derecha -->
+            <div id="scan-crate-filed" class="scan-crate-filed" aria-hidden="true"></div>
+            <div class="scan-crate-next" aria-hidden="true">
+              <div class="scan-crate-card is-next" style="--slot: 1"></div>
+              <div class="scan-crate-card is-next" style="--slot: 2"></div>
+              <div class="scan-crate-card is-next" style="--slot: 3"></div>
             </div>
 
             <!-- Front Album Sleeve (Large Cover Art: 240px x 240px) -->
@@ -1793,6 +1785,7 @@
   <script src="js/ui/stats-insights.js"></script>
   <script src="js/ui/stats-renderer.js"></script>
   <script src="js/ui/seller-card-renderer.js"></script>
+  <script src="js/ui/scan-crate.js"></script>
   <script src="js/ui/rescan-controls.js"></script>
   <script src="js/ui/restore-screen.js"></script>
   <script src="js/ui/discogs-connect.js"></script>

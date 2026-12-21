@@ -200,71 +200,11 @@ function motionRevealBento(containerSelector) {
 }
 
 // ─────────────────────────────────────────────
-// 9. TURNTABLE CONTROL
-// ─────────────────────────────────────────────
-
-let turntableEl = null;
-
-function motionStartTurntable() {
-  turntableEl = document.getElementById('loading-turntable-container');
-  if (turntableEl) {
-    turntableEl.classList.add('spinning');
-  }
-  
-  // Update cover art with golden glow
-  const coverArt = document.getElementById('scanning-cover-art');
-  if (coverArt) {
-    coverArt.style.boxShadow = '0 0 20px rgba(245, 166, 35, 0.4), 0 0 40px rgba(245, 166, 35, 0.1)';
-  }
-}
-
-function motionStopTurntable() {
-  if (turntableEl) {
-    turntableEl.classList.remove('spinning');
-    turntableEl = null;
-  }
-  
-  const coverArt = document.getElementById('scanning-cover-art');
-  if (coverArt) {
-    coverArt.style.boxShadow = '';
-  }
-}
-
-/**
- * Update the scanning cover art image with a fade transition.
- * @param {string} imageUrl
- * @param {string} [title='']
- */
-function motionUpdateCoverArt(imageUrl, title = '') {
-  const coverArt = document.getElementById('scanning-cover-art');
-  const placeholder = document.getElementById('cover-placeholder');
-  if (!coverArt) return;
-
-  coverArt.style.transition = 'opacity 0.3s ease';
-  coverArt.style.opacity = '0';
-
-  setTimeout(() => {
-    if (imageUrl) {
-      coverArt.style.backgroundImage = `url(${imageUrl})`;
-      coverArt.style.backgroundSize = 'cover';
-      coverArt.style.backgroundPosition = 'center';
-      if (placeholder) placeholder.style.display = 'none';
-    } else {
-      coverArt.style.backgroundImage = '';
-      if (placeholder) placeholder.style.display = 'block';
-    }
-    coverArt.style.opacity = '1';
-  }, 150);
-}
-
-// ─────────────────────────────────────────────
 // 10. SCAN CARD STATE TRANSITIONS
 // ─────────────────────────────────────────────
 
 function motionShowScanCard() {
   const card = document.getElementById('status-card');
-  const dock = document.getElementById('scan-logger-dock');
-  if (dock) dock.style.display = 'block';
 
   const resultsViewWrapper = document.getElementById('results-view-wrapper');
   if (resultsViewWrapper) resultsViewWrapper.style.display = 'none';
@@ -283,7 +223,6 @@ function motionShowScanCard() {
   card.addEventListener('animationend', () => card.classList.remove('entering'), { once: true });
 
   window.scrollTo({ top: 0, behavior: 'instant' });
-  motionStartTurntable();
 }
 
 // ─────────────────────────────────────────────
@@ -438,9 +377,6 @@ window.Motion = {
   closeModal:      motionCloseModal,
   animateCounter:  motionAnimateCounter,
   revealBento:     motionRevealBento,
-  startTurntable:  motionStartTurntable,
-  stopTurntable:   motionStopTurntable,
-  updateCoverArt:  motionUpdateCoverArt,
   showScanCard:    motionShowScanCard,
   animateMetrics:  motionAnimateMetrics,
   revealSavings:   motionRevealSavings,

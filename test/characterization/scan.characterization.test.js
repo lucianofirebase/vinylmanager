@@ -56,7 +56,7 @@ describe('caracterización: startMarketplaceScan', () => {
       const alerts = []; let calls = 0;
       window.alert = (m) => alerts.push(String(m));
       window.openSettingsModal = () => {};
-      window.startRadarShaderCanvas = () => {}; window.stopRadarShaderCanvas = () => {};
+      window.startScanCrate = () => {}; window.stopScanCrate = () => {};
       window.saveScanSession = () => {}; window.clearScanSession = () => {}; window.saveCompletedScanResults = () => {};
       window.loadSellerShippingPolicies = async () => {}; window.verifyDisplayedSellersAsp = () => {};
       window.scanSingleRelease = async () => { calls++; return { isFromCache: true, listings: [] }; };
@@ -92,8 +92,8 @@ describe('caracterización: startMarketplaceScan', () => {
         DiscogsOAuth.fetchApi = async () => { throw new TypeError('Failed to fetch'); };
         window.alert = (m) => rec.alerts.push(String(m).split('\n')[0]);
         window.showToast = (m, type) => rec.toasts.push([type, m]);
-        window.startRadarShaderCanvas = () => rec.radar.push('start');
-        window.stopRadarShaderCanvas = () => rec.radar.push('stop');
+        window.startScanCrate = () => rec.radar.push('start');
+        window.stopScanCrate = () => rec.radar.push('stop');
         window.closeAllProxyTabs = () => {};
         window.saveScanSession = (i) => rec.sessions.push(i);
         window.clearScanSession = () => { rec.cleared++; };
