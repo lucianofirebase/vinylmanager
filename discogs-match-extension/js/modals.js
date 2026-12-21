@@ -120,7 +120,7 @@ function openSettingsModal() {
 
   const countrySelect = document.getElementById('settings-country');
   const buyerCountryEl = document.getElementById('buyer-country');
-  const savedCountry = localStorage.getItem('buyer_country') || (buyerCountryEl ? buyerCountryEl.value : 'Uruguay');
+  const savedCountry = resolveBuyerCountry();
   if (countrySelect) {
     countrySelect.value = savedCountry;
   }
@@ -333,11 +333,11 @@ function applySettingsFromModal() {
   const countrySelect = document.getElementById('settings-country');
   const buyerCountryEl = document.getElementById('buyer-country');
   const wizardBuyerCountryEl = document.getElementById('wizard-buyer-country');
-  let selectedCountry = 'Uruguay';
+  let selectedCountry = resolveBuyerCountry();
   let countryChanged = false;
   if (countrySelect) {
     selectedCountry = countrySelect.value;
-    const currentCountry = (typeof state !== 'undefined' && state && state.buyerCountry) || localStorage.getItem('buyer_country') || (buyerCountryEl ? buyerCountryEl.value : 'Uruguay');
+    const currentCountry = (typeof state !== 'undefined' && state && state.buyerCountry) || resolveBuyerCountry();
     if (currentCountry !== selectedCountry) {
       countryChanged = true;
     }
@@ -433,11 +433,10 @@ function resetDefaultSettingsAction() {
   localStorage.removeItem('filter_min_condition');
   localStorage.removeItem('filter_min_rating');
   localStorage.removeItem('custom_uyu_rate');
-  localStorage.removeItem('custom_rate_UYU');
-  localStorage.removeItem('rate_UYU');
+  // Cotizaciones puestas a mano, de cualquier moneda (antes solo se borraba la de pesos uruguayos).
+  Object.keys(localStorage).filter(k => /^(custom_)?rate_[A-Z]{3}$/.test(k)).forEach(k => localStorage.removeItem(k));
   localStorage.removeItem('wants_grid_density');
   localStorage.removeItem('display_currency');
-  localStorage.removeItem('buyer_country');
 
   if (typeof CURRENCY_MAP !== 'undefined' && CURRENCY_MAP.UYU) CURRENCY_MAP.UYU.rate = 0.025;
   if (typeof window !== 'undefined' && window.currencyService && window.currencyService.currencyMap && window.currencyService.currencyMap.UYU) {
@@ -466,13 +465,7 @@ function resetDefaultSettingsAction() {
   const filterRatingEl = document.getElementById('filter-rating');
   if (filterRatingEl) filterRatingEl.value = '99';
 
-  const countrySelect = document.getElementById('settings-country');
-  if (countrySelect) countrySelect.value = 'Uruguay';
-  const buyerCountryEl = document.getElementById('buyer-country');
-  if (buyerCountryEl) buyerCountryEl.value = 'Uruguay';
-  if (typeof state !== 'undefined' && state) {
-    state.buyerCountry = 'Uruguay';
-  }
+  // El país no es una preferencia de filtro: restablecer los ajustes no lo cambia (antes lo pasaba a Uruguay).
 
   const currSelect = document.getElementById('settings-currency');
   if (currSelect) currSelect.value = 'USD';

@@ -24,7 +24,7 @@ async function enrichWantlistStats() {
 // 2) wantsBlockedByShipping (copies exist worldwide, but none ship to destination)
 // 3) wantsTrulyUnavailable (scanned: 0 copies worldwide in all Discogs)
 // 4) wantsUnverified (not scanned yet, or the scan failed: unknown, never shown as sold out)
-function classifyWantlistAvailability(allWants = [], allListings = [], buyerCountryVal = 'Uruguay') {
+function classifyWantlistAvailability(allWants = [], allListings = [], buyerCountryVal = '') {
   const wants = (allWants || []).filter(w => w && w.id != null);
   const listings = (allListings || []).filter(l => l && l.releaseId != null);
   
@@ -102,12 +102,9 @@ function calculateAndRenderStats() {
   
   try {
     // País al que se envía: el del análisis (los datos son de ese país). "Origen" es de dónde manda el vendedor.
+    // El país del análisis manda (los resultados se calcularon para ese país); si no, el elegido ahora.
     const buyerCountryVal = (typeof state !== 'undefined' && state?.scanCountry) ||
-      (typeof state !== 'undefined' && state?.buyerCountry) ||
-      (buyerCountry ? buyerCountry.value : null) ||
-      (typeof wizardBuyerCountry !== 'undefined' && wizardBuyerCountry ? wizardBuyerCountry.value : null) ||
-      localStorage.getItem('buyer_country') ||
-      'Uruguay';
+      resolveBuyerCountry((typeof wizardBuyerCountry !== 'undefined' && wizardBuyerCountry) ? wizardBuyerCountry.value : '');
 
     const allWants = (state.wants || []).filter(w => w && w.id != null);
     const allListings = (state.allListings || []).filter(l => l && l.releaseId != null);

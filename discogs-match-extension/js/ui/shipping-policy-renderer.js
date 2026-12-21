@@ -136,7 +136,7 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
   const policyService = getShippingPolicyService();
   if (!policyService || typeof policyService.getSellerShippingPolicy !== 'function') return;
 
-  const targetCountry = (buyerCountryVal || (typeof state !== 'undefined' && state?.buyerCountry ? state.buyerCountry : 'Uruguay')).trim();
+  const targetCountry = resolveBuyerCountry(buyerCountryVal);
 
   // Find sellers in current filtered view that haven't loaded policy for targetCountry yet
   const candidates = sellers.filter(s => s && s.name && (!s.shippingPolicy || s.shippingPolicy.country !== targetCountry));
@@ -265,7 +265,7 @@ function scheduleTableRedraw() {
 let shippingBadgeObserver = null;
 
 function currentPolicyCountry() {
-  return ((typeof buyerCountry !== 'undefined' && buyerCountry ? buyerCountry.value : (typeof state !== 'undefined' && state?.buyerCountry)) || 'Uruguay').trim();
+  return resolveBuyerCountry();
 }
 
 function onShippingBadgesVisible(entries) {

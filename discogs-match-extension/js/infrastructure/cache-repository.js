@@ -13,7 +13,7 @@ class CacheRepository {
 
   // --- ASP Shipping Policies Cache (formato v12: clave en minúsculas, 24 h) ---
   _aspKey(sellerName, buyerCountry) {
-    return `${this.ASP_CACHE_PREFIX}${String(sellerName).trim().toLowerCase()}_${String(buyerCountry || 'Uruguay').toLowerCase()}`;
+    return `${this.ASP_CACHE_PREFIX}${String(sellerName).trim().toLowerCase()}_${String(buyerCountry || '').toLowerCase()}`;
   }
 
   /** Umbral guardado; null = verificado que no hay banner; undefined = sin dato o vencido. */

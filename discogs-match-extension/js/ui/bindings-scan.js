@@ -282,10 +282,8 @@ function bindFilters() {
   }
   if (filterFreeShipping) {
     filterFreeShipping.addEventListener('change', () => {
-      console.log(' [DEBUG CLICK] Checkbox "ENVÍO GRATIS / UMBRAL" cambió a:', filterFreeShipping.checked);
       renderResults();
       if (filterFreeShipping.checked && typeof verifyDisplayedSellersAsp === 'function' && state && state.groupedSellers) {
-        console.log(' [DEBUG CLICK] Disparando verificación activa para', state.groupedSellers.length, 'vendedores');
         verifyDisplayedSellersAsp(state.groupedSellers);
       }
     });

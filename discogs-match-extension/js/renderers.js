@@ -891,7 +891,7 @@ function renderResults() {
   const priorityFilterActive = filterPriorityOnly.checked && priorityIds.length > 0;
   
   // Filter + sort (lógica en FilterEngine, etapa 3.1)
-  const resultsBuyerCountry = (buyerCountry ? buyerCountry.value : (state && state.buyerCountry ? state.buyerCountry : 'Uruguay')) || 'Uruguay';
+  const resultsBuyerCountry = resolveBuyerCountry();
   let filtered = FilterEngine.applyFilters(state.groupedSellers, {
     minMatches,
     minRating,
@@ -947,7 +947,7 @@ function renderResults() {
 
   // Asynchronously resolve official Discogs shipping policies for rendered sellers
   if (typeof loadSellerShippingPolicies === 'function') {
-    const currentBuyerCountry = (buyerCountry ? buyerCountry.value : (typeof state !== 'undefined' && state?.buyerCountry ? state.buyerCountry : 'Uruguay')) || 'Uruguay';
+    const currentBuyerCountry = resolveBuyerCountry();
     loadSellerShippingPolicies(filtered, currentBuyerCountry);
   }
 }

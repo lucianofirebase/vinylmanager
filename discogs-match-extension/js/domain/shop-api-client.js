@@ -266,49 +266,11 @@ class ShopApiClient {
 // Global instance
 const shopApiClient = new ShopApiClient();
 
-/**
- * Diagnostic test function runnable directly from DevTools console:
- * await testShopApi()
- */
-async function testShopApi(count = 5) {
-  console.log(`%c[Test Agile Paso 1] Iniciando prueba de Shop API (${count} ítems)...`, 'color: #00ffcc; font-weight: bold;');
-  try {
-    const data = await shopApiClient.fetchShopItems({ count, offset: 0 });
-    console.log('%c✓ Conexión exitosa con la API nativa de Discogs!', 'color: #00ff00; font-weight: bold;');
-    console.log(`Total de ofertas activas para tu Wantlist: %c${data.totalCount}`, 'color: #ff0055; font-weight: bold;');
-    
-    if (data.items && data.items.length > 0) {
-      console.log('Muestra de los primeros ítems obtenidos:');
-      const summaryTable = data.items.map(it => ({
-        Disco: `${it.release?.artists?.[0]?.name || ''} - ${it.release?.title || ''}`,
-        Vendedor: it.seller?.name || '',
-        País: it.seller?.shipsFrom || '',
-        Precio: `${it.price?.amount || 0} ${it.price?.currencyCode || ''} (~$${it.price?.buyerItemPrice || 0} USD)`,
-        Envío: `$${it.shipping?.buyerShippingPrice || 0} USD`,
-        Estado: it.mediaCondition || ''
-      }));
-      console.table(summaryTable);
-
-      const sellerUids = [...new Set(data.items.map(it => it.seller?.uid).filter(Boolean))];
-      if (sellerUids.length > 0) {
-        console.log(`Consultando coincidencias de inventario para vendedores (${sellerUids.slice(0, 5).join(', ')}...):`);
-        const more = await shopApiClient.fetchMoreItems(sellerUids.slice(0, 5));
-        console.log('Coincidencias por vendedor (countsBySeller):', more.countsBySeller);
-      }
-    }
-    return data;
-  } catch (e) {
-    console.error('%c✗ Falló la prueba de Shop API:', 'color: #ff3333; font-weight: bold;', e.message);
-    throw e;
-  }
-}
-
 if (typeof window !== 'undefined') {
   window.ShopApiClient = ShopApiClient;
   window.shopApiClient = shopApiClient;
   window.mapShopItemToListing = (it) => shopApiClient.mapShopItemToListing(it);
-  window.testShopApi = testShopApi;
 }
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { ShopApiClient, shopApiClient, testShopApi, mapShopItemToListing: (it) => shopApiClient.mapShopItemToListing(it) };
+  module.exports = { ShopApiClient, shopApiClient, mapShopItemToListing: (it) => shopApiClient.mapShopItemToListing(it) };
 }

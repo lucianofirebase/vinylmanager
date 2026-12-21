@@ -669,7 +669,7 @@ I18n.add('es', {
   "match.partial": " Coincidencia parcial ({pct}% palabras clave)",
   "local.matchBadge": "[ CATÁLOGO LOCAL / SHEETS ]",
   "local.matchTitle": "Cruzar Planilla Local (Drive / Excel)",
-  "local.matchDesc": "Copiá el stock de disquerías locales uruguayas para encontrar coincidencias inmediatas con tu Wantlist.",
+  "local.matchDesc": "Copiá el stock de disquerías locales para encontrar coincidencias inmediatas con tu Wantlist.",
   "local.matchRun": " Cruzar con mi Wantlist",
   "local.xlsxErrorDetail": "No se pudo leer el archivo Excel (.xlsx). Asegurate de que no esté protegido con contraseña o corrupto.",
   "local.needInput": "Por favor pegá el contenido de las celdas de la planilla o seleccioná un archivo Excel (.xlsx) o CSV.",

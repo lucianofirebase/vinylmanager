@@ -52,7 +52,7 @@ function createSellerCard(seller, idx, ctx) {
     });
   }
 
-  const cardBuyerCountryVal = (buyerCountry ? buyerCountry.value : (state.buyerCountry || 'Uruguay')) || 'Uruguay';
+  const cardBuyerCountryVal = resolveBuyerCountry();
   if (typeof getCachedAspBanner === 'function') {
     const cached = getCachedAspBanner(seller.name, cardBuyerCountryVal);
     if (cached !== undefined) {
@@ -70,7 +70,7 @@ function createSellerCard(seller, idx, ctx) {
   const bundleItemShipping = activeShipping / Math.max(activeListings.length, 1);
   const rankNumber = String(idx + 1).padStart(2, '0');
   const matchPct = ((activeListings.length / Math.max(state.wants.length, 1)) * 100).toFixed(1);
-  const buyerCountryVal = (buyerCountry ? buyerCountry.value : (state.buyerCountry || 'Uruguay')) || 'Uruguay';
+  const buyerCountryVal = resolveBuyerCountry();
   const buyerCountryCode = buyerCountryVal.length <= 4 ? buyerCountryVal.toUpperCase() : buyerCountryVal.slice(0, 3).toUpperCase();
   const isManuallyExpanded = Boolean(state.expandedSellers && state.expandedSellers.has(seller.name));
   const isAutoExpanded = Boolean(searchQuery) || isManuallyExpanded;
@@ -298,12 +298,19 @@ function createSellerCard(seller, idx, ctx) {
 // en tandas que no bloquean; un render nuevo cancela las tandas pendientes del anterior.
 const SELLER_CARDS_FIRST_BATCH = 30;
 const SELLER_CARDS_BATCH = 60;
+// Las tarjetas se dibujan a medida que se baja: con 2.000 tiendas, dibujarlas todas eran ~260.000 elementos y
+// casi 1 s de trabajo después de cada filtro. Una marca al final de la grilla pide la tanda siguiente cuando
+// queda a menos de SELLER_CARDS_AHEAD_PX de la pantalla.
+const SELLER_CARDS_AHEAD_PX = 1500;
 let sellerCardsJob = null;
 
 function cancelSellerCardsJob() {
   if (!sellerCardsJob) return;
-  clearTimeout(sellerCardsJob.timer);
-  sellerCardsJob.grid.style.minHeight = '';
+  const job = sellerCardsJob;
+  clearTimeout(job.timer);
+  if (job.observer) job.observer.disconnect();
+  if (job.sentinel) job.sentinel.remove();
+  job.grid.style.minHeight = '';
   sellerCardsJob = null;
 }
 
@@ -321,30 +328,59 @@ function appendSellerCardsBatch(job, count) {
   }
   bindResultsGridEvents(fragment);
   const cards = [...fragment.children];
-  job.grid.appendChild(fragment);
+  job.grid.insertBefore(fragment, job.sentinel && job.sentinel.parentNode === job.grid ? job.sentinel : null);
   // Las tarjetas que quedan en "Consultando envío" piden su política al aparecer en pantalla.
   if (typeof watchShippingPolicyBadges === 'function') watchShippingPolicyBadges(cards);
   if (job.next >= job.sellers.length) cancelSellerCardsJob();
 }
 
+// ¿La marca del final está cerca de la pantalla? (con la grilla oculta, no: se completa al mostrarse)
+function sellerCardsNeedMore(job) {
+  if (!job.sentinel || !job.grid.offsetParent) return false;
+  return job.sentinel.getBoundingClientRect().top < window.innerHeight + SELLER_CARDS_AHEAD_PX;
+}
+
+// Agrega tandas mientras la marca siga cerca (por ejemplo, si quien mira estaba más abajo antes de filtrar).
+function fillSellerCards(job) {
+  while (sellerCardsJob === job && sellerCardsNeedMore(job)) appendSellerCardsBatch(job, SELLER_CARDS_BATCH);
+  if (sellerCardsJob === job) job.grid.style.minHeight = '';
+}
+
 function renderSellerCardsProgressively(grid, sellers, ctx) {
   cancelSellerCardsJob();
-  // Mientras faltan tandas, la grilla conserva su alto: así no salta el scroll de quien está más abajo.
+  // Mientras se arma la primera tanda, la grilla conserva su alto: así no salta el scroll de quien está más abajo.
   const previousHeight = grid.offsetHeight;
   // Al filtrar u ordenar, los vendedores que siguen en pantalla se deslizan a su nuevo lugar (MotionPolish).
   const sellerKey = el => el.id;
   const before = MotionPolish.flipCapture(grid, '.seller-card', sellerKey);
   grid.innerHTML = '';
-  const job = sellerCardsJob = { grid, sellers, ctx, next: 0, timer: null };
-  if (sellers.length > SELLER_CARDS_FIRST_BATCH) grid.style.minHeight = previousHeight + 'px';
+  const job = sellerCardsJob = { grid, sellers, ctx, next: 0, timer: null, sentinel: null, observer: null };
+  if (sellers.length > SELLER_CARDS_FIRST_BATCH) {
+    grid.style.minHeight = previousHeight + 'px';
+    job.sentinel = document.createElement('div');
+    job.sentinel.className = 'seller-cards-more';
+    job.sentinel.setAttribute('aria-hidden', 'true');
+    job.sentinel.style.height = '1px';
+    grid.appendChild(job.sentinel);
+  }
   appendSellerCardsBatch(job, SELLER_CARDS_FIRST_BATCH);
   MotionPolish.flipPlay(grid, '.seller-card', sellerKey, before);
-  const step = () => {
-    if (sellerCardsJob !== job) return;
-    appendSellerCardsBatch(job, SELLER_CARDS_BATCH);
-    if (sellerCardsJob === job) job.timer = setTimeout(step, 0);
-  };
-  if (sellerCardsJob === job) job.timer = setTimeout(step, 0);
+  if (sellerCardsJob !== job) return;
+  if (typeof IntersectionObserver !== 'undefined') {
+    job.observer = new IntersectionObserver((entries) => {
+      if (entries.some(e => e.isIntersecting)) fillSellerCards(job);
+    }, { rootMargin: `0px 0px ${SELLER_CARDS_AHEAD_PX}px 0px` });
+    job.observer.observe(job.sentinel);
+    // Después del primer cuadro (ya con la grilla visible y su alto real) completa lo que haga falta.
+    job.timer = setTimeout(() => fillSellerCards(job), 0);
+  } else {
+    const step = () => {
+      if (sellerCardsJob !== job) return;
+      appendSellerCardsBatch(job, SELLER_CARDS_BATCH);
+      if (sellerCardsJob === job) job.timer = setTimeout(step, 0);
+    };
+    job.timer = setTimeout(step, 0);
+  }
 }
 
 // Dibuja ya las tarjetas que faltan (p. ej. para ir a un vendedor que todavía no se dibujó).

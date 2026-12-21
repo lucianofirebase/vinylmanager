@@ -7,7 +7,7 @@
       this._state = {
         username: '',
         isLoggedIn: false,
-        buyerCountry: 'Uruguay',
+        buyerCountry: '',
         displayCurrency: 'USD',
         activeView: 'onboarding',
         wants: [],

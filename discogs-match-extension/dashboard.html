@@ -7,13 +7,7 @@
   <meta name="referrer" content="no-referrer">
   <title data-i18n="h.discogs_matcher_crate_digging_inteligente">DISCOGS MATCHER - Crate Digging Inteligente</title>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link
-    href="https://fonts.googleapis.com/css2?family=Domine:ital,wght@0,400;0,600;1,400&family=Hanken+Grotesk:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500;600&family=Inter+Tight:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap"
-    rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
-    rel="stylesheet">
+  <link rel="stylesheet" href="fonts/fonts.css">
 
   <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="utility-gaps.css">
@@ -1229,7 +1223,7 @@
           <div id="settings-rate-container" class="pt-2 border-t border-hairline-light flex items-center justify-between">
             <div>
               <label for="settings-rate-uyu" id="settings-rate-title" class="font-bold text-pitch-black text-[11px] block cursor-pointer" data-i18n="h.cotizacion_dolar_uyu_por_1">Cotización Dólar (UYU por 1 USD):</label>
-              <span id="settings-rate-subtitle" class="text-[10px] text-muted-graphite" data-i18n="h.usado_para_convertir_precios_en">Usado para convertir precios en pesos uruguayos</span>
+              <span id="settings-rate-subtitle" class="text-[10px] text-muted-graphite" data-i18n="h.usado_para_convertir_precios_en">Usado para convertir los precios a tu moneda</span>
               <span id="settings-rate-auto" class="settings-rate-auto" hidden></span>
             </div>
             <div class="flex items-center gap-1.5"
@@ -1322,7 +1316,7 @@
         <div>
           <span id="local-modal-badge" class="font-mono text-[10px] font-bold tracking-widest text-prada-red uppercase block mb-1" data-i18n="h.catalogo_local_sheets">[ CATÁLOGO LOCAL / SHEETS ]</span>
           <h2 id="local-modal-title" class="font-sans text-xl md:text-2xl font-extrabold uppercase tracking-tight text-pitch-black" data-i18n="h.cruzar_planilla_local_drive_excel">Cruzar planilla local (Drive / Excel)</h2>
-          <p id="local-modal-desc" class="text-xs text-muted-graphite font-mono mt-1" data-i18n="h.copia_el_stock_de_disquerias">Copiá el stock de disquerías locales uruguayas para encontrar coincidencias inmediatas con tu Wantlist.</p>
+          <p id="local-modal-desc" class="text-xs text-muted-graphite font-mono mt-1" data-i18n="h.copia_el_stock_de_disquerias">Copiá el stock de disquerías locales para encontrar coincidencias inmediatas con tu Wantlist.</p>
         </div>
         <button id="btn-close-local-modal-top" class="w-8 h-8 border border-hairline-light hover:border-pitch-black flex items-center justify-center text-pitch-black transition-colors cursor-pointer text-lg font-mono"
           data-tooltip="Cerrar modal" data-tooltip-pos="left" data-i18n-tooltip="h.cerrar_modal">&times;</button>
@@ -1731,7 +1725,6 @@
   </div>
 
   <!-- External & Utility Libraries -->
-  <script src="xlsx.full.min.js"></script>
   <script src="motion.js"></script>
 
   <!-- Layer 1: Core & Reactive Store -->

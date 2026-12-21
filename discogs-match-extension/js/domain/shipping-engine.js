@@ -22,6 +22,12 @@
 
   const GENERAL_FREE_SHIP_REGEX = /(?:free\s+(?:(?:worldwide|international|domestic|airmail|standard|express)\s+)?(?:shipping|delivery|postage)|env[íi]o\s+(?:(?:internacional|dom[ée]stico|est[áa]ndar|express)\s+)?(?:gratis|gratuito)|port\s+gratuit|livraison\s+gratuite|kostenloser\s+versand|spedizione\s+gratuita)\s*(?:on\s+orders\s+over|for\s+orders\s+over|orders\s+over|orders\s+from|over|from|a\s+partir\s+de|en\s+pedidos\s+(?:de\s+m[áa]s\s+de|superiores\s+a|a\s+partir\s+de)?|superando\s+(?:los\s+)?|en\s+compras\s+mayores\s+a|ab|d[èe]s|oltre)\s*(?:[€$£¥]\s*|\b(?:eur|usd|gbp|cad|aud)\b\s*)?([0-9]+(?:[.,][0-9]{1,2})?)/i;
 
+  // Regiones que las tiendas usan en sus tablas de envío ("South America", "Mercosur"): antes solo valían para Uruguay.
+  const SOUTH_AMERICA = new Set(['uruguay', 'argentina', 'brazil', 'brasil', 'chile', 'paraguay', 'bolivia', 'peru', 'perú',
+    'ecuador', 'colombia', 'venezuela', 'guyana', 'suriname']);
+  const MERCOSUR = new Set(['uruguay', 'argentina', 'brazil', 'brasil', 'paraguay']);
+  const NORTH_AMERICA = new Set(['united states', 'usa', 'us', 'canada', 'mexico', 'méxico']);
+
   function doesRegionMatchBuyer(regionName, buyerCountryVal) {
     if (!regionName || !buyerCountryVal) return false;
     const reg = regionName.toLowerCase().trim();
@@ -31,7 +37,9 @@
       return true;
     }
     if (reg.includes(buyer) || buyer.includes(reg)) return true;
-    if (buyer === 'uruguay' && /\b(uruguay|sudam[ée]rica|south\s+america|am[ée]rica\s+del\s+sur|mercosur)\b/i.test(reg)) return true;
+    if (SOUTH_AMERICA.has(buyer) && /\b(sudam[ée]rica|south\s+america|am[ée]rica\s+del\s+sur)\b/i.test(reg)) return true;
+    if (MERCOSUR.has(buyer) && /\bmercosur\b/i.test(reg)) return true;
+    if (NORTH_AMERICA.has(buyer) && /\b(north\s+america|norteam[ée]rica|am[ée]rica\s+del\s+norte)\b/i.test(reg)) return true;
     if ((buyer === 'united states' || buyer === 'usa' || buyer === 'us') && /\b(united\s+states|usa|u\.s\.a\.|u\.s\.|us|domestic)\b/i.test(reg)) return true;
     if ((buyer === 'united kingdom' || buyer === 'uk') && /\b(united\s+kingdom|uk|great\s+britain|gb|england)\b/i.test(reg)) return true;
     if ((buyer === 'germany' || buyer === 'deutschland') && /\b(germany|deutschland|de)\b/i.test(reg)) return true;
@@ -130,9 +138,9 @@
       }
     },
 
-    parseShippingPoliciesJson(data, buyerCountryVal = 'Uruguay') {
+    parseShippingPoliciesJson(data, buyerCountryVal = '') {
       if (!data || !Array.isArray(data.policies)) return null;
-      const buyerLower = (buyerCountryVal || 'uruguay').toLowerCase();
+      const buyerLower = (buyerCountryVal || '').toLowerCase();
 
       let targetPolicy = data.policies.find(p =>
         Array.isArray(p.countries) && p.countries.some(c => (c || '').toLowerCase() === buyerLower)
@@ -155,12 +163,12 @@
       return null;
     },
 
-    parseFreeShippingThresholds(fullRowText, currency = 'EUR', currencyDetector = null, buyerCountryVal = 'Uruguay', sellerShipsFrom = '') {
+    parseFreeShippingThresholds(fullRowText, currency = 'EUR', currencyDetector = null, buyerCountryVal = '', sellerShipsFrom = '') {
       if (!fullRowText) return null;
 
       const detectCurr = currencyDetector || (global.CurrencyService?.detectCurrencyInContext) || ((text, fb) => fb || 'EUR');
       const textToMatch = fullRowText.includes('<') ? fullRowText.replace(/<[^>]+>/g, ' ') : fullRowText;
-      const buyer = (buyerCountryVal || (typeof buyerCountry !== 'undefined' && buyerCountry ? buyerCountry.value : (typeof state !== 'undefined' && state?.buyerCountry ? state.buyerCountry : 'Uruguay')) || 'Uruguay').trim();
+      const buyer = String(buyerCountryVal || (typeof global.resolveBuyerCountry === 'function' ? global.resolveBuyerCountry() : '') || '').trim();
 
       // 1. Official modal box
       const modalMatch = textToMatch.match(OFFICIAL_MODAL_SHIPPING_REGEX);

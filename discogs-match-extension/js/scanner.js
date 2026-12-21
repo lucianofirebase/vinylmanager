@@ -45,7 +45,7 @@ function saveCompletedScanResults() {
   const payload = {
     allListings: state.allListings,
     groupedSellers: state.groupedSellers,
-    buyerCountry: state.buyerCountry || (buyerCountry ? buyerCountry.value : 'Uruguay'),
+    buyerCountry: state.buyerCountry || resolveBuyerCountry(),
     scanCountry: state.scanCountry || null,
     wantsCount: state.wants ? state.wants.length : 0,
     wants: state.wants || []
@@ -392,7 +392,7 @@ async function readRemainingReleasePages(item, firstResult, buyerCountryVal) {
 
 // Step 2: Scan Single Release (Utility)
 async function scanSingleRelease(item, index, totalWants, timeEstText = '', options = {}) {
-  const buyerCountryVal = (buyerCountry ? buyerCountry.value : 'Uruguay').trim().toLowerCase();
+  const buyerCountryVal = resolveBuyerCountry().toLowerCase();
   const progress = Math.round(((index + 1) / totalWants) * 100);
   
   // Extract and clean display title and artist

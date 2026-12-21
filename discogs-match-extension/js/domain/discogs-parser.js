@@ -263,7 +263,7 @@
       return m ? m[1].trim() || null : null;
     },
 
-    parseReleaseHTML(html, releaseId, buyerCountryVal = 'Uruguay', cacheRepo = null) {
+    parseReleaseHTML(html, releaseId, buyerCountryVal = '', cacheRepo = null) {
       if (!html) return { listings: [], totalWorldListings: 0, unshippableCount: 0, unshippableLocations: [], communityStats: {} };
 
       let doc;

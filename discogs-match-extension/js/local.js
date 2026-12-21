@@ -37,6 +37,22 @@ function closeLocalSheetModal() {
   }
 }
 
+// La librería de Excel pesa 861 KB (un tercio de la extensión): se carga recién al subir un .xlsx/.xls.
+let xlsxLoading = null;
+function loadXlsxLibrary() {
+  if (typeof XLSX !== 'undefined') return Promise.resolve(true);
+  if (!xlsxLoading) {
+    xlsxLoading = new Promise((resolve) => {
+      const script = document.createElement('script');
+      script.src = 'xlsx.full.min.js';
+      script.onload = () => resolve(typeof XLSX !== 'undefined');
+      script.onerror = () => { xlsxLoading = null; resolve(false); };
+      document.head.appendChild(script);
+    });
+  }
+  return xlsxLoading;
+}
+
 function handleAnalyzeLocalSheet() {
   const pasteArea = document.getElementById('local-sheet-paste-area');
   const fileInput = document.getElementById('local-sheet-file-input');
@@ -48,9 +64,17 @@ function handleAnalyzeLocalSheet() {
     const filename = file.name.toLowerCase();
     const isExcelBinary = /\.(xlsx|xlsm|xls)$/.test(filename);
     
+    if (isExcelBinary && typeof XLSX === 'undefined') {
+      loadXlsxLibrary().then((ok) => {
+        if (ok) handleAnalyzeLocalSheet();
+        else alert(t('local.xlsxErrorDetail'));
+      });
+      return;
+    }
+
     const reader = new FileReader();
     
-    if (isExcelBinary && typeof XLSX !== 'undefined') {
+    if (isExcelBinary) {
       reader.onload = (e) => {
         try {
           const data = new Uint8Array(e.target.result);

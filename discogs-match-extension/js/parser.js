@@ -5,9 +5,14 @@
 
 const SELLER_ID_CACHE_PREFIX = 'discogs_seller_id_';
 
-// País comprador por defecto: el selector de la UI, luego state, luego Uruguay.
+// País del comprador: el que se pasa, el selector de la UI, state o el guardado. Fuente única para toda la UI.
+// Sin país elegido devuelve '' (antes se suponía Uruguay y se calculaban envíos a un país que nadie eligió).
 function resolveBuyerCountry(buyerCountryVal) {
-  return buyerCountryVal || (buyerCountry && buyerCountry.value) || (state && state.buyerCountry) || 'Uruguay';
+  const fromSelect = typeof buyerCountry !== 'undefined' && buyerCountry ? buyerCountry.value : '';
+  const fromState = typeof state !== 'undefined' && state ? state.buyerCountry : '';
+  let saved = '';
+  try { saved = localStorage.getItem('buyer_country') || ''; } catch (e) { /* sin almacenamiento */ }
+  return String(buyerCountryVal || fromSelect || fromState || saved || '').trim();
 }
 
 // Caché de ASP: la fuente única es CacheRepository (etapa 2.2).
@@ -64,7 +69,7 @@ async function resolveSellerId(sellerName) {
       }
     }
   } catch (e) {
-    console.warn(`[DEBUG ASP] Error resolviendo sellerId para ${cleanSeller}:`, e);
+    console.warn(`[ASP] Error resolviendo sellerId para ${cleanSeller}:`, e);
   }
   return null;
 }
@@ -80,7 +85,7 @@ if (typeof window !== 'undefined') {
 
 
 
-function parseReleaseHTML(html, releaseId, buyerCountry = 'Uruguay', knownForSaleCount = 0) {
+function parseReleaseHTML(html, releaseId, buyerCountry = resolveBuyerCountry(), knownForSaleCount = 0) {
   if (typeof DiscogsParser !== 'undefined' && typeof DiscogsParser.parseReleaseHTML === 'function') {
     const res = DiscogsParser.parseReleaseHTML(html, releaseId, buyerCountry, cacheRepository);
     // Discogs dice "no se envía a tu país" y no muestra filas: todas las copias en venta que informó
@@ -106,7 +111,7 @@ function parseReleaseHTML(html, releaseId, buyerCountry = 'Uruguay', knownForSal
 
 function groupListingsBySeller() {
   const sellersMap = {};
-  const buyerCountryVal = (buyerCountry ? buyerCountry.value : 'Uruguay') || 'Uruguay';
+  const buyerCountryVal = resolveBuyerCountry();
   
   const isCountryEU = (c) => ShippingEngine.isCountryEU(c);
   const isBuyerEU = isCountryEU(buyerCountryVal);

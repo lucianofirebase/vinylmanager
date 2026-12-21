@@ -122,7 +122,7 @@ class FilterEngine {
       minMatches, minRating, country = 'all', minCondRank = 0,
       priorityOnly = false, priorityIds = [], searchQuery = '', wants = [],
       hasShipping = false, freeShippingOnly = false,
-      countryConfig = null, buyerCountry = 'Uruguay', aspCacheResolver = null
+      countryConfig = null, buyerCountry = '', aspCacheResolver = null
     } = options;
 
     return sellers.filter(seller => {
