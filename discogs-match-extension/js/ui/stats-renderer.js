@@ -183,14 +183,25 @@ function calculateAndRenderStats() {
       const rate = (l.currency === 'JPY' && priceVal < 100) ? 1.0 : (CURRENCY_MAP[l.currency]?.rate || 1.0);
       return priceVal * rate;
     };
-    const stats = WantlistStats.compute({ wants: allWants, listings: allListings, sellers: state.groupedSellers || [], toUSD: listingToUSD });
+    // Precios con el filtro de estado (como el ranking de tiendas): sin él, la copia más barata podía ser una
+    // Poor o "solo la funda" a US$0,50. La tienda con más discos cuenta las mismas copias y recalcula su envío.
+    const minCondVal = typeof filterMinCondition !== 'undefined' && filterMinCondition ? filterMinCondition.value : 'any';
+    const minCondRank = minCondVal === 'any' ? 0 : FilterEngine.getConditionRank(minCondVal);
+    const acceptsCopy = minCondRank > 0 ? (l => FilterEngine.getConditionRank(l.mediaCondition) >= minCondRank) : null;
+    const statsSellers = (state.groupedSellers || []).map(s => {
+      if (!minCondRank) return s;
+      const listings = FilterEngine.cheapestAcceptedCopies(s, minCondRank);
+      const subtotal = listings.reduce((sum, l) => sum + (Number(l.priceVal) || 0), 0);
+      return { ...s, listings, subtotal, estimatedShipping: listings.length ? calculateSellerShipping(s, listings) : 0 };
+    });
+    const stats = WantlistStats.compute({ wants: allWants, listings: allListings, sellers: statsSellers, toUSD: listingToUSD, acceptsCopy });
 
     // Todos los discos con copias, de la copia más barata a la más cara (lista "Más accesibles").
     const allCheapestReleases = stats.releases;
     
     // Render layout
     let html = `
-      ${renderStatsInsights({ stats, classification, buyerCountryVal })}
+      ${renderStatsInsights({ stats, classification, buyerCountryVal, minGrade: minCondRank > 0 ? minCondVal : null })}
       
       <div class="stats-grid grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         <!-- COLUMN 1: MÁS ACCESIBLES -->

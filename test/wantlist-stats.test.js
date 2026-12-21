@@ -75,3 +75,24 @@ describe('WantlistStats.compute', () => {
     assert.strictEqual(r.price.medianUSD, 20);
   });
 });
+
+test('precios con el filtro de estado: una copia Poor a 0,50 no es el precio del disco; los conteos usan todas', () => {
+  const wants = [{ id: 1, title: 'A' }, { id: 2, title: 'B', isPriority: true }];
+  const listings = [
+    L(1, 0.5, { mediaCondition: 'P', sellerName: 'dustoff' }),
+    L(1, 12, { mediaCondition: 'VG+' }),
+    L(1, 20, { mediaCondition: 'M', sellerName: 's2' }),
+    L(2, 3, { mediaCondition: 'F' })
+  ];
+  const good = new Set(['M', 'NM', 'VG+']);
+  const st = WantlistStats.compute({ wants, listings, toUSD, acceptsCopy: l => good.has(l.mediaCondition) });
+  assert.deepStrictEqual(st.releases.map(r => [r.listing.releaseId, r.priceUSD, r.copies]), [[1, 12, 2]], 'B solo tiene una copia F: sin precio');
+  assert.strictEqual(st.price.totalUSD, 12);
+  assert.strictEqual(st.price.minUSD, 12);
+  assert.strictEqual(st.favorites.available.length, 0);
+  assert.strictEqual(st.singleCopy.length, 0, 'A tiene 2 copias en buen estado');
+  assert.strictEqual(st.copies, 4, 'el mercado cuenta todas las copias');
+  assert.strictEqual(st.conditions.reduce((s, c) => s + c.count, 0), 4);
+  const all = WantlistStats.compute({ wants, listings, toUSD });
+  assert.strictEqual(all.price.minUSD, 0.5, 'sin filtro: como antes');
+});

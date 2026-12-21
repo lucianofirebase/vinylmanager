@@ -5,7 +5,9 @@
  * (js/domain/wantlist-stats.js); los estilos viven en stats.css. Lo llama calculateAndRenderStats.
  */
 
-function renderStatsInsights({ stats, classification, buyerCountryVal }) {
+// minGrade: estado mínimo de las copias con que se calculan los precios ('VG+', 'NM'…); null = cualquier estado.
+function renderStatsInsights({ stats, classification, buyerCountryVal, minGrade = null }) {
+  const cond = minGrade ? t('stats.cond', { grade: minGrade }) : '';
   const esc = (v) => escapeHTML(String(v == null ? '' : v));
   const money = (usd) => formatPrice(usd, 'USD');
   const flag = (c) => (typeof getCountryFlag === 'function' ? getCountryFlag(c) : '');
@@ -45,7 +47,7 @@ function renderStatsInsights({ stats, classification, buyerCountryVal }) {
   const kpis = `
     <div class="st-kpis">
       ${tile(t('stats.kpi.total'), price.releases ? money(price.totalUSD) : '—',
-        price.releases ? t('stats.kpi.totalNote', { n: price.releases }) : t('stats.kpi.totalEmpty'), 'total')}
+        price.releases ? t('stats.kpi.totalNote', { n: price.releases, cond }) : t('stats.kpi.totalEmpty'), 'total')}
       ${tile(t('stats.kpi.median'), price.releases ? money(price.medianUSD) : '—',
         price.releases ? t('stats.kpi.medianNote', { min: money(price.minUSD), max: money(price.maxUSD) }) : t('stats.kpi.medianEmpty'), 'median')}
       ${tile(t('stats.kpi.seller'), topSeller ? t('common.records', { n: topSeller.count }) : '—',
@@ -73,7 +75,7 @@ function renderStatsInsights({ stats, classification, buyerCountryVal }) {
       : x.toUSD === Infinity ? t('stats.range.over', { from: money(x.fromUSD) }) : t('stats.range.between', { from: money(x.fromUSD), to: money(x.toUSD) });
     const maxB = Math.max(...b.map(x => x.count));
     charts.push(card('prices', t('stats.prices.title'),
-      t('stats.prices.sub'),
+      t('stats.prices.sub', { cond }),
       `<ul class="st-bars">${bars(b.map((x, i) => ({ label: rangeLabel(x, i), n: x.count, tone: 'blue' })), maxB)}</ul>`));
 
     const top = stats.countries.slice(0, 6);
@@ -100,12 +102,12 @@ function renderStatsInsights({ stats, classification, buyerCountryVal }) {
   if (stats.favorites.total > 0) {
     const fav = stats.favorites;
     lists.push(card('favorites', t('stats.favorites.title'),
-      t('stats.favorites.sub', { found: I18n.formatNumber(fav.available.length), n: fav.total, country }),
+      t('stats.favorites.sub', { found: I18n.formatNumber(fav.available.length), n: fav.total, country, cond }),
       fav.available.length ? `<ul class="st-discs">${fav.available.slice(0, 5).map(discRow).join('')}</ul>` : ''));
   }
   if (stats.singleCopy.length > 0) {
     lists.push(card('single', t('stats.single.title'),
-      t('stats.single.sub', { n: stats.singleCopy.length, country }),
+      t('stats.single.sub', { n: stats.singleCopy.length, country, cond }),
       `<ul class="st-discs">${stats.singleCopy.slice(0, 5).map(discRow).join('')}</ul>`));
   }
 

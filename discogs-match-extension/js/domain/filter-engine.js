@@ -224,6 +224,7 @@ FilterEngine.isConditionAccepted = (itemCond, minCond) => filterEngine.isConditi
 FilterEngine.matchesConditionFilter = (itemCond, minCond) => filterEngine.isConditionAccepted(itemCond, minCond);
 FilterEngine.applyFilters = (sellers, options) => filterEngine.applyFilters(sellers, options);
 FilterEngine.sortSellers = (sellers, sortBy, currencyMap) => filterEngine.sortSellers(sellers, sortBy, currencyMap);
+FilterEngine.cheapestAcceptedCopies = (seller, minCondRank) => filterEngine.cheapestAcceptedCopies(seller, minCondRank);
 
   if (typeof global !== 'undefined') {
     global.GOLDMINE_RANKS = GOLDMINE_RANKS;

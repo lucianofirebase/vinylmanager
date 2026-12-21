@@ -42,8 +42,11 @@
    * @param {Array} [input.sellers]   state.groupedSellers (para la tienda con más discos)
    * @param {Function} [input.toUSD]  listing -> precio en USD
    * @param {Function} [input.gradeOf] condición -> 'M' | 'NM' | 'VG+' ... | null
+   * @param {Function} [input.acceptsCopy] listing -> bool: copias que cuentan para los PRECIOS (el filtro de estado).
+   *   Sin él, todas. Los conteos del mercado (países, estado de las copias) usan siempre todas las copias:
+   *   una copia Poor o "solo la funda" a US$0,50 no es el precio de ese disco.
    */
-  function compute({ wants = [], listings = [], sellers = [], toUSD = defaultToUSD, gradeOf = defaultGrade } = {}) {
+  function compute({ wants = [], listings = [], sellers = [], toUSD = defaultToUSD, gradeOf = defaultGrade, acceptsCopy = null } = {}) {
     const wantById = new Map();
     (wants || []).forEach(w => { if (w && w.id != null) wantById.set(String(w.id), w); });
 
@@ -56,16 +59,18 @@
       byRelease.get(key).push(l);
     });
 
-    // Por disco: copia más barata y cantidad de copias.
+    // Por disco: copia más barata (entre las que pasan el filtro de estado) y cantidad de copias.
     const releases = [];
     byRelease.forEach((ls, key) => {
       let cheapest = null;
       let cheapestUSD = Infinity;
       ls.forEach(l => {
+        if (acceptsCopy && !acceptsCopy(l)) return;
         const usd = toUSD(l);
         if (usd > 0 && usd < cheapestUSD) { cheapestUSD = usd; cheapest = l; }
       });
-      if (cheapest) releases.push({ want: wantById.get(key), listing: cheapest, priceUSD: cheapestUSD, copies: ls.length });
+      const copies = acceptsCopy ? ls.filter(acceptsCopy).length : ls.length;
+      if (cheapest) releases.push({ want: wantById.get(key), listing: cheapest, priceUSD: cheapestUSD, copies });
     });
     releases.sort((a, b) => a.priceUSD - b.priceUSD);
 

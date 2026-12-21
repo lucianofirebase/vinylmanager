@@ -39,6 +39,8 @@ describe('resumen de Estadísticas', () => {
         countries: [...v.querySelectorAll('[data-chart="countries"] .st-bar__value')].map(e => e.textContent),
         conditions: text('[data-chart="conditions"] .st-chart__sub'),
         single: [...v.querySelectorAll('[data-chart="single"] .st-disc__title')].map(e => e.textContent),
+        singleSub: text('[data-chart="single"] .st-chart__sub'),
+        totalNote: text('[data-kpi="total"]'),
         escaped: !v.querySelector('.st-disc__title b'),
         cheapestStillThere: !!v.querySelector('#cheapest-list-container .stats-album-layout'),
         notForSaleStillThere: v.querySelectorAll('.not-for-sale-row').length
@@ -53,7 +55,11 @@ describe('resumen de Estadísticas', () => {
     assert.deepStrictEqual(r.charts, ['prices', 'countries', 'conditions', 'favorites', 'single', 'sales']);
     assert.deepStrictEqual(r.countries, ['2', '1']);
     assert.match(r.conditions, /2 de 3 copias .* VG\+ o mejor \(67%\)/);
-    assert.deepStrictEqual(r.single, ['Dos']);
+    // Filtro de estado VG+ (el de la app): los precios usan solo esas copias. "Uno" tiene una copia NM y otra VG,
+    // así que tiene una sola copia en VG+ o mejor. Los conteos del mercado (países, estados) siguen con todas.
+    assert.deepStrictEqual(r.single, ['Uno <b>', 'Dos']);
+    assert.match(r.singleSub, /única copia en VG\+ o mejor con envío/);
+    assert.match(r.totalNote, /la copia más barata en VG\+ o mejor de cada uno/);
     assert.ok(r.escaped, 'el título se escapa');
     assert.ok(r.cheapestStillThere);
     assert.strictEqual(r.notForSaleStillThere, 2);
