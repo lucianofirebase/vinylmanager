@@ -94,13 +94,18 @@ describe('envío exacto del carrito', () => {
       seller().freeShippingThreshold = { amount: 100, currency: 'EUR' };
       const withFreeShipping = calculateSellerShipping(seller(), seller().listings);
       delete seller().freeShippingThreshold;
+      // Envío gratis desde un monto en la política de la tienda (sin el umbral del banner, que llega después).
+      seller().shippingPolicy = { status: 'success', country: 'Uruguay', currency: 'EUR', shipsToCountry: true, freeShipping: true, freeShippingMinimum: 20, methods: [] };
+      const withPolicyFreeShipping = calculateSellerShipping(seller(), seller().listings);
+      delete seller().shippingPolicy;
       CartExact.setOrders([cartOrder], 'Uruguay');
-      return { estimate, three, two, oneOther, withFreeShipping, line: line && line.textContent.trim() };
+      return { estimate, three, two, oneOther, withFreeShipping, withPolicyFreeShipping, line: line && line.textContent.trim() };
     });
     assert.ok(r.estimate < 50);
     assert.strictEqual(r.three, 50, 'con más discos, no menos que el método más barato del pedido del carrito');
     assert.strictEqual(r.two, 80, 'los mismos discos que el carrito: el exacto (método elegido)');
     assert.notStrictEqual(r.withFreeShipping, 50, 'con envío gratis desde un monto no hay piso');
+    assert.strictEqual(r.withPolicyFreeShipping, 0, 'envío gratis desde €20 en la política y €26 de discos: gratis, sin piso del carrito');
     assert.notStrictEqual(r.oneOther, 50, 'un disco que no está en el pedido: no se usa el del carrito');
     assert.match(r.line, /^En tu carrito: 2 discos de esta tienda, envío €80[.,]00$/);
   });

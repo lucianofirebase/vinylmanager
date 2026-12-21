@@ -200,7 +200,7 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
           if (seller.freeShippingThreshold.currency && seller.currency && seller.freeShippingThreshold.currency !== seller.currency && typeof CURRENCY_MAP !== 'undefined') {
             const threshRate = CURRENCY_MAP[seller.freeShippingThreshold.currency]?.rate || 1.0;
             const sellerRate = CURRENCY_MAP[seller.currency]?.rate || 1.0;
-            thresholdInSellerCurrency = (thresholdInSellerCurrency / threshRate) * sellerRate;
+            thresholdInSellerCurrency = (thresholdInSellerCurrency * threshRate) / sellerRate;
           }
           seller.hasFreeShippingUnlocked = (seller.subtotal || 0) >= thresholdInSellerCurrency;
           updatedFreeShipping = true;
@@ -379,7 +379,7 @@ async function verifyDisplayedSellersAsp(displayedSellers) {
             if (seller.freeShippingThreshold.currency && seller.currency && seller.freeShippingThreshold.currency !== seller.currency) {
               const threshRate = (typeof CURRENCY_MAP !== 'undefined' && CURRENCY_MAP[seller.freeShippingThreshold.currency]?.rate) || 1.0;
               const sellerRate = (typeof CURRENCY_MAP !== 'undefined' && CURRENCY_MAP[seller.currency]?.rate) || 1.0;
-              thresholdInSellerCurrency = (thresholdInSellerCurrency / threshRate) * sellerRate;
+              thresholdInSellerCurrency = (thresholdInSellerCurrency * threshRate) / sellerRate;
             }
             seller.hasFreeShippingUnlocked = activeSubtotal >= thresholdInSellerCurrency;
           }

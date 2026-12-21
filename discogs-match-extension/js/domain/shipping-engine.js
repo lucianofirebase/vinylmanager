@@ -96,7 +96,7 @@
         let thresholdInSellerCurrency = thresholdObj.amount;
         if (thresholdObj.currency && sellerCurrency && thresholdObj.currency !== sellerCurrency) {
           const threshRate = currSvc.getCurrencyRate(thresholdObj.currency);
-          thresholdInSellerCurrency = (thresholdInSellerCurrency / threshRate) * sellerRate;
+          thresholdInSellerCurrency = (thresholdInSellerCurrency * threshRate) / sellerRate;
         }
         if (currentSubtotal >= thresholdInSellerCurrency) {
           return 0; // Free shipping unlocked

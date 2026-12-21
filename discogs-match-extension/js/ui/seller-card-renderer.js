@@ -85,7 +85,7 @@ function createSellerCard(seller, idx, ctx) {
   if (hasThreshold && seller.freeShippingThreshold.currency && seller.currency && seller.freeShippingThreshold.currency !== seller.currency) {
     const threshRate = CURRENCY_MAP[seller.freeShippingThreshold.currency]?.rate || 1.0;
     const sellerRate = CURRENCY_MAP[seller.currency]?.rate || 1.0;
-    thresholdInSellerCurrency = (thresholdInSellerCurrency / threshRate) * sellerRate;
+    thresholdInSellerCurrency = (thresholdInSellerCurrency * threshRate) / sellerRate;
   }
 
   const isThresholdUnlocked = hasThreshold && (activeSubtotal >= thresholdInSellerCurrency);
