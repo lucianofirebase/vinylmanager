@@ -70,25 +70,10 @@ function bindUserMenu() {
   }
 }
 
-// Wizard de inicio: pasos, sincronizar, usuario, planilla y país.
+// Wizard de inicio: pasos, sincronizar, usuario y país.
 function bindWizard() {
   if (wizardSyncBtn) {
     wizardSyncBtn.addEventListener('click', () => loadWantlist());
-  }
-
-  // Onboarding Sheet Paste & Upload
-  if (onboardSheetFileInput) {
-    onboardSheetFileInput.addEventListener('change', () => {
-      if (onboardSheetFileInput.files && onboardSheetFileInput.files[0]) {
-        if (onboardFileName) onboardFileName.textContent = onboardSheetFileInput.files[0].name;
-      }
-    });
-  }
-
-  if (onboardSheetAnalyzeBtn) {
-    onboardSheetAnalyzeBtn.addEventListener('click', () => {
-      handleAnalyzeOnboardSheet();
-    });
   }
 
   if (wizardBuyerCountry) {
@@ -99,39 +84,26 @@ function bindWizard() {
   }
 }
 
-// Elección de origen en el onboarding: Discogs o planilla.
+// Pantalla de inicio: entrar a conectar con Discogs y volver.
 function bindOnboardingChoice() {
   // Onboarding Two-Step Choice Navigation
   const choiceBtnDiscogs = document.getElementById('choice-btn-discogs');
-  const choiceBtnSheet = document.getElementById('choice-btn-sheet');
   const btnBackToChoiceDiscogs = document.getElementById('btn-back-to-choice-discogs');
-  const btnBackToChoiceSheet = document.getElementById('btn-back-to-choice-sheet');
   const onboardStepChoice = document.getElementById('onboard-step-choice');
   const onboardPaneDiscogs = document.getElementById('onboard-pane-discogs');
-  const onboardPaneSheet = document.getElementById('onboard-pane-sheet');
 
   const showChoiceStep = () => {
     if (onboardStepChoice) onboardStepChoice.style.display = 'flex';
     if (onboardPaneDiscogs) onboardPaneDiscogs.style.display = 'none';
-    if (onboardPaneSheet) onboardPaneSheet.style.display = 'none';
   };
 
   const showDiscogsPane = () => {
     if (onboardStepChoice) onboardStepChoice.style.display = 'none';
     if (onboardPaneDiscogs) onboardPaneDiscogs.style.display = 'block';
-    if (onboardPaneSheet) onboardPaneSheet.style.display = 'none';
-  };
-
-  const showSheetPane = () => {
-    if (onboardStepChoice) onboardStepChoice.style.display = 'none';
-    if (onboardPaneDiscogs) onboardPaneDiscogs.style.display = 'none';
-    if (onboardPaneSheet) onboardPaneSheet.style.display = 'block';
   };
 
   if (choiceBtnDiscogs) choiceBtnDiscogs.addEventListener('click', showDiscogsPane);
-  if (choiceBtnSheet) choiceBtnSheet.addEventListener('click', showSheetPane);
   if (btnBackToChoiceDiscogs) btnBackToChoiceDiscogs.addEventListener('click', showChoiceStep);
-  if (btnBackToChoiceSheet) btnBackToChoiceSheet.addEventListener('click', showChoiceStep);
 }
 
 // Botones de volver/avanzar entre pantallas.

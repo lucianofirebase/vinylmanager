@@ -92,15 +92,12 @@ function navigateToView(viewName, pushHistory = true) {
       emptyState.style.display = 'flex';
       const choice = document.getElementById('onboard-step-choice');
       const pDiscogs = document.getElementById('onboard-pane-discogs');
-      const pSheet = document.getElementById('onboard-pane-sheet');
       if (stepNum === 1) {
         if (choice) choice.style.display = 'flex';
         if (pDiscogs) pDiscogs.style.display = 'none';
-        if (pSheet) pSheet.style.display = 'none';
       } else {
         if (choice) choice.style.display = 'none';
         if (pDiscogs) pDiscogs.style.display = 'block';
-        if (pSheet) pSheet.style.display = 'none';
       }
       goToWizardStep(stepNum);
     }

@@ -78,11 +78,6 @@ const btnBackLocalStep1 = document.getElementById('btn-back-local-step-1');
 const wizardSyncBtn = document.getElementById('wizard-sync-btn');
 const wizardSyncLoader = document.getElementById('wizard-sync-loader');
 const wizardSyncText = document.getElementById('wizard-sync-text');
-const onboardSheetPasteArea = document.getElementById('onboard-sheet-paste-area');
-const onboardSheetFileInput = document.getElementById('onboard-sheet-file-input');
-const onboardFileName = document.getElementById('onboard-file-name');
-const onboardSheetAnalyzeBtn = document.getElementById('onboard-sheet-analyze-btn');
-let currentSheetTarget = 'wishlist'; // 'wishlist' | 'local_catalog'
 
 // Metrics elements
 const metricWantsCount = document.getElementById('metric-wants-count');

@@ -7,82 +7,7 @@
 // LOCAL SELLER SHEET IMPORT & MATCHING FUNCTIONS
 // ===============================================
 
-function openWishlistSheetModal(matrix = null) {
-  currentSheetTarget = 'wishlist';
-  const localSheetModal = document.getElementById('local-sheet-modal');
-  if (!localSheetModal) return;
-
-  const badge = document.getElementById('local-modal-badge');
-  const title = document.getElementById('local-modal-title');
-  const desc = document.getElementById('local-modal-desc');
-  const runBtn = document.getElementById('btn-run-local-match');
-
-  if (badge) badge.textContent = t('local.importBadge');
-  if (title) title.textContent = t('local.importTitle');
-  if (desc) desc.textContent = t('local.importDesc');
-  if (runBtn) runBtn.textContent = t('local.importRun');
-
-  localSheetModal.style.display = 'flex';
-  localSheetModal.classList.add('open');
-
-  if (matrix && matrix.length > 0) {
-    processParsedLocalMatrix(matrix);
-  } else {
-    const step1 = document.getElementById('local-step-1');
-    const step2 = document.getElementById('local-step-2');
-    if (step1) step1.style.display = 'block';
-    if (step2) step2.style.display = 'none';
-  }
-}
-
-function handleAnalyzeOnboardSheet() {
-  const pasteArea = document.getElementById('onboard-sheet-paste-area');
-  const fileInput = document.getElementById('onboard-sheet-file-input');
-  
-  let rawText = pasteArea ? pasteArea.value : '';
-  
-  if (!rawText.trim() && fileInput && fileInput.files && fileInput.files[0]) {
-    const file = fileInput.files[0];
-    const filename = file.name.toLowerCase();
-    const isExcelBinary = filename.endsWith('.xlsx') || filename.endsWith('.xls');
-    
-    const reader = new FileReader();
-    
-    if (isExcelBinary && typeof XLSX !== 'undefined') {
-      reader.onload = (e) => {
-        try {
-          const data = new Uint8Array(e.target.result);
-          const workbook = XLSX.read(data, { type: 'array' });
-          const firstSheetName = workbook.SheetNames[0];
-          const worksheet = workbook.Sheets[firstSheetName];
-          const matrix = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-          openWishlistSheetModal(matrix);
-        } catch (err) {
-          console.error('Error al parsear Excel XLSX:', err);
-          alert(t('local.xlsxError'));
-        }
-      };
-      reader.readAsArrayBuffer(file);
-    } else {
-      reader.onload = (e) => {
-        openWishlistSheetModal(parseSheetText(e.target.result));
-      };
-      reader.readAsText(file);
-    }
-    return;
-  }
-  
-  if (rawText.trim()) {
-    openWishlistSheetModal(parseSheetText(rawText));
-    return;
-  }
-  
-  // If nothing pasted, open step 1 for user to paste or select file
-  openWishlistSheetModal();
-}
-
 function openLocalSheetModal() {
-  currentSheetTarget = 'local_catalog';
   const localSheetModal = document.getElementById('local-sheet-modal');
   if (!localSheetModal) return;
 
@@ -121,7 +46,7 @@ function handleAnalyzeLocalSheet() {
   if (!rawText.trim() && fileInput && fileInput.files && fileInput.files[0]) {
     const file = fileInput.files[0];
     const filename = file.name.toLowerCase();
-    const isExcelBinary = filename.endsWith('.xlsx') || filename.endsWith('.xls');
+    const isExcelBinary = /\.(xlsx|xlsm|xls)$/.test(filename);
     
     const reader = new FileReader();
     
@@ -263,7 +188,6 @@ function renderLocalMappingTable(matrix) {
           <option value="discogs_id" ${selectedType === 'discogs_id' ? 'selected' : ''}>🆔 ${t('local.colId')}</option>
           <option value="condition" ${selectedType === 'condition' ? 'selected' : ''}>⭐ ${t('local.colCondition')}</option>
           <option value="format" ${selectedType === 'format' ? 'selected' : ''}>💿 ${t('local.colFormat')}</option>
-          <option value="favorite" ${selectedType === 'favorite' ? 'selected' : ''}>★ ${t('local.colFavorite')}</option>
         </select>
       </th>
     `;
@@ -315,9 +239,7 @@ function autoDetectColumnTypes(matrix) {
     const hasDiscogsLink = sampleData.some(r => String(r[c] || '').includes('discogs.com/release/'));
     const hasUrl = sampleData.some(r => String(r[c] || '').startsWith('http'));
     
-    if (LocalMatcher.isFavoriteHeader(h)) {
-      mapping[c] = 'favorite';
-    } else if (h.includes('artist') || h.includes('banda') || h.includes('autor') || h.includes('interprete')) {
+    if (h.includes('artist') || h.includes('banda') || h.includes('autor') || h.includes('interprete')) {
       mapping[c] = 'artist';
     } else if (h.includes('title') || h.includes('titulo') || h.includes('album') || (h.includes('disco') && !h.includes('discogs'))) {
       mapping[c] = 'title';
@@ -357,81 +279,6 @@ function handleRunLocalMatch() {
     return;
   }
   
-  // IF USER IS IMPORTING THEIR WISHLIST FROM SPREADSHEET:
-  if (currentSheetTarget === 'wishlist') {
-    const rows = state.localSheetRows;
-    const startIndex = rows.length > 1 ? 1 : 0;
-    const importedWants = [];
-    
-    for (let r = startIndex; r < rows.length; r++) {
-      const row = rows[r];
-      let artist = '';
-      let title = '';
-      let price = '';
-      let format = '';
-      let condition = '';
-      let discogsId = null;
-      let isPriority = false;
-      
-      Object.keys(mapping).forEach(colIdx => {
-        const idx = parseInt(colIdx, 10);
-        const val = (row[idx] !== undefined && row[idx] !== null) ? String(row[idx]).trim() : '';
-        const field = mapping[colIdx];
-        if (field === 'artist') artist = val;
-        else if (field === 'title') title = val;
-        else if (field === 'price') price = val;
-        else if (field === 'format') format = val;
-        else if (field === 'condition') condition = val;
-        else if (field === 'favorite') isPriority = LocalMatcher.isFavoriteMark(val);
-        else if (field === 'discogs_id') {
-          const idMatch = val.match(/\d{4,9}/);
-          if (idMatch) discogsId = parseInt(idMatch[0], 10);
-        }
-      });
-      
-      if (!artist && !title && !discogsId) continue;
-      
-      importedWants.push({
-        id: discogsId || (Date.now() + r),
-        artist: artist || 'Desconocido',
-        title: title || (discogsId ? `Disco #${discogsId}` : `Vinilo #${r}`),
-        year: '',
-        format: format || 'Vinyl',
-        condition: condition || '',
-        priceLimit: price || '',
-        notes: t('local.importedNote'),
-        isPriority,
-        thumb: '',
-        forSaleCount: 0
-      });
-    }
-
-    if (importedWants.length === 0) {
-      alert(t('local.noValidRows'));
-      return;
-    }
-
-    state.wants = importedWants;
-    localStorage.setItem('discogs_wants', JSON.stringify(importedWants));
-    // Favoritos marcados en la planilla: se guardan como los marcados con la estrella.
-    if (importedWants.some(w => w.isPriority)) cacheRepository.savePriorityFromWants(state.username, importedWants);
-    if (metricWantsCount) metricWantsCount.textContent = state.wants.length;
-    
-    closeLocalSheetModal();
-    if (typeof calculateAndRenderStats === 'function') calculateAndRenderStats();
-    if (typeof enrichWantlistStats === 'function') enrichWantlistStats();
-    showWantlistManager();
-    
-    showToast(t('local.imported', { n: importedWants.length }), 'success');
-    log(`Wishlist importada desde planilla: ${importedWants.length} vinilos cargados.`, 'success');
-
-    // Automatically prompt to scan/check sellers without split screen
-    setTimeout(() => {
-      openScanCacheModal();
-    }, 450);
-    return;
-  }
-
   if (!state.wants || state.wants.length === 0) {
     alert(t('local.needWants'));
     return;

@@ -207,20 +207,6 @@
       }
 
       return matches;
-    },
-
-    /** ¿El encabezado de una columna de planilla indica favoritos? (Favorito, Prioridad, Estrella, ★...) */
-    isFavoriteHeader(header) {
-      const h = String(header || '').toLowerCase().trim();
-      return /favorit|priori|estrella|\bstar|★|⭐|^fav$/.test(h);
-    },
-
-    /** ¿El valor de una celda marca el disco como favorito? (sí, x, ★, 1, true...) */
-    isFavoriteMark(value) {
-      const v = String(value == null ? '' : value).trim().toLowerCase();
-      if (!v) return false;
-      if (/[★⭐✓✔]/.test(v)) return true;
-      return /^(s[ií]|y|yes|x|\*|1|true|verdadero|fav|favorito|alta|high)$/.test(v);
     }
   };
 

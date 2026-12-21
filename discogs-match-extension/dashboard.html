@@ -602,7 +602,7 @@
             </div>
 
             <!-- Two Big Clickable Cards / Logos -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full text-left font-mono">
+            <div class="grid grid-cols-1 gap-6 w-full max-w-md mx-auto text-left font-mono">
               
               <!-- LOGO / TARJETA 1: EN DISCOGS -->
               <button id="choice-btn-discogs" type="button"
@@ -640,42 +640,6 @@
 
                 <div class="choice-cta w-full py-2.5 px-4 bg-surface-low text-pitch-black border border-hairline-dark font-mono text-xs font-bold uppercase tracking-wider text-center flex items-center justify-center gap-2">
                   <span data-i18n="h.elegir_discogs">Elegir Discogs</span>
-                  <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
-                </div>
-              </button>
-
-              <!-- LOGO / TARJETA 2: EN UNA PLANILLA -->
-              <button id="choice-btn-sheet" type="button"
-                class="choice-card choice-card-sheet w-full text-left p-6 sm:p-8 flex flex-col justify-between relative"
-                data-tooltip="Pegá celdas o importá archivos Excel / CSV para comparar catálogos" data-tooltip-pos="top" data-i18n-tooltip="h.pega_celdas_o_importa_archivos">
-                <div class="choice-stripe absolute top-0 left-0 right-0 h-1 bg-transparent"></div>
-
-                <div>
-                  <div class="flex items-center justify-between gap-2 mb-6">
-                    <span class="choice-badge font-mono text-[9px] font-bold tracking-widest text-muted-graphite uppercase bg-surface-low px-2 py-0.5 border border-hairline-light" data-i18n="h.opcion_02">OPCIÓN 02</span>
-                    <span class="text-[9px] font-bold uppercase tracking-wider text-muted-graphite flex items-center gap-1.5">
-                      <span class="material-symbols-outlined text-[14px] text-prada-blue">table_chart</span>
-                      DRIVE / EXCEL
-                    </span>
-                  </div>
-
-                  <!-- Big Sheet Logo -->
-                  <div class="choice-icon-box w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-6 bg-pure-white border-2 border-pitch-black flex items-center justify-center relative shadow-sm">
-                    <span class="material-symbols-outlined text-3xl sm:text-4xl text-prada-blue">table_view</span>
-                  </div>
-
-                  <div class="text-center mb-4">
-                    <h3 class="choice-title font-sans font-black text-xl uppercase tracking-tight text-pitch-black" data-i18n="h.en_una_planilla">En una planilla</h3>
-                    <p class="text-xs text-muted-graphite font-mono mt-1" data-i18n="h.google_sheets_excel_xlsx_o">Google Sheets, Excel (.xlsx) o CSV</p>
-                  </div>
-
-                  <p class="text-xs text-muted-graphite font-mono text-center leading-relaxed mb-6" data-i18n="h.pega_celdas_o_sube_tu">
-                    Pegá celdas o subí tu archivo para importar tus vinilos y cruzarlos con vendedores.
-                  </p>
-                </div>
-
-                <div class="choice-cta w-full py-2.5 px-4 bg-surface-low text-pitch-black border border-hairline-dark font-mono text-xs font-bold uppercase tracking-wider text-center flex items-center justify-center gap-2">
-                  <span data-i18n="h.elegir_planilla">Elegir Planilla</span>
                   <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
                 </div>
               </button>
@@ -765,60 +729,6 @@
                   <span id="wizard-resume-wants-text-1" data-i18n="h.continuar_con_lista_ya_guardada">Continuar con lista ya guardada</span>
                   <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
                 </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- STEP 2B: ACTION PANE SPREADSHEET -->
-          <div id="onboard-pane-sheet" class="w-full max-w-xl mx-auto text-left font-mono" style="display: none;">
-            <div class="flex items-center justify-between pb-4 mb-6 border-b border-hairline-light">
-              <button id="btn-back-to-choice-sheet" type="button"
-                class="px-3 py-1.5 border border-hairline-dark hover:bg-surface-low text-pitch-black text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
-                data-tooltip="Volver a la pantalla de selección de origen" data-tooltip-pos="bottom" data-i18n-tooltip="h.volver_a_la_pantalla_de">
-                <span class="material-symbols-outlined text-[15px]">arrow_back</span>
-                <span data-i18n="h.cambiar_origen">Cambiar origen</span>
-              </button>
-              <span class="font-mono text-[9px] font-bold tracking-widest text-prada-blue uppercase bg-blue-50 px-2 py-0.5 border border-prada-blue/30" data-i18n="h.origen_planilla">[ ORIGEN: PLANILLA ]</span>
-            </div>
-
-            <div class="text-center mb-6">
-              <div class="w-12 h-12 bg-pure-white border border-pitch-black text-prada-blue flex items-center justify-center mx-auto mb-3 shadow-xs">
-                <span class="material-symbols-outlined text-2xl">table_chart</span>
-              </div>
-              <h3 class="font-sans font-black text-xl uppercase tracking-tight text-pitch-black" data-i18n="h.importar_desde_planilla">Importar desde planilla</h3>
-              <p class="text-xs text-muted-graphite font-mono mt-1" data-i18n="h.pega_tus_celdas_copiadas_de">Pegá tus celdas copiadas de Google Sheets / Excel o subí tu archivo.</p>
-            </div>
-
-            <div class="border-2 border-prada-blue bg-pure-white p-6 shadow-sm mb-6 space-y-4">
-              <div>
-                <label for="onboard-sheet-paste-area" class="text-[9px] font-bold uppercase tracking-wider text-pitch-black block mb-1.5 cursor-pointer" data-i18n="h.pegar_filas_copiadas_de_google">PEGAR FILAS COPIADAS DE GOOGLE SHEETS O EXCEL:</label>
-                <textarea id="onboard-sheet-paste-area" aria-label="Pegar filas copiadas de Google Sheets o Excel"
-                  placeholder="Copiá las filas en tu Sheet o Excel (ej: Artista | Título | Año...) y pegalas acá..."
-                  class="w-full h-32 bg-ivory-warm border border-hairline-dark p-3 text-xs font-mono text-pitch-black placeholder:text-muted-graphite/70 focus:outline-none focus:border-prada-blue"
-                  data-tooltip="Pegá filas con columnas de Artista y Título copiadas de tu planilla" data-tooltip-pos="top" data-i18n-placeholder="h.copia_las_filas_en_tu" data-i18n-aria-label="h.pegar_filas_copiadas_de_google_2" data-i18n-tooltip="h.pega_filas_con_columnas_de"></textarea>
-              </div>
-
-              <div class="flex items-center justify-between gap-2 p-2.5 bg-surface-low border border-hairline-light"
-                data-tooltip="Subir archivo .xlsx, .xls o .csv desde tu computadora" data-tooltip-pos="top" data-i18n-tooltip="h.subir_archivo_xlsx_xls_o">
-                <label class="text-xs text-muted-graphite cursor-pointer hover:text-pitch-black flex items-center gap-1.5">
-                  <span class="material-symbols-outlined text-[16px] text-prada-blue">upload_file</span>
-                  <span class="font-bold" data-i18n="h.o_subir_archivo_xlsx_xls">O subir archivo (.xlsx, .xls, .csv):</span>
-                  <input type="file" id="onboard-sheet-file-input" accept=".xlsx,.xls,.csv,.tsv,.txt" class="hidden">
-                </label>
-                <span id="onboard-file-name" class="text-xs font-bold text-prada-blue truncate max-w-[150px]"></span>
-              </div>
-
-              <!-- Action button for Spreadsheet -->
-              <div class="pt-2 flex flex-col gap-2">
-                <button id="onboard-sheet-analyze-btn" type="button"
-                  class="w-full bg-pitch-black hover:bg-prada-blue text-pure-white font-mono text-xs font-bold uppercase tracking-widest py-3.5 px-4 transition-colors shadow-sm cursor-pointer flex items-center justify-center gap-2"
-                  data-tooltip="Importar filas y buscar ofertas en el marketplace de Discogs" data-tooltip-pos="top" data-i18n-tooltip="h.importar_filas_y_buscar_ofertas">
-                  <span class="material-symbols-outlined text-[16px]">cloud_upload</span>
-                  <span data-i18n="h.importar_y_chequear_vendedores">IMPORTAR Y CHEQUEAR VENDEDORES</span>
-                </button>
-                <p class="text-[10px] text-muted-graphite font-mono text-center" data-i18n="h.mapeo_guiado_de_columnas_cruce">
-                  Mapeo guiado de columnas • Cruce inmediato sin ventanas divididas
-                </p>
               </div>
             </div>
           </div>
@@ -1504,8 +1414,8 @@
           <div class="flex flex-wrap items-center justify-between mt-3 gap-3">
             <div class="flex items-center gap-2 text-xs text-muted-graphite">
               <label for="local-sheet-file-input" class="font-bold uppercase tracking-wider cursor-pointer" data-i18n="h.o_subi_archivo">O subí archivo:</label>
-              <input type="file" id="local-sheet-file-input" aria-label="Subir archivo de planilla (.xlsx, .xls, .csv o .tsv)" accept=".xlsx,.xls,.csv,.tsv,.txt" class="text-xs font-mono cursor-pointer"
-                data-tooltip="Cargar archivo de planilla (.xlsx, .xls, .csv o .tsv)" data-tooltip-pos="top" data-i18n-aria-label="h.subir_archivo_de_planilla_xlsx" data-i18n-tooltip="h.cargar_archivo_de_planilla_xlsx">
+              <input type="file" id="local-sheet-file-input" aria-label="Subir archivo de planilla (.xlsx, .xlsm, .xls, .csv o .tsv)" accept=".xlsx,.xlsm,.xls,.csv,.tsv,.txt" class="text-xs font-mono cursor-pointer"
+                data-tooltip="Cargar archivo de planilla (.xlsx, .xlsm, .xls, .csv o .tsv)" data-tooltip-pos="top" data-i18n-aria-label="h.subir_archivo_de_planilla_xlsx" data-i18n-tooltip="h.cargar_archivo_de_planilla_xlsx">
             </div>
             <button id="btn-analyze-local-paste"
               class="bg-pitch-black text-pure-white hover:bg-prada-red px-5 py-2.5 font-mono font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer shadow-sm"
