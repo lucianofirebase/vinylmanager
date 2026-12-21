@@ -132,8 +132,12 @@ function processParsedLocalMatrix(rawMatrix) {
     return;
   }
   
-  // 1. Trim trailing phantom empty columns
-  let matrix = trimEmptyColumns(rawMatrix);
+  // 1. Trim trailing phantom empty columns; sin filas vacías (una hoja de Excel trae 1000 filas para 41 discos)
+  let matrix = trimEmptyColumns(rawMatrix).filter(row => Array.isArray(row) && row.some(c => String(c == null ? '' : c).trim() !== ''));
+  if (matrix.length === 0) {
+    alert(t('local.noRows'));
+    return;
+  }
   
   // 2. Detect if row 0 was junk/single-cell metadata and row 1 is the real header
   const headerOffset = detectHeaderRowOffset(matrix);
@@ -149,7 +153,7 @@ function processParsedLocalMatrix(rawMatrix) {
   
   if (detectedRowsCount) {
     const dataRowCount = Math.max(0, matrix.length - 1);
-    detectedRowsCount.textContent = `${dataRowCount} vinilos / ${matrix[0].length} columnas detectadas`;
+    detectedRowsCount.textContent = t('local.detected', { n: dataRowCount, cols: matrix[0].length });
   }
   
   renderLocalMappingTable(matrix);
@@ -243,6 +247,9 @@ function autoDetectColumnTypes(matrix) {
       mapping[c] = 'artist';
     } else if (h.includes('title') || h.includes('titulo') || h.includes('album') || (h.includes('disco') && !h.includes('discogs'))) {
       mapping[c] = 'title';
+    } else if (h.includes('nombre') || h === 'name' || h.includes('producto') || h.includes('item')) {
+      // "Nombre": artista y título en una sola columna ("Blondie - Parallel Lines"); el cruce lo acepta como título.
+      mapping[c] = 'title';
     } else if (h.includes('link') || h.includes('url') || hasDiscogsLink) {
       mapping[c] = 'discogs_id';
     } else if (h.includes('precio') || h.includes('price') || h.includes('costo') || h === '$' || h.includes('usd') || h.includes('u$d') || h.includes('uyu')) {
@@ -258,9 +265,11 @@ function autoDetectColumnTypes(matrix) {
     }
   }
   
+  // Sin artista ni título reconocidos: las dos primeras columnas libres (no pisar precio, enlace, etc.).
   if (!Object.values(mapping).includes('artist') && !Object.values(mapping).includes('title')) {
-    if (colCount >= 1) mapping[0] = 'artist';
-    if (colCount >= 2) mapping[1] = 'title';
+    const free = [...Array(colCount).keys()].filter(c => !mapping[c]);
+    if (free.length >= 1) mapping[free[0]] = 'artist';
+    if (free.length >= 2) mapping[free[1]] = 'title';
   }
   
   return mapping;
@@ -293,6 +302,7 @@ function handleRunLocalMatch() {
     : [];
   
   state.localMatches = matches;
+  state.localLastRun = { rows: Math.max(0, (state.localSheetRows || []).length - 1), wants: state.wants.length };
   closeLocalSheetModal();
   
   const tabBtnLocal = document.getElementById('tab-btn-local');
@@ -306,6 +316,8 @@ function handleRunLocalMatch() {
   
   switchTab('local');
   log(t('local.matchDone', { n: matches.length }), 'success');
+  // Con 0 coincidencias la pestaña se ve igual que antes de cargar: el aviso dice que sí se comparó.
+  if (matches.length === 0) showToast(t('local.noneFound', state.localLastRun), 'info', 6000);
 }
 
 function renderLocalMatches() {
@@ -321,9 +333,9 @@ function renderLocalMatches() {
       </div>
       <div class="border-2 border-dashed border-hairline-dark bg-pure-white p-10 sm:p-14 text-center max-w-xl mx-auto my-8 shadow-xs">
         <div class="text-4xl mb-3">🇺🇾</div>
-        <h3 class="font-sans font-extrabold text-lg uppercase tracking-tight text-pitch-black mb-2">${t('local.emptyTitle')}</h3>
+        <h3 class="font-sans font-extrabold text-lg uppercase tracking-tight text-pitch-black mb-2">${state.localLastRun ? t('local.noneTitle') : t('local.emptyTitle')}</h3>
         <p class="font-mono text-xs text-muted-graphite max-w-md mx-auto mb-6 leading-relaxed">
-          ${t('local.emptyText')}
+          ${state.localLastRun ? t('local.noneFound', state.localLastRun) : t('local.emptyText')}
         </p>
         <button id="btn-open-local-modal-empty" class="bg-pitch-black hover:bg-prada-red text-pure-white font-mono font-bold text-xs uppercase tracking-wider px-6 py-3 transition-colors cursor-pointer shadow-xs inline-flex items-center gap-2" data-tooltip="${t('local.openTip')}" data-tooltip-pos="top">
           <span class="material-symbols-outlined text-[16px]">cloud_download</span>

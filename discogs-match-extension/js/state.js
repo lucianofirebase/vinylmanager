@@ -19,6 +19,7 @@ let state = {
   proxyTabId: null,
   localSheetRows: [],
   localMatches: [],
+  localLastRun: null, // { rows, wants } del último cruce con planilla (para decir "ninguna coincidencia")
   sellerSort: new Map()
 };
 
