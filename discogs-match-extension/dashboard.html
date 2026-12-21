@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="budget.css">
   <link rel="stylesheet" href="stats.css">
   <link rel="stylesheet" href="theme-noir.css">
+  <script src="js/core/quiet-console.js"></script>
   <script src="js/core/i18n.js"></script>
   <script src="js/locales/es-static.js"></script>
   <script src="js/locales/en-static.js"></script>
@@ -1474,7 +1475,7 @@
                 REAL</span>
             </div>
             <p class="text-[11px] text-muted-graphite font-normal normal-case leading-normal" data-i18n="h.consulta_en_tiempo_real_a">
-              Consulta en tiempo real a la API de Discogs para obtener precios, ofertas y disponibilidad al segundo.
+              Consulta Discogs en el momento para obtener precios, ofertas y disponibilidad al día.
             </p>
           </div>
         </button>
@@ -1685,65 +1686,6 @@
           data-tooltip="Cerrar ventana (Esc)" data-tooltip-pos="top" data-i18n-tooltip="h.cerrar_ventana_esc" data-i18n="h.cerrar_2">
           CERRAR
         </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- DOCKED BOTTOM FOOTER LOGGER / CONSOLE (Fixed to bottom of window, bounded to 180px with internal scrollbar) -->
-  <div id="scan-logger-dock" class="scan-bottom-dock font-mono" style="display: none;">
-    <div class="max-w-[1780px] mx-auto px-6 py-2.5">
-      <!-- Toggle Header Bar -->
-      <div class="flex items-center justify-between gap-3">
-        <button id="log-accordion-toggle"
-          class="scan-logger-toggle flex items-center justify-between flex-1 cursor-pointer"
-          data-tooltip="Abrir o contraer la consola de registro de eventos técnicos en vivo" data-tooltip-pos="top" data-i18n-tooltip="h.abrir_o_contraer_la_consola">
-          <div class="flex items-center gap-2.5 overflow-hidden flex-1 mr-3">
-            <span class="relative flex h-2 w-2 shrink-0">
-              <span
-                class="animate-ping absolute inline-flex h-full w-full bg-emerald-400 opacity-75"></span>
-              <span class="relative inline-flex h-2 w-2 bg-emerald-500"></span>
-            </span>
-            <span class="material-symbols-outlined text-prada-red text-base shrink-0">terminal</span>
-            <span class="text-xs font-bold uppercase tracking-wider text-pure-white shrink-0" data-i18n="h.terminal_de_escaneo">Terminal de Escaneo</span>
-            <span id="log-latest-ticker"
-              class="text-xs text-neutral-400 font-mono truncate hidden sm:inline-block max-w-[650px]" data-i18n="h.esperando_eventos">
-              Esperando eventos...
-            </span>
-          </div>
-          <div class="flex items-center gap-3 shrink-0">
-            <span id="log-count-badge"
-              class="text-[10px] font-bold px-2 py-0.5 bg-neutral-900 text-prada-ochre border border-prada-ochre/40 uppercase" data-i18n="h.0_eventos">
-              0 eventos
-            </span>
-            <span id="log-chevron"
-              class="material-symbols-outlined text-neutral-300 hover:text-pure-white transition-transform duration-300 text-sm">
-              expand_less
-            </span>
-          </div>
-        </button>
-
-        <!-- Quick actions right next to toggle -->
-        <div class="flex items-center gap-2 shrink-0">
-          <button id="copy-logs-btn"
-            class="text-xs font-bold uppercase tracking-wider text-neutral-300 hover:text-pure-white hover:bg-neutral-800 px-3 py-1.5 border border-neutral-700 bg-neutral-900 transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
-            title="Copiar logs al portapapeles"
-            data-tooltip="Copiar registro de eventos técnicos al portapapeles" data-tooltip-pos="top" data-i18n-title="h.copiar_logs_al_portapapeles" data-i18n-tooltip="h.copiar_registro_de_eventos_tecnicos">
-            <span class="material-symbols-outlined text-[14px]">content_copy</span>
-            <span class="hidden md:inline" data-i18n="h.copiar">Copiar</span>
-          </button>
-          <button id="clear-logs-btn"
-            class="text-xs font-bold uppercase tracking-wider text-neutral-300 hover:text-prada-red hover:bg-neutral-800 px-3 py-1.5 border border-neutral-700 bg-neutral-900 transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
-            title="Limpiar registro"
-            data-tooltip="Limpiar terminal de registro de eventos" data-tooltip-pos="top" data-i18n-title="h.limpiar_registro" data-i18n-tooltip="h.limpiar_terminal_de_registro_de">
-            <span class="material-symbols-outlined text-[14px]">delete_sweep</span>
-            <span class="hidden md:inline" data-i18n="h.limpiar">Limpiar</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Collapsible Body (Bounded to 180px with internal scrollbar) -->
-      <div id="status-logs-wrapper" class="hidden mt-2 pt-2 border-t border-neutral-800 transition-all duration-300">
-        <div id="status-logs" class="scan-logs-console"></div>
       </div>
     </div>
   </div>

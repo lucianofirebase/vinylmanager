@@ -21,7 +21,6 @@ const statusTitle = document.getElementById('status-title');
 const progressBar = document.getElementById('progress-bar');
 const progressText = document.getElementById('progress-text');
 const progressPercent = document.getElementById('progress-percent');
-const statusLogs = document.getElementById('status-logs');
 const cancelScanBtn = document.getElementById('cancel-scan-btn');
 const scanningArtist = document.getElementById('scanning-artist');
 const scanningTitle = document.getElementById('scanning-title');
@@ -30,14 +29,6 @@ const scanningOffersBadge = document.getElementById('scanning-offers-badge');
 const scanningEtaBadge = document.getElementById('scanning-eta-badge');
 const scanningPriorityTag = document.getElementById('scanning-priority-tag');
 const scanningFormatBadge = document.getElementById('scanning-format-badge');
-const scanLoggerDock = document.getElementById('scan-logger-dock');
-const logAccordionToggle = document.getElementById('log-accordion-toggle');
-const statusLogsWrapper = document.getElementById('status-logs-wrapper');
-const logChevron = document.getElementById('log-chevron');
-const logLatestTicker = document.getElementById('log-latest-ticker');
-const logCountBadge = document.getElementById('log-count-badge');
-const copyLogsBtn = document.getElementById('copy-logs-btn');
-const clearLogsBtn = document.getElementById('clear-logs-btn');
 const emptyState = document.getElementById('empty-state');
 const resultsGrid = document.getElementById('results-grid');
 const noResultsState = document.getElementById('no-results-state');
@@ -95,27 +86,10 @@ const filterHasShipping = document.getElementById('filter-has-shipping');
 const filterFreeShipping = document.getElementById('filter-free-shipping');
 const filterMinCondition = document.getElementById('filter-min-condition');
 
-// Global Logger & Event Counter
-var logEventCount = 0;
-window.logEventCount = 0;
-
+// Registro de diagnóstico: solo en la consola, que está en silencio salvo con vsm_debug (js/core/quiet-console.js).
+// No se muestra en pantalla: no expone cómo trabaja la app.
 function log(message, type = 'info') {
-  console.log(`[Log] ${message}`);
-  logEventCount++;
-  window.logEventCount = logEventCount;
-  if (logCountBadge) logCountBadge.textContent = t('log.events', { n: logEventCount });
-  if (logLatestTicker) logLatestTicker.textContent = message;
-
-  if (statusLogs) {
-    const p = document.createElement('p');
-    p.textContent = `[${new Date().toLocaleTimeString(I18n.locale())}] ${message}`;
-    if (type === 'error') p.style.color = '#f87171';
-    else if (type === 'success') p.style.color = '#34d399';
-    else p.style.color = '#e2e8f0';
-    statusLogs.appendChild(p);
-    statusLogs.scrollTop = statusLogs.scrollHeight;
-  }
-
+  (type === 'error' ? console.error : console.log)(`[Log] ${message}`);
 }
 
 window.log = log;

@@ -32,5 +32,4 @@
  *  - js/facade.js                    • Backward-compatible global window facade
  */
 
-console.log('[VinylManager] Dashboard cargado. Mapa real de qué corre: CLAUDE.md.');
 

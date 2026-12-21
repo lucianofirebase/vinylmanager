@@ -835,10 +835,6 @@ function announceScanStart(startIndex) {
       : null;
     state.allListings = [];
     state.groupedSellers = [];
-    statusLogs.innerHTML = '';
-    logEventCount = 0;
-    if (logCountBadge) logCountBadge.textContent = t('log.events', { n: 0 });
-    if (logLatestTicker) logLatestTicker.textContent = t('scan.starting');
     log(t('scan.starting'));
   } else {
     log(t('scan.resuming', { n: startIndex + 1 }), 'info');
@@ -862,7 +858,6 @@ function showScanProgressUI() {
   } else {
     statusCard.style.display = 'block';
   }
-  if (scanLoggerDock) scanLoggerDock.style.display = 'block';
   
   // Reset cover art preview & hero text
   if (scanningArtist) scanningArtist.textContent = t('h.iniciando_analisis');
@@ -961,7 +956,6 @@ function finishScanUI(interrupted = false) {
   // Cierre suave: si terminó bien, el panel muestra "Análisis completo" un momento y después entran los resultados.
   const completedOk = !interrupted && !state.cancelRequested && state.groupedSellers.length > 0;
   closeScanPanelSmoothly({ hold: completedOk, reveal: true });
-  if (scanLoggerDock) scanLoggerDock.style.display = 'none';
   
   // Reset cover art preview
   const scanningCoverArt = document.getElementById('scanning-cover-art');
@@ -1257,7 +1251,6 @@ async function refreshWantlistIncremental() {
       if (statsView) statsView.style.display = 'none';
 
       statusCard.style.display = 'block';
-      if (scanLoggerDock) scanLoggerDock.style.display = 'block';
       startRadarShaderCanvas();
       const turntableVinyl = document.getElementById('loading-turntable-container');
       if (turntableVinyl) turntableVinyl.classList.add('spinning');
@@ -1322,7 +1315,6 @@ async function refreshWantlistIncremental() {
     state.isScanning = false;
     if (logoVinyl) logoVinyl.classList.remove('spinning');
     statusCard.style.display = 'none';
-    if (scanLoggerDock) scanLoggerDock.style.display = 'none';
     stopRadarShaderCanvas();
     const turntableVinyl = document.getElementById('loading-turntable-container');
     if (turntableVinyl) turntableVinyl.classList.remove('spinning');

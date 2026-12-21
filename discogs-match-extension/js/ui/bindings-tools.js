@@ -6,47 +6,6 @@
  * app.js llama a estas funciones al cargar, en el orden original.
  */
 
-// Panel de registro de eventos: desplegar, copiar y limpiar.
-function bindLoggerPanel() {
-  // Expandable Logger Accordion listeners
-  if (logAccordionToggle && statusLogsWrapper) {
-    logAccordionToggle.addEventListener('click', () => {
-      const isHidden = statusLogsWrapper.classList.contains('hidden');
-      if (isHidden) {
-        statusLogsWrapper.classList.remove('hidden');
-        if (logChevron) logChevron.style.transform = 'rotate(180deg)';
-        if (statusLogs) statusLogs.scrollTop = statusLogs.scrollHeight;
-      } else {
-        statusLogsWrapper.classList.add('hidden');
-        if (logChevron) logChevron.style.transform = '';
-      }
-    });
-  }
-
-  if (copyLogsBtn) {
-    copyLogsBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (statusLogs) {
-        navigator.clipboard.writeText(statusLogs.innerText).then(() => {
-          const orig = copyLogsBtn.innerHTML;
-          copyLogsBtn.innerHTML = '<span class="material-symbols-outlined text-[13px] text-emerald-400">check</span> ' + t('log.copied');
-          setTimeout(() => { copyLogsBtn.innerHTML = orig; }, 1500);
-        });
-      }
-    });
-  }
-
-  if (clearLogsBtn) {
-    clearLogsBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (statusLogs) statusLogs.innerHTML = '';
-      logEventCount = 0;
-      if (logCountBadge) logCountBadge.textContent = t('log.events', { n: 0 });
-      if (logLatestTicker) logLatestTicker.textContent = t('log.cleared');
-    });
-  }
-}
-
 // Modal de exportación a planilla.
 function bindExportModal() {
   // Export to Sheets listeners

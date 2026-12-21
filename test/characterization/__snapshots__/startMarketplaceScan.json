@@ -208,7 +208,6 @@
         "results-grid": "flex",
         "wantlist-manager": "none",
         "empty-state": "none",
-        "scan-logger-dock": "none",
         "tab-navigation": "flex",
         "filter-toolbar": "block"
       }
@@ -360,7 +359,6 @@
         "results-grid": "flex",
         "wantlist-manager": "none",
         "empty-state": "none",
-        "scan-logger-dock": "none",
         "tab-navigation": "flex",
         "filter-toolbar": "block"
       }
@@ -550,7 +548,6 @@
         "results-grid": "flex",
         "wantlist-manager": "none",
         "empty-state": "none",
-        "scan-logger-dock": "none",
         "tab-navigation": "flex",
         "filter-toolbar": "block"
       }
@@ -750,7 +747,6 @@
         "results-grid": "flex",
         "wantlist-manager": "none",
         "empty-state": "none",
-        "scan-logger-dock": "none",
         "tab-navigation": "flex",
         "filter-toolbar": "block"
       }
@@ -923,7 +919,6 @@
         "results-grid": "none",
         "wantlist-manager": "block",
         "empty-state": "none",
-        "scan-logger-dock": "none",
         "tab-navigation": "none",
         "filter-toolbar": "none"
       }

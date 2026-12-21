@@ -1,11 +1,7 @@
 // Content script to act as a same-origin fetch proxy within a Discogs tab
-console.log("[Discogs Matcher] Content script proxy ready on Discogs domain.");
 
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === "fetchUrl") {
-    // Sin valores de token/clave en el registro.
-    console.log("[Discogs Matcher] Proxy fetching URL:", String(request.url).replace(/([?&](?:token|key|secret|signature)=)[^&#]*/gi, '$1***'));
-
     // Perform fetch with credentials inside discogs.com page context (inherits active cookies like __cf_bm & session)
     const headers = {
       'Accept': 'application/json, text/html, */*',
@@ -68,7 +64,6 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       sendResponse({ success: true, html, status: response.status });
     })
     .catch(error => {
-      console.error("[Discogs Matcher] Same-origin fetch network error:", error);
       sendResponse({
         success: false,
         error: error.message || "Network error in proxy tab",

@@ -1,16 +1,12 @@
 /* Generado por tools/build-utility-gaps.js (npm run build:css-gaps). No editar a mano.
    Clases de Tailwind que usa el código y que dashboard.css no incluye. */
 
+.\!visible {
+  visibility: visible !important;
+}
+
 .static {
   position: static;
-}
-
-.inset-2 {
-  inset: 0.5rem;
-}
-
-.inset-4 {
-  inset: 1rem;
 }
 
 .-bottom-1 {
@@ -112,10 +108,6 @@
   margin-right: 0.625rem;
 }
 
-.mr-3 {
-  margin-right: 0.75rem;
-}
-
 .mt-0\.5 {
   margin-top: 0.125rem;
 }
@@ -138,6 +130,10 @@
 
 .inline {
   display: inline;
+}
+
+.contents {
+  display: contents;
 }
 
 .aspect-video {
@@ -174,10 +170,6 @@
 
 .h-5 {
   height: 1.25rem;
-}
-
-.h-6 {
-  height: 1.5rem;
 }
 
 .h-7 {
@@ -276,20 +268,12 @@
   max-width: 64rem;
 }
 
-.max-w-\[150px\] {
-  max-width: 150px;
-}
-
 .max-w-\[240px\] {
   max-width: 240px;
 }
 
 .max-w-\[280px\] {
   max-width: 280px;
-}
-
-.max-w-\[650px\] {
-  max-width: 650px;
 }
 
 .max-w-\[75px\] {
@@ -1268,11 +1252,6 @@
   background-color: rgb(6 95 70 / var(--tw-bg-opacity, 1));
 }
 
-.hover\:bg-neutral-800:hover {
-  --tw-bg-opacity: 1;
-  background-color: rgb(38 38 38 / var(--tw-bg-opacity, 1));
-}
-
 .hover\:bg-red-50\/30:hover {
   background-color: rgb(254 242 242 / 0.3);
 }
@@ -1362,20 +1341,11 @@
 }
 
 @media (min-width: 640px) {
-  .sm\:inline-block {
-    display: inline-block;
-  }
   .sm\:inline {
     display: inline;
   }
-  .sm\:h-20 {
-    height: 5rem;
-  }
   .sm\:h-28 {
     height: 7rem;
-  }
-  .sm\:w-20 {
-    width: 5rem;
   }
   .sm\:w-28 {
     width: 7rem;
@@ -1425,9 +1395,6 @@
   .sm\:p-7 {
     padding: 1.75rem;
   }
-  .sm\:p-8 {
-    padding: 2rem;
-  }
   .sm\:px-5 {
     padding-left: 1.25rem;
     padding-right: 1.25rem;
@@ -1456,14 +1423,6 @@
   .sm\:text-2xl {
     font-size: 1.5rem;
     line-height: 2rem;
-  }
-  .sm\:text-3xl {
-    font-size: 1.875rem;
-    line-height: 2.25rem;
-  }
-  .sm\:text-4xl {
-    font-size: 2.25rem;
-    line-height: 2.5rem;
   }
   .sm\:text-\[13px\] {
     font-size: 13px;

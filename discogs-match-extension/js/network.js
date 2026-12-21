@@ -36,7 +36,6 @@ async function retryOnRateLimit(fn, retries = 5, initialDelay = 2200) {
         const sleepSec = (sleepTimeMs / 1000).toFixed(1);
 
         log(t('net.rateLimit', { s: sleepSec, attempt, retries }), 'action');
-        if (logLatestTicker) logLatestTicker.textContent = t('net.cooldown', { s: sleepSec });
 
         // Establish global lock so parallel batch requests pause as well
         let cooldownResolver;

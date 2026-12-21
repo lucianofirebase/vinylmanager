@@ -153,7 +153,7 @@ describe('caracterización: startMarketplaceScan', () => {
             filtersDisabled: filterMinMatches.disabled,
             metricSellers: document.getElementById('metric-sellers-count')?.textContent ?? null,
             metricMatches: document.getElementById('metric-matches-count')?.textContent ?? null,
-            display: Object.fromEntries(['results-grid', 'wantlist-manager', 'empty-state', 'scan-logger-dock', 'tab-navigation', 'filter-toolbar'].map(id => [id, disp(id)]))
+            display: Object.fromEntries(['results-grid', 'wantlist-manager', 'empty-state', 'tab-navigation', 'filter-toolbar'].map(id => [id, disp(id)]))
           }
         };
       }, [WANTS, RESULTS, c.opts]);

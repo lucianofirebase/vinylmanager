@@ -152,7 +152,7 @@ function handleHierarchicalBack(pushHistory = true) {
   navigateToView(parent, pushHistory);
 }
 
-// Note: log(message, type) and logEventCount are declared in elements.js for global availability across all modules.
+// Note: log(message, type) is declared in elements.js for global availability across all modules.
 
 function updateUserDropdownInfo() {
   const statusBadge = document.getElementById('user-dropdown-status-badge');
@@ -882,7 +882,6 @@ document.addEventListener('DOMContentLoaded', () => {
   // El orden es el original y importa (p. ej. bindFilters restaura valores guardados antes de conectar eventos).
   bindMobileMenuAndTabs();
   bindMainControls();
-  bindLoggerPanel();
   bindUserMenu();
   bindExportModal();
   bindLocalSheetModal();

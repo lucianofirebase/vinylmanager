@@ -84,10 +84,10 @@ describe('motor', () => {
   test('interpola, elige plural y formatea números según el idioma', () => {
     try {
       I18n.setLanguage('en');
-      assert.strictEqual(I18n.t('log.events', { n: 1 }), '1 event');
-      assert.strictEqual(I18n.t('log.events', { n: 5000 }), '5,000 events');
+      assert.strictEqual(I18n.t('sync.records', { n: 1 }), '1 record');
+      assert.strictEqual(I18n.t('sync.records', { n: 5000 }), '5,000 records');
       I18n.setLanguage('es');
-      assert.strictEqual(I18n.t('log.events', { n: 5000 }), '5.000 eventos');
+      assert.strictEqual(I18n.t('sync.records', { n: 5000 }), '5.000 discos');
       assert.strictEqual(I18n.t('clave.que.no.existe'), 'clave.que.no.existe');
     } finally {
       I18n.setLanguage('es');

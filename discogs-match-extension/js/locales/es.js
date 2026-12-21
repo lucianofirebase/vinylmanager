@@ -13,9 +13,6 @@ I18n.add('es', {
   "restore.ready": "Listo",
   "scan.finish.done": "Análisis completo",
   "scan.finish.almost": "Casi listo",
-  "log.copied": "Copiado",
-  "log.cleared": "Registro limpiado.",
-  "log.events": { "one":"{n} evento", "other":"{n} eventos" },
 
   // Pre-escucha
   "player.mute": "Silenciar",
@@ -247,7 +244,7 @@ I18n.add('es', {
   "row.openListing": "Ver Oferta",
 
   // Tarjeta de vendedor
-  "card.officialTip": "Tarifa oficial verificada por la API de Discogs para tu país",
+  "card.officialTip": "Tarifa oficial de Discogs para tu país",
   "card.official": "OFICIAL",
   "card.estimateTip": "Hacé clic para ver detalles del envío estimado",
   "card.freeSellerFrom": "Vendedor con Envío Gratis (a partir de {amount})",

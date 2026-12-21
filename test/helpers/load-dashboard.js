@@ -107,6 +107,8 @@ async function openDashboard(opts = {}) {
     });
   });
 
+  // La consola de la app está en silencio salvo con vsm_debug (js/core/quiet-console.js); los tests la leen.
+  if (opts.debugConsole !== false) await page.addInitScript(() => { try { localStorage.setItem('vsm_debug', '1'); } catch (e) {} });
   if (mode === 'extension') await page.addInitScript(fakeChromeInitScript);
   if (opts.initScript) await page.addInitScript(opts.initScript);
 

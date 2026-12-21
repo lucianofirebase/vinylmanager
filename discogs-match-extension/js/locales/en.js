@@ -13,9 +13,6 @@ I18n.add('en', {
   "restore.ready": "Done",
   "scan.finish.done": "Scan complete",
   "scan.finish.almost": "Almost done",
-  "log.copied": "Copied",
-  "log.cleared": "Log cleared.",
-  "log.events": { "one":"{n} event", "other":"{n} events" },
 
   // Pre-escucha
   "player.mute": "Mute",
@@ -247,7 +244,7 @@ I18n.add('en', {
   "row.openListing": "View listing",
 
   // Tarjeta de vendedor
-  "card.officialTip": "Official rate verified by the Discogs API for your country",
+  "card.officialTip": "Official Discogs rate for your country",
   "card.official": "OFFICIAL",
   "card.estimateTip": "Click to see details of the estimated shipping",
   "card.freeSellerFrom": "Seller with free shipping (from {amount})",
