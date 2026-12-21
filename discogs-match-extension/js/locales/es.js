@@ -383,6 +383,7 @@ I18n.add('es', {
   "budget.noFavorites": "No marcaste favoritos (★) en tu lista: se eligen los que suman más discos.",
   "budget.fewSales": "Solo {n} de {total} discos tienen el historial de ventas guardado; los demás se eligen por precio. Podés consultarlo en Estadísticas.",
   "budget.plan.best": "La mejor",
+  "budget.plan.freeShipping": "Envío gratis",
   "budget.plan.records": { "one": "1 disco", "other": "{n} discos" },
   "budget.plan.favorites": { "one": "★ 1 favorito", "other": "★ {n} favoritos" },
   "budget.plan.savings": "≈ {amount} menos que lo que se vendieron",

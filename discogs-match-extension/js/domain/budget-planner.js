@@ -20,6 +20,9 @@
  *   ahorrás en los discos de la otra tienda supera su envío.
  *
  * Las opciones llevan cada una otra tienda principal, para que no sean casi la misma compra.
+ * Si alguna compra llega al envío gratis (todas sus tiendas con envío 0) y no quedó entre las opciones, la mejor
+ * de esas reemplaza a la última: el envío gratis no cuenta en "Mejores precios" (ahorro frente a ventas) y quedaba
+ * afuera (supermegarecords, 10 discos sin envío con $U 9.500, cuarta por $3 de ahorro). freeShipping la marca.
  *
  * Cómo elige: por cada combinación de tiendas recorre los discos en el orden de la prioridad (el más barato
  * primero, o los ★, o los de mejor precio frente a las ventas) y agrega cada uno a la tienda donde menos suma al
@@ -113,7 +116,8 @@
     stores.sort((a, b) => b.listings.length - a.listings.length);
     const shippings = stores.map(s => s.shippingUSD);
     const extraShippingUSD = shippings.reduce((s, x) => s + x, 0) - Math.max(...shippings);
-    return { stores, count, favorites: favs, totalUSD: total, savingsUSD: savings, netSavingsUSD: savings - extraShippingUSD };
+    const freeShipping = shippings.every(x => x < 0.005);
+    return { stores, count, favorites: favs, totalUSD: total, savingsUSD: savings, netSavingsUSD: savings - extraShippingUSD, freeShipping };
   }
 
   function combinations(arr, k, start = 0, prefix = [], out = []) {
@@ -145,7 +149,13 @@
       if (picked.length < limit && !leads.has(p.stores[0].seller)) { leads.add(p.stores[0].seller); picked.push(p); }
     });
     plans.forEach(p => { if (picked.length < limit && !picked.includes(p)) picked.push(p); });
-    return picked.sort((a, b) => better(priority, b, a));
+    picked.sort((a, b) => better(priority, b, a));
+    const bestFree = plans.find(p => p.freeShipping);
+    if (bestFree && limit > 0 && !picked.some(p => p.freeShipping)) {
+      if (picked.length >= limit) picked.pop();
+      picked.push(bestFree);
+    }
+    return picked;
   }
 
   // Lo mínimo que cuesta un disco con su envío: para decir "con menos de esto no entra nada".

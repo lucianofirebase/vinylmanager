@@ -383,6 +383,7 @@ I18n.add('en', {
   "budget.noFavorites": "You haven't starred (★) any favorites: the options with the most records are chosen.",
   "budget.fewSales": "Only {n} of {total} records have their sales history saved; the rest are chosen by price. You can check it in Stats.",
   "budget.plan.best": "Best",
+  "budget.plan.freeShipping": "Free shipping",
   "budget.plan.records": { "one": "1 record", "other": "{n} records" },
   "budget.plan.favorites": { "one": "★ 1 favorite", "other": "★ {n} favorites" },
   "budget.plan.savings": "≈ {amount} below what they sold for",

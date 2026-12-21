@@ -103,3 +103,24 @@ test('parseAmount entiende miles y decimales', () => {
   assert.strictEqual(BudgetPlanner.parseAmount('abc'), null);
   assert.strictEqual(BudgetPlanner.parseAmount('0'), null);
 });
+
+test('una compra con envío gratis siempre está entre las opciones, aunque ahorre menos', () => {
+  // "Mejores precios": las tiendas caras ahorran más frente a ventas; "gratis" llega al envío gratis con 4 discos.
+  const deal = (id) => ({ 11: -0.5, 12: -0.5, 21: -0.45, 22: -0.45, 31: -0.4, 32: -0.4 })[id] ?? -0.2;
+  const dealOf = (listing) => deal(listing.releaseId);
+  const shops = [
+    { name: 'X', currency: 'USD', listings: [l(11, 10), l(12, 10)] },
+    { name: 'Y', currency: 'USD', listings: [l(21, 10), l(22, 10)] },
+    { name: 'Z', currency: 'USD', listings: [l(31, 10), l(32, 10)] },
+    { name: 'gratis', currency: 'USD', listings: [l(41, 10), l(42, 10), l(43, 10), l(44, 10)] }
+  ];
+  const plans = BudgetPlanner.plan({ ...base, sellers: shops, budgetUSD: 45, priority: 'deals', dealOf });
+  assert.strictEqual(plans.length, 3);
+  assert.deepStrictEqual(plans.map(p => p.stores[0].seller.name), ['X', 'Y', 'gratis']);
+  assert.strictEqual(plans[2].freeShipping, true);
+  assert.strictEqual(plans[2].stores[0].shippingUSD, 0);
+  assert.ok(!plans[0].freeShipping);
+  // Si ya está entre las 3, no se repite ni se mueve.
+  const generous = BudgetPlanner.plan({ ...base, sellers: shops.slice(2), budgetUSD: 45, priority: 'deals', dealOf });
+  assert.strictEqual(generous.filter(p => p.freeShipping).length, 1);
+});

@@ -113,6 +113,7 @@ function budgetPlanHTML(plan, index, budgetUSD) {
           <div class="budget-plan__headline">
             <strong>${t('budget.plan.records', { n: plan.count })}</strong>
             ${index === 0 ? `<span class="budget-plan__badge">${t('budget.plan.best')}</span>` : ''}
+            ${plan.freeShipping ? `<span class="budget-plan__badge is-free">${t('budget.plan.freeShipping')}</span>` : ''}
             ${facts.length ? `<span class="budget-plan__facts">${facts.join(' · ')}</span>` : ''}
           </div>
           <div class="budget-plan__total">
