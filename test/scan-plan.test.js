@@ -18,12 +18,12 @@ describe('ScanPlan.nextBatchSize', () => {
 
 describe('ScanPlan.estimateRemainingText', () => {
   test('sin escaneos en vivo usa 0,4 s por disco', () => {
-    assert.strictEqual(ScanPlan.estimateRemainingText(8, 99, 0), ' • ⏱️ Restan ~3 seg');
+    assert.strictEqual(ScanPlan.estimateRemainingText(8, 99, 0), ' • Restan ~3 seg');
   });
   test('mínimo 1 seg, minutos con y sin segundos, nada si no queda', () => {
-    assert.strictEqual(ScanPlan.estimateRemainingText(1, 0, 5), ' • ⏱️ Restan ~1 seg');
-    assert.strictEqual(ScanPlan.estimateRemainingText(10, 65, 10), ' • ⏱️ Restan ~1 min 5 seg');
-    assert.strictEqual(ScanPlan.estimateRemainingText(10, 60, 10), ' • ⏱️ Restan ~1 min ');
+    assert.strictEqual(ScanPlan.estimateRemainingText(1, 0, 5), ' • Restan ~1 seg');
+    assert.strictEqual(ScanPlan.estimateRemainingText(10, 65, 10), ' • Restan ~1 min 5 seg');
+    assert.strictEqual(ScanPlan.estimateRemainingText(10, 60, 10), ' • Restan ~1 min ');
     assert.strictEqual(ScanPlan.estimateRemainingText(0, 10, 1), '');
   });
 });

@@ -15,7 +15,7 @@ async function enrichWantlistStats() {
   const itemsToFetch = state.wants.filter(w => !w._statsEnriched);
   if (itemsToFetch.length === 0) return;
 
-  console.log(`[StatsEnrich 🚀] Omite llamadas innecesarias a la API para prevenir límite 429... (${itemsToFetch.length} sin stats)`);
+  console.log(`[StatsEnrich ] Omite llamadas innecesarias a la API para prevenir límite 429... (${itemsToFetch.length} sin stats)`);
   itemsToFetch.forEach(item => { item._statsEnriched = true; });
 }
 
@@ -135,20 +135,20 @@ function calculateAndRenderStats() {
       const worldCount = getWorldCount(w);
       const locations = w.unshippableLocations || [];
       const locationsText = locations.length > 0
-        ? `<span class="badge-seller-countries font-mono text-[9px] text-muted-graphite uppercase" title="${t('nfs.sellersIn', { list: escapeHTML(locations.join(', ')) })}">📍 ${escapeHTML(locations.slice(0, 3).join(', '))}${locations.length > 3 ? ' +' + (locations.length - 3) : ''}</span>`
+        ? `<span class="badge-seller-countries font-mono text-[9px] text-muted-graphite uppercase" title="${t('nfs.sellersIn', { list: escapeHTML(locations.join(', ')) })}"> ${escapeHTML(locations.slice(0, 3).join(', '))}${locations.length > 3 ? ' +' + (locations.length - 3) : ''}</span>`
         : '';
       
       const badgeHtml = isUnverified
         ? `<div class="flex items-center gap-1.5 mt-1">
-             <span class="badge-unverified font-mono text-[9px] font-bold uppercase bg-surface-low text-muted-graphite border border-hairline-light px-1.5 py-0.5" title="${t('nfs.unverifiedTip')}">⏳ ${t('nfs.unverified')}</span>
+             <span class="badge-unverified font-mono text-[9px] font-bold uppercase bg-surface-low text-muted-graphite border border-hairline-light px-1.5 py-0.5" title="${t('nfs.unverifiedTip')}"> ${t('nfs.unverified')}</span>
            </div>`
         : isBlocked
         ? `<div class="flex items-center flex-wrap gap-1.5 mt-1">
-             <span class="badge-shipping-blocked font-mono text-[9px] font-bold uppercase bg-amber-50 text-amber-800 border border-amber-300 px-1.5 py-0.5">🌍 ${worldCount > 0 ? t('nfs.forSaleN', { n: worldCount }) : t('nfs.forSale')} · ${t('nfs.noShipTo', { country: escapeHTML(shippingCountryLabel(buyerCountryVal)) })}</span>
+             <span class="badge-shipping-blocked font-mono text-[9px] font-bold uppercase bg-amber-50 text-amber-800 border border-amber-300 px-1.5 py-0.5"> ${worldCount > 0 ? t('nfs.forSaleN', { n: worldCount }) : t('nfs.forSale')} · ${t('nfs.noShipTo', { country: escapeHTML(shippingCountryLabel(buyerCountryVal)) })}</span>
              ${locationsText}
            </div>`
         : `<div class="flex items-center gap-1.5 mt-1">
-             <span class="badge-truly-unavailable font-mono text-[9px] font-bold uppercase bg-prada-red-bg text-prada-red border border-prada-red/40 px-1.5 py-0.5">🚫 ${t('nfs.zero')}</span>
+             <span class="badge-truly-unavailable font-mono text-[9px] font-bold uppercase bg-prada-red-bg text-prada-red border border-prada-red/40 px-1.5 py-0.5"> ${t('nfs.zero')}</span>
            </div>`;
 
       const discogsBtn = (isBlocked || isUnverified)
@@ -214,7 +214,7 @@ function calculateAndRenderStats() {
             
             <div class="mb-3 pr-28">
               <h3 class="font-sans font-extrabold text-base uppercase tracking-tight text-pitch-black flex items-center gap-2">
-                <span>💰 ${t('cheap.title')}</span>
+                <span> ${t('cheap.title')}</span>
                 <span class="text-xs font-mono font-normal text-muted-graphite">(${allCheapestReleases.length})</span>
               </h3>
               <p class="font-mono text-[11px] text-muted-graphite mt-0.5 leading-relaxed">
@@ -254,7 +254,7 @@ function calculateAndRenderStats() {
           <div id="stats-not-for-sale-card" class="stats-card-rich flex flex-col relative shadow-[4px_4px_0px_rgba(0,0,0,0.04)] min-h-0">
             <div class="absolute top-0 left-0 right-0 h-1 bg-amber-500"></div>
             <div class="mb-4 shrink-0">
-              <h3 class="font-sans font-extrabold text-base uppercase tracking-tight text-pitch-black">⚠️ ${t('nfs.title', { n: wantsNotForSale.length })}</h3>
+              <h3 class="font-sans font-extrabold text-base uppercase tracking-tight text-pitch-black"> ${t('nfs.title', { n: wantsNotForSale.length })}</h3>
               <p class="font-mono text-xs text-muted-graphite mt-1 leading-relaxed">
                 ${t('nfs.sub', { country: escapeHTML(shippingCountryLabel(buyerCountryVal)) })}
               </p>
@@ -269,15 +269,15 @@ function calculateAndRenderStats() {
                 </button>
                 <button type="button" class="not-for-sale-tab-btn cursor-pointer" data-filter="blocked"
                   data-tooltip="${t('nfs.tabBlockedTip', { country: escapeHTML(shippingCountryLabel(buyerCountryVal)) })}" data-tooltip-pos="top">
-                  🌍 ${t('nfs.tabBlocked', { country: escapeHTML(shippingCountryLabel(buyerCountryVal)), n: wantsBlockedByShipping.length })}
+                   ${t('nfs.tabBlocked', { country: escapeHTML(shippingCountryLabel(buyerCountryVal)), n: wantsBlockedByShipping.length })}
                 </button>
                 <button type="button" class="not-for-sale-tab-btn cursor-pointer" data-filter="zero"
                   data-tooltip="${t('nfs.tabZeroTip')}" data-tooltip-pos="top">
-                  🚫 ${t('nfs.tabZero', { n: wantsTrulyUnavailable.length })}
+                   ${t('nfs.tabZero', { n: wantsTrulyUnavailable.length })}
                 </button>
                 ${wantsUnverified.length > 0 ? `<button type="button" class="not-for-sale-tab-btn cursor-pointer" data-filter="pending"
                   data-tooltip="${t('nfs.tabPendingTip')}" data-tooltip-pos="top">
-                  ⏳ ${t('nfs.tabPending', { n: wantsUnverified.length })}
+                   ${t('nfs.tabPending', { n: wantsUnverified.length })}
                 </button>` : ''}
               </div>
               ${wantsNotForSale.length > 0 ? `<button type="button" id="btn-rescan-not-for-sale" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 shadow-2xs cursor-pointer ml-auto disabled:opacity-60 disabled:cursor-wait" data-tooltip="${t('nfs.rescanTip', { n: wantsNotForSale.length })}" data-tooltip-pos="top">
@@ -482,7 +482,7 @@ function calculateAndRenderStats() {
               <span class="text-[10px] text-muted-graphite uppercase tracking-wider block truncate mt-0.5" title="${escapeHTML(w ? w.artist : '')}">${escapeHTML(w ? w.artist : t('common.unknown'))}</span>
               <div class="flex items-center justify-between mt-1 flex-wrap gap-2">
                 <span class="font-mono font-bold text-xs text-emerald-700">${formatPrice(l.priceVal, l.currency)}</span>
-                <span class="text-[9px] text-muted-graphite uppercase">👤 ${escapeHTML(l.sellerName || t('common.seller'))} (${escapeHTML(l.shipsFrom || 'N/A')})</span>
+                <span class="text-[9px] text-muted-graphite uppercase"> ${escapeHTML(l.sellerName || t('common.seller'))} (${escapeHTML(l.shipsFrom || 'N/A')})</span>
                 <a href="${escapeHTML(discogsOfferUrl(l))}" target="_blank" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black text-[9px] font-mono font-bold uppercase px-2 py-0.5 transition-colors shadow-2xs"
                   data-tooltip="${t('cheap.openTip')}" data-tooltip-pos="left">${t('cheap.open')}</a>
               </div>

@@ -703,10 +703,10 @@ html[data-theme="noir"] .toast-item {
   background: var(--noir-elevated); color: var(--noir-ink); border-color: var(--noir-line-strong);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
 }
-html[data-theme="noir"] .toast-item.info { border-left-color: var(--noir-blue); }
-html[data-theme="noir"] .toast-item.success { border-left-color: var(--noir-emerald); }
-html[data-theme="noir"] .toast-item.warning { border-left-color: var(--noir-ochre); }
-html[data-theme="noir"] .toast-item.error { border-left-color: var(--noir-red); }
+html[data-theme="noir"] .toast-item { --toast-mark: var(--noir-ink-soft); }
+html[data-theme="noir"] .toast-item.success { --toast-mark: var(--noir-emerald); }
+html[data-theme="noir"] .toast-item.warning { --toast-mark: var(--noir-ochre); }
+html[data-theme="noir"] .toast-item.error { --toast-mark: var(--noir-red); }
 /* Búsqueda por nombre de disco: la fila que coincide y sus marcas (renderers.js: is-search-hit,
    highlight-marker-title, highlight-matched-text, highlight-marker-price). Las reglas de dashboard.css son amarillo
    claro con !important y dejaban el título claro de Noir sobre fondo claro: acá van en tonos ocre oscuros. */

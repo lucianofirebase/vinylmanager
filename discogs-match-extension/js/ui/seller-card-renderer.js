@@ -121,7 +121,7 @@ function createSellerCard(seller, idx, ctx) {
   const sellerShippingWarning = seller.isShippingOfficial 
     ? `<span class="inline-flex items-center text-[8.5px] font-bold bg-emerald-100 text-emerald-800 px-1 py-0.5 border border-emerald-300 rounded font-mono ml-1 shadow-2xs" data-tooltip="${t('card.officialTip')}" data-tooltip-pos="top">✓ ${t('card.official')}</span>` 
     : (seller.isShippingEstimated 
-        ? `<button type="button" class="shipping-estimate-warning border-none bg-transparent cursor-pointer ml-1 p-0 text-amber-500 hover:scale-125 transition-transform inline-flex items-center" title="${t('card.estimateTip')}" data-seller-name="${escapeHTML(seller.name)}" data-seller-id="${seller.sellerId || ''}" data-ships-from="${escapeHTML(seller.shipsFrom || '')}">⚠️</button>` 
+        ? `<button type="button" class="shipping-estimate-warning border-none bg-transparent cursor-pointer ml-1 p-0 text-amber-500 hover:scale-125 transition-transform inline-flex items-center" title="${t('card.estimateTip')}" data-seller-name="${escapeHTML(seller.name)}" data-seller-id="${seller.sellerId || ''}" data-ships-from="${escapeHTML(seller.shipsFrom || '')}"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">warning</span></button>` 
         : '');
   
   const hasFreeShippingFeature = Boolean(isThresholdUnlocked || hasThreshold || isDirectFreeShipping);

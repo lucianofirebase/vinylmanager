@@ -63,7 +63,7 @@ function buildShippingPolicyBadgeHtml(policy, buyerCountryVal) {
   const state = shippingPolicyState(policy, buyerCountryVal);
 
   if (state === 'loading') {
-    return shippingStatusChip('loading', `<span class="text-[11px]" aria-hidden="true">⏳</span><span>${t('ship.checking', { country })}</span>`,
+    return shippingStatusChip('loading', `<span>${t('ship.checking', { country })}</span>`,
       t('ship.checkingTip'));
   }
 
@@ -91,7 +91,7 @@ function buildShippingPolicyBadgeHtml(policy, buyerCountryVal) {
     return `<span class="inline-flex items-center gap-1.5 flex-wrap">
       ${shipsChip}
       <span class="inline-flex items-center gap-1 border border-emerald-400 bg-emerald-50 text-emerald-900 px-2 py-0.5 text-[9.5px] font-mono uppercase font-bold shadow-2xs" data-tooltip="${t('ship.freeTip')}" data-tooltip-pos="top">
-        <span>🚚 ${t('ship.freeFrom', { amount: escapeHTML(formatted) })}</span>
+        <span> ${t('ship.freeFrom', { amount: escapeHTML(formatted) })}</span>
       </span>
     </span>`;
   }

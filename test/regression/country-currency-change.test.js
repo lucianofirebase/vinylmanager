@@ -41,7 +41,7 @@ const SETUP = () => {
 const READ_PRICES = () => {
   const text = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
   const cards = [...document.querySelectorAll('#results-grid .seller-card')].map(c => {
-    const t = text(c).replace(/⚠️|≈ estimado|✓ exacto, de tu carrito/g, ' ').replace(/\s+/g, ' ');
+    const t = text(c).replace(/⚠️|warning|≈ estimado|✓ exacto, de tu carrito/g, ' ').replace(/\s+/g, ' ');
     const m = t.match(/SUBTOTAL (\S+) ENVÍO A (\S+) (\S+) TOTAL EST\. (\S+)/);
     return m ? { name: c.querySelector('[id^="header-strip-"]').id.replace('header-strip-', ''), subtotal: m[1], label: m[2], shipping: m[3], total: m[4], rows: (t.match(/NM NM (\S+)/g) || []) } : t.slice(0, 200);
   });

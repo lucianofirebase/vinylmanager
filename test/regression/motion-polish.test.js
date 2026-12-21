@@ -68,9 +68,11 @@ describe('movimiento sutil', () => {
       const box = document.querySelector('.toast-container');
       const item = box.querySelector('.toast-item');
       const cs = getComputedStyle(item);
-      return { position: getComputedStyle(box).position, opacity: cs.opacity, border: cs.borderLeftWidth, bg: cs.backgroundColor };
+      const mark = item.querySelector('.toast-icon');
+      return { position: getComputedStyle(box).position, opacity: cs.opacity, border: cs.borderLeftWidth, bg: cs.backgroundColor, mark: mark && mark.textContent.trim() === '' && getComputedStyle(mark).width };
     });
-    assert.deepStrictEqual({ position: r.position, opacity: r.opacity, border: r.border }, { position: 'fixed', opacity: '1', border: '3px' });
+    assert.deepStrictEqual({ position: r.position, opacity: r.opacity, border: r.border }, { position: 'fixed', opacity: '1', border: '1px' });
+    assert.strictEqual(r.mark, '7px', 'la marca del tipo es un cuadrado, sin emoji');
     assert.notStrictEqual(r.bg, 'rgba(0, 0, 0, 0)');
   });
 });

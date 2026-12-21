@@ -181,17 +181,17 @@ function renderLocalMappingTable(matrix) {
       <th class="p-3 border-b-2 border-hairline-dark bg-surface-low text-left font-mono" style="min-width: 175px; width: 175px; max-width: 175px; vertical-align: top;">
         <div class="flex items-center justify-between gap-1 mb-1">
           <span class="text-[9px] font-bold uppercase tracking-wider text-muted-graphite">${t('local.columnUpper', { n: c + 1 })}</span>
-          ${isAssigned ? `<span class="text-[8.5px] font-bold px-1 bg-prada-red text-pure-white shadow-xs">${t('local.active')}</span>` : ''}
+          <span class="local-col-state text-[9px] font-bold uppercase tracking-wider border border-hairline-dark px-1 text-muted-graphite"${isAssigned ? '' : ' hidden'}>${t('local.active')}</span>
         </div>
         <div class="font-sans font-bold text-xs uppercase text-pitch-black truncate mb-2" title="${escapeHTML(headerName)}">${escapeHTML(headerName)}</div>
-        <select class="col-mapper-select w-full ${isAssigned ? 'border-2 border-prada-red bg-prada-red-bg text-prada-red font-extrabold' : 'border border-hairline-dark bg-pure-white text-pitch-black font-bold'} font-mono text-[10.5px] uppercase py-1.5 pl-2 pr-6 focus:outline-none cursor-pointer shadow-xs transition-colors" data-col="${c}" style="appearance: none; background-image: url('data:image/svg+xml,%3Csvg xmlns=\\'http://www.w3.org/2000/svg\\' fill=\\'none\\' viewBox=\\'0 0 24 24\\' stroke=\\'%231a1a1a\\'%3E%3Cpath stroke-linecap=\\'round\\' stroke-linejoin=\\'round\\' stroke-width=\\'2\\' d=\\'M19 9l-7 7-7-7\\'%3E%3C/path%3E%3C/svg%3E'); background-repeat: no-repeat; background-position: right 6px center; background-size: 11px;">
+        <select class="col-mapper-select w-full border ${isAssigned ? 'border-pitch-black' : 'border-hairline-dark'} bg-pure-white px-2.5 py-1.5 font-bold text-xs cursor-pointer outline-none" data-col="${c}">
           <option value="ignore" ${selectedType === 'ignore' ? 'selected' : ''}>${t('local.colIgnore')}</option>
-          <option value="artist" ${selectedType === 'artist' ? 'selected' : ''}>🎤 ${t('h.artista')}</option>
-          <option value="title" ${selectedType === 'title' ? 'selected' : ''}>🎵 ${t('local.colTitle')}</option>
-          <option value="price" ${selectedType === 'price' ? 'selected' : ''}>💰 ${t('local.colPrice')}</option>
-          <option value="discogs_id" ${selectedType === 'discogs_id' ? 'selected' : ''}>🆔 ${t('local.colId')}</option>
-          <option value="condition" ${selectedType === 'condition' ? 'selected' : ''}>⭐ ${t('local.colCondition')}</option>
-          <option value="format" ${selectedType === 'format' ? 'selected' : ''}>💿 ${t('local.colFormat')}</option>
+          <option value="artist" ${selectedType === 'artist' ? 'selected' : ''}>${t('h.artista')}</option>
+          <option value="title" ${selectedType === 'title' ? 'selected' : ''}>${t('local.colTitle')}</option>
+          <option value="price" ${selectedType === 'price' ? 'selected' : ''}>${t('local.colPrice')}</option>
+          <option value="discogs_id" ${selectedType === 'discogs_id' ? 'selected' : ''}>${t('local.colId')}</option>
+          <option value="condition" ${selectedType === 'condition' ? 'selected' : ''}>${t('local.colCondition')}</option>
+          <option value="format" ${selectedType === 'format' ? 'selected' : ''}>${t('local.colFormat')}</option>
         </select>
       </th>
     `;
@@ -216,15 +216,14 @@ function renderLocalMappingTable(matrix) {
   html += '</tbody>';
   table.innerHTML = html;
 
-  // Add reactive style updates when the user switches any dropdown
+  // Columna en uso: borde marcado y la etiqueta "Activa"; ignorada: borde fino.
   table.querySelectorAll('.col-mapper-select').forEach(select => {
     select.addEventListener('change', () => {
       const isAct = select.value !== 'ignore';
-      if (isAct) {
-        select.className = 'col-mapper-select w-full border-2 border-prada-red bg-prada-red-bg text-prada-red font-extrabold font-mono text-[10.5px] uppercase py-1.5 pl-2 pr-6 focus:outline-none cursor-pointer shadow-xs transition-colors';
-      } else {
-        select.className = 'col-mapper-select w-full border border-hairline-dark bg-pure-white text-pitch-black font-bold font-mono text-[10.5px] uppercase py-1.5 pl-2 pr-6 focus:outline-none cursor-pointer shadow-xs transition-colors';
-      }
+      select.classList.toggle('border-pitch-black', isAct);
+      select.classList.toggle('border-hairline-dark', !isAct);
+      const tag = select.closest('th') && select.closest('th').querySelector('.local-col-state');
+      if (tag) tag.hidden = !isAct;
     });
   });
 }
@@ -332,7 +331,6 @@ function renderLocalMatches() {
         <span class="font-mono text-[10px] text-muted-graphite uppercase tracking-widest">${t('local.matchesHeader')}</span>
       </div>
       <div class="border-2 border-dashed border-hairline-dark bg-pure-white p-10 sm:p-14 text-center max-w-xl mx-auto my-8 shadow-xs">
-        <div class="text-4xl mb-3">🇺🇾</div>
         <h3 class="font-sans font-extrabold text-lg uppercase tracking-tight text-pitch-black mb-2">${state.localLastRun ? t('local.noneTitle') : t('local.emptyTitle')}</h3>
         <p class="font-mono text-xs text-muted-graphite max-w-md mx-auto mb-6 leading-relaxed">
           ${state.localLastRun ? t('local.noneFound', state.localLastRun) : t('local.emptyText')}
@@ -365,7 +363,7 @@ function renderLocalMatches() {
             ${t('local.catalog')}
           </span>
           <span class="text-[11px] font-mono uppercase text-prada-blue font-semibold border border-blue-200 bg-blue-50 px-2 py-0.5">
-            🇺🇾 URUGUAY / DRIVE
+            URUGUAY / DRIVE
           </span>
         </div>
         <h2 class="font-sans font-extrabold text-xl sm:text-2xl uppercase tracking-tight mt-1 text-pitch-black">

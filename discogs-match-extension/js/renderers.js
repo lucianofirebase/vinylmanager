@@ -1126,17 +1126,11 @@ function showToast(message, type = 'info', duration = 3500) {
     document.body.appendChild(container);
   }
 
-  const icons = {
-    info: 'ℹ️',
-    success: '✨',
-    warning: '⚠️',
-    error: '❌'
-  };
-
+  // Sin emojis: una marca cuadrada del color del tipo (controls.css), como el resto de la app.
   const toast = document.createElement('div');
-  toast.className = `toast-item ${type}`;
+  toast.className = `toast-item ${['info', 'success', 'warning', 'error'].includes(type) ? type : 'info'}`;
   toast.innerHTML = `
-    <span class="toast-icon">${icons[type] || 'ℹ️'}</span>
+    <span class="toast-icon" aria-hidden="true"></span>
     <span>${escapeHTML(message)}</span>
   `;
 

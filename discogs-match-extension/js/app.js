@@ -493,7 +493,7 @@ function showGPUWarningBanner() {
   const banner = document.createElement('div');
   banner.className = 'gpu-warning-banner';
   banner.innerHTML = `
-    <span class="gpu-banner-icon">⚡</span>
+    <span class="gpu-banner-icon material-symbols-outlined" aria-hidden="true">bolt</span>
     <div class="gpu-banner-text">
       <strong>${t('gpu.title')}</strong>
       <p>${t('gpu.body')}</p>

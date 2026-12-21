@@ -47,7 +47,7 @@
 
 <body class="bg-bone text-pitch-black selection:bg-prada-red selection:text-white min-h-screen flex flex-col font-sans">
 
-  <!-- HEADER: marca, contadores, acciones principales y menú ⚙ (js/ui/header-chrome.js, header.css) -->
+  <!-- HEADER: marca, contadores, acciones principales y menú  (js/ui/header-chrome.js, header.css) -->
   <header id="top-navbar" class="app-header">
     <div class="hdr-bar">
       <div class="hdr-left">
@@ -677,7 +677,7 @@
                 <span data-i18n="h.cambiar_origen">Cambiar origen</span>
               </button>
               <button id="btn-forward-to-results"
-                class="px-3.5 py-1.5 border border-prada-blue/40 bg-blue-50/60 text-prada-blue font-bold uppercase tracking-wider hover:bg-prada-blue hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer"
+                class="px-3.5 py-1.5 border border-hairline-dark text-pitch-black font-bold uppercase tracking-wider hover:bg-surface-low flex items-center gap-1.5 transition-colors cursor-pointer"
                 style="display: none;" data-tooltip="Ir a los resultados del último análisis" data-tooltip-pos="bottom" data-i18n-tooltip="h.ir_a_los_resultados_del">
                 <span data-i18n="h.ver_resultados">Ver resultados</span>
                 <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
@@ -742,15 +742,15 @@
               <input type="checkbox" id="bottom-use-cache-checkbox" aria-label="Usar caché inferior" checked class="hidden" style="display: none !important;" data-i18n-aria-label="h.usar_cache_inferior">
 
               <button id="export-wants-manager-btn"
-                class="flex items-center gap-1.5 px-3.5 py-2 border border-hairline-dark text-pitch-black hover:border-prada-emerald hover:text-emerald-800 font-mono text-xs uppercase font-semibold bg-pure-white cursor-pointer transition-colors shadow-xs"
+                class="flex items-center gap-1.5 px-3.5 py-2 border border-hairline-dark text-pitch-black hover:border-pitch-black font-mono text-xs uppercase font-semibold bg-pure-white cursor-pointer transition-colors shadow-xs"
                 data-tooltip="Exportar tu catálogo a archivo Excel / CSV" data-tooltip-pos="top" data-i18n-tooltip="h.exportar_tu_catalogo_a_archivo">
-                <span class="material-symbols-outlined text-prada-emerald text-[15px]">grid_on</span>
+                <span class="material-symbols-outlined text-muted-graphite text-[15px]">grid_on</span>
                 <span>SHEETS</span>
               </button>
               <button id="import-local-sheet-manager-btn"
-                class="flex items-center gap-1.5 px-3.5 py-2 border border-hairline-dark text-pitch-black hover:border-prada-blue hover:text-prada-blue font-mono text-xs uppercase font-semibold bg-pure-white cursor-pointer transition-colors shadow-xs"
+                class="flex items-center gap-1.5 px-3.5 py-2 border border-hairline-dark text-pitch-black hover:border-pitch-black font-mono text-xs uppercase font-semibold bg-pure-white cursor-pointer transition-colors shadow-xs"
                 data-tooltip="Comparar con planillas Drive de tiendas físicas" data-tooltip-pos="top" data-i18n-tooltip="h.comparar_con_planillas_drive_de">
-                <span class="material-symbols-outlined text-prada-blue text-[15px]">cloud_download</span>
+                <span class="material-symbols-outlined text-muted-graphite text-[15px]">cloud_download</span>
                 <span data-i18n="h.planilla">PLANILLA</span>
               </button>
               <button id="manager-start-scan-top-btn"
@@ -780,7 +780,7 @@
                 <span data-i18n="h.cambiar_origen">Cambiar origen</span>
               </button>
               <button id="bottom-btn-forward-to-results"
-                class="px-3.5 py-1.5 border border-prada-blue/40 bg-blue-50/60 text-prada-blue font-bold uppercase tracking-wider hover:bg-prada-blue hover:text-white transition-colors flex items-center gap-1.5 cursor-pointer"
+                class="px-3.5 py-1.5 border border-hairline-dark text-pitch-black font-bold uppercase tracking-wider hover:bg-surface-low transition-colors flex items-center gap-1.5 cursor-pointer"
                 style="display: none;" data-tooltip="Ir a los resultados del último análisis" data-tooltip-pos="top" data-i18n-tooltip="h.ir_a_los_resultados_del">
                 <span data-i18n="h.ver_resultados">Ver resultados</span>
                 <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
@@ -984,7 +984,7 @@
 
       <div class="flex justify-between items-start mb-6">
         <div>
-          <span class="font-mono text-[10px] font-bold tracking-widest text-emerald-800 uppercase block mb-1" data-i18n="h.exportacion_tabular">[ EXPORTACIÓN TABULAR ]</span>
+          <span class="font-mono text-[10px] font-bold tracking-widest text-prada-red uppercase block mb-1" data-i18n="h.exportacion_tabular">[ EXPORTACIÓN TABULAR ]</span>
           <h2 class="font-sans text-xl font-extrabold uppercase tracking-tight text-pitch-black" data-i18n="h.exportar_a_sheets_excel">Exportar a Sheets / Excel</h2>
           <p class="text-xs text-muted-graphite font-mono mt-1" data-i18n="h.exporta_tu_wantlist_para_comparar">Exportá tu Wantlist para comparar con catálogos locales o almacenar tu registro.</p>
         </div>
@@ -1013,7 +1013,7 @@
 
         <div class="flex flex-col sm:flex-row gap-3">
           <button id="btn-copy-sheets-action"
-            class="flex-1 bg-emerald-700 hover:bg-emerald-800 text-pure-white py-3 px-4 font-bold text-xs uppercase tracking-wider transition-colors flex items-center justify-center gap-2 shadow-xs cursor-pointer"
+            class="flex-1 bg-prada-red hover:bg-prada-red-dark text-pure-white py-3 px-4 font-bold text-xs uppercase tracking-wider transition-colors flex items-center justify-center gap-2 shadow-xs cursor-pointer"
             data-tooltip="Copiar datos tabulares directamente para pegar con Ctrl+V en Google Sheets" data-tooltip-pos="top" data-i18n-tooltip="h.copiar_datos_tabulares_directamente_para">
             <span class="material-symbols-outlined text-[15px]">content_copy</span>
             <span data-i18n="h.copiar_para_sheets_1_clic">COPIAR PARA SHEETS (1-CLIC)</span>
@@ -1070,7 +1070,7 @@
               <span class="material-symbols-outlined text-[16px] text-prada-blue">key</span>
               CUENTA DE DISCOGS
             </span>
-            <span class="text-[9px] bg-prada-blue text-pure-white px-1.5 py-0.5 rounded font-mono" data-i18n="h.autenticacion">AUTENTICACIÓN</span>
+            <span class="text-[9px] border border-hairline-dark text-muted-graphite px-1.5 py-0.5 font-mono font-bold uppercase" data-i18n="h.autenticacion">AUTENTICACIÓN</span>
           </div>
           <!-- Conectar con Discogs por OAuth (js/ui/discogs-connect.js) -->
           <div data-discogs-connect="settings" hidden></div>
@@ -1083,7 +1083,7 @@
               <span class="material-symbols-outlined text-[16px] text-prada-red">speed</span>
               MOTOR DE ESCANEO &amp; RENDIMIENTO
             </span>
-            <span class="text-[9px] bg-pitch-black text-pure-white px-1.5 py-0.5 rounded font-mono">CORE</span>
+            <span class="text-[9px] border border-hairline-dark text-muted-graphite px-1.5 py-0.5 font-mono font-bold uppercase">CORE</span>
           </div>
 
           <!-- Default Cache Mode -->
@@ -1094,7 +1094,7 @@
                 data-tooltip="Búsqueda 5x más rápida reutilizando precios recientes guardados en memoria" data-tooltip-pos="top" data-i18n-tooltip="h.busqueda_5x_mas_rapida_reutilizando">
                 <input type="radio" name="settings-cache-mode" value="cache" id="settings-cache-turbo" checked class="mt-0.5 accent-prada-red">
                 <div>
-                  <span class="font-bold block text-pitch-black text-[11px]" data-i18n="h.cache_turbo">⚡ CACHÉ TURBO</span>
+                  <span class="font-bold block text-pitch-black text-[11px]" data-i18n="h.cache_turbo"> CACHÉ TURBO</span>
                   <span class="text-[10px] text-muted-graphite leading-tight block" data-i18n="h.5x_mas_veloz_usa_datos">5x más veloz. Usa datos recientes guardados.</span>
                 </div>
               </label>
@@ -1102,7 +1102,7 @@
                 data-tooltip="Consulta directamente a Discogs para cada disco, obteniendo datos en tiempo real" data-tooltip-pos="top" data-i18n-tooltip="h.consulta_directamente_a_discogs_para">
                 <input type="radio" name="settings-cache-mode" value="live" id="settings-cache-live" class="mt-0.5 accent-prada-red">
                 <div>
-                  <span class="font-bold block text-pitch-black text-[11px]" data-i18n="h.siempre_en_vivo">🌐 SIEMPRE EN VIVO</span>
+                  <span class="font-bold block text-pitch-black text-[11px]" data-i18n="h.siempre_en_vivo"> SIEMPRE EN VIVO</span>
                   <span class="text-[10px] text-muted-graphite leading-tight block" data-i18n="h.consulta_discogs_directo_en_cada">Consulta Discogs directo en cada disco.</span>
                 </div>
               </label>
@@ -1137,7 +1137,7 @@
               <span class="material-symbols-outlined text-[16px] text-prada-emerald">verified</span>
               FILTROS DE CALIDAD &amp; GOLDMINE
             </span>
-            <span class="text-[9px] bg-emerald-100 text-emerald-800 border border-emerald-300 px-1.5 py-0.5 rounded font-mono font-bold" data-i18n="h.estado_2">ESTADO</span>
+            <span class="text-[9px] border border-hairline-dark text-muted-graphite px-1.5 py-0.5 font-mono font-bold uppercase" data-i18n="h.estado_2">ESTADO</span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1173,7 +1173,7 @@
               <span class="material-symbols-outlined text-[16px] text-prada-blue">payments</span>
               MONEDA &amp; LOCALIZACIÓN
             </span>
-            <span class="text-[9px] bg-blue-100 text-blue-800 border border-blue-300 px-1.5 py-0.5 rounded font-mono font-bold" data-i18n="h.precios">PRECIOS</span>
+            <span class="text-[9px] border border-hairline-dark text-muted-graphite px-1.5 py-0.5 font-mono font-bold uppercase" data-i18n="h.precios">PRECIOS</span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1376,7 +1376,7 @@
               data-tooltip="Volver al paso de pegado de datos" data-tooltip-pos="top" data-i18n-tooltip="h.volver_al_paso_de_pegado" data-i18n="h.atras">Atrás</button>
             <button id="btn-run-local-match" class="bg-prada-red hover:bg-prada-red-dark text-pure-white px-5 py-2 text-xs font-bold uppercase tracking-wider transition-colors shadow-sm cursor-pointer"
               data-tooltip="Ejecutar cruce inteligente entre tu Wantlist y el catálogo local" data-tooltip-pos="top" data-i18n-tooltip="h.ejecutar_cruce_inteligente_entre_tu" data-i18n="h.cruzar_con_mi_wantlist">
-              🔍 Cruzar con mi Wantlist
+               Cruzar con mi Wantlist
             </button>
           </div>
         </div>
@@ -1442,7 +1442,7 @@
                 class="font-bold text-xs uppercase text-pitch-black tracking-wide group-hover:text-prada-red transition-colors" data-i18n="h.usar_cache_recomendado">USAR
                 CACHÉ (RECOMENDADO)</span>
               <span
-                class="text-[9px] bg-emerald-50 text-emerald-700 border border-emerald-300/60 px-1.5 py-0.5 font-bold uppercase" data-i18n="h.instantaneo">INSTANTÁNEO</span>
+                class="text-[9px] border border-hairline-dark text-muted-graphite px-1.5 py-0.5 font-mono font-bold uppercase" data-i18n="h.instantaneo">INSTANTÁNEO</span>
             </div>
             <p class="text-[11px] text-muted-graphite font-normal normal-case leading-normal" data-i18n="h.utiliza_datos_guardados_en_las">
               Utiliza datos guardados en las últimas 6 horas. Inicia al instante y protege tu cuenta de límites de
@@ -1463,7 +1463,7 @@
             <div class="flex items-center justify-between gap-2 mb-1">
               <span class="font-bold text-xs uppercase text-pitch-black tracking-wide" data-i18n="h.escanear_en_vivo_discogs">ESCANEAR EN VIVO (DISCOGS)</span>
               <span
-                class="text-[9px] bg-blue-50 text-prada-blue border border-blue-200 px-1.5 py-0.5 font-bold uppercase" data-i18n="h.tiempo_real">TIEMPO
+                class="text-[9px] border border-hairline-dark text-muted-graphite px-1.5 py-0.5 font-mono font-bold uppercase" data-i18n="h.tiempo_real">TIEMPO
                 REAL</span>
             </div>
             <p class="text-[11px] text-muted-graphite font-normal normal-case leading-normal" data-i18n="h.consulta_en_tiempo_real_a">
