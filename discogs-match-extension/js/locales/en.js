@@ -328,6 +328,7 @@ I18n.add('en', {
   "smart.aLabel": "OPTION 1: BIGGEST CATALOG IN STOCK",
   "smart.aHighlight": "BIGGEST CATALOG ({coverage})",
   "cart.add": { "one": "To cart (1)", "other": "To cart ({n})" },
+  "cart.addRest": { "one": "{inCart} in cart · add 1", "other": "{inCart} in cart · add {n}" },
   "cart.tip": { "one": "Adds this record to your Discogs cart. You confirm the purchase on Discogs.", "other": "Adds these {n} records (the cheapest copy of each) to your Discogs cart. You confirm the purchase on Discogs." },
   "cart.progress": "Adding {done}/{total}…",
   "cart.progressTitle": "Adding records from {seller} to your Discogs cart",

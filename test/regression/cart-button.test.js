@@ -88,7 +88,8 @@ describe('botón Al carrito', () => {
       const btn = document.querySelector('#seller-card-tiendaA [data-action="add-to-cart"]');
       return { disabled: btn.disabled, releases: btn.dataset.cartReleases, label: btn.getAttribute('aria-label') };
     });
-    assert.deepStrictEqual(r, { disabled: false, releases: '3', label: 'Al carrito (1)' });
+    // Dice cuántos ya están: el botón solo con "(1)" no dejaba ver que el resto ya estaba en el carrito.
+    assert.deepStrictEqual(r, { disabled: false, releases: '3', label: '2 ya en carrito · sumar 1' });
   });
 
   test('sin sesión de discogs.com avisa y no abre el carrito', async () => {

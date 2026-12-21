@@ -328,6 +328,7 @@ I18n.add('es', {
   "smart.aLabel": "OPCIÓN 1: MAYOR CATÁLOGO EN STOCK",
   "smart.aHighlight": "MAYOR CATÁLOGO ({coverage})",
   "cart.add": { "one": "Al carrito (1)", "other": "Al carrito ({n})" },
+  "cart.addRest": { "one": "{inCart} ya en carrito · sumar 1", "other": "{inCart} ya en carrito · sumar {n}" },
   "cart.tip": { "one": "Agrega este disco a tu carrito de Discogs. La compra la confirmás vos en Discogs.", "other": "Agrega estos {n} discos (la copia más barata de cada uno) a tu carrito de Discogs. La compra la confirmás vos en Discogs." },
   "cart.progress": "Agregando {done}/{total}…",
   "cart.progressTitle": "Agregando discos de {seller} a tu carrito de Discogs",

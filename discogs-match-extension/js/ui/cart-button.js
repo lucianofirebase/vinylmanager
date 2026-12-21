@@ -23,7 +23,10 @@ function cartButtonHTML(listings, sellerName, variant = 'full') {
   syncCartOnce();
   const { inCart, pending } = cartReleasesState(listings, releases);
   const done = pending.length === 0;
-  const label = done ? t('cart.inCart') : t('cart.add', { n: pending.length });
+  // Con parte ya en el carrito se dice cuántos: "Al carrito (2)" solo no dejaba ver que los otros 8 ya estaban.
+  const label = done ? t('cart.inCart')
+    : inCart.length ? t('cart.addRest', { n: pending.length, inCart: inCart.length })
+    : t('cart.add', { n: pending.length });
   const tip = done ? t('cart.inCartTip', { n: releases.length })
     : t('cart.tip', { n: pending.length }) + (inCart.length ? ' ' + t('cart.someInCart', { n: inCart.length }) : '');
   const icon = done ? 'shopping_cart_checkout' : 'add_shopping_cart';
