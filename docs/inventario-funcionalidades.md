@@ -128,7 +128,7 @@ flowchart TD
 | 6.1 | Grilla de discos (compacta / estándar) | Pestaña | Portadas, paginado, densidad | `renderers.js`, `ui/bindings-scan.js` | ⚪ |
 | 6.2 | Ordenar por fecha y buscar | Pestaña | Por defecto, últimos agregados (como Discogs) | `domain/wantlist-sync.js` | ✅ (orden y búsqueda sin tildes arreglados 21/12) |
 | 6.3 | Favoritos ★ | Estrella en cada disco | Marca prioritarios (pesan en presupuesto, caché y filtros) | `renderers.js` | ⚪ |
-| 6.4 | Discos sin stock directo | Sección | Pestañas: no envían a tu país / agotados en el mundo / sin verificar; reescanear; "¿Hay stock?" | `renderers.js`, `infrastructure/discogs-market-stats.js` | ✅ clasificación (884 = 800 + 45 + 39); reescanear y "¿Hay stock?" sin revisar |
+| 6.4 | Discos sin stock directo | Sección | Pestañas: no envían a tu país / agotados en el mundo / sin verificar; reescanear; "¿Hay stock?" | `renderers.js`, `infrastructure/discogs-market-stats.js` | ✅ clasificación (884 = 800 + 45 + 39) y "¿Hay stock?" (3 discos vs Discogs; una consulta a la vez, 21/12) |
 | 6.5 | Exportar lista (Sheets / CSV) | Botón exportar | Copiar para Sheets en un clic o descargar CSV | `modals.js` | ✅ (exportar ofertas arreglado 21/12) |
 | 6.6 | ~~Importar lista desde planilla~~ | — | Eliminado el 21/12 (reemplazaba la lista sin preguntar) | — | — |
 
