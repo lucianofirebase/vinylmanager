@@ -783,7 +783,13 @@ async function initApp() {
   // se piden de nuevo si tienen más de medio día (js/infrastructure/exchange-rates.js).
   ExchangeRates.migrateManual();
   ExchangeRates.apply();
-  ExchangeRates.refresh();
+  ExchangeRates.refresh().then((r) => {
+    // Nunca hubo cotización del día y la moneda elegida no es dólares: avisar por qué se ven en la de cada tienda.
+    const shown = (typeof state !== 'undefined' && state.displayCurrency) || 'USD';
+    if (r && r.status === 'error' && !currencyService.hasLiveRate(shown) && typeof showToast === 'function') {
+      showToast(t('rate.noLive'), 'warning', 8000);
+    }
+  });
   
   // Check GPU Hardware Acceleration
   checkHardwareAcceleration();

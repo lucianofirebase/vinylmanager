@@ -344,6 +344,22 @@ class CurrencyService {
     return inUSD * unitsPerUSD;
   }
 
+  // ¿Hay una cotización real para mostrar precios en esta moneda? La del día (ExchangeRates) o una puesta a mano.
+  // Los valores de fábrica de CURRENCY_MAP/COUNTRY_CONFIG no cuentan: quedan viejos y darían precios inventados.
+  hasLiveRate(currencyCode) {
+    if (!currencyCode || currencyCode === 'USD' || currencyCode === 'original') return true;
+    if (this.autoRates && this.autoRates[currencyCode] > 0) return true;
+    try {
+      const keys = ['rate_' + currencyCode, 'custom_rate_' + currencyCode].concat(currencyCode === 'UYU' ? ['custom_uyu_rate'] : []);
+      return keys.some(k => parseFloat(localStorage.getItem(k)) > 0);
+    } catch (e) { return false; }
+  }
+
+  // Moneda en que se muestran los precios: la elegida si tiene cotización real; si no, la de cada tienda.
+  displayCurrencyFor(currencyCode) {
+    return this.hasLiveRate(currencyCode) ? currencyCode : 'original';
+  }
+
   formatPrice(amount, fromCurrency = 'USD', targetCurrencyOverride = null) {
     if (amount === undefined || amount === null || isNaN(amount)) return '—';
 
@@ -357,6 +373,7 @@ class CurrencyService {
         targetCurrency = 'USD';
       }
     }
+    targetCurrency = this.displayCurrencyFor(targetCurrency);
 
     const isNoCents = ['CLP', 'COP', 'JPY', 'ARS', 'UYU'].includes(targetCurrency);
 

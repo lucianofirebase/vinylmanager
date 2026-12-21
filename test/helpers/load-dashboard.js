@@ -78,6 +78,14 @@ function fakeChromeInitScript() {
  * @param {Function} [opts.initScript] script extra que corre antes que los de la página.
  * @returns {Promise<{browser, page, errors: string[], consoleErrors: string[], close: Function}>}
  */
+// Unidades por dólar de los valores de fábrica de CURRENCY_MAP (rate = USD por unidad).
+const FACTORY_FX_UNITS = (() => {
+  const src = fs.readFileSync(path.resolve(__dirname, '../../discogs-match-extension/js/domain/currency-service.js'), 'utf8');
+  const out = {};
+  for (const m of src.matchAll(/'([A-Z]{3})':\s*\{[^}]*?rate:\s*([\d.]+)/g)) out[m[1]] = 1 / Number(m[2]);
+  return out;
+})();
+
 async function openDashboard(opts = {}) {
   const mode = opts.mode || 'extension';
   const browser = await launchBrowser();
@@ -109,6 +117,11 @@ async function openDashboard(opts = {}) {
 
   // La consola de la app está en silencio salvo con vsm_debug (js/core/quiet-console.js); los tests la leen.
   if (opts.debugConsole !== false) await page.addInitScript(() => { try { localStorage.setItem('vsm_debug', '1'); } catch (e) {} });
+  // Sin red no hay cotización del día y la app mostraría cada precio en la moneda de la tienda. Los tests cargan
+  // como "del día" los valores de fábrica (mismas cuentas que antes); opts.fxRates === false prueba el caso sin cotización.
+  if (opts.fxRates !== false) await page.addInitScript((rates) => {
+    try { if (!localStorage.getItem('vsm_fx_rates')) localStorage.setItem('vsm_fx_rates', JSON.stringify({ at: Date.now(), rates })); } catch (e) {}
+  }, FACTORY_FX_UNITS);
   if (mode === 'extension') await page.addInitScript(fakeChromeInitScript);
   if (opts.initScript) await page.addInitScript(opts.initScript);
 

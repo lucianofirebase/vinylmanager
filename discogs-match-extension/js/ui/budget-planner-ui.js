@@ -23,10 +23,11 @@ function saveBudgetSettings(patch) {
   return next;
 }
 
-// El presupuesto va en la moneda en que se muestran los precios ("original" no es una moneda: USD).
+// El presupuesto va en la moneda en que se muestran los precios ("original" no es una moneda: USD; sin
+// cotización real de la moneda elegida tampoco, porque no se puede convertir sin inventar el valor).
 function budgetCurrency() {
   const shown = (typeof appStore !== 'undefined' && appStore.get('displayCurrency')) || state.displayCurrency || 'USD';
-  return shown !== 'original' && CURRENCY_MAP[shown] ? shown : 'USD';
+  return shown !== 'original' && CURRENCY_MAP[shown] && currencyService.hasLiveRate(shown) ? shown : 'USD';
 }
 
 // El monto guardado, pasado a la moneda de ahora si cambió.
