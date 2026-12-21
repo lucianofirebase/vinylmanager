@@ -20,8 +20,8 @@ describe('desconectar la cuenta', () => {
       disconnectUserSession(false);
       await new Promise(res => setTimeout(res, 50));
       const shown = id => { const el = document.getElementById(id); return !!el && getComputedStyle(el).display !== 'none'; };
-      return { wants: state.wants.length, manager: shown('wantlist-manager'), chooser: shown('empty-state'), choice: shown('onboard-step-choice') };
+      return { wants: state.wants.length, manager: shown('wantlist-manager'), chooser: shown('empty-state'), connect: shown('onboard-pane-discogs') };
     });
-    assert.deepStrictEqual(r, { wants: 0, manager: false, chooser: true, choice: true });
+    assert.deepStrictEqual(r, { wants: 0, manager: false, chooser: true, connect: true });
   });
 });

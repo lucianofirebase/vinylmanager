@@ -84,28 +84,6 @@ function bindWizard() {
   }
 }
 
-// Pantalla de inicio: entrar a conectar con Discogs y volver.
-function bindOnboardingChoice() {
-  // Onboarding Two-Step Choice Navigation
-  const choiceBtnDiscogs = document.getElementById('choice-btn-discogs');
-  const btnBackToChoiceDiscogs = document.getElementById('btn-back-to-choice-discogs');
-  const onboardStepChoice = document.getElementById('onboard-step-choice');
-  const onboardPaneDiscogs = document.getElementById('onboard-pane-discogs');
-
-  const showChoiceStep = () => {
-    if (onboardStepChoice) onboardStepChoice.style.display = 'flex';
-    if (onboardPaneDiscogs) onboardPaneDiscogs.style.display = 'none';
-  };
-
-  const showDiscogsPane = () => {
-    if (onboardStepChoice) onboardStepChoice.style.display = 'none';
-    if (onboardPaneDiscogs) onboardPaneDiscogs.style.display = 'block';
-  };
-
-  if (choiceBtnDiscogs) choiceBtnDiscogs.addEventListener('click', showDiscogsPane);
-  if (btnBackToChoiceDiscogs) btnBackToChoiceDiscogs.addEventListener('click', showChoiceStep);
-}
-
 // Botones de volver/avanzar entre pantallas.
 function bindBackNavigation() {
   // Screen & Back Navigation Event Listeners

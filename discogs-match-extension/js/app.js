@@ -90,15 +90,6 @@ function navigateToView(viewName, pushHistory = true) {
     
     if (emptyState) {
       emptyState.style.display = 'flex';
-      const choice = document.getElementById('onboard-step-choice');
-      const pDiscogs = document.getElementById('onboard-pane-discogs');
-      if (stepNum === 1) {
-        if (choice) choice.style.display = 'flex';
-        if (pDiscogs) pDiscogs.style.display = 'none';
-      } else {
-        if (choice) choice.style.display = 'none';
-        if (pDiscogs) pDiscogs.style.display = 'block';
-      }
       goToWizardStep(stepNum);
     }
     currentAppView = `wizard-${stepNum}`;
@@ -897,7 +888,6 @@ document.addEventListener('DOMContentLoaded', () => {
   bindLocalSheetModal();
   bindSettingsModal();
   bindWizard();
-  bindOnboardingChoice();
   bindBackNavigation();
   bindModalDismiss();
   bindCountrySelectors();

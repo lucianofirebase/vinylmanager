@@ -79,7 +79,7 @@ describe('idioma de la interfaz', () => {
   });
 
   for (const [name, open, selector] of [
-    ['inicio', `navigateToView('wizard', false)`, '#onboard-step-choice'],
+    ['inicio', `navigateToView('wizard', false)`, '#onboard-pane-discogs'],
     ['header y ajustes', `document.getElementById('hdr-settings-menu').hidden = false`, 'header'],
     ['wantlist', `navigateToView('wantlist', false); renderWantsListInManager(false)`, '#wantlist-manager'],
     ['resultados', `navigateToView('results-sellers', false); switchTab('sellers'); renderResults()`, '#results-view-wrapper'],

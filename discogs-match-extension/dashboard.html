@@ -590,75 +590,8 @@
           <!-- Prada Linea Rossa Accent Stripe -->
           <div class="absolute top-0 left-0 right-0 h-1 bg-prada-red"></div>
 
-          <!-- STEP 1: CHOICE SCREEN (LOS DOS LOGOS GRANDES) -->
-          <div id="onboard-step-choice" class="w-full flex flex-col items-center">
-            <!-- Top Hero Badge & Headline -->
-            <div class="mb-8 max-w-2xl mx-auto">
-              <span class="font-mono text-[10px] font-bold tracking-widest text-prada-red uppercase mb-1.5 block" data-i18n="h.origen_de_discos_comienzo">[ ORIGEN DE DISCOS / COMIENZO ]</span>
-              <h2 class="font-sans font-black text-2xl sm:text-3xl uppercase tracking-tight text-pitch-black mb-2" data-i18n="h.donde_esta_tu_wishlist">¿Dónde está tu wishlist?</h2>
-              <p class="font-mono text-xs text-muted-graphite leading-relaxed" data-i18n="h.selecciona_como_quieres_cargar_tu">
-                Seleccioná cómo querés cargar tu lista de deseos para cruzar ofertas y encontrar vendedores en un solo paso, sin ventanas divididas.
-              </p>
-            </div>
-
-            <!-- Two Big Clickable Cards / Logos -->
-            <div class="grid grid-cols-1 gap-6 w-full max-w-md mx-auto text-left font-mono">
-              
-              <!-- LOGO / TARJETA 1: EN DISCOGS -->
-              <button id="choice-btn-discogs" type="button"
-                class="choice-card choice-card-discogs w-full text-left p-6 sm:p-8 flex flex-col justify-between relative"
-                data-tooltip="Conectá con tu perfil de Discogs y sincronizá tu Wantlist oficial en la nube" data-tooltip-pos="top" data-i18n-tooltip="h.conecta_con_tu_perfil_de">
-                <div class="choice-stripe absolute top-0 left-0 right-0 h-1 bg-transparent"></div>
-
-                <div>
-                  <div class="flex items-center justify-between gap-2 mb-6">
-                    <span class="choice-badge font-mono text-[9px] font-bold tracking-widest text-muted-graphite uppercase bg-surface-low px-2 py-0.5 border border-hairline-light" data-i18n="h.opcion_01">OPCIÓN 01</span>
-                    <span class="text-[9px] font-bold uppercase tracking-wider text-muted-graphite flex items-center gap-1.5">
-                      <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                      DISCOGS CLOUD
-                    </span>
-                  </div>
-
-                  <!-- Big Vinyl Logo -->
-                  <div class="choice-icon-box w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-6 bg-pitch-black border-2 border-pitch-black flex items-center justify-center relative shadow-sm">
-                    <div class="absolute inset-2 border border-neutral-700"></div>
-                    <div class="absolute inset-4 border border-neutral-700"></div>
-                    <div class="w-6 h-6 bg-prada-red flex items-center justify-center">
-                      <div class="w-1.5 h-1.5 bg-pitch-black"></div>
-                    </div>
-                  </div>
-
-                  <div class="text-center mb-4">
-                    <h3 class="choice-title font-sans font-black text-xl uppercase tracking-tight text-pitch-black" data-i18n="h.en_discogs">En Discogs</h3>
-                    <p class="text-xs text-muted-graphite font-mono mt-1" data-i18n="h.conexion_con_tu_wantlist_oficial">Conexión con tu Wantlist oficial</p>
-                  </div>
-
-                  <p class="text-xs text-muted-graphite font-mono text-center leading-relaxed mb-6" data-i18n="h.sincroniza_en_tiempo_real_los">
-                    Sincronizá en tiempo real los discos que ya tenés guardados en tu perfil de Discogs.
-                  </p>
-                </div>
-
-                <div class="choice-cta w-full py-2.5 px-4 bg-surface-low text-pitch-black border border-hairline-dark font-mono text-xs font-bold uppercase tracking-wider text-center flex items-center justify-center gap-2">
-                  <span data-i18n="h.elegir_discogs">Elegir Discogs</span>
-                  <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
-                </div>
-              </button>
-
-            </div>
-          </div>
-
           <!-- STEP 2A: ACTION PANE DISCOGS -->
-          <div id="onboard-pane-discogs" class="w-full max-w-xl mx-auto text-left font-mono" style="display: none;">
-            <div class="flex items-center justify-between pb-4 mb-6 border-b border-hairline-light">
-              <button id="btn-back-to-choice-discogs" type="button"
-                class="px-3 py-1.5 border border-hairline-dark hover:bg-surface-low text-pitch-black text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
-                data-tooltip="Volver a la pantalla de selección de origen" data-tooltip-pos="bottom" data-i18n-tooltip="h.volver_a_la_pantalla_de">
-                <span class="material-symbols-outlined text-[15px]">arrow_back</span>
-                <span data-i18n="h.cambiar_origen">Cambiar origen</span>
-              </button>
-              <span class="font-mono text-[9px] font-bold tracking-widest text-prada-red uppercase bg-prada-red-bg px-2 py-0.5 border border-prada-red/30" data-i18n="h.origen_discogs">[ ORIGEN: DISCOGS ]</span>
-            </div>
-
+          <div id="onboard-pane-discogs" class="w-full max-w-xl mx-auto text-left font-mono">
             <div class="text-center mb-6">
               <div class="w-12 h-12 bg-pitch-black text-pure-white flex items-center justify-center mx-auto mb-3 shadow-xs">
                 <span class="material-symbols-outlined text-2xl">album</span>
