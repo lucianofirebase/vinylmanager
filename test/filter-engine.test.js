@@ -76,3 +76,46 @@ test('estado mínimo: si la copia más barata no lo cumple, se usa otra copia de
   assert.strictEqual(out.length, 1);
   assert.deepStrictEqual(seller.displayListings, [otro, vgPlus]);
 });
+
+// Revisión de filtros (21/12): países como los escribe Discogs, favoritos y búsqueda con el estado mínimo,
+// desempate en la misma moneda.
+describe('filtros: origen, favoritos, búsqueda y orden', () => {
+  const COUNTRY_CONFIG = { Spain: { aliases: ['spain', 'españa', 'es'] }, 'United Kingdom': { aliases: ['united kingdom', 'uk'] }, France: { aliases: ['france'] } };
+
+  test('Europa: aclaraciones entre paréntesis y países europeos fuera de la UE', () => {
+    const sellers = ['Spain (Canary Islands)', 'France (European Territory)', 'United Kingdom (Channel Islands)', 'Monaco', 'Ukraine', 'Moldova, Republic of', 'Bosnia-Herzegovina', 'Japan', 'Israel', 'Georgia']
+      .map((c, i) => S('t' + i, c, [L(1)]));
+    assert.deepStrictEqual(names(FilterEngine.applyFilters(sellers, { ...BASE, country: 'Europe' })), ['t0', 't1', 't2', 't3', 't4', 't5', 't6']);
+  });
+
+  test('un país incluye las tiendas que el selector agrupa bajo ese país', () => {
+    const sellers = [S('a', 'Spain', [L(1)]), S('b', 'Spain (Canary Islands)', [L(1)]), S('c', 'United Kingdom (Channel Islands)', [L(1)])];
+    assert.deepStrictEqual(names(FilterEngine.applyFilters(sellers, { ...BASE, country: 'Spain', countryConfig: COUNTRY_CONFIG })), ['a', 'b']);
+    assert.deepStrictEqual(names(FilterEngine.applyFilters(sellers, { ...BASE, country: 'United Kingdom', countryConfig: COUNTRY_CONFIG })), ['c']);
+    assert.strictEqual(FilterEngine.countryKeyOf('Spain (Canary Islands)', COUNTRY_CONFIG), 'Spain');
+    assert.strictEqual(FilterEngine.countryKeyOf('Belgium', COUNTRY_CONFIG), 'Belgium');
+  });
+
+  test('favoritos: no cuenta un favorito cuya copia no llega al estado mínimo', () => {
+    const vg = S('vg', 'Italy', [L(7, 'VG'), L(8, 'NM')]);
+    const nm = S('nm', 'Italy', [L(7, 'NM')]);
+    const out = FilterEngine.applyFilters([vg, nm], { ...BASE, minCondRank: FilterEngine.getConditionRank('VG+'), priorityOnly: true, priorityIds: [7] });
+    assert.deepStrictEqual(names(out), ['nm']);
+  });
+
+  test('búsqueda: sin tildes ni mayúsculas, y solo en los discos que pasan el estado', () => {
+    const wants = [{ id: 1, artist: 'Björk', title: 'Début' }, { id: 2, artist: 'Otro', title: 'Disco' }];
+    const a = S('a', 'Italy', [L(1, 'NM')]);
+    const b = S('b', 'Italy', [L(1, 'VG'), L(2, 'NM')]);
+    const opts = { ...BASE, wants, minCondRank: FilterEngine.getConditionRank('VG+') };
+    assert.deepStrictEqual(names(FilterEngine.applyFilters([a, b], { ...opts, searchQuery: 'bjork' })), ['a']);
+    assert.deepStrictEqual(names(FilterEngine.applyFilters([a, b], { ...opts, searchQuery: 'DEBUT' })), ['a']);
+  });
+
+  test('orden por coincidencia: el desempate compara el total en la misma moneda', () => {
+    const map = { EUR: { rate: 1.1 }, UYU: { rate: 0.025 } };
+    const eur = S('eur', 'Italy', [L(1)], { totalPrice: 100, currency: 'EUR' });
+    const uyu = S('uyu', 'Uruguay', [L(1)], { totalPrice: 1000, currency: 'UYU' });
+    assert.deepStrictEqual(names(FilterEngine.sortSellers([eur, uyu], 'matches-desc', map)), ['uyu', 'eur']);
+  });
+});

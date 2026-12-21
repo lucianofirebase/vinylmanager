@@ -27,7 +27,7 @@ describe('controles propios', () => {
     await page.click('#filter-min-condition');
     await page.waitForSelector('#select-popover.is-open');
     const opts = await page.$$eval('#select-popover [role="option"]', els => els.map(e => e.textContent));
-    assert.deepStrictEqual(opts, ['Cualquiera', 'VG+ o superior', 'Mint / unplayed only', 'Mint (nuevo)', 'VG o superior']);
+    assert.deepStrictEqual(opts, ['Cualquiera', 'VG+ o superior', 'NM o superior', 'Mint (nuevo)', 'VG o superior']);
     assert.strictEqual(await page.$eval('#select-popover [aria-selected="true"]', e => e.textContent), 'VG+ o superior');
     await page.click('#select-popover [role="option"]:has-text("Mint (nuevo)")');
     assert.strictEqual(await page.isVisible('#select-popover'), false);

@@ -20,12 +20,61 @@
     'Poor (P)': -1
   };
 
-// Países del filtro "Europe" de la grilla (comparación exacta con shipsFrom en minúsculas).
-const EUROPE_FILTER_COUNTRIES = ['spain', 'germany', 'france', 'italy', 'united kingdom', 'netherlands', 'belgium', 'austria', 'switzerland', 'sweden', 'norway', 'denmark', 'finland', 'portugal', 'greece', 'poland', 'ireland', 'czech republic', 'hungary', 'romania', 'bulgaria', 'croatia', 'slovenia', 'slovakia', 'slovak republic', 'estonia', 'latvia', 'lithuania', 'luxembourg', 'cyprus', 'iceland', 'españa', 'deutschland', 'francia', 'italia'];
+// Países del filtro "Europa (región)": la Europa geográfica, con los nombres que usa Discogs en "Envíos desde"
+// (en inglés). Se compara el país sin la aclaración entre paréntesis: "Spain (Canary Islands)" es Spain,
+// "France (European Territory)" es France, "United Kingdom (Channel Islands)" es United Kingdom.
+const EUROPE_FILTER_COUNTRIES = new Set(['albania', 'andorra', 'austria', 'belarus', 'belgium', 'bosnia-herzegovina',
+  'bosnia and herzegovina', 'bulgaria', 'croatia', 'cyprus', 'czech republic', 'czechia', 'denmark', 'estonia',
+  'faroe islands', 'finland', 'france', 'germany', 'gibraltar', 'greece', 'hungary', 'iceland', 'ireland', 'italy',
+  'kosovo', 'latvia', 'liechtenstein', 'lithuania', 'luxembourg', 'macedonia', 'north macedonia', 'malta',
+  'moldova, republic of', 'moldova', 'monaco', 'montenegro', 'netherlands', 'norway', 'poland', 'portugal', 'romania',
+  'san marino', 'serbia', 'slovak republic', 'slovakia', 'slovenia', 'spain', 'sweden', 'switzerland', 'ukraine',
+  'united kingdom', 'vatican city state', 'holy see (vatican city state)']);
+
+// Texto en minúsculas y sin tildes, para buscar: "bjork" encuentra "Björk".
+const foldText = (text) => String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+// País de "Envíos desde" sin la aclaración final entre paréntesis, en minúsculas.
+const baseCountry = (shipsFrom) => String(shipsFrom || '').replace(/\s*\([^)]*\)\s*$/, '').trim().toLowerCase();
 
 class FilterEngine {
   constructor() {
     this.conditionRanks = GOLDMINE_RANKS;
+  }
+
+  /**
+   * País con el que se agrupa una tienda en el selector "Origen": la clave de countryConfig si el texto de
+   * "Envíos desde" lo nombra (o un alias); si no, el texto tal cual. El filtro usa la misma función, así que
+   * toda tienda que aparece bajo un país en el selector pasa el filtro de ese país.
+   */
+  countryKeyOf(shipsFrom, countryConfig = null) {
+    const clean = String(shipsFrom || '').trim();
+    const lower = clean.toLowerCase();
+    for (const key in (countryConfig || {})) {
+      if (key === 'Other') continue;
+      if (lower.includes(key.toLowerCase())) return key;
+      const aliases = countryConfig[key] && countryConfig[key].aliases;
+      if (Array.isArray(aliases) && aliases.map(a => String(a).toLowerCase()).some(a => a.length === 2
+        ? new RegExp(`(^|[^a-z])${a}([^a-z]|$)`, 'i').test(lower)
+        : lower.includes(a))) return key;
+    }
+    return clean;
+  }
+
+  isEuropeanCountry(shipsFrom) {
+    return EUROPE_FILTER_COUNTRIES.has(baseCountry(shipsFrom));
+  }
+
+  /** ¿La oferta coincide con la búsqueda? Artista, título, sello o nº de catálogo, sin tildes ni mayúsculas. */
+  listingMatchesSearch(listing, want, query) {
+    const q = foldText(query).trim();
+    if (!q) return false;
+    const w = want || {};
+    const l = listing || {};
+    const artist = w.artist || l.releaseArtist || l.artist || '';
+    const title = w.title || l.releaseTitle || l.title || '';
+    return [`${artist} — ${title}`, w.title, w.artist, l.title, w.label, w.catno]
+      .some(text => text && foldText(text).includes(q));
   }
 
   getConditionRank(condition) {
@@ -92,35 +141,21 @@ class FilterEngine {
 
       // 3. Country filter
       if (country !== 'all') {
-        const loc = seller.shipsFrom.trim().toLowerCase();
         if (country === 'Europe') {
-          if (!EUROPE_FILTER_COUNTRIES.some(c => loc === c)) return false;
-        } else {
-          // Normalize the filter value and build a set of accepted names
-          const accepted = new Set([country.toLowerCase()]);
-          if (countryConfig && countryConfig[country] && Array.isArray(countryConfig[country].aliases)) {
-            countryConfig[country].aliases.forEach(alias => accepted.add(alias.toLowerCase()));
-          }
-          // Use exact match: loc must be one of the accepted names
-          if (!accepted.has(loc)) return false;
+          if (!this.isEuropeanCountry(seller.shipsFrom)) return false;
+        } else if (this.countryKeyOf(seller.shipsFrom, countryConfig).toLowerCase() !== String(country).toLowerCase()) {
+          return false;
         }
       }
 
-      // 4. Priority items filter
+      // 4 y 5. Favoritos y búsqueda: solo con los discos que se muestran (los que pasan el estado mínimo).
       if (priorityOnly) {
-        const hasPriorityItem = seller.listings.some(l => priorityIds.includes(l.releaseId));
-        if (!hasPriorityItem) return false;
+        const favorites = new Set(priorityIds.map(String));
+        if (!validListings.some(l => favorites.has(String(l.releaseId)))) return false;
       }
-
-      // 5. Search query filter (Artist / Album Title)
       if (searchQuery) {
-        const matchesSearch = seller.listings.some(l => {
-          const want = wants.find(w => w.id === l.releaseId);
-          const titleMatch = want?.title?.toLowerCase().includes(searchQuery);
-          const artistMatch = want?.artist?.toLowerCase().includes(searchQuery);
-          const rawTitleMatch = l.title?.toLowerCase().includes(searchQuery);
-          return titleMatch || artistMatch || rawTitleMatch;
-        });
+        const matchesSearch = validListings.some(l =>
+          this.listingMatchesSearch(l, wants.find(w => String(w.id) === String(l.releaseId)), searchQuery));
         if (!matchesSearch) return false;
       }
       // 6. Has shipping configured filter
@@ -180,7 +215,9 @@ class FilterEngine {
         if (countB !== countA) {
           return countB - countA; // Primary: mayor cantidad de coincidencias
         }
-        return (a.totalPrice || 0) - (b.totalPrice || 0); // Secondary: menor precio total
+        // Secondary: menor precio total, en la misma moneda (USD).
+        const usd = (s) => (s.totalPrice || 0) * ((currencyMap && currencyMap[s.currency]?.rate) || 1.0);
+        return usd(a) - usd(b);
       } else if (sortCriteria === 'price-asc') {
         // "MENOR PRECIO PROMEDIO": Costo promedio real por disco normalizado a USD
         const rateA = (currencyMap && currencyMap[a.currency]?.rate) || 1.0;
@@ -225,6 +262,9 @@ FilterEngine.matchesConditionFilter = (itemCond, minCond) => filterEngine.isCond
 FilterEngine.applyFilters = (sellers, options) => filterEngine.applyFilters(sellers, options);
 FilterEngine.sortSellers = (sellers, sortBy, currencyMap) => filterEngine.sortSellers(sellers, sortBy, currencyMap);
 FilterEngine.cheapestAcceptedCopies = (seller, minCondRank) => filterEngine.cheapestAcceptedCopies(seller, minCondRank);
+FilterEngine.countryKeyOf = (shipsFrom, countryConfig) => filterEngine.countryKeyOf(shipsFrom, countryConfig);
+FilterEngine.isEuropeanCountry = (shipsFrom) => filterEngine.isEuropeanCountry(shipsFrom);
+FilterEngine.listingMatchesSearch = (listing, want, query) => filterEngine.listingMatchesSearch(listing, want, query);
 
   if (typeof global !== 'undefined') {
     global.GOLDMINE_RANKS = GOLDMINE_RANKS;

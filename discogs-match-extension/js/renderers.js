@@ -432,32 +432,9 @@ function populateCountryFilter() {
   // Map and clean up common country representations
   const uniqueMap = new Map();
   rawCountries.forEach(c => {
-    let clean = c;
-    const lower = c.toLowerCase();
-    
-    if (typeof COUNTRY_CONFIG !== 'undefined') {
-      for (const countryKey in COUNTRY_CONFIG) {
-        if (countryKey === 'Other') continue;
-        const cfg = COUNTRY_CONFIG[countryKey];
-        if (lower.includes(countryKey.toLowerCase())) {
-          clean = countryKey;
-          break;
-        }
-        if (Array.isArray(cfg.aliases)) {
-          const matched = cfg.aliases.some(a => {
-            if (a.length === 2) {
-              return new RegExp(`(^|[^a-z])${a}([^a-z]|$)`, 'i').test(lower);
-            }
-            return lower.includes(a);
-          });
-          if (matched) {
-            clean = countryKey;
-            break;
-          }
-        }
-      }
-    }
-    
+    // El mismo agrupamiento que usa el filtro (FilterEngine.countryKeyOf).
+    const clean = FilterEngine.countryKeyOf(c, COUNTRY_CONFIG);
+
     const key = clean.toLowerCase();
     if (!uniqueMap.has(key)) {
       uniqueMap.set(key, clean);
@@ -557,15 +534,7 @@ function buildSellerListingRowsHtml(activeListings, seller, priorityIds, searchQ
     const titleLabel = wantInfo.title || list.releaseTitle || list.title || 'Unknown Title';
     const labelText = [wantInfo.label || list.label || '', wantInfo.catno || list.catno || '', wantInfo.year || list.year || ''].filter(Boolean).join(' • ');
 
-    const combinedText = `${artistLabel} — ${titleLabel}`.toLowerCase();
-    const isSearchHit = Boolean(searchQuery && (
-      combinedText.includes(searchQuery) ||
-      (wantInfo.title && wantInfo.title.toLowerCase().includes(searchQuery)) ||
-      (wantInfo.artist && wantInfo.artist.toLowerCase().includes(searchQuery)) ||
-      (list.title && list.title.toLowerCase().includes(searchQuery)) ||
-      (wantInfo.label && wantInfo.label.toLowerCase().includes(searchQuery)) ||
-      (wantInfo.catno && wantInfo.catno.toLowerCase().includes(searchQuery))
-    ));
+    const isSearchHit = Boolean(searchQuery && FilterEngine.listingMatchesSearch(list, wantInfo, searchQuery));
 
     const rowHighlightClass = isSearchHit ? 'is-search-hit' : '';
     const titleHighlightClass = isSearchHit ? 'highlight-marker-title' : '';
