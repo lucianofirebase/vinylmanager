@@ -208,6 +208,8 @@ I18n.add('en', {
   "wants.sortNeedsDates": "To sort by date, tap “Update list” so the dates you added each record come from Discogs.",
   "wants.starAria": "Prioritize record",
   "wants.star": "Star as favorite",
+  "wants.unknownArtist": "Unknown",
+  "wants.recordN": "Record #{id}",
   "wants.unstar": "Remove from priorities",
   "wants.priority": "Priority record",
   "page.current": "Current page ({p})",
@@ -656,13 +658,8 @@ I18n.add('en', {
   "csv.sleeve": "Sleeve condition",
   "csv.price": "Price",
   "csv.currency": "Currency",
-  "csv.estShipping": "Estimated shipping USD",
-  "csv.estTotal": "Estimated total USD",
+  "csv.offerShipping": "Shipping per listing",
   "csv.link": "Listing link",
-  "csv.country": "Country",
-  "csv.rating": "Rating",
-  "csv.shippingUsd": "Shipping USD",
-  "csv.totalUsd": "Total USD",
 
   // Planilla local (local.js, local-matcher.js)
   "match.id": "🆔 Match by Discogs ID",

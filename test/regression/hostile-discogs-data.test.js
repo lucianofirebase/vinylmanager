@@ -51,7 +51,9 @@ describe('datos hostiles de Discogs', () => {
   test('las exportaciones no dejan fórmulas ni filas rotas', async () => {
     const r = await ctx.page.evaluate(() => {
       const wants = [{ id: 1, artist: '@SUM(1+1)', title: '=HYPERLINK("http://x","clic")', year: 1999 }, { id: 2, artist: 'A\tB', title: 'línea\nnueva', year: 2000 }];
-      const listings = [{ sellerName: '+cmd', artist: '-2+3', releaseTitle: '=1+1', price: 12.5, currency: 'EUR', shippingVal: 5, releaseId: 1 }];
+      // Campos reales de una oferta (parseReleaseHTML); artista y título salen del disco de la lista.
+      const listings = [{ sellerName: '+cmd', shipsFrom: 'Germany', rating: 99.5, mediaCondition: '-2+3', sleeveCondition: 'VG+', priceVal: 12.5, currency: 'EUR', shippingVal: 5, releaseId: 1, listingId: '900001' }];
+      state.wants = wants;
       return { csv: generateWantsCSV(wants), offers: generateOffersCSV(listings), tsv: generateWantsTSV(wants) };
     });
     for (const out of [r.csv, r.offers, r.tsv]) {
@@ -60,6 +62,7 @@ describe('datos hostiles de Discogs', () => {
       }
     }
     assert.strictEqual(r.tsv.split('\n').length, 3, 'el TSV tiene encabezado + 2 filas');
-    assert.match(r.offers, /,12\.5,/, 'los números siguen siendo números');
+    assert.match(r.offers, /,12\.50,5\.00,EUR,/, 'precio y envío de la oferta, en la moneda de la tienda');
+    assert.match(r.offers, /,Germany,99\.5%,'@SUM\(1\+1\),/, 'país, reputación y artista del disco');
   });
 });

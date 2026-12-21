@@ -37,8 +37,7 @@ function bindWantsSort() {
   if (saved && [...select.options].some(o => o.value === saved)) select.value = saved;
   select.addEventListener('change', () => {
     localStorage.setItem('wants_sort', select.value);
-    const byDate = select.value !== 'discogs';
-    if (byDate && (state.wants || []).length > 0 && !state.wants.some(w => w.dateAdded)) {
+    if ((state.wants || []).length > 0 && !state.wants.some(w => w.dateAdded)) {
       showToast(t('wants.sortNeedsDates'), 'info', 6000);
     }
     renderWantsListInManager(true);

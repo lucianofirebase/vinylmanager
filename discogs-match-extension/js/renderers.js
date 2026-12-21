@@ -110,12 +110,12 @@ function renderWantsListInManager(resetPage = false) {
   const wantKey = el => el.dataset.wantId;
   const wantsBefore = MotionPolish.flipCapture(wantsListGrid, '.record-card', wantKey);
   wantsListGrid.innerHTML = '';
-  const searchVal = (wantsSearchInput ? wantsSearchInput.value : '').toLowerCase().trim();
+  const searchVal = (wantsSearchInput ? wantsSearchInput.value : '').trim();
   
   const sortSelect = document.getElementById('wants-sort');
-  const filteredWants = WantlistSync.sortWants(state.wants, sortSelect ? sortSelect.value : 'discogs').filter(w => {
+  const filteredWants = WantlistSync.sortWants(state.wants, sortSelect ? sortSelect.value : 'added-desc').filter(w => {
     if (!searchVal) return true;
-    return (w.title || '').toLowerCase().includes(searchVal) || (w.artist || '').toLowerCase().includes(searchVal);
+    return FilterEngine.listingMatchesSearch(null, w, searchVal);
   });
 
   if (filteredWants.length === 0) {
@@ -156,8 +156,8 @@ function renderWantsListInManager(resetPage = false) {
         displayTitle = parts.slice(1).join(' - ').replace(/\s*\([^)]*\)\s*$/, '').trim();
       }
     } else if (!displayTitle || displayTitle === 'Título del Disco' || displayTitle === 'Unknown Title') {
-      displayTitle = displayArtist || `Disco #${item.id || index}`;
-      displayArtist = 'Desconocido';
+      displayTitle = displayArtist || t('wants.recordN', { id: item.id || index });
+      displayArtist = t('wants.unknownArtist');
     }
     displayArtist = displayArtist.replace(/\s*\d+\s*(?:en venta|for sale)\s*(?:desde|from)\s*.*$/i, '').trim();
 
@@ -230,7 +230,6 @@ function renderWantsListInManager(resetPage = false) {
       if (starBtn) {
         starBtn.classList.toggle('active', item.isPriority);
         starBtn.setAttribute('data-tooltip', item.isPriority ? t('wants.unstar') : t('wants.star'));
-        starBtn.title = item.isPriority ? 'Quitar prioridad' : 'Marcar como prioritario';
         if (item.isPriority) {
           starBtn.classList.add('star-pop-anim');
           starBtn.addEventListener('animationend', () => starBtn.classList.remove('star-pop-anim'), { once: true });

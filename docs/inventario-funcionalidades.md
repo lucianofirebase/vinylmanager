@@ -126,11 +126,11 @@ flowchart TD
 | # | Función | Dónde | Qué hace | Código | Estado |
 |---|---|---|---|---|---|
 | 6.1 | Grilla de discos (compacta / estándar) | Pestaña | Portadas, paginado, densidad | `renderers.js`, `ui/bindings-scan.js` | ⚪ |
-| 6.2 | Ordenar (Discogs, fecha) y buscar | Pestaña | Orden por fecha requiere "Actualizar lista" | `domain/wantlist-sync.js` | ⚪ |
+| 6.2 | Ordenar por fecha y buscar | Pestaña | Por defecto, últimos agregados (como Discogs) | `domain/wantlist-sync.js` | ✅ (orden y búsqueda sin tildes arreglados 21/12) |
 | 6.3 | Favoritos ★ | Estrella en cada disco | Marca prioritarios (pesan en presupuesto, caché y filtros) | `renderers.js` | ⚪ |
-| 6.4 | Discos sin stock directo | Sección | Pestañas: no envían a tu país / agotados en el mundo / sin verificar; reescanear; "¿Hay stock?" | `renderers.js`, `infrastructure/discogs-market-stats.js` | ⚪ |
-| 6.5 | Exportar lista (Sheets / CSV) | Botón exportar | Copiar para Sheets en un clic o descargar CSV | `modals.js` | ⚪ |
-| 6.6 | Importar lista desde planilla | "Importar desde planilla" | Usar una planilla como lista de deseos (sin cuenta) | `local.js`, `domain/local-matcher.js` | ⚪ |
+| 6.4 | Discos sin stock directo | Sección | Pestañas: no envían a tu país / agotados en el mundo / sin verificar; reescanear; "¿Hay stock?" | `renderers.js`, `infrastructure/discogs-market-stats.js` | ✅ clasificación (884 = 800 + 45 + 39); reescanear y "¿Hay stock?" sin revisar |
+| 6.5 | Exportar lista (Sheets / CSV) | Botón exportar | Copiar para Sheets en un clic o descargar CSV | `modals.js` | ✅ (exportar ofertas arreglado 21/12) |
+| 6.6 | ~~Importar lista desde planilla~~ | — | Eliminado el 21/12 (reemplazaba la lista sin preguntar) | — | — |
 
 ## 7. Escuchar y ver discos
 

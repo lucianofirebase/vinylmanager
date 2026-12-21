@@ -1,5 +1,6 @@
 /**
- * Lista de deseos ("Marcá tus favoritos"): se puede ordenar por los últimos agregados. La elección se recuerda,
+ * Lista de deseos ("Marcá tus favoritos"): por defecto, los últimos agregados primero, como la lista de deseos de
+ * Discogs (comprobado el 21/12/2026); también los primeros agregados. La elección se recuerda,
  * y si la lista guardada no trae fechas (se cargó antes de este cambio) se avisa que hay que actualizarla.
  */
 const { test, describe, before, after } = require('node:test');
@@ -20,9 +21,7 @@ describe('orden de la lista de deseos', () => {
         .map(([title, dateAdded], i) => ({ id: i + 1, title, artist: 'X', dateAdded }));
       navigateToView('wantlist', false);
     });
-    assert.deepStrictEqual(await titles(), ['viejo', 'nuevo', 'medio']);
-    await choose('added-desc');
-    assert.deepStrictEqual(await titles(), ['nuevo', 'medio', 'viejo']);
+    assert.deepStrictEqual(await titles(), ['nuevo', 'medio', 'viejo'], 'por defecto, como en Discogs');
     await choose('added-asc');
     assert.deepStrictEqual(await titles(), ['viejo', 'medio', 'nuevo']);
     assert.strictEqual(await ctx.page.evaluate(() => localStorage.getItem('wants_sort')), 'added-asc');
@@ -31,9 +30,20 @@ describe('orden de la lista de deseos', () => {
 
   test('sin fechas avisa que hay que actualizar la lista', async () => {
     await ctx.page.evaluate(() => { state.wants = [{ id: 1, title: 'a', artist: 'X' }]; renderWantsListInManager(true); });
-    await choose('discogs');
     await choose('added-desc');
     const toasts = await ctx.page.evaluate(() => [...document.querySelectorAll('.toast-item')].map(t => t.textContent));
     assert.ok(toasts.some(t => /Actualizar lista/.test(t)), JSON.stringify(toasts));
+  });
+
+  test('el buscador ignora tildes y mayúsculas', async () => {
+    const r = await ctx.page.evaluate(() => {
+      state.wants = [{ id: 1, title: 'Début', artist: 'Björk' }, { id: 2, title: 'Otro', artist: 'Banda' }];
+      wantsSearchInput.value = 'BJORK';
+      renderWantsListInManager(true);
+      const out = [...document.querySelectorAll('#wants-list-grid .record-card')].map(c => c.dataset.wantId);
+      wantsSearchInput.value = '';
+      return out;
+    });
+    assert.deepStrictEqual(r, ['1']);
   });
 });

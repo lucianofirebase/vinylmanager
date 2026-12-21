@@ -560,25 +560,28 @@ function generateWantsCSV(items = (state.wants || [])) {
   return '\uFEFF' + csvContent;
 }
 
+// Ofertas para exportar: encabezados y una fila por oferta, con los datos que guarda el escaneo (parseReleaseHTML)
+// y el disco de la lista. Precio y envío en la moneda de la tienda; el envío es el que publica la oferta (vacío si
+// no lo publica): el carrito de Discogs puede cobrar otro.
+function offerExportRows(listings = (state.allListings || [])) {
+  const headers = ['csv.seller', 'csv.sellerCountry', 'csv.sellerRating', 'csv.artist', 'csv.title', 'csv.media', 'csv.sleeve', 'csv.price', 'csv.offerShipping', 'csv.currency', 'csv.link'].map(k => t(k));
+  const wantsById = new Map((state.wants || []).map(w => [String(w.id), w]));
+  const money = (v) => (Number.isFinite(Number(v)) ? Number(v).toFixed(2) : '');
+  const rows = listings.map(l => {
+    const want = wantsById.get(String(l.releaseId)) || {};
+    const shipping = l.isShippingEstimated ? '' : money(l.shippingVal);
+    return [
+      l.sellerName || '', l.shipsFrom || '', Number.isFinite(Number(l.rating)) && l.rating !== '' ? `${l.rating}%` : '',
+      want.artist || '', want.title || l.title || '', l.mediaCondition || '', l.sleeveCondition || '',
+      money(l.priceVal), shipping, l.currency || '', discogsOfferUrl(l)
+    ];
+  });
+  return { headers, rows };
+}
+
 function generateOffersCSV(listings = (state.allListings || [])) {
-  const headers = ['csv.seller', 'csv.sellerCountry', 'csv.sellerRating', 'csv.artist', 'csv.title', 'csv.media', 'csv.sleeve', 'csv.price', 'csv.currency', 'csv.estShipping', 'csv.estTotal', 'csv.link'].map(k => t(k));
-  const rows = listings.map(l => [
-    escapeCSVCell(l.sellerName || ''),
-    escapeCSVCell(l.sellerCountry || ''),
-    escapeCSVCell(l.sellerRating ? `${l.sellerRating}%` : ''),
-    escapeCSVCell(l.artist || ''),
-    escapeCSVCell(l.releaseTitle || ''),
-    escapeCSVCell(l.condition || ''),
-    escapeCSVCell(l.sleeveCondition || ''),
-    escapeCSVCell(l.price || 0),
-    escapeCSVCell(l.currency || 'USD'),
-    escapeCSVCell((l.shippingVal || 0).toFixed(2)),
-    escapeCSVCell((l.totalPrice || l.price || 0).toFixed(2)),
-    escapeCSVCell(discogsOfferUrl(l))
-  ]);
-  
-  const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-  return '\uFEFF' + csvContent;
+  const { headers, rows } = offerExportRows(listings);
+  return '\uFEFF' + [headers.join(','), ...rows.map(r => r.map(escapeCSVCell).join(','))].join('\n');
 }
 
 async function handleCopySheetsAction() {
@@ -587,13 +590,7 @@ async function handleCopySheetsAction() {
   
   let textToCopy = '';
   if (scope === 'offers' && state.allListings && state.allListings.length > 0) {
-    const headers = ['csv.seller', 'csv.country', 'csv.rating', 'csv.artist', 'csv.title', 'csv.media', 'csv.price', 'csv.shippingUsd', 'csv.totalUsd', 'csv.link'].map(k => t(k));
-    const rows = state.allListings.map(l => [
-      l.sellerName || '', l.sellerCountry || '', l.sellerRating ? `${l.sellerRating}%` : '',
-      l.artist || '', l.releaseTitle || '', l.condition || '', l.price || 0,
-      (l.shippingVal || 0).toFixed(2), (l.totalPrice || l.price || 0).toFixed(2),
-      l.listingUrl || ''
-    ]);
+    const { headers, rows } = offerExportRows(state.allListings);
     textToCopy = [headers.join('\t'), ...rows.map(r => r.map(tsvCell).join('\t'))].join('\n');
   } else {
     let targetWants = state.wants || [];

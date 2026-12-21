@@ -579,7 +579,7 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
       displayTitle = parts.slice(1).join(' - ').replace(/\s*\([^)]*\)\s*$/, '').trim();
     }
   } else if (!displayTitle || displayTitle === 'Título del Disco' || displayTitle === 'Unknown Title') {
-    displayTitle = displayArtist || `Disco #${item.id}`;
+    displayTitle = displayArtist || t('wants.recordN', { id: item.id });
     displayArtist = '';
   }
 

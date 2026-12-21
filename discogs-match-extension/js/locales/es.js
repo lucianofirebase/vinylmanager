@@ -208,6 +208,8 @@ I18n.add('es', {
   "wants.sortNeedsDates": "Para ordenar por fecha, tocá «Actualizar lista»: así se traen de Discogs las fechas en que agregaste cada disco.",
   "wants.starAria": "Priorizar disco",
   "wants.star": "Destacar disco favorito",
+  "wants.unknownArtist": "Desconocido",
+  "wants.recordN": "Disco #{id}",
   "wants.unstar": "Quitar de prioritarios",
   "wants.priority": "Disco prioritario",
   "page.current": "Página actual ({p})",
@@ -656,13 +658,8 @@ I18n.add('es', {
   "csv.sleeve": "Estado Tapa",
   "csv.price": "Precio",
   "csv.currency": "Moneda",
-  "csv.estShipping": "Envío Estimado USD",
-  "csv.estTotal": "Total Estimado USD",
+  "csv.offerShipping": "Envío según la oferta",
   "csv.link": "Link Oferta",
-  "csv.country": "País",
-  "csv.rating": "Reputación",
-  "csv.shippingUsd": "Envío USD",
-  "csv.totalUsd": "Total USD",
 
   // Planilla local (local.js, local-matcher.js)
   "match.id": "🆔 Coincidencia por Discogs ID",
