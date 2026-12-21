@@ -213,7 +213,7 @@ function setDisconnectedUser() {
   
   if (connectionStatus) {
     connectionStatus.textContent = t('account.disconnected');
-    connectionStatus.style.color = '#71717A';
+    connectionStatus.style.color = '';
     connectionStatus.className = 'text-[9px] text-muted-graphite bg-stone-100 px-1 font-medium';
   }
   const dot = document.getElementById('connection-status-dot');
@@ -225,7 +225,7 @@ function setDisconnectedUser() {
   }
   if (userAvatar) {
     userAvatar.textContent = '?';
-    userAvatar.style.background = '#71717A';
+    userAvatar.style.background = 'var(--muted-graphite)';
   }
   
   updateUserDropdownInfo();
@@ -294,7 +294,7 @@ function setLoggedInUser(username) {
   
   if (connectionStatus) {
     connectionStatus.textContent = t('account.active');
-    connectionStatus.style.color = '#047857';
+    connectionStatus.style.color = '';
     connectionStatus.className = 'text-[9px] text-emerald-700 bg-emerald-50 px-1 font-medium';
   }
   const dot = document.getElementById('connection-status-dot');
@@ -306,7 +306,7 @@ function setLoggedInUser(username) {
   }
   if (userAvatar) {
     userAvatar.textContent = username.substring(0, 2).toUpperCase();
-    userAvatar.style.background = 'linear-gradient(135deg, var(--color-purple) 0%, var(--color-purple-dark) 100%)';
+    userAvatar.style.background = 'var(--pitch-black)';
   }
   loadWantsBtn.disabled = false;
   updateUserDropdownInfo();

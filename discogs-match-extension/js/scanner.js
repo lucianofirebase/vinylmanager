@@ -395,26 +395,12 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
   const buyerCountryVal = resolveBuyerCountry().toLowerCase();
   const progress = Math.round(((index + 1) / totalWants) * 100);
   
-  // Extract and clean display title and artist
-  let displayTitle = (item.title || '').trim();
-  let displayArtist = (item.artist || '').trim();
-
-  // If title is missing/placeholder and artist has "Artist - Title"
-  if ((!displayTitle || displayTitle === 'Título del Disco' || displayTitle === 'Unknown Title') && (displayArtist.includes(' - ') || displayArtist.includes(' – '))) {
-    let clean = displayArtist.replace(/\s*\d+\s*(?:en venta|for sale)\s*(?:desde|from)\s*.*$/i, '').trim();
-    const parts = clean.split(/\s+[-–—]\s+/);
-    if (parts.length >= 2) {
-      displayArtist = parts[0].trim();
-      displayTitle = parts.slice(1).join(' - ').replace(/\s*\([^)]*\)\s*$/, '').trim();
-    }
-  } else if (!displayTitle || displayTitle === 'Título del Disco' || displayTitle === 'Unknown Title') {
+  // Título y artista para mostrar (WantlistSync.displayNames, compartido con la lista de deseos)
+  let { title: displayTitle, artist: displayArtist } = WantlistSync.displayNames(item);
+  if (!displayTitle) {
     displayTitle = displayArtist || t('wants.recordN', { id: item.id });
     displayArtist = '';
   }
-
-  // Clean copies/market info from displayArtist and displayTitle
-  displayArtist = displayArtist.replace(/\s*\d+\s*(?:en venta|for sale)\s*(?:desde|from)\s*.*$/i, '').trim();
-  displayTitle = displayTitle.replace(/\s*\d+\s*(?:en venta|for sale)\s*(?:desde|from)\s*.*$/i, '').trim();
   
   let labelPart = '';
   const parenMatch = displayTitle.match(/\s*\(([^)]+)\)\s*$/) || displayArtist.match(/\s*\(([^)]+)\)\s*$/);

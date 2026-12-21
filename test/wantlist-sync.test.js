@@ -48,3 +48,10 @@ test('fillDatesAdded completa la fecha de los discos guardados sin pisar las que
   WantlistSync.fillDatesAdded(current, [D(1, '2024-01-01T00:00:00Z'), D(2, '2099-01-01T00:00:00Z'), D(9, '2024-02-02T00:00:00Z')]);
   assert.deepStrictEqual(current.map(w => w.dateAdded), ['2024-01-01T00:00:00Z', '2020-01-01T00:00:00Z', undefined]);
 });
+
+test('displayNames: separa "Artista - Título" y limpia lo del mercado', () => {
+  assert.deepStrictEqual(WantlistSync.displayNames({ title: 'Título del Disco', artist: 'Banda - Disco Azul (Sello) 3 en venta desde $10' }), { artist: 'Banda', title: 'Disco Azul' });
+  assert.deepStrictEqual(WantlistSync.displayNames({ title: 'Real', artist: 'Banda 2 for sale from €5' }), { artist: 'Banda', title: 'Real' });
+  assert.deepStrictEqual(WantlistSync.displayNames({ title: '', artist: 'Solo artista' }), { artist: 'Solo artista', title: '' });
+  assert.deepStrictEqual(WantlistSync.displayNames({}), { artist: '', title: '' });
+});

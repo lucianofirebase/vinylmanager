@@ -90,7 +90,26 @@
     }).map(x => x.w);
   }
 
-  const WantlistSync = { diff, progressText, summaryText, fromApiItem, fillDatesAdded, sortWants };
+  // Título y artista para mostrar. Discos guardados por versiones viejas traen el título vacío o de relleno y
+  // "Artista - Título (sello) 3 en venta desde $10" en el artista: se separan y se limpia lo del mercado.
+  // Si no hay título, devuelve '' y cada pantalla elige su texto de respaldo.
+  const PLACEHOLDER_TITLES = new Set(['título del disco', 'unknown title']);
+  const MARKET_SUFFIX = /\s*\d+\s*(?:en venta|for sale)\s*(?:desde|from)\s*.*$/i;
+  function displayNames(item) {
+    let title = String((item && item.title) || '').trim();
+    let artist = String((item && item.artist) || '').trim();
+    if (!title || PLACEHOLDER_TITLES.has(title.toLowerCase())) {
+      title = '';
+      const parts = artist.replace(MARKET_SUFFIX, '').trim().split(/\s+[-–—]\s+/);
+      if (parts.length >= 2) {
+        artist = parts[0].trim();
+        title = parts.slice(1).join(' - ').replace(/\s*\([^)]*\)\s*$/, '').trim();
+      }
+    }
+    return { title: title.replace(MARKET_SUFFIX, '').trim(), artist: artist.replace(MARKET_SUFFIX, '').trim() };
+  }
+
+  const WantlistSync = { diff, progressText, summaryText, fromApiItem, fillDatesAdded, sortWants, displayNames };
 
   if (typeof global !== 'undefined') global.WantlistSync = WantlistSync;
   if (typeof module !== 'undefined' && module.exports) module.exports = WantlistSync;

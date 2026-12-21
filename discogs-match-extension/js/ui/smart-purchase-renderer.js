@@ -95,7 +95,7 @@ function buildSmartPurchaseOptionCard({ number, theme, label, highlight, data, w
   const count = seller.listings.length;
   const hasFreeShipping = seller.hasFreeShippingUnlocked || (seller.freeShippingThreshold && seller.freeShippingThreshold.amount > 0) || data.shippingCost === 0;
   const name = hasFreeShipping
-    ? `<mark class="highlight-matched-text" style="background:#fde047; color:#000000; font-weight:900; padding:1px 6px; text-decoration:underline; text-decoration-color:#ca8a04; text-decoration-thickness:2px;">${escapeHTML(seller.name)}</mark>`
+    ? `<mark class="highlight-matched-text">${escapeHTML(seller.name)}</mark>`
     : escapeHTML(seller.name);
   const shipping = data.shippingCost === 0 ? `<span class="text-emerald-700">${t('card.free')}</span>` : formatPrice(data.shippingCost, seller.currency) + shippingNoteHTML(seller, seller.listings);
   const receiptCell = (first, tooltip, title, value, valueClass = 'text-pitch-black') => `

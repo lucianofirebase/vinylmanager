@@ -145,21 +145,12 @@ function renderWantsListInManager(resetPage = false) {
     const isChecked = item.isPriority ? 'checked' : '';
     const starId = `star-want-${item.id || index}`;
     
-    // Resolve clean title and artist for display
-    let displayTitle = (item.title || '').trim();
-    let displayArtist = (item.artist || '').trim();
-    if ((!displayTitle || displayTitle === 'Título del Disco' || displayTitle === 'Unknown Title') && (displayArtist.includes(' - ') || displayArtist.includes(' – '))) {
-      let clean = displayArtist.replace(/\s*\d+\s*(?:en venta|for sale)\s*(?:desde|from)\s*.*$/i, '').trim();
-      const parts = clean.split(/\s+[-–—]\s+/);
-      if (parts.length >= 2) {
-        displayArtist = parts[0].trim();
-        displayTitle = parts.slice(1).join(' - ').replace(/\s*\([^)]*\)\s*$/, '').trim();
-      }
-    } else if (!displayTitle || displayTitle === 'Título del Disco' || displayTitle === 'Unknown Title') {
+    // Título y artista para mostrar (WantlistSync.displayNames, compartido con el escaneo)
+    let { title: displayTitle, artist: displayArtist } = WantlistSync.displayNames(item);
+    if (!displayTitle) {
       displayTitle = displayArtist || t('wants.recordN', { id: item.id || index });
       displayArtist = t('wants.unknownArtist');
     }
-    displayArtist = displayArtist.replace(/\s*\d+\s*(?:en venta|for sale)\s*(?:desde|from)\s*.*$/i, '').trim();
 
     card.className = `record-card record-card-animated bg-pure-white border border-hairline-dark p-2.5 flex flex-col items-center relative transition-all duration-200 hover:shadow-md cursor-pointer ${item.isPriority ? 'active-priority' : ''}`;
     card.style.animationDelay = `${Math.min(index * 0.02, 0.5)}s`;
@@ -519,7 +510,7 @@ function buildSellerListingRowsHtml(activeListings, seller, priorityIds, searchQ
   activeListings.forEach((list, rowIdx) => {
     const pageNumber = Math.floor(rowIdx / 10) + 1;
     const isHiddenStyle = pageNumber > 1 ? 'display: none;' : '';
-    const wantInfo = (state.wants || []).find(w => String(w.id) === String(list.releaseId)) || { title: 'Unknown Title', artist: 'Unknown Artist' };
+    const wantInfo = (state.wants || []).find(w => String(w.id) === String(list.releaseId)) || { title: '', artist: t('wants.unknownArtist') };
     const isPriority = priorityIds.some(pid => String(pid) === String(list.releaseId));
     const starHtml = isPriority ? `<span class="text-prada-red mr-1" title="${t('wants.priority')}">★</span>` : '';
     const coverRaw = wantInfo.image || wantInfo.cover || wantInfo.thumb || wantInfo.coverImage || wantInfo.cover_image || list.image || '';
@@ -530,7 +521,7 @@ function buildSellerListingRowsHtml(activeListings, seller, priorityIds, searchQ
       : `<div class="w-full h-full flex items-center justify-center bg-stone-100 text-stone-400"><span class="material-symbols-outlined text-sm">album</span></div>`;
 
     const artistLabel = wantInfo.artist || list.releaseArtist || list.artist || 'Unknown Artist';
-    const titleLabel = wantInfo.title || list.releaseTitle || list.title || 'Unknown Title';
+    const titleLabel = wantInfo.title || list.releaseTitle || list.title || t('wants.recordN', { id: list.releaseId });
     const labelText = [wantInfo.label || list.label || '', wantInfo.catno || list.catno || '', wantInfo.year || list.year || ''].filter(Boolean).join(' • ');
 
     const isSearchHit = Boolean(searchQuery && FilterEngine.listingMatchesSearch(list, wantInfo, searchQuery));
@@ -1056,17 +1047,11 @@ function expandSellerCard(sName) {
     detailsDiv.style.display = 'flex';
   }
   if (parentCard) {
+    // Borde y sombra de la tarjeta abierta: .seller-card.is-expanded (dashboard.css, Noir en theme-noir.css).
     parentCard.classList.add('is-expanded');
-    parentCard.style.borderColor = '#E02B20';
-    parentCard.style.boxShadow = '0 6px 20px rgba(224, 43, 32, 0.2)';
-    setTimeout(() => {
-      if (parentCard.classList.contains('is-expanded')) {
-        parentCard.style.boxShadow = '0 4px 14px rgba(224, 43, 32, 0.1)';
-      }
-    }, 2000);
   }
   if (stripIndicator) stripIndicator.classList.remove('hidden');
-  if (headerStrip) headerStrip.style.backgroundColor = '#FDF2F1';
+  if (headerStrip) headerStrip.style.backgroundColor = 'var(--prada-red-bg)';
   if (collapseBtn) {
     collapseBtn.innerHTML = '<span class="material-symbols-outlined text-[16px] pointer-events-none">expand_less</span>';
   }
@@ -1088,11 +1073,9 @@ function collapseSellerCard(sName) {
   }
   if (parentCard) {
     parentCard.classList.remove('is-expanded');
-    parentCard.style.borderColor = '#E5E3DC';
-    parentCard.style.boxShadow = '';
   }
   if (stripIndicator) stripIndicator.classList.add('hidden');
-  if (headerStrip) headerStrip.style.backgroundColor = '#FFFFFF';
+  if (headerStrip) headerStrip.style.backgroundColor = '';
   if (collapseBtn) {
     collapseBtn.innerHTML = '<span class="material-symbols-outlined text-[16px] pointer-events-none">expand_more</span>';
   }

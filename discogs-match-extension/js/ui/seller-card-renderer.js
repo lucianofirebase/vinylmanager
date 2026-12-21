@@ -106,9 +106,6 @@ function createSellerCard(seller, idx, ctx) {
   }
 
   card.className = `seller-card ${cardShippingBadgeClass}`.trim();
-  if (isAutoExpanded) {
-    card.style.borderColor = '#E02B20';
-  }
 
   // Generate deep-dive catalog rows
   const currentSort = state.sellerSort?.get(seller.name);
@@ -126,7 +123,7 @@ function createSellerCard(seller, idx, ctx) {
   
   const hasFreeShippingFeature = Boolean(isThresholdUnlocked || hasThreshold || isDirectFreeShipping);
   const sellerNameDisplay = hasFreeShippingFeature
-    ? `<mark class="highlight-matched-text" style="background:#fde047; color:#000000; font-weight:900; padding:1px 6px; text-decoration:underline; text-decoration-color:#ca8a04; text-decoration-thickness:2px; font-size:1.05em;" data-tooltip="${hasThreshold ? t('card.freeSellerFrom', { amount: formatPrice(thresholdAmount, thresholdCurrency) }) : t('card.freeSellerDirect')}">${escapeHTML(seller.name)}</mark>`
+    ? `<mark class="highlight-matched-text" style="font-size:1.05em;" data-tooltip="${hasThreshold ? t('card.freeSellerFrom', { amount: formatPrice(thresholdAmount, thresholdCurrency) }) : t('card.freeSellerDirect')}">${escapeHTML(seller.name)}</mark>`
     : escapeHTML(seller.name);
 
   card.innerHTML = `
@@ -134,7 +131,7 @@ function createSellerCard(seller, idx, ctx) {
     <div class="h-1 bg-prada-red w-full ${isAutoExpanded ? '' : 'hidden'}" id="strip-indicator-${seller.name}"></div>
 
     <!-- Collapsed Header Strip -->
-    <div class="px-4 sm:px-6 py-3.5 sm:py-4 flex flex-wrap items-center justify-between gap-4 transition-colors shadow-sm bg-pure-white" id="header-strip-${seller.name}" style="${isAutoExpanded ? 'background-color: #FDF2F1;' : ''}">
+    <div class="px-4 sm:px-6 py-3.5 sm:py-4 flex flex-wrap items-center justify-between gap-4 transition-colors shadow-sm bg-pure-white" id="header-strip-${seller.name}" style="${isAutoExpanded ? 'background-color: var(--prada-red-bg);' : ''}">
       <div class="seller-card-identity flex items-center gap-3 sm:gap-6 min-w-0 flex-1">
         <span class="font-mono font-bold text-xs text-prada-red bg-prada-red-bg px-2 py-0.5 border border-prada-red/30 shrink-0 cursor-help"
           data-tooltip="${t('card.rankTip', { rank: rankNumber })}" data-tooltip-pos="top">#${rankNumber}</span>
