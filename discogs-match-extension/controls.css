@@ -2,6 +2,10 @@
    (js/ui/select-popover.js), diálogos (js/ui/app-dialog.js), checkbox, radio, scrollbars,
    número y archivo. Escrito a mano; usa las variables de tema, así Noir se adapta solo. */
 
+/* ── Tema claro: fondo de papel (#EEEBE4) para que las tarjetas blancas se despeguen; antes era #F8F7F4,
+   casi blanco. Noir define --bone en html[data-theme="noir"], que gana por especificidad. ── */
+:root { --bone: #EEEBE4; }
+
 /* ── Desplegable de selects ── */
 #select-popover {
   position: fixed; left: 0; top: 0; z-index: 2147482000; display: none;
