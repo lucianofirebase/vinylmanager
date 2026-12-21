@@ -41,6 +41,7 @@ I18n.add('es', {
   "rescan.sellerDone": { "one":"{seller}: {n} disco actualizado", "other":"{seller}: {n} discos actualizados" },
   "rescan.resultsDone": { "one":"{n} disco actualizado de {shops} tiendas", "other":"{n} discos actualizados de {shops} tiendas" },
   "rescan.liveToast": "Iniciando re-análisis en vivo del marketplace...",
+  "stock.busy": "Ya se está consultando el stock: esperá a que termine.",
   "stock.blocked": "⛔ Bloqueado para la venta en Discogs",
   "stock.from": " · desde {price}",
   "stock.available": "🟢 {n} en venta en el mundo{from} · reescaneá para ver envío",

@@ -37,9 +37,20 @@ describe('limitador de pedidos a la API de Discogs', () => {
     const rl = createDiscogsRateLimiter(c);
     rl.noteResponse(headers(60, 5));
     const waits = await Promise.all([rl.waitTurn(), rl.waitTurn(), rl.waitTurn(), rl.waitTurn()]);
-    // 5 → 4 → 3: los dos primeros pasan; desde la reserva cada pedido espera un lugar (1 s),
-    // que es el ritmo al que Discogs libera la ventana: no se acumulan sin esperar.
-    assert.deepStrictEqual(waits, [0, 0, 1000, 1000]);
+    // El primero sale enseguida; los siguientes, de a uno por segundo (el ritmo al que Discogs libera la
+    // ventana), aunque todavía queden lugares: no se acumulan sin esperar.
+    assert.deepStrictEqual(waits, [0, 1000, 1000, 1000]);
+  });
+
+  test('con lugar de sobra igual espacia los pedidos: 70 seguidos no pasan de 60 por minuto', async () => {
+    const c = fakeClock();
+    const rl = createDiscogsRateLimiter(c);
+    rl.noteResponse(headers(60, 59));
+    const start = c.now();
+    const sent = [];
+    for (let i = 0; i < 70; i++) { await rl.waitTurn(); sent.push(c.now()); }
+    const inFirstMinute = sent.filter(t => t - start < 60000).length;
+    assert.ok(inFirstMinute <= 60, `${inFirstMinute} pedidos en el primer minuto`);
   });
 
   test('después de 60 s sin pedidos la ventana se vacía y no espera', async () => {

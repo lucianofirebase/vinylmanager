@@ -84,8 +84,25 @@ function stockCheckBadge(stats) {
   return '<span class="stock-check-badge font-mono text-[9px] font-bold uppercase border border-hairline-dark px-1.5 py-0.5 text-muted-graphite">' + t('stock.none') + '</span>';
 }
 
+// Una sola consulta de stock a la vez: el botón se vuelve a dibujar (habilitado) si Estadísticas se actualiza
+// en el medio, así que no alcanza con deshabilitarlo. Dos seguidas duplicaban los pedidos a la API.
+let stockCheckRunning = false;
+
 async function runStockCheck(btn, wants, container) {
   if (!wants.length || btn.disabled) return;
+  if (stockCheckRunning) {
+    showToast(t('stock.busy'), 'info', 3000);
+    return;
+  }
+  stockCheckRunning = true;
+  try {
+    return await runStockCheckNow(btn, wants, container);
+  } finally {
+    stockCheckRunning = false;
+  }
+}
+
+async function runStockCheckNow(btn, wants, container) {
   const labelEl = btn.querySelector('[data-progress-label]');
   const original = labelEl.textContent;
   btn.disabled = true;

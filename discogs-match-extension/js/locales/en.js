@@ -41,6 +41,7 @@ I18n.add('en', {
   "rescan.sellerDone": { "one":"{seller}: {n} record updated", "other":"{seller}: {n} records updated" },
   "rescan.resultsDone": { "one":"{n} record updated across {shops} shops", "other":"{n} records updated across {shops} shops" },
   "rescan.liveToast": "Starting a live re-scan of the marketplace...",
+  "stock.busy": "Stock is already being checked: wait for it to finish.",
   "stock.blocked": "⛔ Blocked from sale on Discogs",
   "stock.from": " · from {price}",
   "stock.available": "🟢 {n} for sale worldwide{from} · rescan to see shipping",

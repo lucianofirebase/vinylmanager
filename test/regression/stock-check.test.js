@@ -44,4 +44,24 @@ describe('chequeo rápido de stock', () => {
     assert.strictEqual(r.b2, '');
     assert.strictEqual(r.after, r.label);
   });
+
+  test('una sola consulta a la vez, aunque el botón se vuelva a dibujar en el medio', async () => {
+    const r = await ctx.page.evaluate(async () => {
+      let calls = 0;
+      let release;
+      const gate = new Promise(res => { release = res; });
+      DiscogsMarketStats.fetchReleaseMarketStats = async () => { calls++; await gate; return { numForSale: 0, lowestPrice: null, blocked: false }; };
+      const wants = [{ id: 7, title: 'x', artist: 'y' }];
+      const mk = () => { const b = document.createElement('button'); b.innerHTML = '<span data-progress-label>¿HAY STOCK?</span>'; return b; };
+      const first = runStockCheck(mk(), wants, null);
+      const second = await runStockCheck(mk(), wants, null); // botón nuevo, habilitado: no debe consultar
+      release();
+      await first;
+      const toasts = [...document.querySelectorAll('.toast-item')].map(t => t.textContent);
+      return { calls, second, busy: toasts.some(t => /Ya se está consultando/.test(t)) };
+    });
+    assert.strictEqual(r.calls, 1, 'la segunda no pide nada a Discogs');
+    assert.strictEqual(r.second, undefined);
+    assert.ok(r.busy, 'avisa que ya hay una consulta');
+  });
 });
