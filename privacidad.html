@@ -79,6 +79,8 @@
         se pide la tabla de cotizaciones; no se envía ningún dato tuyo.</li>
       <li><strong>Apple</strong> (buscador de iTunes y adelantos de Apple Music), solo para discos con temas sin video,
         cuando los escuchás o abrís su detalle: se envían el artista y el nombre de ese disco para encontrar sus adelantos de 30 segundos.</li>
+      <li><strong>Mercado Pago</strong>, solo si tocás el link de propina: se abre su sitio en otra pestaña y el pago se
+        hace ahí. La extensión no le envía datos ni ve los del pago.</li>
     </ul>
     <p>No se venden ni se transfieren datos a terceros con otros fines, y no se usan para publicidad, crédito ni
       perfiles.</p>
@@ -117,6 +119,7 @@
         your Discogs account (OAuth 1.0a), the project's Cloudflare Worker keeps your Discogs access token encrypted and
         only signs read-only requests that the extension sends to Discogs; it never sees your password, wantlist or
         results. Data is shared only with Discogs, Cloudflare (hosting), YouTube (optional previews), open.er-api.com (daily exchange rates; nothing about you is sent) and Apple (iTunes search and Apple Music previews: only the artist and title of a record with tracks without a video, when you play it or open its details).
+        The optional tip link opens Mercado Pago in a new tab; the extension sends it nothing and never sees payment data.
         No data is sold, used for advertising, analytics or tracking. Disconnecting deletes the session immediately;
         unused sessions expire after 180 days; uninstalling removes all local data. Contact: GitHub issues at
         github.com/lucianofirebase/vinylmanager.</p>

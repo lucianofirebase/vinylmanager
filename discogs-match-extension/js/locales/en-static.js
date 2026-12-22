@@ -389,6 +389,8 @@ I18n.add('en', {
   "h.cerrar_ventana_esc": "Close window (Esc)",
   "h.no_es_un_producto_oficial": "Not an official Discogs product.",
   "h.enlaces": "Links",
+  "h.tip": "Buy me a record",
+  "h.tip_detalle": "Optional tip through Mercado Pago (Uruguay). The app is free and works the same.",
   "h.politica_de_privacidad": "Privacy policy",
   "h.volver_a_descargar_tu_lista": "Download your Discogs wantlist again",
   "h.actualizar": "UPDATE",

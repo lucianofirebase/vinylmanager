@@ -389,6 +389,8 @@ I18n.add('es', {
   "h.cerrar_ventana_esc": "Cerrar ventana (Esc)",
   "h.no_es_un_producto_oficial": "No es un producto oficial de Discogs.",
   "h.enlaces": "Enlaces",
+  "h.tip": "Invitame un vinilo",
+  "h.tip_detalle": "Propina voluntaria por Mercado Pago. La app es gratis y funciona igual.",
   "h.politica_de_privacidad": "Política de privacidad",
   "h.volver_a_descargar_tu_lista": "Volver a descargar tu lista de deseos de Discogs",
   "h.actualizar": "ACTUALIZAR",

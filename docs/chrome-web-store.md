@@ -62,6 +62,8 @@ Privacidad
 Los resultados quedan en tu navegador. Sin publicidad, sin analítica, sin rastreo.
 Política completa: https://lucianofirebase.github.io/vinylmanager/privacidad.html
 
+Es gratis. Si te sirve, hay un link para dejar una propina voluntaria por Mercado Pago: la recibe el autor (no Google), se paga en el sitio de Mercado Pago y no desbloquea ninguna función.
+
 No es un producto oficial de Discogs.
 ```
 

@@ -326,9 +326,22 @@ html[data-theme="noir"] .version-tag {
   padding: 8px 16px;
   background-color: var(--surface-low);
   border-top: 1px solid var(--hairline-light);
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   font-size: 8px;
   letter-spacing: 0.1em;
   color: var(--muted-graphite);
   text-transform: uppercase;
 }
+
+/* Propina voluntaria (abre Mercado Pago en otra pestaña) */
+.popup-tip {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--pitch-black);
+  text-underline-offset: 3px;
+}
+.popup-tip:hover { color: var(--prada-red); }
+.popup-tip:focus-visible { outline: 2px solid var(--prada-red); outline-offset: 3px; }
