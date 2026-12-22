@@ -14,6 +14,7 @@
     },
     "condition": {
       "urlFilter": "||discogs.com/*",
+      "initiatorDomains": ["kakkfindfpnbdppeekefacbnbjbejlio"],
       "resourceTypes": ["image", "xmlhttprequest", "other"]
     }
   }

@@ -1,6 +1,9 @@
 // Discogs Matcher Pro - Popup Controller
 
 document.addEventListener('DOMContentLoaded', async () => {
+  const versionTag = document.getElementById('popup-version');
+  if (versionTag && typeof chrome !== 'undefined' && chrome.runtime?.getManifest) versionTag.textContent = 'v' + chrome.runtime.getManifest().version;
+
   const openDashboardBtn = document.getElementById('open-dashboard-btn');
   const popupUsername = document.getElementById('popup-username');
   const popupStatusLabel = document.getElementById('popup-status-label');
@@ -48,10 +51,7 @@ function showConnectedAccount(userEl, statusEl) {
   if (userEl) userEl.textContent = username || t('popup.notConnected');
   if (statusEl) {
     statusEl.textContent = username ? t('popup.active') : t('popup.disconnected');
-    statusEl.style.color = username ? '' : '#E02B20';
+    statusEl.classList.toggle('is-off', !username);
   }
-  if (dot) {
-    dot.style.background = username ? '#10B981' : '#E02B20';
-    dot.style.boxShadow = username ? '0 0 6px rgba(16, 185, 129, 0.4)' : 'none';
-  }
+  if (dot) dot.classList.toggle('is-off', !username);
 }

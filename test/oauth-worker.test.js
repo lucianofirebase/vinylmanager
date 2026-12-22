@@ -330,11 +330,19 @@ describe('firmador OAuth 1.0a de Discogs (Worker)', () => {
     assert.strictEqual((await call(env, '/oauth/me', { session })).status, 401, 'sin la clave anterior, lo cifrado con ella ya no se lee');
   });
 
-  test('los errores internos no dan detalles', async () => {
+  test('los errores internos no dan detalles, y el registro no lleva datos', async (t) => {
     const env = makeEnv();
+    const logged = [];
+    t.mock.method(console, 'error', (m) => logged.push(m));
     const broken = await worker.default.fetch(new Request(W + '/oauth/exchange', { method: 'POST', body: JSON.stringify({ code: 'c'.repeat(32) }) }), { ...env, OAUTH_STORE: { idFromName: () => { throw new Error('secreto interno'); } } });
     assert.strictEqual(broken.status, 500);
     assert.strictEqual(await broken.text(), 'Error interno');
+    assert.deepStrictEqual(logged.map(m => JSON.parse(m)), [{ message: 'error interno', route: '/oauth/exchange', error: 'Error', reason: 'no clasificado' }]);
+    // Una ruta desconocida o la consulta de la URL podrían traer datos: no se registran.
+    logged.length = 0;
+    await worker.default.fetch({ method: 'GET', url: W + '/oauth/callback?oauth_token=tokenprivado', get headers() { throw new Error('tokenprivado'); } }, { get OAUTH_STORE() { throw new Error('tokenprivado'); } });
+    assert.strictEqual(logged.length, 1);
+    assert.ok(!logged[0].includes('tokenprivado'));
   });
 
   test('el ID fijo de la extensión (manifest "key") coincide con los permitidos en wrangler.toml', () => {

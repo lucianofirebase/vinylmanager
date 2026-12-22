@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_appName__",
   "default_locale": "es",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtjzopMW4EOKWWaGnmotT9UWTW7swwUQsd13x45nkWPpME1IwQzd6/hVjRCIP+3mQkDHRORrpPYhi5qBOHHSZRHm61vn6X3YlJQOpWeSBsnoTVRPcTvwynVsJ5zJyEK8Y8eghYzn3VkXIRS3NfxxEbGL/1KugaSoV8FfvKiNgD2Vveg0caZ/CzXiMOjRHFbwSMcwhe9Exalt0Ok2gxkyvZakw91Ai2hepypVf/hlXUzyZ0L8Wi2Ri6yU74wA6YQXLCxJcBkCp9WDgNueJWObc1Gp9M6fY78yGW5XuVrYUiHPShpnkWdZLtBeOaMgc4Af1HNTNBbx+osXZioe+0YXDnQIDAQAB",
   "description": "__MSG_appDescription__",
   "icons": {
@@ -13,9 +13,8 @@
   "permissions": [
     "storage",
     "unlimitedStorage",
-    "tabs",
     "scripting",
-    "declarativeNetRequest",
+    "declarativeNetRequestWithHostAccess",
     "identity"
   ],
   "declarative_net_request": {

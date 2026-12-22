@@ -399,7 +399,6 @@ I18n.add('en', {
   "h.ajustes_y_personalizacion": "Settings and preferences",
   "h.ajustes_de_moneda_pais_de": "Currency, shipping country and filter settings",
   "p.crate_digging_inteligente": "SMART CRATE DIGGING",
-  "p.gestionar_sesion_modo_testing": "Manage session",
   "p.sincronizado": "SYNCED",
   "p.estado_de_cuenta_de_discogs": "Discogs account status",
   "p.conectando": "Connecting...",

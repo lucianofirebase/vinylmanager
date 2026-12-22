@@ -24,6 +24,19 @@ ALLOWED_ORIGINS = "chrome-extension://kakkfindfpnbdppeekefacbnbjbejlio"
 # la URL de chrome.identity de la extensión.
 ALLOWED_RETURN_URLS = "https://kakkfindfpnbdppeekefacbnbjbejlio.chromiumapp.org/discogs"
 
+# Registros: solo los errores que escribe logFailure (src/worker.js). Sin registro por pedido ni consulta de la
+# URL: la vuelta de Discogs trae el request token en la dirección. Se ven en Cloudflare → Worker → Observability.
+[observability]
+enabled = true
+redact_query_string = true
+
+[observability.logs]
+enabled = true
+invocation_logs = false
+
+[observability.traces]
+enabled = false
+
 # Secretos (NO van en este archivo; se cargan con `npx wrangler secret put <NOMBRE>`):
 #   DISCOGS_CONSUMER_KEY     Consumer Key de la app registrada en Discogs
 #   DISCOGS_CONSUMER_SECRET  Consumer Secret de la app registrada en Discogs

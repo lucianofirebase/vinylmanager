@@ -27,7 +27,7 @@
  *   - <return> exacto contra ALLOWED_RETURN_URLS; el nonce <state> vuelve y la app solo acepta el suyo.
  *   - CORS solo para ALLOWED_ORIGINS; un Origin ajeno recibe 403 en todas las rutas de la app.
  *   - Solo se firman GET a api.discogs.com (sin oauth_* en la consulta, sin ?token=): no se puede modificar la cuenta.
- *   - No se loguean tokens ni secretos; los errores no devuelven detalles.
+ *   - No se loguean tokens ni secretos (ver logFailure); los errores no devuelven detalles.
  */
 import { buildAuthorizationHeader } from './oauth1.js';
 import { OAuthRecord, createStore } from './store.js';
@@ -250,11 +250,25 @@ export async function handle(request, env) {
   }
 }
 
+// Deja rastro de una falla sin datos sensibles: solo la ruta conocida (sin consulta) y el motivo, si es uno propio.
+const ROUTES = ['begin', 'pending', 'callback', 'exchange', 'session', 'sign', 'me', 'logout'].map(r => '/oauth/' + r);
+const REASONS = ['store', 'clave de cifrado inválida', 'no se pudo descifrar'];
+function logFailure(request, e) {
+  const path = new URL(request.url).pathname;
+  console.error(JSON.stringify({
+    message: 'error interno',
+    route: ROUTES.includes(path) ? path : 'otra',
+    error: (e instanceof Error && e.name) || 'desconocido',
+    reason: e instanceof Error && REASONS.includes(e.message) ? e.message : 'no clasificado'
+  }));
+}
+
 export default {
   async fetch(request, env) {
     try {
       return await handle(request, env);
-    } catch {
+    } catch (e) {
+      logFailure(request, e);
       return text(500, 'Error interno'); // sin detalles: podrían incluir datos sensibles
     }
   }

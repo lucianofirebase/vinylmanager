@@ -33,6 +33,7 @@ Sí se usan, como librerías: `ShippingEngine`, `DiscogsParser`, `CurrencyServic
 - `npm run build:css-gaps` → regenera `utility-gaps.css` (clases de Tailwind que usa el código y faltan en `dashboard.css`). Correrlo al usar una clase nueva; `test/css-utilities.test.js` lo exige.
 - `npm run snapshots:update` solo si un cambio de salida es **intencional**; revisar el diff de `test/characterization/__snapshots__/`.
 - `node tools/build-fonts.js` → regenera `fonts/` (tipografías e íconos dentro de la extensión, sin Google Fonts). Correrlo al usar un ícono nuevo; `test/fonts-local.test.js` lo exige.
+- `node tools/capture-store.js [carpeta]` → regenera las capturas de la tienda (`store-assets/`) con datos inventados.
 - `node tools/compare-styles.js dump|diff` → compara el estilo computado de toda la app antes/después de tocar CSS (criterio: 0 diferencias).
 - `node tools/build-store-zip.js [--first-upload]` → zip para la Chrome Web Store en `dist/`. Pasos y textos de la ficha: `docs/chrome-web-store.md`; política: `privacidad.html` (actualizarla si cambia qué datos se usan).
 - Smoke y caracterización usan Chrome/Edge instalados vía `playwright-core` (sin red, `chrome` simulado).

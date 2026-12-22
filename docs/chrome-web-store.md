@@ -50,6 +50,7 @@ Cómo funciona
 Qué podés hacer
 • Ranking de vendedores con los discos que tienen de tu lista, precio y envío estimado.
 • Compra inteligente: combinaciones de vendedores que cubren más discos por menos plata.
+• Presupuesto: decís cuánto querés gastar y te arma las compras que entran, con el envío incluido.
 • Filtros por estado del disco (escala Goldmine), país, reputación y cantidad mínima de coincidencias.
 • Marcar discos prioritarios para que pesen más en el ranking.
 • Inspector de cada copia: estado del disco y de la funda, comentarios del vendedor y pre-escucha.
@@ -67,7 +68,8 @@ No es un producto oficial de Discogs.
 **Imágenes (en `store-assets/`):**
 
 - Ícono 128×128: `discogs-match-extension/icons/icon128.png`.
-- Capturas 1280×800: `store-assets/captura-*.png`. Mínimo 1, máximo 5.
+- Capturas 1280×800: `store-assets/captura-*.png`. Mínimo 1, máximo 5. Se regeneran con
+  `node tools/capture-store.js` (datos inventados); rehacerlas si cambia el aspecto de la app.
 - Mosaico promocional pequeño 440×280: `store-assets/promo-440x280.png`.
 
 ## 3. Prácticas de privacidad (pestaña "Privacidad")
@@ -85,9 +87,8 @@ Comparar la lista de deseos de Discogs del usuario con el marketplace de Discogs
 | `storage` | Guardar en el navegador la lista de deseos, las preferencias (país, moneda, filtros) y la sesión de conexión con Discogs. |
 | `unlimitedStorage` | El último análisis (miles de ofertas de cientos de vendedores) se guarda localmente para retomarlo sin volver a escanear; supera el límite de 10 MB. |
 | `identity` | Abrir la ventana de autorización OAuth de Discogs (`chrome.identity.launchWebAuthFlow`) para conectar la cuenta. |
-| `tabs` | Abrir una pestaña de discogs.com (y reusarla) desde la que se leen las páginas del marketplace, y abrir enlaces a discogs.com en pestañas nuevas. |
 | `scripting` | Inyectar en esa pestaña de discogs.com el script que pide las páginas del marketplace, si el content script todavía no cargó. |
-| `declarativeNetRequest` | Enviar el encabezado `Referer: https://www.discogs.com/` en los pedidos de la extensión a discogs.com (imágenes y páginas), que Discogs exige. Regla fija en `rules.json`. |
+| `declarativeNetRequestWithHostAccess` (reemplaza a `declarativeNetRequest` desde 1.1.1) | Enviar el encabezado `Referer: https://www.discogs.com/` en los pedidos de la extensión a discogs.com (imágenes y páginas), que Discogs exige. Regla fija en `rules.json`, limitada a los pedidos que hace la propia extensión. |
 | Permiso de host `*.discogs.com`, `api.discogs.com` | Leer la lista de deseos (API de Discogs) y las ofertas, vendedores y envíos del marketplace de Discogs. |
 | Permiso de host `itunes.apple.com` (nuevo en 1.1.0) | Buscar en el buscador público de iTunes el adelanto de 30 segundos de los temas que no tienen video en Discogs (solo se envían el artista y el título del disco). El buscador no admite pedidos desde una extensión sin este permiso. |
 

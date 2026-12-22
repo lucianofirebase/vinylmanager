@@ -67,7 +67,7 @@ es atómico y un borrado vale al instante en todas partes. Se crean solos al pub
   todas las rutas de la app. Un pedido pendiente no se puede pisar (409). Solo se firman **GET** a
   `api.discogs.com` (no rutas `/oauth/`, no `oauth_*` en la consulta, sin `?token=`): con una sesión robada no
   se puede modificar la cuenta.
-- **Registros**: no se loguean tokens ni secretos; los errores devuelven "Error interno" sin detalles y las
+- **Registros**: si algo falla queda la ruta y el motivo (Observability), sin tokens, secretos ni direcciones completas; los errores devuelven "Error interno" sin detalles y las
   respuestas llevan `Cache-Control: no-store`.
 
 Riesgos que quedan (aceptados): la sesión se guarda en el `localStorage` de la app, así que un fallo de XSS en

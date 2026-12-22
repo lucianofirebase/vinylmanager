@@ -399,7 +399,6 @@ I18n.add('es', {
   "h.ajustes_y_personalizacion": "Ajustes y Personalización",
   "h.ajustes_de_moneda_pais_de": "Ajustes de moneda, país de envío y filtros",
   "p.crate_digging_inteligente": "CRATE DIGGING INTELIGENTE",
-  "p.gestionar_sesion_modo_testing": "Gestionar sesión / Modo testing",
   "p.sincronizado": "SINCRONIZADO",
   "p.estado_de_cuenta_de_discogs": "Estado de cuenta de Discogs",
   "p.conectando": "Conectando...",

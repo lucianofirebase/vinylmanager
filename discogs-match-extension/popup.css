@@ -148,6 +148,11 @@ body {
   border-radius: 0;
 }
 
+html[data-theme="noir"] .version-tag {
+  background-color: var(--surface-low);
+  border-color: var(--hairline-dark);
+}
+
 /* Session Strip */
 .session-strip {
   display: flex;
@@ -179,6 +184,10 @@ body {
   font-weight: 700;
   color: var(--prada-emerald);
 }
+
+/* Sin cuenta conectada */
+.status-pulse-dot.is-off { background-color: var(--prada-red); box-shadow: none; }
+.status-label.is-off { color: var(--prada-red); }
 
 .session-user {
   display: flex;

@@ -7,6 +7,9 @@
   <title>Discogs Matcher Pro</title>
   <link rel="stylesheet" href="fonts/fonts.css">
   <link rel="stylesheet" href="popup.css">
+  <!-- Mismo tema claro/oscuro que el dashboard: los colores de Noir salen de theme-noir.css -->
+  <link rel="stylesheet" href="theme-noir.css">
+  <script src="js/ui/theme-toggle.js"></script>
 </head>
 <body>
   <div class="popup-container">
@@ -29,11 +32,11 @@
           <span class="brand-sub" data-i18n="p.crate_digging_inteligente">CRATE DIGGING INTELIGENTE</span>
         </div>
       </div>
-      <span class="version-tag">PRO v2.4.1</span>
+      <span class="version-tag" id="popup-version"></span>
     </header>
 
     <!-- Session Status Bar -->
-    <div class="session-strip" id="session-strip" title="Gestionar sesión / Modo testing" data-i18n-title="p.gestionar_sesion_modo_testing">
+    <div class="session-strip" id="session-strip" title="Estado de cuenta de Discogs" data-i18n-title="p.estado_de_cuenta_de_discogs">
       <div class="session-status">
         <span class="status-pulse-dot" id="popup-status-dot"></span>
         <span class="status-label" id="popup-status-label" data-i18n="p.sincronizado">SINCRONIZADO</span>
@@ -73,7 +76,7 @@
 
     <!-- Archival Monogram Footer -->
     <footer class="popup-footer">
-      <span>DISCOGS API v2.0 • MONTEVIDEO / DETROIT</span>
+      <span>MONTEVIDEO / DETROIT</span>
     </footer>
   </div>
 
