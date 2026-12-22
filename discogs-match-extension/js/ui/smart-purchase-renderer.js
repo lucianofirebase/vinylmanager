@@ -235,6 +235,7 @@ function scrollToSellerCard(sellerName) {
   const targetCard = document.getElementById('seller-card-' + sellerName);
   if (targetCard) {
     targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    MotionPolish.spotlight(targetCard);
   }
 }
 

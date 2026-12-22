@@ -3,7 +3,6 @@
  * Handles all JS-driven animations:
  *  - Wizard step transitions
  *  - Star burst microanimation
- *  - Modal spring physics
  *  - Scroll reveal (initScrollReveal)
  *  - Counter animation
  *  - Turntable control
@@ -83,28 +82,6 @@ function motionStarBurst(labelEl, isActive) {
   }
 
   setTimeout(() => burst.remove(), 600);
-}
-
-// ─────────────────────────────────────────────
-// 3. MODAL SPRING PHYSICS
-// ─────────────────────────────────────────────
-
-/**
- * Close a modal with spring-out animation.
- * @param {string} modalId - The modal overlay element ID
- */
-function motionCloseModal(modalId) {
-  const overlay = document.getElementById(modalId);
-  if (!overlay) return;
-
-  overlay.classList.remove('open');
-  overlay.classList.add('closing');
-
-  overlay.addEventListener('animationend', () => {
-    overlay.style.display = 'none';
-    overlay.classList.remove('closing');
-    document.body.style.overflow = '';
-  }, { once: true });
 }
 
 // ─────────────────────────────────────────────
@@ -309,19 +286,6 @@ function initMotionSystem() {
   // Scroll reveal
   initScrollReveal();
 
-  // Modal open/close with spring
-  document.querySelectorAll('.modal-overlay').forEach((overlay) => {
-    const closeBtns = overlay.querySelectorAll('[id*="close"]');
-    closeBtns.forEach((btn) => {
-      btn.addEventListener('click', () => motionCloseModal(overlay.id));
-    });
-
-    // Click backdrop to close
-    overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) motionCloseModal(overlay.id);
-    });
-  });
-
   // Add scroll-reveal class to standalone cards that don't already have it
   const revealTargets = [
     '#smart-purchase-card',
@@ -374,7 +338,6 @@ function motionPatchStarCards() {
 window.Motion = {
   goToStep:        motionGoToStep,
   starBurst:       motionStarBurst,
-  closeModal:      motionCloseModal,
   animateCounter:  motionAnimateCounter,
   revealBento:     motionRevealBento,
   showScanCard:    motionShowScanCard,

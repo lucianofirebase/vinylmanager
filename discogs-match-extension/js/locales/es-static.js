@@ -317,7 +317,7 @@ I18n.add('es', {
   "h.limpiar_cache_de_escaneo": "Limpiar Caché de Escaneo",
   "h.restablecer_filtros_moneda_y_pais": "Restablecer filtros, moneda y país a sus valores de fábrica",
   "h.restablecer_ajustes": "Restablecer Ajustes",
-  "h.los_cambios_se_guardan_automaticamente": "Los cambios se guardan automáticamente.",
+  "h.los_cambios_se_guardan_automaticamente": "Los cambios se guardan al tocar Aplicar.",
   "h.cerrar_ventana_sin_aplicar": "Cerrar ventana sin aplicar",
   "h.cerrar_2": "CERRAR",
   "h.guardar_todos_los_cambios_y": "Guardar todos los cambios y recalcular precios en vivo",

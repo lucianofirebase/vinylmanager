@@ -86,6 +86,7 @@ function closeExportSheetsModal() {
 function openSettingsModal() {
   const modal = document.getElementById('settings-modal');
   if (!modal) return;
+  resetSettingsConfirm();
 
   // Populate fields from current state or localStorage
   const useCacheSaved = localStorage.getItem('use_scan_cache') !== 'false';
@@ -255,7 +256,31 @@ window.addEventListener('vsm:rates-updated', () => {
   }
 });
 
+// El mismo botón "Aplicar" confirma ("Guardado", en verde) un momento y recién ahí se cierra la ventana.
+const SETTINGS_CONFIRM_MS = 650;
+let settingsConfirmTimer = null;
+function confirmSettingsSaved() {
+  const btn = document.getElementById('btn-save-settings');
+  const label = btn && btn.querySelector('[data-i18n]');
+  if (!label) { closeSettingsModal(); return; }
+  btn.classList.add('is-saved');
+  label.textContent = t('settings.savedShort');
+  label.setAttribute('role', 'status');
+  clearTimeout(settingsConfirmTimer);
+  settingsConfirmTimer = setTimeout(closeSettingsModal, SETTINGS_CONFIRM_MS);
+}
+
+function resetSettingsConfirm() {
+  clearTimeout(settingsConfirmTimer);
+  const btn = document.getElementById('btn-save-settings');
+  if (!btn || !btn.classList.contains('is-saved')) return;
+  btn.classList.remove('is-saved');
+  const label = btn.querySelector('[data-i18n]');
+  label.textContent = t(label.dataset.i18n);
+}
+
 function closeSettingsModal() {
+  clearTimeout(settingsConfirmTimer);
   const modal = document.getElementById('settings-modal');
   if (modal) {
     modal.classList.remove('open');
@@ -400,10 +425,8 @@ function applySettingsFromModal() {
     }
   }
 
-  showToast(t('settings.saved'), 'success');
   if (countryChanged) warnIfScanCountryDiffers(selectedCountry);
-
-  closeSettingsModal();
+  confirmSettingsSaved();
 }
 
 function clearScanCacheAction() {

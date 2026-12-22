@@ -525,7 +525,7 @@ I18n.add('en', {
   "rate.src.useFactory": "Clear mine",
   "rate.noLive": "Couldn't get today's exchange rate: prices are shown in each store's currency for now.",
   "rate.src.approx": "Approximate: today's rate couldn't be fetched yet.",
-  "settings.saved": "Settings and preferences saved",
+  "settings.savedShort": "Saved",
   "settings.cacheFreed": "Cache cleared: {n} items deleted",
   "settings.reset": "Settings reset to their defaults",
   "export.empty": "There are no records in this selection to export.",

@@ -317,7 +317,7 @@ I18n.add('en', {
   "h.limpiar_cache_de_escaneo": "Clear scan cache",
   "h.restablecer_filtros_moneda_y_pais": "Reset filters, currency and country to their defaults",
   "h.restablecer_ajustes": "Reset settings",
-  "h.los_cambios_se_guardan_automaticamente": "Changes are saved automatically.",
+  "h.los_cambios_se_guardan_automaticamente": "Changes are saved when you press Apply.",
   "h.cerrar_ventana_sin_aplicar": "Close without applying",
   "h.cerrar_2": "CLOSE",
   "h.guardar_todos_los_cambios_y": "Save all changes and recalculate prices live",

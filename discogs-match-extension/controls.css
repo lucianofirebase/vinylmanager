@@ -223,6 +223,23 @@ select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
 .toast-item.warning { --toast-mark: var(--prada-ochre); }
 .toast-item.error { --toast-mark: var(--prada-red); }
 .toast-item .toast-icon { flex-shrink: 0; width: 7px; height: 7px; margin-top: 6px; background: var(--toast-mark); }
+/* Éxito: en vez del cuadradito, un tilde (se dibuja en motion.css). */
+.toast-item.success .toast-icon { position: relative; width: 16px; height: 16px; margin-top: 1px; }
+.toast-item.success .toast-icon::after {
+  content: ""; position: absolute; inset: 0; background: var(--pure-white);
+  clip-path: inset(0);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+#btn-save-settings.is-saved { background: var(--prada-emerald) !important; color: var(--pure-white) !important; } /* gana a .bg-pitch-black (dashboard.css) */
+
+/* Zonas de clic más grandes que el dibujo: los botones chicos de cada tienda y la casilla de cada disco (errarle a
+   la casilla abría el detalle). El encabezado entero de la tienda la abre (js/renderers.js: bindResultsGridEvents). */
+.seller-card button, .seller-listing-row a, .seller-listing-row input[type="checkbox"] { position: relative; }
+.seller-card .btn-collapse::after, .seller-card .btn-rescan-seller::after, .seller-card .btn-add-to-cart::after,
+.seller-pagination button::after, .seller-listing-row button::after, .seller-listing-row a::after { content: ""; position: absolute; inset: -6px -3px; }
+.seller-listing-row input[type="checkbox"]::after { content: ""; position: absolute; inset: -14px -10px; }
+.seller-card [id^="header-strip-"], .seller-card [id^="header-strip-"] .cursor-help { cursor: pointer; }
+
 @media (max-width: 767px) {
   .toast-container { left: 12px; right: 12px; bottom: 84px; max-width: none; align-items: stretch; }
 }

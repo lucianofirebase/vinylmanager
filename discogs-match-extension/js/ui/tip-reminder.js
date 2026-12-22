@@ -26,7 +26,7 @@
 
   function isQuietMoment() {
     if (state.isScanning || !(state.groupedSellers || []).length || document.querySelector(BUSY)) return false;
-    if ([...document.querySelectorAll('.modal-overlay')].some(m => getComputedStyle(m).display !== 'none')) return false;
+    if ([...document.querySelectorAll('.modal-overlay')].some(m => m.style.display !== 'none')) return false;
     const el = document.activeElement;
     return !(el && el.matches('textarea, select, input:not([type="checkbox"]):not([type="radio"])'));
   }

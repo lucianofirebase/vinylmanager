@@ -316,12 +316,19 @@ label:active .material-symbols-outlined {
   transform: translateY(-3px) scale(1.01);
 }
 
-/* ── 10. Modal / Drawer Spring Physics ── */
+/* ── 10. Ventanas: entran y salen solo con CSS ──
+   Abrir es display:flex y cerrar display:none (js/modals.js); allow-discrete demora ese display:none hasta que
+   termina la salida. Cortas: el detalle de un disco se abre muchas veces. */
 .modal-overlay {
-  transition: opacity 0.3s ease, backdrop-filter 0.3s ease;
+  transition: opacity 0.16s ease, display 0.16s allow-discrete;
   opacity: 0;
-  backdrop-filter: blur(0px);
 }
+.modal-overlay[style*="display: none"] { pointer-events: none; }
+@starting-style {
+  .modal-overlay[style*="display: flex"] { opacity: 0 !important; }
+  .modal-overlay[style*="display: flex"] .modal-content { opacity: 0 !important; transform: translateY(14px) scale(0.98) !important; }
+}
+@media (prefers-reduced-motion: reduce) { .modal-overlay, .modal-content { transition: none !important; } }
 
 .modal-overlay.open,
 .modal-overlay[style*="display: flex"],
@@ -332,9 +339,8 @@ label:active .material-symbols-outlined {
 }
 
 .modal-content {
-  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
-              opacity 0.25s ease;
-  transform: translateY(20px) scale(0.96);
+  transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.16s ease;
+  transform: translateY(8px) scale(0.985);
   opacity: 0;
 }
 
@@ -344,22 +350,6 @@ label:active .material-symbols-outlined {
   transform: translateY(0) scale(1) !important;
   opacity: 1 !important;
   visibility: visible !important;
-}
-
-.modal-overlay.closing {
-  animation: modalOverlayOut 0.28s ease both;
-}
-
-@keyframes modalOverlayOut {
-  to { opacity: 0; backdrop-filter: blur(0px); }
-}
-
-.modal-overlay.closing .modal-content {
-  animation: modalContentOut 0.28s cubic-bezier(0.55, 0, 1, 0.45) both;
-}
-
-@keyframes modalContentOut {
-  to { transform: translateY(32px) scale(0.94); opacity: 0; }
 }
 
 /* ── 11. Scroll Reveal ── */
@@ -472,12 +462,12 @@ label:active .material-symbols-outlined {
   }
 }
 
-/* ── 20. Dark Mode Transition ── */
-*, *::before, *::after {
-  transition: background-color 0.4s ease,
-              border-color 0.4s ease,
-              color 0.3s ease !important;
-}
+/* ── 20. Cambio de tema (js/ui/theme-toggle.js) ──
+   El tema nuevo se descubre como un círculo desde el botón. Antes había acá una regla para todos los elementos (*)
+   con !important: anulaba las demás transiciones de la app (avisos, diálogos, tarjetas) y demoraba 0,4 s cada
+   cambio de color al pasar el mouse. No volver a ponerla. */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.is-theme-switching *, .is-theme-switching *::before, .is-theme-switching *::after { transition: none !important; }
 
 /* Override for elements that must NOT transition */
 .no-transition,
@@ -943,3 +933,21 @@ body.is-finishing-scan .results-container {
 @keyframes vsmRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes vsmBarGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes vsmFadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* ── Respuesta y foco ── */
+/* Ícono que cambia (MotionPolish.swapIcon): copia del anterior que se va desenfocada encima del nuevo. */
+.icon-ghost { position: fixed !important; z-index: 2147483000; margin: 0 !important; pointer-events: none; }
+
+/* "Ver sus discos": por un momento la tienda pedida queda nítida y las demás se apagan (MotionPolish.spotlight). */
+#results-grid.has-spotlight > .seller-card:not(.is-spotlit) { opacity: 0.35; }
+@media (prefers-reduced-motion: no-preference) {
+  #results-grid > .seller-card { transition: border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.25s ease !important; } /* gana a .seller-card (dashboard.css) */
+}
+
+/* Confirmación: el tilde se dibuja (avisos de éxito y "Aplicar" en Ajustes). */
+@media (prefers-reduced-motion: no-preference) {
+  .toast-item.success .toast-icon::after { animation: vsmTickDraw 280ms cubic-bezier(0.2, 0.8, 0.2, 1) 160ms both; }
+  #btn-save-settings.is-saved { animation: vsmConfirm 320ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+}
+@keyframes vsmTickDraw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes vsmConfirm { 40% { scale: 1.06; } }

@@ -754,16 +754,23 @@ function updateResultsTickers(filtered) {
 // root: dónde buscar (cada tanda de tarjetas se enlaza sola antes de agregarse a la grilla).
 function bindResultsGridEvents(root = document) {
   // Attach expand / collapse event listeners to cards with Prada styling
+  // (el botón de la flecha o cualquier parte libre del encabezado). La tarjeta crece en el lugar.
   root.querySelectorAll('.btn-collapse').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const sName = e.currentTarget.getAttribute('data-seller');
+    const sName = btn.getAttribute('data-seller');
+    const toggle = () => {
       const detailsDiv = document.getElementById(`details-${sName}`);
-      const isExpanded = detailsDiv && detailsDiv.style.display !== 'none';
-      if (isExpanded) {
-        collapseSellerCard(sName);
-      } else {
-        expandSellerCard(sName);
-      }
+      const card = document.getElementById(`seller-card-${sName}`);
+      const before = card ? card.offsetHeight : 0;
+      if (detailsDiv && detailsDiv.style.display !== 'none') collapseSellerCard(sName);
+      else expandSellerCard(sName);
+      MotionPolish.growFrom(card, before, 'card');
+    };
+    btn.addEventListener('click', toggle);
+    const header = btn.closest('[id^="header-strip-"]');
+    if (header) header.addEventListener('click', (e) => {
+      // Ni sobre otro control, ni al terminar de seleccionar texto (copiar el nombre de la tienda).
+      if (e.target.closest('button, a, input') || String(window.getSelection())) return;
+      toggle();
     });
   });
 
@@ -1057,7 +1064,7 @@ function expandSellerCard(sName) {
   if (stripIndicator) stripIndicator.classList.remove('hidden');
   if (headerStrip) headerStrip.style.backgroundColor = 'var(--prada-red-bg)';
   if (collapseBtn) {
-    collapseBtn.innerHTML = '<span class="material-symbols-outlined text-[16px] pointer-events-none">expand_less</span>';
+    MotionPolish.swapIcon(collapseBtn.querySelector('.material-symbols-outlined'), 'expand_less');
   }
 }
 
@@ -1081,7 +1088,7 @@ function collapseSellerCard(sName) {
   if (stripIndicator) stripIndicator.classList.add('hidden');
   if (headerStrip) headerStrip.style.backgroundColor = '';
   if (collapseBtn) {
-    collapseBtn.innerHTML = '<span class="material-symbols-outlined text-[16px] pointer-events-none">expand_more</span>';
+    MotionPolish.swapIcon(collapseBtn.querySelector('.material-symbols-outlined'), 'expand_more');
   }
 }
 window.expandSellerCard = expandSellerCard;

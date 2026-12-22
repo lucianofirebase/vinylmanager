@@ -55,6 +55,11 @@ function revealRestoredResults() {
     el.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
       { duration: 550, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
   });
+  // "Qué cambió…" es lo nuevo de este escaneo: se descubre de arriba hacia abajo.
+  const news = document.getElementById('scan-changes');
+  if (news && !news.hidden && typeof news.animate === 'function') {
+    news.animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0)' }], { duration: 480, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+  }
 }
 
 function showRestoredScanStrip({ dateText, ageText, sellers, offers }) {

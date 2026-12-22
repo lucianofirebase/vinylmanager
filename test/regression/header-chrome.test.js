@@ -28,6 +28,8 @@ describe('header limpio', () => {
     const themeBefore = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
     await page.click('#btn-theme-toggle');
     await page.waitForSelector('#hdr-settings-menu', { state: 'hidden' });
+    // El tema entra con una transición: el atributo cambia en el cuadro siguiente al clic.
+    await page.waitForFunction(b => document.documentElement.getAttribute('data-theme') !== b, themeBefore);
     const themeAfter = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
     assert.notStrictEqual(themeAfter, themeBefore);
     await page.evaluate(() => { localStorage.removeItem('ui_theme'); document.documentElement.removeAttribute('data-theme'); });

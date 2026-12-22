@@ -21,6 +21,7 @@ describe('tema claro / noir', () => {
       await new Promise(res => setTimeout(res, 800)); // el body tiene transición de color
       Object.assign(out, { afterClick: root.getAttribute('data-theme'), saved: localStorage.getItem('ui_theme'), pressed: btn.getAttribute('aria-pressed'), noirBg: bg() });
       btn.click();
+      await new Promise(res => setTimeout(res, 600)); // el tema entra con una transición
       Object.assign(out, { afterSecond: root.getAttribute('data-theme'), savedSecond: localStorage.getItem('ui_theme') });
       localStorage.setItem('ui_theme', 'noir');
       return out;

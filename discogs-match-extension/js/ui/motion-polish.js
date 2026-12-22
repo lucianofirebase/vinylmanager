@@ -5,6 +5,10 @@
  * - animateStats(view): Estadísticas al entrar: barras que crecen, tarjetas escalonadas y números que cuentan.
  * - flipCapture / flipPlay: al filtrar u ordenar, las tarjetas que siguen en pantalla se deslizan a su nuevo
  *   lugar en vez de saltar (técnica FLIP: se mide antes y después y se anima la diferencia).
+ * - pace(key): cuanto más se repite una acción, menos se anima (después de varias veces, nada).
+ * - growFrom(el, alto): el mismo elemento crece o se achica hasta su alto nuevo; lo que se suma se va descubriendo.
+ * - swapIcon(el, nombre): el ícono nuevo entra desenfocado mientras el anterior se va, en vez de un cambio seco.
+ * - spotlight(card): apaga por un momento las demás tarjetas para que se vea a cuál se llegó.
  * Con "reducir movimiento" del sistema no anima nada. Estilos en motion.css ("Movimiento sutil").
  */
 (function (global) {
@@ -23,7 +27,72 @@
     el._vsmTimers[cls] = setTimeout(() => el.classList.remove(cls), ms);
   }
 
-  function enterView(el) { replayClass(el, 'vsm-view-enter', 400); }
+  // 1 las primeras 3 veces, la mitad hasta la 10 y 0 después (por sesión): lo que se hace a cada rato no debe demorar.
+  const uses = {};
+  function pace(key) {
+    if (reduced()) return 0;
+    const n = uses[key] = (uses[key] || 0) + 1;
+    return n <= 3 ? 1 : n <= 10 ? 0.5 : 0;
+  }
+
+  function enterView(el) {
+    if (!el) return;
+    const p = pace('view');
+    if (!p) return;
+    el.style.animationDuration = p < 1 ? '130ms' : '';
+    replayClass(el, 'vsm-view-enter', 400);
+  }
+
+  const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+
+  // Se llama después del cambio, con el alto que tenía antes. El estado ya es el final: la animación solo acompaña.
+  function growFrom(el, before, key) {
+    if (!el || typeof el.animate !== 'function') return;
+    const now = el.offsetHeight;
+    if (!before || !now || Math.abs(now - before) < 4) return;
+    const p = pace(key);
+    if (!p) return;
+    el.animate([{ height: `${before}px`, overflow: 'clip' }, { height: `${now}px`, overflow: 'clip' }],
+      { duration: (now > before ? 260 : 170) * p, easing: EASE });
+  }
+
+  function swapIcon(el, name) {
+    if (!el || el.textContent.trim() === name) return;
+    const old = el.textContent;
+    const box = el.getBoundingClientRect();
+    el.textContent = name;
+    const visible = box.width > 0 && box.bottom > 0 && box.top < (global.innerHeight || 0);
+    if (!visible || reduced() || typeof el.animate !== 'function') return;
+    const cs = getComputedStyle(el);
+    const ghost = document.createElement('span');
+    ghost.className = 'material-symbols-outlined icon-ghost';
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.textContent = old;
+    Object.assign(ghost.style, { left: `${box.left}px`, top: `${box.top}px`, fontSize: cs.fontSize, lineHeight: cs.lineHeight, color: cs.color, fontVariationSettings: cs.fontVariationSettings });
+    document.body.appendChild(ghost);
+    const opts = { duration: 180, easing: 'ease-out' };
+    el.animate([{ opacity: 0, filter: 'blur(5px)', scale: 0.7 }, { opacity: 1, filter: 'blur(0)', scale: 1 }], opts);
+    ghost.animate([{ opacity: 1, filter: 'blur(0)', scale: 1 }, { opacity: 0, filter: 'blur(5px)', scale: 0.7 }], opts);
+    setTimeout(() => ghost.remove(), opts.duration - 10);
+  }
+
+  let spotTimer = null;
+  function spotlight(card, ms = 1600) {
+    const grid = card && card.parentElement;
+    if (!grid) return;
+    const off = () => {
+      clearTimeout(spotTimer);
+      grid.classList.remove('has-spotlight');
+      grid.querySelectorAll('.is-spotlit').forEach(c => c.classList.remove('is-spotlit'));
+      ['pointerdown', 'keydown', 'wheel'].forEach(type => global.removeEventListener(type, off, true));
+    };
+    off();
+    card.classList.add('is-spotlit');
+    grid.classList.add('has-spotlight');
+    spotTimer = setTimeout(off, ms);
+    // Si la persona ya sigue con otra cosa, no se le tapa nada.
+    ['pointerdown', 'keydown', 'wheel'].forEach(type => global.addEventListener(type, off, { capture: true, passive: true }));
+  }
 
   // Números enteros con separador de miles ("1.413", "52,089", "$U52.089"): cuentan desde 0 hasta su valor.
   // Los que tienen decimales o no son números quedan como están.
@@ -52,7 +121,7 @@
   }
 
   function animateStats(view) {
-    if (!view || reduced()) return;
+    if (!view || pace('stats') < 1) return;
     replayClass(view, 'st-animate', 1400);
     view.querySelectorAll('.st-charts, .st-kpis').forEach(row => {
       [...row.children].forEach((card, i) => card.style.setProperty('--st-i', i));
@@ -97,7 +166,7 @@
     return moved;
   }
 
-  const MotionPolish = { reduced, enterView, countUp, animateStats, flipCapture, flipPlay };
+  const MotionPolish = { reduced, pace, growFrom, swapIcon, spotlight, enterView, countUp, animateStats, flipCapture, flipPlay };
   global.MotionPolish = MotionPolish;
   if (typeof module !== 'undefined' && module.exports) module.exports = MotionPolish;
 })(typeof window !== 'undefined' ? window : globalThis);

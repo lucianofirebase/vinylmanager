@@ -25,7 +25,7 @@ const patterns = [
 for (const re of patterns) for (const m of all.matchAll(re)) defined.add(m[1]);
 
 // Funciones del navegador o de parámetros que se protegen a propósito (no son del proyecto).
-const EXTERNAL = new Set(['fetchFn', 'launchWebAuthFlow', 'getRedirectURL', 'aspCacheResolver', 'matchMedia', 'animate', 'preventDefault']);
+const EXTERNAL = new Set(['fetchFn', 'launchWebAuthFlow', 'getRedirectURL', 'aspCacheResolver', 'matchMedia', 'animate', 'startViewTransition', 'preventDefault']);
 
 test('ningún typeof ... === "function" apunta a una función que no existe', () => {
   const ghosts = [];

@@ -63,7 +63,7 @@ describe('movimiento sutil', () => {
 
   test('los avisos son una tarjeta fija, no texto suelto', async () => {
     const r = await ctx.page.evaluate(async () => {
-      showToast('Hola', 'success', 5000);
+      showToast('Hola', 'info', 5000);
       await new Promise(res => setTimeout(res, 400));
       const box = document.querySelector('.toast-container');
       const item = box.querySelector('.toast-item');

@@ -525,7 +525,7 @@ I18n.add('es', {
   "rate.src.useFactory": "Borrar la mía",
   "rate.noLive": "No se pudo traer la cotización del día: por ahora los precios se muestran en la moneda de cada tienda.",
   "rate.src.approx": "Aproximada: todavía no se pudo traer la del día.",
-  "settings.saved": "Ajustes y preferencias guardados con éxito",
+  "settings.savedShort": "Guardado",
   "settings.cacheFreed": "Caché liberado: {n} elementos eliminados",
   "settings.reset": "Ajustes restablecidos a sus valores predeterminados",
   "export.empty": "No hay discos en esta selección para exportar.",

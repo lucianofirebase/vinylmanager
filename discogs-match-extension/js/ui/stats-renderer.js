@@ -403,14 +403,14 @@ function calculateAndRenderStats() {
         const icon = toggleHeightBtn.querySelector('.material-symbols-outlined');
         const text = toggleHeightBtn.querySelector('.btn-toggle-text');
         if (isExpanded) {
-          if (icon) icon.textContent = 'unfold_less';
+          MotionPolish.swapIcon(icon, 'unfold_less');
           if (text) text.textContent = t('nfs.collapse');
           if (col2Card) {
             col2Card.style.height = 'auto';
             col2Card.style.maxHeight = 'none';
           }
         } else {
-          if (icon) icon.textContent = 'unfold_more';
+          MotionPolish.swapIcon(icon, 'unfold_more');
           if (text) text.textContent = t('nfs.expand');
           syncStatsColumnsHeight();
         }

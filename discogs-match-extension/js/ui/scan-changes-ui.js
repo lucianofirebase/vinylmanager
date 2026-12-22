@@ -139,8 +139,11 @@ document.addEventListener('click', (e) => {
   if (changeSeller !== undefined) { openQuickInspector(changeSeller, changeRelease, changeListing); return; }
   if (changeKind) scanChangesView = { open: scanChangesView.open === changeKind ? null : changeKind, shown: SCAN_CHANGES_FIRST };
   else scanChangesView.shown += SCAN_CHANGES_MORE;
+  const box = document.getElementById('scan-changes');
+  const before = box.offsetHeight;
   const firstNew = document.querySelectorAll('#scan-changes .scan-change').length;
   renderScanChanges();
+  MotionPolish.growFrom(box, before, 'changes');
   // Al redibujar se pierde el foco: vuelve al mismo botón, o al primero de los que se sumaron.
   const target = changeKind ? document.querySelector(`#scan-changes [data-change-kind="${changeKind}"]`) : document.querySelectorAll('#scan-changes .scan-change')[firstNew];
   if (target) target.focus({ preventScroll: true });

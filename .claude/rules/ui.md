@@ -26,3 +26,6 @@ paths:
 - Si una regla vieja de `dashboard.css` (id + `!important`) pisa un estilo nuevo, se pisa con el selector más
   acotado posible en el CSS dueño de ese componente y se deja un comentario que nombre la regla vieja. No agregar
   `!important` "por las dudas" ni repetir la misma corrección en dos archivos.
+- Movimiento (`js/ui/motion-polish.js`): `growFrom` para lo que se despliega, `swapIcon` para cambiar un ícono, `spotlight` al
+  llevar a una tienda, `pace` para que lo repetido deje de animarse. Nunca una regla `*` con `transition … !important`: anulaba
+  todas las demás transiciones.

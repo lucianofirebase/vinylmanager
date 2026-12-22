@@ -186,7 +186,7 @@
     playing = value;
     if (!bar) return;
     const btn = $('[data-pp="toggle"]');
-    btn.querySelector('.material-symbols-outlined').textContent = value ? 'pause' : 'play_arrow';
+    MotionPolish.swapIcon(btn.querySelector('.material-symbols-outlined'), value ? 'pause' : 'play_arrow');
     btn.setAttribute('aria-label', value ? t('player.pause') : t('player.play'));
     btn.setAttribute('data-i18n-aria-label', value ? 'player.pause' : 'player.play');
     markButtons();
@@ -368,7 +368,7 @@
       const on = Boolean(disc && btn.getAttribute('data-preview-release') === disc.releaseId);
       btn.classList.toggle('is-previewing', on);
       const icon = btn.querySelector('.material-symbols-outlined');
-      if (icon) icon.textContent = on && playing ? 'pause' : 'play_arrow';
+      MotionPolish.swapIcon(icon, on && playing ? 'pause' : 'play_arrow');
     });
   }
 
