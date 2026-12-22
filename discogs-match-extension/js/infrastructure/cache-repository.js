@@ -136,16 +136,39 @@ class CacheRepository {
     });
   }
 
+  // --- Fotos compactas de los dos últimos escaneos completos (js/domain/scan-changes.js): { prev, last } ---
+  _snapshotsKey(username) {
+    return `discogs_scan_snapshots_${encodeURIComponent((username || 'default').toLowerCase())}`;
+  }
+
+  getScanSnapshots(username) {
+    const key = this._snapshotsKey(username);
+    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+      return new Promise(resolve => chrome.storage.local.get([key], res => resolve((res && res[key]) || null)));
+    }
+    try { return Promise.resolve(JSON.parse(localStorage.getItem(key))); } catch (e) { return Promise.resolve(null); }
+  }
+
+  saveScanSnapshots(username, snapshots) {
+    const key = this._snapshotsKey(username);
+    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+      return new Promise(resolve => chrome.storage.local.set({ [key]: snapshots }, () => resolve(true)));
+    }
+    try { localStorage.setItem(key, JSON.stringify(snapshots)); } catch (e) {}
+    return Promise.resolve(true);
+  }
+
   clearCompletedScan(username) {
     return new Promise((resolve) => {
       const uKey = (username || 'default').toLowerCase();
       const storageKey = `discogs_completed_scan_${encodeURIComponent(uKey)}`;
       if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-        chrome.storage.local.remove([storageKey, 'discogs_completed_scan_last'], () => resolve(true));
+        chrome.storage.local.remove([storageKey, 'discogs_completed_scan_last', this._snapshotsKey(username)], () => resolve(true));
       } else {
         try {
           localStorage.removeItem(storageKey);
           localStorage.removeItem('discogs_completed_scan_last');
+          localStorage.removeItem(this._snapshotsKey(username));
         } catch (e) {}
         resolve(true);
       }

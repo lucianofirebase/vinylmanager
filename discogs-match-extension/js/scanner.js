@@ -387,7 +387,10 @@ async function readRemainingReleasePages(item, firstResult, buyerCountryVal) {
       break;
     }
   }
-  return ScanPlan.mergeReleasePages(firstResult, rest);
+  const merged = ScanPlan.mergeReleasePages(firstResult, rest);
+  // ¿Quedaron copias sin leer? (falló una página, vino vacía o el disco pasa el tope de páginas)
+  merged.partial = rest.length < pages.length || firstResult.totalWorldListings > ScanPlan.RELEASE_PAGE_SIZE * ScanPlan.MAX_RELEASE_PAGES;
+  return merged;
 }
 
 // Step 2: Scan Single Release (Utility)
@@ -462,6 +465,7 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
   let unshippableCount = 0;
   let unshippableLocations = [];
   let cachedWorldCountExact = false;
+  let cachedPartial;
   
   // Try fetching from chrome.storage.local or localStorage cache first (if user enabled cache)
   const isCacheEnabled = localStorage.getItem('use_scan_cache') !== 'false' && (!useCacheCheckbox || useCacheCheckbox.checked);
@@ -501,6 +505,7 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
           unshippableCount = cacheData.unshippableCount || 0;
           unshippableLocations = cacheData.unshippableLocations || [];
           cachedWorldCountExact = !!cacheData.worldCountExact;
+          cachedPartial = cacheData.partial;
           isFromCache = true;
         }
       }
@@ -521,7 +526,8 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
       unshippableCount: unshippableCount,
       unshippableLocations: unshippableLocations,
       isBlockedByShipping: (unshippableCount > 0 || totalWorldListings > 0) && parsedListings.length === 0,
-      worldCountExact: cachedWorldCountExact
+      worldCountExact: cachedWorldCountExact,
+      partial: cachedPartial
     };
   }
   
@@ -550,7 +556,8 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
       unshippableCount: unshippableCount,
       unshippableLocations: unshippableLocations,
       isBlockedByShipping: isBlocked,
-      worldCountExact: worldCountExact
+      worldCountExact: worldCountExact,
+      partial: !!result.partial
     };
     const cacheKey = `release_${item.id}_${buyerCountryVal}`;
     if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
@@ -569,7 +576,8 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
       unshippableCount: unshippableCount,
       unshippableLocations: unshippableLocations,
       isBlockedByShipping: isBlocked,
-      worldCountExact: worldCountExact
+      worldCountExact: worldCountExact,
+      partial: !!result.partial
     };
   } catch (e) {
     // If Discogs session is expired or requires human verification, bubble up immediately
@@ -816,6 +824,7 @@ async function finalizeScanResults() {
     state.proxyTabId = null;
   }
 
+  await rememberFinishedScan(); // antes de guardar: compara con el análisis anterior
   holdResultsBehindScanPanel();
   state.resultsOnHold = false;
   renderResults();

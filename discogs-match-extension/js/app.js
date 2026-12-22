@@ -247,6 +247,7 @@ function disconnectUserSession(showNotification = true) {
   state.wants = [];
   state.allListings = [];
   state.groupedSellers = [];
+  state.previousSnapshot = null;
   
   const repo = typeof cacheRepository !== 'undefined' ? cacheRepository : (window.cacheRepository || null);
   if (repo && typeof repo.clearCompletedScan === 'function') {
@@ -722,6 +723,8 @@ async function restoreCompletedScanIfAvailable(savedUser, savedData = null) {
         } catch (e) {}
       }
     });
+
+    await loadPreviousSnapshot();
 
     // Paso 2: reagrupar vendedores para el país del comprador y habilitar filtros.
     await advanceRestoreStep(1, () => {

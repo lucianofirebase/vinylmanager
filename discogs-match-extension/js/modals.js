@@ -787,8 +787,9 @@ async function openQuickInspector(sellerName, releaseId, listingId = null) {
 
   // 1. Look up seller and listing
   const seller = (state.groupedSellers || []).find(s => s.name === sellerName);
-  let listing = null;
-  if (seller && seller.listings) {
+  // La copia exacta que se tocó; sin número de publicación (o si ya no está), la de ese disco en la tienda.
+  let listing = (listingId && (state.allListings || []).find(l => l && l.sellerName === sellerName && String(l.listingId) === String(listingId))) || null;
+  if (!listing && seller && seller.listings) {
     listing = seller.listings.find(l => (listingId && String(l.listingId) === String(listingId)) || String(l.releaseId) === String(releaseId));
   }
   if (!listing && state.allListings) {

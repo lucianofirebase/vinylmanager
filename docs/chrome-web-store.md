@@ -56,6 +56,7 @@ Qué podés hacer
 • Inspector de cada copia: estado del disco y de la funda, comentarios del vendedor y pre-escucha.
 • Estadísticas de tu lista y comparación con una planilla de stock (Excel o CSV) que cargues vos.
 • Guardado del último análisis para retomarlo sin volver a escanear.
+• Qué cambió desde el último escaneo: copias nuevas, rebajas y discos que volvieron a conseguirse (desde 1.2.0).
 • Tema claro y oscuro.
 
 Privacidad

@@ -552,7 +552,7 @@ function buildSellerListingRowsHtml(activeListings, seller, priorityIds, searchQ
               data-tooltip="${t('row.inspectTip')}" data-tooltip-pos="top">
               ${starHtml}${formattedTitle}
             </span>
-            <span class="text-[10px] text-muted-graphite uppercase truncate mt-0.5">${escapeHTML(labelText || 'DISCOGS MARKETPLACE ITEM')}</span>
+            <span class="text-[10px] text-muted-graphite uppercase truncate mt-0.5">${escapeHTML(labelText || 'DISCOGS MARKETPLACE ITEM')}</span>${scanChangeTagHTML(list)}
           </div>
         </div>
         <div class="col-span-2 flex justify-center items-center gap-1.5 font-mono text-[10px]">
@@ -918,6 +918,8 @@ function renderResults() {
   
   // Render Smart Purchase recommendation card
   renderSmartPurchase(filtered);
+
+  renderScanChanges();
 
   animateHeaderMetrics();
   

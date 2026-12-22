@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="cart-panel.css">
   <link rel="stylesheet" href="budget.css">
   <link rel="stylesheet" href="stats.css">
+  <link rel="stylesheet" href="scan-changes.css">
   <link rel="stylesheet" href="theme-noir.css">
   <script src="js/core/quiet-console.js"></script>
   <script src="js/core/i18n.js"></script>
@@ -797,6 +798,9 @@
 
         <!-- RESULTS RUNWAY WRAPPER (Stitch Runway Editorial Spread) -->
         <div id="results-view-wrapper" class="w-full flex flex-col gap-10 mb-8" style="display: none;">
+
+          <!-- Qué cambió desde el último escaneo (js/ui/scan-changes-ui.js) -->
+          <section id="scan-changes" class="scan-changes" hidden></section>
 
           <!-- SECTION 1: CRATE OPTIMIZER / RUNWAY BENTO (High-End Editorial Consolidation) -->
           <section class="flex flex-col gap-4">
@@ -1760,6 +1764,7 @@
   <script src="js/domain/cart-orders.js"></script>
   <script src="js/domain/local-matcher.js"></script>
   <script src="js/domain/scan-plan.js"></script>
+  <script src="js/domain/scan-changes.js"></script>
   <script src="js/domain/release-tracks.js"></script>
   <script src="js/domain/wantlist-stats.js"></script>
   <script src="js/domain/wantlist-sync.js"></script>
@@ -1784,6 +1789,7 @@
   <script src="js/ui/restore-screen.js"></script>
   <script src="js/ui/discogs-connect.js"></script>
   <script src="js/ui/scan-finish.js"></script>
+  <script src="js/ui/scan-changes-ui.js"></script>
   <script src="js/ui/tip-reminder.js"></script>
 
   <!-- Backward-compatible facades and legacy handlers -->

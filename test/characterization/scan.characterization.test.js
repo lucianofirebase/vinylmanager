@@ -94,6 +94,8 @@ describe('caracterización: startMarketplaceScan', () => {
         window.showToast = (m, type) => rec.toasts.push([type, m]);
         window.startScanCrate = () => rec.radar.push('start');
         window.stopScanCrate = () => rec.radar.push('stop');
+        // Contadores sin animación (0,8 s): se compara el valor final, no uno a mitad de camino.
+        window.animateCounter = (id, from, to) => { const el = document.getElementById(id); if (el) el.textContent = I18n.formatNumber(to); };
         window.closeAllProxyTabs = () => {};
         window.saveScanSession = (i) => rec.sessions.push(i);
         window.clearScanSession = () => { rec.cleared++; };

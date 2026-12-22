@@ -163,7 +163,7 @@ function createSellerCard(seller, idx, ctx) {
                 <span class="material-symbols-outlined text-[13px] text-emerald-600 font-bold">check_circle</span>
                 <span>${t('card.directFree')}</span>
               </span>
-            ` : ''))}
+            ` : ''))}${scanChangeSellerHTML(activeListings)}
           </div>
           <span class="font-mono text-[10px] text-muted-graphite uppercase tracking-wider mt-0.5 truncate">${seller.ratingCount > 0 ? `${t('card.ratings', { n: seller.ratingCount })} • ` : ''}${seller.isDomestic ? t('card.domestic') : (seller.isEUToEU ? t('card.intraEU') : t('card.verified'))}</span>
         </div>

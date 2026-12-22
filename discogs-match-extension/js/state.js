@@ -15,6 +15,7 @@ let state = {
   groupedSellers: [],
   visibleSellers: [], // tiendas que pasan los filtros actuales (las que muestra renderResults)
   isScanning: false,
+  previousSnapshot: null, // foto del escaneo anterior: contra qué se compara "Qué cambió" (js/ui/scan-changes-ui.js)
   resultsOnHold: false, // con el panel de escaneo a la vista no se dibujan resultados: serían parciales (renderResults)
   cancelRequested: false,
   proxyTabId: null,

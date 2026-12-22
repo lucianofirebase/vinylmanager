@@ -70,6 +70,9 @@
     item.forSaleCount = effectiveWorld;
     // Si el escaneo falló, el disco queda "sin verificar" (no "agotado"); un escaneo correcto lo limpia.
     item.scanFailed = !!result.scanFailed;
+    // true: faltó leer alguna página de copias (undefined en lo guardado antes de 1.2.0). Lo usa ScanChanges.
+    if (result.partial !== undefined) item.scanPartial = result.partial;
+    else delete item.scanPartial;
 
     const stats = result.communityStats;
     if (stats) {
