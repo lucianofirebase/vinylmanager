@@ -184,7 +184,11 @@ function renderBudgetResults() {
   }
   const available = new Set(sellers.flatMap(s => s.listings.map(l => String(l.releaseId)))).size;
   budgetUI.plans = plans;
-  box.innerHTML = notesHTML + `<div class="budget-plans">${plans.map((p, i) => budgetPlanHTML(p, i, budgetUSD, available)).join('')}</div>`;
+  // La mejor, abierta; las otras, plegadas (si las tenías abiertas, siguen así al redibujar).
+  const [best, ...others] = plans.map((p, i) => budgetPlanHTML(p, i, budgetUSD, available));
+  const open = box.querySelector('.budget-others')?.open ? ' open' : '';
+  box.innerHTML = notesHTML + `<div class="budget-plans">${best}${others.length
+    ? `<details class="budget-others"${open}><summary>${t('budget.others', { n: others.length })}</summary>${others.join('')}</details>` : ''}</div>`;
   // Las tiendas a la vista necesitan su tabla de envío (al llegar, se recalcula y se redibuja). Las que están
   // detrás de "Ver las otras" se piden al abrirlas: no se consulta por cientos de tiendas que nadie mira.
   requestSellerShippingPolicies(plans.flatMap(p => p.stores.slice(0, BUDGET_STORES_SHOWN).map(s => s.seller.name)));

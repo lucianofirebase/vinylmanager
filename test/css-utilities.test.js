@@ -1,8 +1,6 @@
 /**
  * Las clases de Tailwind de layout y alineación que usa el código deben existir en el CSS cargado.
- * dashboard.css se compiló sin mirar js/, así que faltaban (p. ej. text-right: precio y envío
- * quedaban desalineados de sus títulos). utility-gaps.css las agrega: si este test falla,
- * correr `npm run build:css-gaps` y revisar el resultado.
+ * base.css se genera con las clases que usa el código: si este test falla, correr `npm run build:css`.
  */
 const { test } = require('node:test');
 const assert = require('node:assert');
@@ -30,11 +28,11 @@ const UTIL = [
 ].join('|');
 const TOKEN = new RegExp(`(?<=["'\`\\s])(${VARIANT}(?:${UTIL}))(?=["'\`\\s])`, 'g');
 
-test('las utilidades de layout usadas existen en dashboard.css o utility-gaps.css', () => {
+test('las utilidades de layout usadas existen en base.css', () => {
   const sources = [path.join(EXT, 'dashboard.html'), ...sourceFiles(path.join(EXT, 'js'))];
   const used = new Set();
   for (const f of sources) for (const m of fs.readFileSync(f, 'utf8').matchAll(TOKEN)) used.add(m[1]);
-  const css = ['dashboard.css', 'utility-gaps.css'].map(f => fs.readFileSync(path.join(EXT, f), 'utf8')).join('\n');
+  const css = fs.readFileSync(path.join(EXT, 'base.css'), 'utf8');
   const escape = cls => '.' + cls.replace(/[[\]:./]/g, ch => '\\' + ch);
   const missing = [...used].filter(cls => !css.includes(escape(cls) + ' ') && !css.includes(escape(cls) + '{') && !css.includes(escape(cls) + ':')).sort();
   assert.ok(used.size > 50, `se encontraron ${used.size} clases para revisar`);

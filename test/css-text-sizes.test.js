@@ -1,7 +1,6 @@
 /**
  * Cada clase text-[Npx] que usan dashboard.html y js/ debe existir en algún CSS cargado.
- * dashboard.css se generó sin mirar js/, así que varias faltaban y el texto heredaba 16 px
- * (ver type-scale.css). Este test evita que vuelva a pasar con clases nuevas.
+ * base.css se genera mirando dashboard.html y js/: si este test falla, correr `npm run build:css`.
  */
 const { test } = require('node:test');
 const assert = require('node:assert');
@@ -24,7 +23,7 @@ test('todas las clases text-[Npx] usadas están definidas en el CSS', () => {
   for (const f of sources) {
     for (const m of fs.readFileSync(f, 'utf8').matchAll(/\b((?:sm:|md:|lg:)?text-\[[\d.]+px\])/g)) used.add(m[1]);
   }
-  const css = ['dashboard.css', 'type-scale.css'].map(f => fs.readFileSync(path.join(EXT, f), 'utf8')).join('\n');
+  const css = fs.readFileSync(path.join(EXT, 'base.css'), 'utf8');
   const escape = cls => '.' + cls.replace(/[[\]:.]/g, ch => '\\' + ch);
   const missing = [...used].filter(cls => !css.includes(escape(cls))).sort();
   assert.ok(used.size > 10, 'se encontraron clases para revisar');

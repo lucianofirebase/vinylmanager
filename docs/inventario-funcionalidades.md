@@ -170,7 +170,7 @@ flowchart TD
 | 10.3 | Cotización: del día (automática) o a mano | Tipo de cambio usado | `infrastructure/exchange-rates.js` | ⚪ (**no comparado con el cambio real que cobra Discogs / la tarjeta**) |
 | 10.4 | Valores por defecto de filtros | Lote, estado, reputación | `ui/bindings-scan.js` | ⚪ |
 | 10.5 | Idioma español / inglés | Toda la interfaz | `core/i18n.js`, `locales/` | ⚪ |
-| 10.6 | Tema claro / oscuro (Noir) | Colores | `ui/theme-toggle.js`, `theme-noir.css` | ⚪ |
+| 10.6 | Tema claro / oscuro (Noir) | Colores | `ui/theme-toggle.js`, `tokens.css` | ⚪ |
 | 10.7 | Popup de la extensión | Estado de la cuenta y "Abrir panel" | `popup.html`, `popup.js` | ⚪ |
 | 10.8 | Versión web (GitHub Pages) | Página de instalación; la app web no puede conectar la cuenta | `index.html` | ⚪ (decisión: se usa solo la extensión) |
 

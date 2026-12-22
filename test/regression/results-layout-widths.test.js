@@ -38,7 +38,7 @@ describe('resultados en distintos anchos', () => {
       await ctx.page.waitForTimeout(150);
       const r = await ctx.page.evaluate(() => {
         const card = document.querySelector('#results-grid .seller-card');
-        const name = [...card.querySelectorAll('span')].find(s => s.children.length === 0 && /tienda\.larga\.de/i.test(s.textContent));
+        const name = card.querySelector('.shop-name');
         const tabs = document.getElementById('tab-navigation');
         return { nameWidth: name.getBoundingClientRect().width, tabsOverflow: tabs.scrollWidth - tabs.clientWidth };
       });

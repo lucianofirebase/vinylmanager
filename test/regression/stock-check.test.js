@@ -1,5 +1,5 @@
 /**
- * "¿HAY STOCK?" en "Discos sin stock directo": consulta marketplace/stats de los discos sin copias
+ * "¿Hay stock?" en "Discos sin stock directo": consulta marketplace/stats de los discos sin copias
  * o sin verificar (no los bloqueados por envío, que ya tienen copias) y marca cada fila.
  * La API se reemplaza (sin red).
  */
@@ -36,7 +36,7 @@ describe('chequeo rápido de stock', () => {
       const badge = (id) => (document.querySelector(`.not-for-sale-row[data-release-id="${id}"] .stock-check-slot`) || {}).textContent || '';
       return { label, asked, b3: badge(3), b4: badge(4), b2: badge(2), after: btn.textContent.replace(/\s+/g, ' ').trim() };
     });
-    assert.match(r.label, /¿HAY STOCK\? \(\d\)/);
+    assert.match(r.label, /¿Hay stock\? \(\d\)/);
     assert.ok(!r.asked.includes('2:USD'), 'el bloqueado por envío no se consulta');
     assert.ok(r.asked.includes('3:USD') && r.asked.includes('4:USD'));
     assert.match(r.b3, /2 en venta en el mundo · desde \S*\d/); // en la moneda de visualización
@@ -52,7 +52,7 @@ describe('chequeo rápido de stock', () => {
       const gate = new Promise(res => { release = res; });
       DiscogsMarketStats.fetchReleaseMarketStats = async () => { calls++; await gate; return { numForSale: 0, lowestPrice: null, blocked: false }; };
       const wants = [{ id: 7, title: 'x', artist: 'y' }];
-      const mk = () => { const b = document.createElement('button'); b.innerHTML = '<span data-progress-label>¿HAY STOCK?</span>'; return b; };
+      const mk = () => { const b = document.createElement('button'); b.innerHTML = '<span data-progress-label>¿Hay stock?</span>'; return b; };
       const first = runStockCheck(mk(), wants, null);
       const second = await runStockCheck(mk(), wants, null); // botón nuevo, habilitado: no debe consultar
       release();

@@ -533,7 +533,7 @@ function buildSellerListingRowsHtml(activeListings, seller, priorityIds, searchQ
       : escapeHTML(`${artistLabel} — ${titleLabel}`);
 
     listingsHtml += `
-      <div class="seller-listing-row ${rowHighlightClass} grid grid-cols-12 gap-4 items-center px-4 py-3.5 border border-hairline-light hover:border-prada-blue bg-ivory-warm/40 transition-colors cursor-pointer" data-seller="${escapeHTML(seller.name)}" data-page="${pageNumber}" style="${isHiddenStyle}">
+      <div class="seller-listing-row ${rowHighlightClass} grid grid-cols-12 gap-3 items-center px-4 py-2.5 hover:bg-ivory-warm transition-colors cursor-pointer" data-seller="${escapeHTML(seller.name)}" data-page="${pageNumber}" style="${isHiddenStyle}">
         <div class="col-span-4 flex items-center gap-3">
           <input checked="" class="h-4 w-4 border-hairline-dark text-prada-red shrink-0 focus:ring-0 cursor-pointer" type="checkbox"
             data-tooltip="${t('row.includeTip')}" data-tooltip-pos="top"/>
@@ -543,7 +543,7 @@ function buildSellerListingRowsHtml(activeListings, seller, priorityIds, searchQ
             ${imgHtml}
           </div>
           <div class="flex flex-col min-w-0 font-mono">
-            <span class="font-sans font-bold text-xs sm:text-sm tracking-tight text-pitch-black uppercase truncate hover:text-prada-red transition-colors cursor-pointer ${titleHighlightClass}"
+            <span class="font-sans font-bold text-xs sm:text-sm tracking-tight text-pitch-black shop-row__title hover:text-prada-red transition-colors cursor-pointer ${titleHighlightClass}"
               data-action="inspect" data-seller="${escapeHTML(seller.name)}" data-release-id="${list.releaseId}" data-listing-id="${list.listingId || ''}"
               data-tooltip="${t('row.inspectTip')}" data-tooltip-pos="top">
               ${starHtml}${formattedTitle}
@@ -919,6 +919,8 @@ function renderResults() {
     return;
   }
   
+  renderSortTabs(filtered);
+
   // Render Smart Purchase recommendation card
   renderSmartPurchase(filtered);
 
@@ -1047,7 +1049,6 @@ function expandSellerCard(sName) {
   const detailsDiv = document.getElementById(`details-${sName}`);
   const parentCard = document.getElementById(`seller-card-${sName}`);
   const stripIndicator = document.getElementById(`strip-indicator-${sName}`);
-  const headerStrip = document.getElementById(`header-strip-${sName}`);
   const collapseBtn = document.querySelector(`.btn-collapse[data-seller="${CSS.escape(sName)}"]`);
 
   if (detailsDiv) {
@@ -1058,7 +1059,6 @@ function expandSellerCard(sName) {
     parentCard.classList.add('is-expanded');
   }
   if (stripIndicator) stripIndicator.classList.remove('hidden');
-  if (headerStrip) headerStrip.style.backgroundColor = 'var(--prada-red-bg)';
   if (collapseBtn) {
     MotionPolish.swapIcon(collapseBtn.querySelector('.material-symbols-outlined'), 'expand_less');
   }
@@ -1072,7 +1072,6 @@ function collapseSellerCard(sName) {
   const detailsDiv = document.getElementById(`details-${sName}`);
   const parentCard = document.getElementById(`seller-card-${sName}`);
   const stripIndicator = document.getElementById(`strip-indicator-${sName}`);
-  const headerStrip = document.getElementById(`header-strip-${sName}`);
   const collapseBtn = document.querySelector(`.btn-collapse[data-seller="${CSS.escape(sName)}"]`);
 
   if (detailsDiv) {
@@ -1082,7 +1081,6 @@ function collapseSellerCard(sName) {
     parentCard.classList.remove('is-expanded');
   }
   if (stripIndicator) stripIndicator.classList.add('hidden');
-  if (headerStrip) headerStrip.style.backgroundColor = '';
   if (collapseBtn) {
     MotionPolish.swapIcon(collapseBtn.querySelector('.material-symbols-outlined'), 'expand_more');
   }

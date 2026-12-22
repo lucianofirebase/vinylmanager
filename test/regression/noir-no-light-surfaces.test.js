@@ -1,6 +1,5 @@
 /**
- * En Noir ninguna superficie grande queda con fondo claro (dashboard.css fija blancos con
- * !important que Noir tiene que pisar): panel de escaneo, menú de cuenta, pestañas de
+ * En Noir ninguna superficie grande queda con fondo claro (los botones y marcas claras son a propósito): panel de escaneo, menú de cuenta, pestañas de
  * "Discos sin stock directo", ajustes y resultados.
  */
 const { test, describe } = require('node:test');
@@ -40,11 +39,11 @@ describe('Noir sin superficies claras', () => {
         });
         await ctx.page.waitForTimeout(100);
         const light = await ctx.page.evaluate(() => {
-          const parse = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(',').map(Number); return { r: p[0], g: p[1], b: p[2], a: p[3] === undefined ? 1 : p[3] }; };
+          const parse = c => { const p = (c.match(/[\d.]+/g) || []).map((n, i) => +n * (c.startsWith('color(') && i < 3 ? 255 : 1)); if (p.length < 3) return null; return { r: p[0], g: p[1], b: p[2], a: p[3] === undefined ? 1 : p[3] }; };
           const lum = ({ r, g, b }) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
           return [...document.querySelectorAll('body *')].filter(el => {
             const rc = el.getBoundingClientRect();
-            if (rc.width < 30 || rc.height < 14 || rc.bottom < 0 || rc.top > innerHeight) return false;
+            if (rc.width < 30 || rc.height < 48 || rc.bottom < 0 || rc.top > innerHeight) return false;
             const cs = getComputedStyle(el);
             // Imágenes y gráficos (role="img", p. ej. la barra de disponibilidad de Estadísticas) usan colores de dato, no son superficies.
             if (cs.visibility === 'hidden' || +cs.opacity === 0 || el.closest('img, .scan-cover-image, [role="img"]')) return false;

@@ -61,10 +61,8 @@ function createSellerCard(seller, idx, ctx) {
   const activeShipping = calculateSellerShipping(seller, activeListings);
   const activeTotalPrice = activeSubtotal + activeShipping;
   const bundleItemShipping = activeShipping / Math.max(activeListings.length, 1);
-  const rankNumber = String(idx + 1).padStart(2, '0');
   const matchPct = ((activeListings.length / Math.max(state.wants.length, 1)) * 100).toFixed(1);
   const buyerCountryVal = resolveBuyerCountry();
-  const buyerCountryCode = buyerCountryVal.length <= 4 ? buyerCountryVal.toUpperCase() : buyerCountryVal.slice(0, 3).toUpperCase();
   const isManuallyExpanded = Boolean(state.expandedSellers && state.expandedSellers.has(seller.name));
   const isAutoExpanded = Boolean(searchQuery) || isManuallyExpanded;
 
@@ -98,7 +96,7 @@ function createSellerCard(seller, idx, ctx) {
     cardShippingBadgeClass += ' is-expanded';
   }
 
-  card.className = `seller-card ${cardShippingBadgeClass}`.trim();
+  card.className = `seller-card ${cardShippingBadgeClass}${purchasePicked.has(seller.name) ? ' is-picked' : ''}`.trim();
 
   // Generate deep-dive catalog rows
   const currentSort = state.sellerSort?.get(seller.name);
@@ -120,114 +118,53 @@ function createSellerCard(seller, idx, ctx) {
     : escapeHTML(seller.name);
 
   card.innerHTML = `
-    <!-- Linea Rossa Strip Indicator (visible when expanded) -->
-    <div class="h-1 bg-prada-red w-full ${isAutoExpanded ? '' : 'hidden'}" id="strip-indicator-${seller.name}"></div>
+    <div class="shop-strip ${isAutoExpanded ? '' : 'hidden'}" id="strip-indicator-${seller.name}"></div>
 
-    <!-- Collapsed Header Strip -->
-    <div class="px-4 sm:px-6 py-3.5 sm:py-4 flex flex-wrap items-center justify-between gap-4 transition-colors shadow-sm bg-pure-white" id="header-strip-${seller.name}" style="${isAutoExpanded ? 'background-color: var(--prada-red-bg);' : ''}">
-      <div class="seller-card-identity flex items-center gap-3 sm:gap-6 min-w-0 flex-1">
-        <span class="font-mono font-bold text-xs text-prada-red bg-prada-red-bg px-2 py-0.5 border border-prada-red/30 shrink-0 cursor-help"
-          data-tooltip="${t('card.rankTip', { rank: rankNumber })}" data-tooltip-pos="top">#${rankNumber}</span>
-        <div class="flex flex-col min-w-0">
-          <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
-            <span class="font-sans font-bold text-base uppercase tracking-tight text-pitch-black truncate max-w-[240px] sm:max-w-none">${sellerNameDisplay}</span>
-            <span class="border border-emerald-300 bg-prada-emerald-bg px-1.5 py-0.5 text-[9px] font-mono uppercase text-emerald-900 font-bold cursor-help"
-              data-tooltip="${t('card.ratingTip')}" data-tooltip-pos="top">${seller.rating}%</span>
-            <span class="font-mono text-[10px] text-prada-blue uppercase font-semibold cursor-help"
-              data-tooltip="${t('card.originTip')}" data-tooltip-pos="top">${getCountryFlag(seller.shipsFrom)} ${escapeHTML(seller.shipsFrom)}</span>
-            <span class="seller-shipping-policy-badge-wrapper inline-flex items-center" id="shipping-policy-badge-${escapeHTML(seller.name)}" aria-live="polite">
-              ${typeof buildShippingPolicyBadgeHtml === 'function' ? buildShippingPolicyBadgeHtml(resolveSellerShippingPolicy(seller, cardBuyerCountryVal), cardBuyerCountryVal) : ''}
-            </span>
-            ${isThresholdUnlocked ? `
-              <span class="inline-flex items-center gap-1 border border-emerald-500 bg-emerald-50 text-emerald-900 px-2 py-0.5 text-[9.5px] font-mono uppercase font-bold tracking-wide shadow-2xs cursor-help"
-                data-tooltip="${t('card.unlockedTip', { subtotal: formatPrice(activeSubtotal, seller.currency), threshold: formatPrice(thresholdAmount, thresholdCurrency) })}" data-tooltip-pos="top">
-                <span class="material-symbols-outlined text-[13px] text-emerald-600 font-bold">local_shipping</span>
-                <span>${t('card.unlocked', { threshold: formatPrice(thresholdAmount, thresholdCurrency) })}</span>
-              </span>
-            ` : (hasThreshold ? `
-              <span class="inline-flex items-center gap-1 border border-blue-400 bg-blue-50/90 text-blue-950 px-2 py-0.5 text-[9.5px] font-mono uppercase font-bold tracking-wide shadow-2xs cursor-help"
-                data-tooltip="${t('card.thresholdTip', { threshold: formatPrice(thresholdAmount, thresholdCurrency), remaining: formatPrice(remainingForFree, seller.currency) })}" data-tooltip-pos="top">
-                <span class="material-symbols-outlined text-[13px] text-blue-600 font-bold">local_shipping</span>
-                <span>${t('card.freeFrom', { threshold: formatPrice(thresholdAmount, thresholdCurrency) })} <span class="text-blue-700 font-normal">${t('card.remaining', { remaining: formatPrice(remainingForFree, seller.currency) })}</span></span>
-              </span>
-            ` : (isDirectFreeShipping ? `
-              <span class="inline-flex items-center gap-1 border border-emerald-400 bg-emerald-50/70 text-emerald-900 px-2 py-0.5 text-[9.5px] font-mono uppercase font-bold tracking-wide shadow-2xs cursor-help"
-                data-tooltip="${t('card.directFreeTip')}" data-tooltip-pos="top">
-                <span class="material-symbols-outlined text-[13px] text-emerald-600 font-bold">check_circle</span>
-                <span>${t('card.directFree')}</span>
-              </span>
-            ` : ''))}${scanChangeSellerHTML(activeListings)}
-          </div>
-          <span class="font-mono text-[10px] text-muted-graphite uppercase tracking-wider mt-0.5 truncate">${seller.ratingCount > 0 ? `${t('card.ratings', { n: seller.ratingCount })} • ` : ''}${seller.isDomestic ? t('card.domestic') : (seller.isEUToEU ? t('card.intraEU') : t('card.verified'))}</span>
+    <!-- Resumen de la tienda (siempre a la vista); un clic en cualquier parte libre abre sus discos -->
+    <div class="shop-head" id="header-strip-${seller.name}">
+      <div class="shop-who seller-card-identity">
+        <h3 class="shop-name truncate">${sellerNameDisplay}</h3>
+        <p class="shop-meta">
+          <span data-tooltip="${t('card.originTip')}" data-tooltip-pos="top">${getCountryFlag(seller.shipsFrom)} ${escapeHTML(seller.shipsFrom)}</span>
+          <span data-tooltip="${t('card.ratingTip')}" data-tooltip-pos="top">${seller.ratingCount > 0 ? t('shop.ratings', { n: seller.ratingCount, pct: seller.rating }) : seller.rating + '%'}</span>
+        </p>
+        <div class="shop-tags">
+          <span class="seller-shipping-policy-badge-wrapper inline-flex items-center" id="shipping-policy-badge-${escapeHTML(seller.name)}" aria-live="polite">
+            ${typeof buildShippingPolicyBadgeHtml === 'function' ? buildShippingPolicyBadgeHtml(resolveSellerShippingPolicy(seller, cardBuyerCountryVal), cardBuyerCountryVal) : ''}
+          </span>
+          ${isThresholdUnlocked ? `<span class="shop-tag is-ok" data-tooltip="${t('card.unlockedTip', { subtotal: formatPrice(activeSubtotal, seller.currency), threshold: formatPrice(thresholdAmount, thresholdCurrency) })}" data-tooltip-pos="top">${t('card.unlocked', { threshold: formatPrice(thresholdAmount, thresholdCurrency) })}</span>`
+            : hasThreshold ? `<span class="shop-tag" data-tooltip="${t('card.thresholdTip', { threshold: formatPrice(thresholdAmount, thresholdCurrency), remaining: formatPrice(remainingForFree, seller.currency) })}" data-tooltip-pos="top">${t('card.freeFrom', { threshold: formatPrice(thresholdAmount, thresholdCurrency) })} ${t('card.remaining', { remaining: formatPrice(remainingForFree, seller.currency) })}</span>`
+            : isDirectFreeShipping ? `<span class="shop-tag is-ok" data-tooltip="${t('card.directFreeTip')}" data-tooltip-pos="top">${t('card.directFree')}</span>` : ''}${scanChangeSellerHTML(activeListings)}
         </div>
       </div>
-      <!-- Architectural Commercial Metrics Pod -->
-      <div class="metrics-pod flex items-center divide-x divide-hairline-light border border-hairline-light bg-ivory-warm/50 px-2 py-2 font-mono shadow-2xs">
-        <div class="px-3 sm:px-5 text-right cursor-help"
-          data-tooltip="${t('card.matchesTip', { pct: matchPct })}" data-tooltip-pos="top">
-          <span class="text-[9px] text-muted-graphite uppercase tracking-widest block font-semibold mb-1">${t('card.matches')}</span>
-          <span class="font-bold text-prada-red text-xs sm:text-[13px] whitespace-nowrap block">
-            ${t('card.matchesOf', { n: activeListings.length, total: state.wants.length })} <span class="text-muted-graphite font-normal text-[10px]">(${matchPct}%)</span>
-          </span>
-        </div>
-        <div class="px-3 sm:px-5 text-right cursor-help"
-          data-tooltip="${t('card.subtotalTip')}" data-tooltip-pos="top">
-          <span class="text-[9px] text-muted-graphite uppercase tracking-widest block font-semibold mb-1">${t('card.subtotal')}</span>
-          <span class="font-bold text-pitch-black text-xs sm:text-[13px] whitespace-nowrap block">
-            ${formatPrice(activeSubtotal, seller.currency)}
-          </span>
-        </div>
-        <div class="px-3 sm:px-5 text-right cursor-help"
-          data-tooltip="${isThresholdUnlocked ? t('card.shipUnlockedTip') : (hasThreshold ? t('card.shipThresholdTip', { remaining: formatPrice(remainingForFree, seller.currency) }) : t('card.shipEstTip', { country: escapeHTML(shippingCountryLabel(buyerCountryVal)) }))}" data-tooltip-pos="top">
-          <span class="text-[9px] text-muted-graphite uppercase tracking-widest block font-semibold mb-1">${t('card.shipTo', { code: escapeHTML(buyerCountryCode) })}</span>
-          ${activeShipping === 0 ? `
-            <span class="font-bold text-emerald-700 text-xs sm:text-[13px] whitespace-nowrap block flex items-center justify-end gap-1">
-              <span class="text-[9px] bg-emerald-100 text-emerald-800 px-1 py-0.5 border border-emerald-300 font-mono font-bold">${t('card.free')}</span>
-              $0.00
-            </span>
-          ` : `
-            <span class="font-bold text-prada-blue text-xs sm:text-[13px] whitespace-nowrap block">
-              ${formatPrice(activeShipping, seller.currency)}${sellerShippingWarning}
-            </span>
-            ${shippingNoteHTML(seller, activeListings)}
-            ${cartOrderLineHTML(seller, activeListings)}
-            ${hasThreshold ? `
-              <span class="text-[8.5px] text-blue-700 font-mono font-bold block mt-0.5">${t('card.freeFromShort', { threshold: formatPrice(thresholdAmount, thresholdCurrency) })}</span>
-            ` : ''}
-          `}
-        </div>
-        <div class="pl-3 sm:pl-5 pr-3 sm:pr-4 text-right min-w-[105px] sm:min-w-[125px] bg-pure-white/90 py-1 border-l border-hairline-light cursor-help"
-          data-tooltip="${t('card.totalTip')}" data-tooltip-pos="top">
-          <span class="text-[9px] text-muted-graphite uppercase tracking-widest block font-semibold mb-1">${t('card.total')}</span>
-          <span class="font-bold text-sm sm:text-base tracking-tight text-pitch-black whitespace-nowrap block">
-            ${formatPrice(activeTotalPrice, seller.currency)}
-          </span>
-        </div>
+      <div class="shop-cost" data-tooltip="${t('card.totalTip')}" data-tooltip-pos="top">
+        <strong>${formatPrice(activeTotalPrice, seller.currency)}</strong>
+        <span>${t('shop.perRecord', { amount: formatPrice(activeTotalPrice / Math.max(activeListings.length, 1), seller.currency) })}</span>
       </div>
-      <div class="flex items-center gap-2 font-mono">
-        <button type="button" class="btn-rescan-seller w-8 h-8 border border-hairline-light hover:border-pitch-black flex items-center justify-center text-pitch-black transition-colors cursor-pointer disabled:opacity-50" data-seller-name="${escapeHTML(seller.name)}" aria-label="${t('card.rescanAria')}"
-          data-tooltip="${t('card.rescanTip')}" data-tooltip-pos="top">
-          <span class="material-symbols-outlined text-[16px] pointer-events-none">refresh</span>
-        </button>
+      <div class="shop-have" data-tooltip="${t('card.matchesTip', { pct: matchPct })}" data-tooltip-pos="top">${wantsBarHTML(activeListings)}</div>
+      <div class="metrics-pod shop-split">
+        <span data-tooltip="${t('card.subtotalTip')}" data-tooltip-pos="top">${t('shop.records', { amount: `<b>${formatPrice(activeSubtotal, seller.currency)}</b>` })}</span>
+        <span data-tooltip="${isThresholdUnlocked ? t('card.shipUnlockedTip') : (hasThreshold ? t('card.shipThresholdTip', { remaining: formatPrice(remainingForFree, seller.currency) }) : t('card.shipEstTip', { country: escapeHTML(shippingCountryLabel(buyerCountryVal)) }))}" data-tooltip-pos="top">${t('shop.shippingTo', { country: escapeHTML(shippingCountryLabel(buyerCountryVal)) })} <b>${activeShipping === 0 ? t('card.free') : formatPrice(activeShipping, seller.currency)}</b></span>
+        ${activeShipping === 0 ? '' : `${sellerShippingWarning}${shippingNoteHTML(seller, activeListings)}${cartOrderLineHTML(seller, activeListings)}`}
+      </div>
+      <div class="shop-acts">
+        ${pickButtonHTML(seller.name)}
         ${cartButtonHTML(activeListings, seller.name, 'icon')}
-        <a class="border border-hairline-light hover:border-prada-blue px-4 py-2 text-[10px] uppercase tracking-widest text-pitch-black hover:text-prada-blue transition-colors flex items-center gap-1 font-semibold cursor-pointer" href="https://www.discogs.com/seller/${encodeURIComponent(seller.name)}/mywants" target="_blank" rel="noreferrer"
-          data-tooltip="${t('card.discogsTip')}" data-tooltip-pos="top">
-          <span>DISCOGS</span>
-          <span class="material-symbols-outlined text-[13px]">open_in_new</span>
-        </a>
-        <button aria-label="${t('card.expand')}" class="btn-collapse w-8 h-8 border border-hairline-light hover:border-pitch-black flex items-center justify-center text-pitch-black transition-colors cursor-pointer" data-seller="${seller.name}" type="button"
-          data-tooltip="${t('card.expandTip')}" data-tooltip-pos="top">
-          <span class="material-symbols-outlined text-[16px] pointer-events-none">${isAutoExpanded ? 'expand_less' : 'expand_more'}</span>
-        </button>
+        <a class="shop-act" href="https://www.discogs.com/seller/${encodeURIComponent(seller.name)}/mywants" target="_blank" rel="noreferrer" aria-label="${t('smart.openShopAria', { seller: escapeHTML(seller.name) })}"
+          data-tooltip="${t('card.discogsTip')}" data-tooltip-pos="top"><span class="material-symbols-outlined pointer-events-none">open_in_new</span></a>
+        <button type="button" class="btn-rescan-seller shop-act" data-seller-name="${escapeHTML(seller.name)}" aria-label="${t('card.rescanAria')}"
+          data-tooltip="${t('card.rescanTip')}" data-tooltip-pos="top"><span class="material-symbols-outlined pointer-events-none">refresh</span></button>
+        <button type="button" class="btn-collapse shop-act" aria-label="${t('card.expand')}" data-seller="${seller.name}"
+          data-tooltip="${t('card.expandTip')}" data-tooltip-pos="top"><span class="material-symbols-outlined pointer-events-none">${isAutoExpanded ? 'expand_less' : 'expand_more'}</span></button>
       </div>
     </div>
-    
+
     <!-- Expanded Inventory Details Panel with Horizontal Scroller for Mobile Safety -->
     <div class="listings-details border-t border-hairline-dark bg-pure-white flex flex-col" id="details-${seller.name}" style="${isAutoExpanded ? 'display: flex;' : 'display: none;'}">
-      <div class="overflow-x-auto overflow-y-hidden w-full">
-        <div class="min-w-[620px]">
+      <div class="w-full">
+        <div class="shop-rows">
           <!-- Table Header -->
-          <div class="grid grid-cols-12 gap-4 px-4 py-2 bg-ivory-warm border-b border-hairline-light font-mono text-[9px] uppercase tracking-widest text-muted-graphite font-bold select-none">
+          <div class="shop-rows__head grid grid-cols-12 gap-3 px-4 py-2 border-b border-hairline-light text-[10px] text-muted-graphite font-bold select-none">
             <button type="button" class="btn-sort-col col-span-4 flex items-center gap-1.5 text-left hover:text-pitch-black transition-colors cursor-pointer ${currentSort?.col === 'title' ? 'text-prada-red font-extrabold' : 'text-muted-graphite'}" data-seller="${escapeHTML(seller.name)}" data-col="title" title="${t('card.sortTitle')}" data-tooltip="${t('card.sortTitleTip')}" data-tooltip-pos="top">
               <span>${t('card.colRecord')}</span>
               <span class="sort-icon font-mono text-[10px] ${currentSort?.col === 'title' ? 'text-prada-red font-bold' : 'text-muted-graphite/50 font-normal'}">${currentSort?.col === 'title' ? (currentSort.dir === 'asc' ? '↑' : '↓') : '↕'}</span>

@@ -22,18 +22,18 @@ describe('compra inteligente con filtro de estado', () => {
       filterMinCondition.value = 'M';
       switchTab('sellers');
       renderResults();
-      const btn = [...document.querySelectorAll('#smart-purchase-card span')].find(s => /VER SUS \d+ DISCOS/.test(s.textContent));
+      const btn = [...document.querySelectorAll('#smart-purchase-card button')].find(s => /Ver sus \d+ discos/.test(s.textContent));
       const card = document.querySelector('.seller-card');
       return {
         tarjetas: document.querySelectorAll('#smart-purchase-card .smart-purchase-option').length,
         lote: btn && btn.textContent.trim(),
-        tarjeta: card && card.textContent.replace(/\s+/g, ' ').match(/COINCIDENCIAS (\d+) DE 5/)[1],
+        tarjeta: card && card.textContent.replace(/\s+/g, ' ').match(/(\d+) de tus 5 discos/)[1],
         originalIntacto: state.groupedSellers[0].listings.length,
         nota: document.querySelector('#smart-purchase-card .smart-purchase-filtered-note').textContent.trim()
       };
     });
     assert.strictEqual(r.tarjetas, 1, 'una sola tienda: mayor catálogo y más barata a la vez, una tarjeta');
-    assert.strictEqual(r.lote, 'VER SUS 2 DISCOS');
+    assert.strictEqual(r.lote, 'Ver sus 2 discos');
     assert.strictEqual(r.tarjeta, '2');
     assert.strictEqual(r.originalIntacto, 5);
     assert.strictEqual(r.nota, 'Vende 5 · 2 pasan tus filtros');
@@ -58,7 +58,7 @@ describe('compra inteligente con filtro de estado', () => {
       };
     });
     assert.deepStrictEqual(r.tiendas, ['grande', 'barata']);
-    assert.match(r.ahorro[0], /^savings Ahorrás .+ de envío comprando los 5 discos juntos\.≈ estimado$/);
+    assert.match(r.ahorro[0], /^Ahorrás .+ de envío comprando los 5 discos juntos\.≈ estimado$/);
     assert.doesNotMatch(r.texto, /AHORRO EN FLETE|-\s*€|EXAMINAR LOTE/);
   });
 });

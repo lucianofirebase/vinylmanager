@@ -23,11 +23,11 @@
   width: 200px;
   height: 200px;
   margin: -100px 0 0 -100px;
-  background-color: #1a1a1a;
+  background-color: var(--top);
   background-size: cover;
   background-position: center;
   border: 2px solid var(--hairline-dark);
-  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.15);
+  
 }
 
 /* Analizados: se van a la izquierda, inclinados como discos en una batea, y se apagan de a poco. */
@@ -46,7 +46,7 @@
 
 /* Los que faltan: fundas a la derecha, inclinadas hacia el otro lado. */
 .scan-crate-card.is-next {
-  background: linear-gradient(135deg, #2b2b2b 0%, #161616 100%);
+  background: var(--top-raise);
   transform: translateX(calc(150px + var(--slot) * 28px)) rotateY(-42deg) scale(0.86);
   opacity: calc(0.85 - var(--slot) * 0.2);
   z-index: calc(9 - var(--slot));

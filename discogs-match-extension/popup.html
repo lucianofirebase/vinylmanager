@@ -6,40 +6,23 @@
   <meta name="referrer" content="no-referrer">
   <title>Discogs Matcher Pro</title>
   <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="popup.css">
-  <!-- Mismo tema claro/oscuro que el dashboard: los colores de Noir salen de theme-noir.css -->
-  <link rel="stylesheet" href="theme-noir.css">
+
   <script src="js/ui/theme-toggle.js"></script>
 </head>
 <body>
   <div class="popup-container">
-    <!-- Signature Prada Linea Rossa Accent Stripe -->
-    <div class="brand-top-stripe"></div>
-
-    <!-- Header / Brand Runway -->
     <header class="popup-header">
-      <div class="brand-group">
-        <!-- Prada Linea Rossa Inspired Geometric Badge -->
-        <div class="brand-badge">
-          <div class="badge-red-strip"></div>
-          D
-        </div>
-        <div class="brand-titles">
-          <div class="brand-main">
-            <span class="brand-text">DISCOGS MATCHER</span>
-            <span class="brand-red-dash"></span>
-          </div>
-          <span class="brand-sub" data-i18n="p.crate_digging_inteligente">TU LISTA DE DESEOS, TIENDA POR TIENDA</span>
-        </div>
-      </div>
-      <span class="version-tag" id="popup-version"></span>
+      <div class="brand-main"><span class="brand-text">Discogs Matcher</span><span class="version-tag" id="popup-version"></span></div>
+      <span class="brand-sub" data-i18n="p.crate_digging_inteligente">Tu lista de deseos, tienda por tienda</span>
     </header>
 
     <!-- Session Status Bar -->
     <div class="session-strip" id="session-strip" title="Estado de cuenta de Discogs" data-i18n-title="p.estado_de_cuenta_de_discogs">
       <div class="session-status">
         <span class="status-pulse-dot" id="popup-status-dot"></span>
-        <span class="status-label" id="popup-status-label" data-i18n="p.sincronizado">SINCRONIZADO</span>
+        <span class="status-label" id="popup-status-label" data-i18n="p.sincronizado">Sincronizado</span>
       </div>
       <div class="session-user" id="popup-user-display" title="Estado de cuenta de Discogs" data-i18n-title="p.estado_de_cuenta_de_discogs">
         <span class="material-symbols-outlined icon-user">account_circle</span>
@@ -47,19 +30,17 @@
       </div>
     </div>
 
-    <!-- Architectural Feature Highlights -->
+    <!-- Qué hace -->
     <div class="feature-receipt">
       <div class="feature-item">
-        <div class="feature-index">01</div>
         <div class="feature-copy">
-          <strong data-i18n="p.consolidacion_de_envios">ENVÍOS COMBINADOS</strong>
+          <strong data-i18n="p.consolidacion_de_envios">Envíos combinados</strong>
           <p data-i18n="p.agrupa_compras_para_maximizar_discos">Agrupa compras para maximizar discos por tienda y minimizar fletes internacionales.</p>
         </div>
       </div>
       <div class="feature-item">
-        <div class="feature-index">02</div>
         <div class="feature-copy">
-          <strong data-i18n="p.cruce_local_drive">DISQUERÍAS LOCALES</strong>
+          <strong data-i18n="p.cruce_local_drive">Disquerías locales</strong>
           <p data-i18n="p.compara_tu_wantlist_con_planillas">Compara tu lista de deseos con las planillas de stock de disquerías locales.</p>
         </div>
       </div>
@@ -68,15 +49,11 @@
     <!-- Main Workflow Actions -->
     <div class="actions-group">
       <button id="open-dashboard-btn" class="btn-primary" type="button">
-        <span class="material-symbols-outlined icon-btn">terminal</span>
-        <span data-i18n="p.abrir_dashboard_pro">ABRIR LA APP</span>
-        <span class="btn-arrow">→</span>
+        <span data-i18n="p.abrir_dashboard_pro">Abrir la app</span>
       </button>
     </div>
 
-    <!-- Archival Monogram Footer -->
-    <footer class="popup-footer">
-      <span>MONTEVIDEO / DETROIT</span>
+        <footer class="popup-footer">
       <a id="tip-link" class="popup-tip" href="https://link.mercadopago.com.uy/euforiacds" target="_blank" rel="noopener noreferrer" title="Propina voluntaria por Mercado Pago. La app es gratis y funciona igual." data-i18n="h.tip" data-i18n-title="h.tip_detalle">Invitame un vinilo</a>
     </footer>
   </div>

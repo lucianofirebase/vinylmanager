@@ -243,42 +243,6 @@ function motionRevealSavings(elementId) {
 }
 
 // ─────────────────────────────────────────────
-// 14. TAB SLIDING INDICATOR
-// ─────────────────────────────────────────────
-
-let tabIndicatorEl = null;
-
-function initTabIndicator() {
-  const tabNav = document.getElementById('tab-navigation');
-  if (!tabNav) return;
-
-  tabIndicatorEl = document.createElement('div');
-  tabIndicatorEl.className = 'tab-indicator no-transition';
-  tabNav.style.position = 'relative';
-  tabNav.appendChild(tabIndicatorEl);
-
-  // Position it on the active tab
-  const activeTab = tabNav.querySelector('[style*="border-b-2"]') || tabNav.querySelector('button');
-  if (activeTab) {
-    motionMoveTabIndicator(activeTab);
-    // Remove no-transition after first paint
-    requestAnimationFrame(() => tabIndicatorEl.classList.remove('no-transition'));
-  }
-}
-
-function motionMoveTabIndicator(tabButtonEl) {
-  if (!tabIndicatorEl || !tabButtonEl) return;
-  const tabNav = document.getElementById('tab-navigation');
-  if (!tabNav) return;
-
-  const tabRect = tabButtonEl.getBoundingClientRect();
-  const navRect = tabNav.getBoundingClientRect();
-
-  tabIndicatorEl.style.left  = `${tabRect.left - navRect.left}px`;
-  tabIndicatorEl.style.width = `${tabRect.width}px`;
-}
-
-// ─────────────────────────────────────────────
 // 15. INIT — wire up everything
 // ─────────────────────────────────────────────
 
@@ -295,14 +259,7 @@ function initMotionSystem() {
     if (el) el.classList.add('scroll-reveal');
   });
 
-  // Tab indicator
-  initTabIndicator();
 
-  // Wire tab clicks to indicator
-  const tabBtns = document.querySelectorAll('#tab-navigation button');
-  tabBtns.forEach((btn) => {
-    btn.addEventListener('click', () => motionMoveTabIndicator(btn));
-  });
 
   // Sticky bottom bar entrance
   const stickyBar = document.querySelector('.sticky.bottom-4');
@@ -343,8 +300,6 @@ window.Motion = {
   animateMetrics:  motionAnimateMetrics,
   revealSavings:   motionRevealSavings,
   patchStarCards:  motionPatchStarCards,
-  initTabIndicator:initTabIndicator,
-  moveTabIndicator:motionMoveTabIndicator,
   init:            initMotionSystem,
 };
 

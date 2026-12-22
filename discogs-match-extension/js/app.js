@@ -526,35 +526,12 @@ function switchTab(tabName, pushHistory = false) {
     { name: 'stats', el: tabBtnStats }
   ];
 
-  let activeBtnEl = null;
-
   buttons.forEach(({ name, el }) => {
     if (!el) return;
-    const isActive = tabName === name;
-    el.classList.toggle('active', isActive);
-    if (isActive) {
-      activeBtnEl = el;
-      el.className = 'bg-prada-blue-night text-pure-white px-4 py-1.5 font-semibold border-b-2 border-prada-red tracking-wider cursor-pointer';
-    } else {
-      el.className = 'px-4 py-1.5 text-muted-graphite hover:text-pitch-black hover:border-hairline-dark border border-transparent transition-all font-medium cursor-pointer';
-    }
+    el.classList.toggle('active', tabName === name);
   });
 
-  if (btnBackToWants) {
-    btnBackToWants.className = 'px-4 py-2 text-muted-graphite hover:text-pitch-black hover:border-hairline-dark border border-transparent transition-all font-semibold cursor-pointer';
-    btnBackToWants.classList.remove('active');
-  }
-
-  // Update animated motion indicator position immediately
-  if (activeBtnEl) {
-    requestAnimationFrame(() => {
-      if (typeof motionMoveTabIndicator === 'function') {
-        motionMoveTabIndicator(activeBtnEl);
-      } else if (window.Motion && typeof window.Motion.moveTabIndicator === 'function') {
-        window.Motion.moveTabIndicator(activeBtnEl);
-      }
-    });
-  }
+  if (btnBackToWants) btnBackToWants.classList.remove('active');
 
   if (resultsGrid) {
     resultsGrid.style.display = tabName === 'sellers' ? 'flex' : 'none';

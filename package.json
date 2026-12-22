@@ -9,7 +9,7 @@
     "smoke": "node --test \"test/smoke/*.test.js\"",
     "check:globals": "node tools/check-globals.js",
     "check:syntax": "node tools/check-syntax.js",
-    "build:css-gaps": "node tools/build-utility-gaps.js",
+    "build:css": "node tools/build-base-css.js",
     "snapshots:update": "node -e \"process.env.UPDATE_SNAPSHOTS='1'; require('child_process').execSync('node --test test/characterization/*.test.js', {stdio:'inherit', env: process.env})\""
   },
   "devDependencies": {

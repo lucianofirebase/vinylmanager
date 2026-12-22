@@ -1,0 +1,104 @@
+/* tokens.css — Colores, letra y formas del diseño nuevo. Los usan base.css (generado), los CSS propios y el popup.
+   Los nombres vienen del diseño anterior (el código los usa por nombre en cientos de lugares); acá se decide qué
+   color es cada uno: --prada-red es el color de acción (verde), --pitch-black la tinta, --bone el fondo. */
+:root {
+  --font-read: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --bone: #e9eff4;
+  --pure-white: #ffffff;
+  --ivory-warm: #f3f7fa;
+  --surface-low: #edf3f7;
+  --surface-mid: #dde7ee;
+  --pitch-black: #0d2b36;
+  --muted-graphite: #4a626c;
+  --soft-stone: #5f7680;
+  --hairline-light: #d3dee4;
+  --hairline-subtle: #e2eaef;
+  --hairline-dark: #b7c7d0;
+
+  --prada-red: #00755e;
+  --prada-red-dark: #005c4a;
+  --prada-red-bg: #e2f3ee;
+  --prada-emerald: #00755e;
+  --prada-emerald-bg: #e2f3ee;
+  --prada-blue: #1b5b73;
+  --prada-cerulean: #1b5b73;
+  --prada-blue-night: #0d2b36;
+  --prada-ochre: #7a5a00;
+  --prada-ochre-bg: #fff4c7;
+
+  /* Papeles que no existían antes */
+  --sun: #ffdb4d;
+  --sun-ink: #0d2b36;
+  --top: #0d2b36;
+  --top-raise: #1f4351;
+  --top-line: #41606d;
+  --top-ink: #ffffff;
+  --top-muted: #c3d4dc;
+  --danger: #b3261e;
+  --danger-bg: #fdecea;
+
+  --ok-tint: #e2f3ee; --ok-line: #9fd3c5; --ok-mid: #00755e; --ok-ink: #005c4a;
+  --info-tint: #e4eff5; --info-line: #a9c9d8; --info-mid: #1b5b73; --info-ink: #154a5e;
+  --warn-tint: #fff4c7; --warn-line: #ecc94b; --warn-mid: #9a6b00; --warn-ink: #654700;
+  --bad-tint: #fdecea; --bad-line: #efb5b0; --bad-mid: #b3261e; --bad-ink: #8c1d17;
+  --plain-tint: #edf3f7; --plain-line: #9db0ba; --plain-mid: #5f7680; --plain-ink: #33505c;
+
+  --header-h: 116px; /* barra + pestañas: hasta dónde baja lo que queda fijo */
+  --r-sm: 6px;
+  --r: 8px;
+  --r-lg: 14px;
+  --shadow-pop: 0 12px 32px rgba(13, 43, 54, 0.18);
+  color-scheme: light;
+}
+
+html[data-theme="noir"] {
+  --bone: #0a1e27;
+  --pure-white: #112e3a;
+  --ivory-warm: #163845;
+  --surface-low: #1a3f4d;
+  --surface-mid: #234b5a;
+  --pitch-black: #eaf2f5;
+  --muted-graphite: #a9bfc8;
+  --soft-stone: #93abb5;
+  --hairline-light: #264d5b;
+  --hairline-subtle: #1f4351;
+  --hairline-dark: #3c6473;
+
+  --prada-red: #5fd0ad;
+  --prada-red-dark: #86e0c5;
+  --prada-red-bg: #143f40;
+  --prada-emerald: #5fd0ad;
+  --prada-emerald-bg: #143f40;
+  --prada-blue: #92cbe0;
+  --prada-cerulean: #92cbe0;
+  --prada-blue-night: #cfe4ec;
+  --prada-ochre: #ffdb4d;
+  --prada-ochre-bg: #3a3a1c;
+
+  --top: #06161d;
+  --top-raise: #16353f;
+  --top-line: #31535f;
+  --danger: #ff9a91;
+  --danger-bg: #44231f;
+
+  --ok-tint: #143f40; --ok-line: #2f7265; --ok-mid: #5fd0ad; --ok-ink: #8fe3ca;
+  --info-tint: #18404f; --info-line: #3b7087; --info-mid: #92cbe0; --info-ink: #b4dcea;
+  --warn-tint: #3a3a1c; --warn-line: #857328; --warn-mid: #f0c84a; --warn-ink: #ffe27a;
+  --bad-tint: #44231f; --bad-line: #8c4840; --bad-mid: #ff9a91; --bad-ink: #ffb8b1;
+  --plain-tint: #1a3f4d; --plain-line: #4d7180; --plain-mid: #93abb5; --plain-ink: #c5d6dd;
+  --shadow-pop: 0 14px 36px rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
+
+/* Nombres genéricos que usan motion.css y algunos componentes. */
+:root, html[data-theme="noir"] {
+  --background: var(--bone); --on-background: var(--pitch-black);
+  --surface: var(--pure-white); --on-surface: var(--pitch-black);
+  --surface-container-lowest: var(--pure-white); --surface-container-low: var(--ivory-warm);
+  --surface-container: var(--surface-low); --surface-container-high: var(--surface-mid); --surface-container-highest: var(--hairline-light);
+  --primary: var(--prada-red); --primary-container: var(--prada-red-bg); --on-primary: var(--pure-white);
+  --tertiary: var(--muted-graphite); --outline: var(--hairline-dark); --outline-variant: var(--hairline-light);
+  --color-green: var(--prada-emerald); --color-amber: var(--prada-ochre); --color-purple: var(--prada-blue); --color-purple-dark: var(--prada-blue-night);
+  --text-main: var(--pitch-black); --text-muted: var(--muted-graphite);
+}

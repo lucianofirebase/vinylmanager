@@ -38,9 +38,9 @@ describe('reescanear solo los discos sin stock directo', () => {
       const zeroTab = document.querySelector('.not-for-sale-tab-btn[data-filter="zero"]').textContent.replace(/\s+/g, ' ').trim();
       return { label, calls, zeroTab, keptListings: state.allListings.map(l => l.releaseId) };
     });
-    assert.match(r.label, /REESCANEAR \(1\)/);
+    assert.match(r.label, /Reescanear \(1\)/);
     assert.deepStrictEqual(r.calls, [{ id: 2, forceLive: true }]);
-    assert.match(r.zeroTab, /AGOTADOS MUNDIALMENTE \(1\)/);
+    assert.match(r.zeroTab, /Agotados mundialmente \(1\)/);
     assert.deepStrictEqual(r.keptListings, [1]);
   });
 
@@ -106,7 +106,7 @@ describe('reescanear solo los discos sin stock directo', () => {
     });
     assert.deepStrictEqual(r.visible, ['vinylhaus']);
     assert.deepStrictEqual(r.calls, [{ id: 1, forceLive: true }, { id: 2, forceLive: true }]);
-    assert.match(r.label, /ACTUALIZAR ESTAS TIENDAS$/);
+    assert.match(r.label, /Actualizar estas tiendas$/);
     assert.strictEqual(r.disabled, false);
   });
 });

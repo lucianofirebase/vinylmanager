@@ -20,13 +20,14 @@ function renderSmartPurchase(filteredSellers) {
   if (candidates) requestSellerShippingPolicies([candidates.sellerA, candidates.sellerB].filter(Boolean).map(c => c.seller.name));
   // "¿Cuánto querés gastar?": las compras que entran en el presupuesto, con las mismas tiendas y discos.
   updateBudgetPlanner(candidates ? visibleSellers : [], targetReleases);
+  updatePurchasePanel();
   if (!candidates) {
     smartPurchaseCard.style.display = 'none';
     return;
   }
 
   const bentoGridHtml = buildSmartPurchaseHtml(candidates);
-  smartPurchaseCard.className = 'smart-purchase-card w-full mb-8';
+  smartPurchaseCard.className = 'smart-purchase-card w-full';
   smartPurchaseCard.innerHTML = bentoGridHtml;
 
   smartPurchaseCard.style.display = 'block';

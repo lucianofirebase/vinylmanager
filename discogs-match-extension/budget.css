@@ -1,129 +1,71 @@
-/* budget.css — Presupuesto en "Dónde te conviene comprar" (js/ui/budget-planner-ui.js).
-   Arriba: "¿Cuánto querés gastar?" con el monto, y los selectores "Priorizar" y "Tiendas". Debajo: hasta 3
-   compras que entran, cada una con una barra de cuánto del presupuesto usa y sus tiendas (portadas + Al carrito).
-   Colores en variables --bp-* (Noir las reasigna en theme-noir.css). Las portadas usan la galería de
-   smart-purchase-renderer.js, con sus clases de Tailwind. */
-
-.budget-planner {
-  --bp-bg: var(--ivory-warm, #f7f4ec);
-  --bp-card: var(--pure-white, #fff);
-  --bp-ink: var(--pitch-black, #111);
-  --bp-muted: var(--muted-graphite, #666);
-  --bp-line: var(--hairline-dark, #1a1a1a);
-  --bp-soft-line: var(--hairline-light, #ddd);
-  --bp-surface: var(--surface-low, #f3f2ee);
-  --bp-accent: var(--prada-emerald, #1f7a4d);
-  --bp-accent-bg: var(--prada-emerald-bg, #e8f4ee);
-  --bp-warn: var(--prada-ochre, #b8862b);
-  --bp-solid: var(--bp-ink);       /* fondo de lo elegido y de los botones llenos */
-  --bp-on-solid: var(--bp-card);
-  color: var(--bp-ink);
-  background: var(--bp-bg);
-  border: 2px solid var(--bp-line);
-  padding: 18px 20px;
-  margin-bottom: 24px;
-  font-family: var(--font-read);
-}
+/* budget.css — "¿Cuánto querés gastar?" en la columna de la compra (js/ui/budget-planner-ui.js): monto, qué priorizar
+   y cuántas tiendas; debajo, la mejor compra que entra y las otras dos plegadas. */
+.budget-planner { font-family: var(--font-read); color: var(--pitch-black); }
 .budget-planner[hidden] { display: none; }
 
-/* ── Barra: monto y selectores ── */
-.budget-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 28px; }
-.budget-bar__field { display: flex; flex-direction: column; gap: 6px; flex: 1 1 280px; min-width: 0; cursor: text; }
-.budget-bar__label { font-size: 17px; font-weight: 800; letter-spacing: -0.01em; }
-.budget-bar__input {
-  display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 8px 0 14px;
-  background: var(--bp-card); border: 2px solid var(--bp-line);
-  transition: box-shadow 0.15s ease;
-}
-.budget-bar__input:focus-within { box-shadow: 4px 4px 0 var(--bp-accent); }
-.budget-bar__currency { font: 700 20px/1 "JetBrains Mono", monospace; color: var(--bp-muted); }
-.budget-bar__input input {
-  flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--bp-ink);
-  font: 700 26px/1 "JetBrains Mono", monospace; letter-spacing: -0.02em;
-}
-.budget-bar__input input::placeholder { color: var(--bp-muted); opacity: 0.45; }
-.budget-bar__clear {
-  width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;
-  border: 1px solid transparent; background: none; color: var(--bp-muted); cursor: pointer;
-}
-.budget-bar__clear:hover { border-color: var(--bp-line); color: var(--bp-ink); }
-.budget-bar__clear .material-symbols-outlined { font-size: 18px; }
+.budget-bar { display: flex; flex-direction: column; gap: 14px; }
+.budget-bar__field { display: flex; flex-direction: column; gap: 6px; cursor: text; }
+.budget-bar__label, .budget-seg__title { font-size: 14px; font-weight: 600; }
+.budget-bar__input { display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 8px 0 14px; background: var(--surface-low); border-radius: var(--r); }
+.budget-bar__input:focus-within { outline: 3px solid var(--prada-red); }
+.budget-bar__currency { font-size: 20px; font-weight: 600; color: var(--muted-graphite); }
+.budget-bar__input input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: inherit; font-size: 24px; font-weight: 700; }
+.budget-bar__input input::placeholder { color: var(--soft-stone); font-weight: 500; }
+.budget-bar__clear { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; color: var(--muted-graphite); cursor: pointer; }
+.budget-bar__clear[hidden] { display: none; }
+.budget-bar__clear:hover { background: var(--surface-mid); }
+.budget-bar__clear .material-symbols-outlined { font-size: 19px; }
 
 .budget-seg { display: flex; flex-direction: column; gap: 6px; }
-.budget-seg__title {
-  font: 600 10.5px/1 "JetBrains Mono", monospace; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bp-muted);
-}
-.budget-seg__btns { display: inline-flex; border: 2px solid var(--bp-line); background: var(--bp-card); }
-.budget-seg__btn {
-  height: 40px; padding: 0 14px; border: 0; background: none; color: var(--bp-ink); cursor: pointer; white-space: nowrap;
-  font: 700 11.5px/1 "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: 0.06em;
-}
-.budget-seg__btn + .budget-seg__btn { border-left: 1px solid var(--bp-soft-line); }
-.budget-seg__btn:hover { background: var(--bp-surface); }
-.budget-seg__btn[aria-pressed="true"] { background: var(--bp-solid); color: var(--bp-on-solid); }
+.budget-seg__btns { display: flex; gap: 2px; padding: 3px; background: var(--surface-low); border-radius: var(--r); }
+.budget-seg__btn { flex: 1 1 auto; min-height: 36px; padding: 0 8px; font-size: 14px; font-weight: 500; white-space: nowrap; border-radius: 6px; cursor: pointer; }
+.budget-seg__btn:hover { background: var(--surface-mid); }
+.budget-seg__btn[aria-pressed="true"] { background: var(--pitch-black); color: var(--pure-white); font-weight: 600; }
 
-/* ── Resultados ── */
 .budget-results { margin-top: 14px; }
-.budget-note { margin: 0; font-size: 13px; color: var(--bp-muted); line-height: 1.45; }
+.budget-note { margin: 0; font-size: 14px; color: var(--muted-graphite); line-height: 1.45; }
 .budget-note + .budget-note, .budget-note + .budget-plans { margin-top: 8px; }
-.budget-note.is-empty { color: var(--bp-ink); font-weight: 600; }
-.budget-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.budget-note.is-empty { color: inherit; font-weight: 600; }
+.budget-plans { display: flex; flex-direction: column; gap: 14px; }
 
-.budget-plan {
-  position: relative; display: flex; flex-direction: column; gap: 12px; min-width: 0;
-  background: var(--bp-card); border: 1.5px solid var(--bp-line); padding: 16px;
-}
-.budget-plan.is-best { border-width: 2px; box-shadow: 5px 5px 0 var(--bp-accent); }
-.budget-plan__head { display: flex; align-items: flex-start; gap: 12px; }
-.budget-plan__rank {
-  flex-shrink: 0; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;
-  border: 2px solid var(--bp-line); font: 700 14px/1 "JetBrains Mono", monospace;
-}
-.budget-plan.is-best .budget-plan__rank { background: var(--bp-solid); color: var(--bp-on-solid); }
-.budget-plan__headline { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.budget-plan__headline strong { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
-.budget-plan__badge {
-  font: 700 10px/1 "JetBrains Mono", monospace; letter-spacing: 0.1em; text-transform: uppercase;
-  color: var(--bp-card); background: var(--bp-accent); padding: 4px 7px;
-}
-.budget-plan__badge.is-free { background: #047857; color: #fff; }
-.budget-plan__facts { flex-basis: 100%; font-size: 12.5px; color: var(--bp-muted); }
-.budget-plan__total { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; text-align: right; }
-.budget-plan__total strong { font: 700 18px/1 "JetBrains Mono", monospace; }
-.budget-plan__total span { font: 500 11px/1.2 "JetBrains Mono", monospace; color: var(--bp-accent); }
+.budget-plan { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.budget-plan + .budget-others, .budget-others .budget-plan + .budget-plan { padding-top: 14px; border-top: 1px solid var(--hairline-light); }
+.budget-others > summary { padding: 4px 0; font-size: 14px; font-weight: 700; color: var(--prada-red); cursor: pointer; border-radius: 4px; }
+.budget-others[open] > summary { margin-bottom: 12px; }
+.budget-plan__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.budget-plan__rank { display: none; }
+.budget-plan__headline { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.budget-plan__headline strong { font-size: 20px; font-weight: 800; }
+.budget-plan__badge { padding: 2px 8px; border-radius: 4px; font-size: 13px; font-weight: 700; background: var(--sun); color: var(--sun-ink); }
+.budget-plan__badge.is-free { background: var(--ok-tint); color: var(--ok-ink); }
+.budget-plan__facts { flex-basis: 100%; font-size: 14px; line-height: 1.4; color: var(--muted-graphite); }
+.budget-plan__total { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.budget-plan__total strong { font-size: 20px; font-weight: 800; }
+.budget-plan__total span { font-size: 14px; color: var(--prada-red); }
 /* Lo que sobra con algún envío estimado: no es seguro, no va en el color de "entra". */
-.budget-plan__total span.is-estimate { color: var(--muted-graphite); border-bottom: 1px dashed currentColor; cursor: help; }
-.budget-plan__meter { height: 8px; background: var(--bp-surface); border: 1px solid var(--bp-soft-line); overflow: hidden; }
-.budget-plan__meter span { display: block; height: 100%; background: var(--bp-accent); }
+.budget-plan__total span.is-estimate { color: var(--muted-graphite); cursor: help; }
+.budget-plan__meter { height: 10px; border-radius: 5px; background: var(--surface-mid); overflow: hidden; }
+.budget-plan__meter span { display: block; height: 100%; background: var(--prada-red); }
 
-.budget-plan__stores { display: flex; flex-direction: column; gap: 12px; }
+.budget-plan__stores { display: flex; flex-direction: column; gap: 14px; }
 .budget-store { display: flex; flex-direction: column; gap: 8px; }
-.budget-store + .budget-store { padding-top: 12px; border-top: 1px dashed var(--bp-soft-line); }
-.budget-store__top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
-.budget-store__name { display: flex; align-items: baseline; gap: 6px; min-width: 0; font-size: 14px; }
+.budget-store + .budget-store { padding-top: 14px; border-top: 1px solid var(--hairline-light); }
+.budget-store__name { display: flex; align-items: baseline; gap: 6px; min-width: 0; font-size: 15px; }
 .budget-store__name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.budget-store__meta { font: 500 11.5px/1 "JetBrains Mono", monospace; color: var(--bp-muted); white-space: nowrap; }
-.budget-store__sum { font: 500 11.5px/1.3 "JetBrains Mono", monospace; color: var(--bp-muted); }
-.budget-store__sum strong { color: var(--bp-ink); }
-.budget-store__covers { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
-/* La galería trae la etiqueta de estado (MINT, VG+): en portadas tan chicas tapa la tapa. */
+.budget-store__meta { font-size: 14px; color: var(--muted-graphite); white-space: nowrap; }
+.budget-store__sum { font-size: 14px; color: var(--muted-graphite); }
+.budget-store__sum strong { color: var(--pitch-black); }
+.budget-store__covers { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+.budget-store__covers .aspect-square { border: 0; border-radius: 4px; }
+/* La galería trae la etiqueta de estado (Mint, VG+): en portadas tan chicas tapa la tapa. */
 .budget-store__covers .aspect-square > span.absolute { display: none; }
-.budget-store__actions { display: flex; gap: 8px; }
-.budget-store__actions > * { flex: 1 1 0%; justify-content: center; }
-.budget-store__see {
-  display: inline-flex; align-items: center; gap: 6px; height: 42px; padding: 0 12px; cursor: pointer;
-  background: var(--bp-solid); color: var(--bp-on-solid); border: 2px solid var(--bp-solid);
-  font: 700 11.5px/1 "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: 0.06em;
-}
-.budget-store__see .material-symbols-outlined { font-size: 16px; }
-.budget-plan__more {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; cursor: pointer;
-  background: transparent; color: var(--bp-ink); border: 1px dashed var(--bp-soft-line);
-  font: 700 11.5px/1 "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: 0.06em;
-}
-.budget-plan__more:hover { border-style: solid; border-color: var(--bp-ink); }
-.budget-plan__more .material-symbols-outlined { font-size: 18px; }
-.budget-store__actions .btn-add-to-cart { padding-top: 0; padding-bottom: 0; height: 42px; }
+.budget-store__see { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; font-size: 14px; font-weight: 700; color: var(--prada-red); cursor: pointer; }
+.budget-store__see:hover { background: var(--prada-red-bg); }
+.budget-store__see .material-symbols-outlined { display: none; }
+.budget-store__actions .btn-add-to-cart { order: -1; }
+.budget-plan__more { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; font-size: 14px; font-weight: 700; color: var(--prada-red); background: var(--surface-low); cursor: pointer; }
+.budget-plan__more:hover { background: var(--surface-mid); }
+.budget-plan__more .material-symbols-outlined { font-size: 19px; }
 
 /* Discos de la compra en el listado de la tienda ("Ver la tienda": showBudgetPicks). Usa las variables de
    dashboard.css, que Noir reasigna, así sirve en los dos temas. */
@@ -134,24 +76,12 @@
 }
 .seller-listing-row.is-budget-pick::before {
   content: attr(data-budget-label);
-  position: absolute; left: 12px; top: -1px; transform: translateY(-50%); z-index: 1;
-  padding: 2px 6px; background: var(--prada-emerald, #1f7a4d); color: var(--pure-white, #fff);
-  font: 700 9px/1.2 "JetBrains Mono", monospace; letter-spacing: 0.1em; text-transform: uppercase;
-}
-
-@media (max-width: 639px) {
-  .budget-planner { padding: 14px; }
-  .budget-seg, .budget-seg__btns { width: 100%; }
-  .budget-seg__btn { flex: 1 1 0%; padding: 0 8px; }
-  .budget-plans { grid-template-columns: 1fr; }
-  .budget-store__covers { gap: 4px; }
+  position: absolute; right: 12px; top: 0; z-index: 1; padding: 1px 8px; border-radius: 0 0 4px 4px;
+  background: var(--prada-emerald); color: var(--pure-white); font-size: 12px; font-weight: 700;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .budget-plan { animation: bpIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
   .seller-listing-row.is-budget-pick { animation: bpPick 1.4s ease-out 0.3s 2; }
-  .budget-plan__meter span { animation: bpFill 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(var(--i, 0) * 70ms + 120ms); transform-origin: left; }
+  .budget-plan__meter span { transition: width 0.4s ease; }
 }
 @keyframes bpPick { 0% { box-shadow: inset 4px 0 0 var(--prada-emerald), 0 0 0 3px color-mix(in srgb, var(--prada-emerald) 55%, transparent); } 100% { box-shadow: inset 4px 0 0 var(--prada-emerald), 0 0 0 0 transparent; } }
-@keyframes bpIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes bpFill { from { transform: scaleX(0); } to { transform: scaleX(1); } }

@@ -8,7 +8,7 @@
   background: var(--pure-white); color: var(--pitch-black);
   border-top: 1px solid var(--hairline-dark, #1A1A1A);
   box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.08);
-  font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px;
+  font-family: var(--font-read), ui-monospace, monospace; font-size: 13px;
   animation: previewPlayerIn 0.32s cubic-bezier(0.16, 1, 0.3, 1);
 }
 @keyframes previewPlayerIn { from { transform: translateY(100%); } to { transform: none; } }
@@ -21,8 +21,8 @@ body.has-preview-player .main-content { padding-bottom: 72px; }
 .preview-player.is-audio .preview-player__video iframe { visibility: hidden; }
 
 .preview-player__info { min-width: 0; flex: 1 1 220px; }
-.preview-player__title { font-family: 'Inter', system-ui, sans-serif; font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.preview-player__meta { color: var(--muted-graphite); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.preview-player__title { font-family: var(--font-read); font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.preview-player__meta { color: var(--muted-graphite); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
 
 .preview-player button {
   display: inline-flex; align-items: center; justify-content: center; gap: 4px;
@@ -33,15 +33,15 @@ body.has-preview-player .main-content { padding-bottom: 72px; }
 .preview-player button:focus-visible { outline: 2px solid var(--prada-red); outline-offset: 2px; }
 .preview-player .material-symbols-outlined { font-size: 20px; }
 .preview-player__controls { display: flex; align-items: center; gap: 4px; }
-.preview-player .preview-player__play { background: var(--prada-red); color: #fff; border-color: var(--prada-red); min-width: 36px; height: 36px; }
+.preview-player .preview-player__play { background: var(--prada-red); color: var(--pure-white); border-color: var(--prada-red); min-width: 36px; height: 36px; }
 .preview-player .preview-player__play:hover { background: var(--prada-red-dark); border-color: var(--prada-red-dark); }
 
 .preview-player__progress { display: flex; align-items: center; gap: 8px; flex: 2 1 240px; }
-.preview-player__time { color: var(--muted-graphite); font-size: 11px; min-width: 34px; text-align: center; }
+.preview-player__time { color: var(--muted-graphite); font-size: 13px; min-width: 34px; text-align: center; }
 .preview-player__track { position: relative; flex: 1; height: 4px; background: var(--surface-low, #EEECE6); cursor: pointer; }
 .preview-player__track::before { content: ''; position: absolute; inset: -8px 0; }
 .preview-player__fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--prada-red); transition: width 0.25s linear; }
-.preview-player__count { font-size: 11px; font-weight: 700; }
+.preview-player__count { font-size: 13px; font-weight: 700; }
 
 .preview-player__queue {
   position: absolute; right: 16px; bottom: 72px; width: min(360px, calc(100vw - 32px)); max-height: 50vh; overflow-y: auto;
@@ -50,8 +50,7 @@ body.has-preview-player .main-content { padding-bottom: 72px; }
 }
 .preview-player__queue-head {
   display: flex; align-items: center; justify-content: space-between; padding: 8px 12px;
-  border-bottom: 1px solid var(--hairline-light, #E5E3DC);
-  text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; font-weight: 700; color: var(--muted-graphite);
+  border-bottom: 1px solid var(--hairline-light, #E5E3DC); font-size: 13px; font-weight: 700; color: var(--muted-graphite);
 }
 .preview-player__queue-list { list-style: none; margin: 0; padding: 4px 0; }
 .preview-player__queue-list button { width: 100%; justify-content: space-between; height: auto; padding: 8px 12px; text-align: left; border: 0; }
@@ -59,9 +58,9 @@ body.has-preview-player .main-content { padding-bottom: 72px; }
 .preview-player__queue-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .preview-player__queue-list .is-current button { color: var(--prada-red); font-weight: 700; }
 .preview-player__queue-list .is-failed button { color: var(--muted-graphite); text-decoration: line-through; }
-.preview-player__queue-empty { padding: 10px 12px; color: var(--muted-graphite); font-size: 11px; }
+.preview-player__queue-empty { padding: 10px 12px; color: var(--muted-graphite); font-size: 13px; }
 .preview-player__queue-head button { height: 24px; min-width: 24px; padding: 0; }
-.preview-player__queue-note { font-size: 10px; text-transform: uppercase; flex-shrink: 0; margin-left: 8px; }
+.preview-player__queue-note { font-size: 12px; flex-shrink: 0; margin-left: 8px; }
 
 /* Botones de escuchar en las filas de cada tienda y en la colección */
 .preview-btn {
@@ -108,13 +107,13 @@ body.preview-locked .preview-btn:hover, body.preview-locked .preview-btn.is-prev
 .preview-player[data-state="empty"] .preview-player__empty-icon .material-symbols-outlined { font-size: 22px; }
 .preview-player[data-state="empty"] .preview-player__meta {
   white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-  color: var(--pitch-black); font-family: 'Inter', system-ui, sans-serif; font-size: 12px; line-height: 1.35;
+  color: var(--pitch-black); font-family: var(--font-read); font-size: 13px; line-height: 1.35;
 }
 .preview-player__actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .preview-player__action {
   display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px;
   border: 1px solid var(--hairline-dark, #1A1A1A); color: var(--pitch-black); background: transparent;
-  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; text-decoration: none; white-space: nowrap; cursor: pointer;
+  font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap; cursor: pointer;
 }
 .preview-player__action .material-symbols-outlined { font-size: 16px; }
 /* Los íconos ocupan su cuadrado aunque la fuente de íconos no cargue (justo pasa sin conexión):
@@ -123,8 +122,8 @@ body.preview-locked .preview-btn:hover, body.preview-locked .preview-btn.is-prev
 .preview-player__empty-icon .material-symbols-outlined { width: 1em; height: 1em; overflow: hidden; flex-shrink: 0; }
 .preview-player .preview-player__action:hover { border-color: var(--prada-red); color: var(--prada-red); }
 .preview-player__action:focus-visible { outline: 2px solid var(--prada-red); outline-offset: 2px; }
-.preview-player .preview-player__action.is-primary { background: var(--prada-red); border-color: var(--prada-red); color: #fff; }
-.preview-player .preview-player__action.is-primary:hover { background: var(--prada-red-dark); border-color: var(--prada-red-dark); color: #fff; }
+.preview-player .preview-player__action.is-primary { background: var(--prada-red); border-color: var(--prada-red); color: var(--pure-white); }
+.preview-player .preview-player__action.is-primary:hover { background: var(--prada-red-dark); border-color: var(--prada-red-dark); color: var(--pure-white); }
 
 /* Temas que no se pueden escuchar: apagados y sin cursor de click. */
 .preview-player__queue-list button:disabled { cursor: default; }
@@ -132,13 +131,12 @@ body.preview-locked .preview-btn:hover, body.preview-locked .preview-btn.is-prev
 .preview-player__queue-list .is-failed button { text-decoration: none; }
 .preview-player__queue-list .is-failed .preview-player__queue-title { text-decoration: line-through; }
 .preview-player__queue-sub {
-  margin-top: 4px; padding: 10px 12px 4px; border-top: 1px solid var(--hairline-light, #E5E3DC);
-  text-transform: uppercase; letter-spacing: 0.08em; font-size: 10px; font-weight: 700; color: var(--muted-graphite);
+  margin-top: 4px; padding: 10px 12px 4px; border-top: 1px solid var(--hairline-light, #E5E3DC); font-size: 12px; font-weight: 700; color: var(--muted-graphite);
 }
 .preview-player__queue-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; color: var(--muted-graphite); cursor: default; }
 .preview-player__queue-list .is-failed .preview-player__queue-note,
 .preview-player__queue-list .is-missing .preview-player__queue-note {
-  padding: 1px 6px; border: 1px solid var(--hairline-light, #E5E3DC); letter-spacing: 0.04em;
+  padding: 1px 6px; border: 1px solid var(--hairline-light, #E5E3DC);
 }
 
 /* Hasta 1023 px la barra de acciones móvil (#mobile-action-bar en dashboard.css, fija abajo, 64 px y

@@ -9,20 +9,8 @@
 
 // Temas de color de las opciones de la compra inteligente.
 const SMART_PURCHASE_GALLERY_THEMES = {
-  red: {
-    coverHover: 'hover:border-prada-red',
-    overflowBox: 'border-2 border-prada-red bg-prada-red-bg flex flex-col items-center justify-center text-prada-red font-mono hover:bg-prada-red',
-    card: 'border-prada-red/70 hover:border-prada-red shadow-[4px_4px_0px_rgba(224,43,32,0.08)]',
-    bar: 'bg-prada-red', numberHover: 'group-hover:bg-prada-red', label: 'bg-prada-red', highlight: 'text-prada-red',
-    button: 'bg-prada-red hover:bg-prada-red-dark'
-  },
-  blue: {
-    coverHover: 'hover:border-prada-blue',
-    overflowBox: 'border-2 border-prada-blue bg-blue-50 flex flex-col items-center justify-center text-prada-blue font-mono hover:bg-prada-blue',
-    card: 'border-prada-blue/70 hover:border-prada-blue shadow-[4px_4px_0px_rgba(29,78,216,0.08)]',
-    bar: 'bg-prada-blue', numberHover: 'group-hover:bg-prada-blue', label: 'bg-prada-blue', highlight: 'text-emerald-800',
-    button: 'bg-prada-blue-night hover:bg-prada-blue'
-  }
+  red: { coverHover: '', overflowBox: 'covers-more' },
+  blue: { coverHover: '', overflowBox: 'covers-more' }
 };
 
 // Galería de portadas de un vendedor: hasta maxCovers portadas, o una menos y una tarjeta "+N DISCOS" si tiene más.
@@ -78,19 +66,16 @@ function buildFilteredCountNote(seller) {
 
 // Etiqueta de envío gratis (desbloqueado, umbral o sin costo) junto al país.
 function buildSmartPurchaseShippingTag(seller, shippingCost) {
-  const tag = (bg, text, icon = true) => `
-    <span class="text-[10px] font-mono tracking-wider uppercase ${bg} text-pure-white px-2 py-0.5 font-bold shadow-xs flex items-center gap-1">
-      ${icon ? '<span class="material-symbols-outlined text-[13px]">local_shipping</span>' : ''} ${text}
-    </span>`;
-  if (seller.hasFreeShippingUnlocked) return tag('bg-emerald-700', t('smart.freeUnlocked'));
+  const tag = (kind, text) => `<span class="shop-tag${kind}">${text}</span>`;
+  if (seller.hasFreeShippingUnlocked) return tag(' is-ok', t('smart.freeUnlocked'));
   const threshold = seller.freeShippingThreshold;
-  if (threshold && threshold.amount > 0) return tag('bg-blue-700', t('smart.freeOver', { amount: formatPrice(threshold.amount, threshold.currency || seller.currency) }));
-  if (shippingCost === 0) return tag('bg-emerald-700', t('smart.free'), false);
+  if (threshold && threshold.amount > 0) return tag('', t('smart.freeOver', { amount: formatPrice(threshold.amount, threshold.currency || seller.currency) }));
+  if (shippingCost === 0) return tag(' is-ok', t('smart.free'));
   return '';
 }
 
-// Una opción de la compra inteligente. opt: { number, theme, label, highlight, data (candidato de OptimizerService), wide }.
-function buildSmartPurchaseOptionCard({ number, theme, label, highlight, data, wide = false }) {
+// Una opción de la compra inteligente. opt: { theme, label, data (candidato de OptimizerService) }.
+function buildSmartPurchaseOptionCard({ theme, label, data }) {
   const seller = data.seller;
   const count = seller.listings.length;
   const hasFreeShipping = seller.hasFreeShippingUnlocked || (seller.freeShippingThreshold && seller.freeShippingThreshold.amount > 0) || data.shippingCost === 0;
@@ -98,79 +83,40 @@ function buildSmartPurchaseOptionCard({ number, theme, label, highlight, data, w
     ? `<mark class="highlight-matched-text">${escapeHTML(seller.name)}</mark>`
     : escapeHTML(seller.name);
   const shipping = data.shippingCost === 0 ? `<span class="text-emerald-700">${t('card.free')}</span>` : formatPrice(data.shippingCost, seller.currency) + shippingNoteHTML(seller, seller.listings);
-  const receiptCell = (first, tooltip, title, value, valueClass = 'text-pitch-black') => `
-            <div class="${first ? '' : 'border-l border-hairline-light pl-3 '}cursor-help" data-tooltip="${tooltip}" data-tooltip-pos="top">
-              <span class="text-[10px] uppercase tracking-wider text-muted-graphite font-semibold block">${title}</span>
-              <span class="font-bold text-sm sm:text-base tracking-tight ${valueClass}">${value}</span>
-            </div>`;
+  const receiptCell = (tooltip, title, value) => `
+            <div data-tooltip="${tooltip}" data-tooltip-pos="top"><dt>${title}</dt><dd>${value}</dd></div>`;
   // El ahorro = cada disco solo (envío publicado en la oferta) − todo junto. Es exacto solo si todos los discos
   // tienen su envío publicado y el pedido junto es el del carrito; si no, lleva "≈".
   const savings = data.estSavings > 0 ? `
-          <p class="smart-purchase-savings font-mono text-xs text-emerald-800 font-semibold flex items-center gap-1.5 -mt-2">
-            <span class="material-symbols-outlined text-[16px]">savings</span>
+          <p class="smart-purchase-savings">
             ${t('smart.savings', { amount: formatPrice(data.estSavings, seller.currency), n: count })}${shippingNoteHTML(seller, seller.listings, { estimateOnly: !seller.listings.every(l => knownListingShipping(l) !== null) })}
           </p>` : '';
 
   return `
-      <article class="smart-purchase-option border-2 ${theme.card} bg-pure-white p-6 sm:p-7 flex flex-col justify-between relative group transition-all${wide ? ' lg:col-span-2' : ''}">
-        <div class="absolute top-0 left-0 right-0 h-1.5 ${theme.bar}"></div>
-        <div class="flex flex-col gap-5 pt-1">
-          <div class="flex items-start justify-between gap-3">
-            <div class="flex items-start gap-3 sm:gap-4">
-              <span class="w-10 h-10 border-2 border-pitch-black font-mono font-bold text-base flex items-center justify-center bg-ivory-warm text-pitch-black ${theme.numberHover} group-hover:text-pure-white transition-colors shrink-0 shadow-xs">
-                ${number}
-              </span>
-              <div>
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="text-[10px] font-mono tracking-wider uppercase ${theme.label} text-pure-white px-2.5 py-1 font-bold shadow-xs">
-                    ${label}
-                  </span>
-                  <span class="text-[11px] font-mono uppercase text-prada-blue font-semibold border border-blue-200 bg-blue-50 px-2 py-0.5">${getCountryFlag(seller.shipsFrom)} ${escapeHTML(seller.shipsFrom)}</span>
-                  ${buildSmartPurchaseShippingTag(seller, data.shippingCost)}
-                </div>
-                <h2 class="font-sans font-extrabold text-xl sm:text-2xl uppercase tracking-tight mt-1.5 text-pitch-black">
-                  ${name}
-                  <span class="font-mono text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 ml-2 align-middle inline-block whitespace-nowrap">${seller.rating}% ${seller.ratingCount > 0 ? t('smart.votes', { n: seller.ratingCount }) : t('smart.positive')}</span>
-                </h2>
-              </div>
-            </div>
-            <div class="text-right shrink-0">
-              <span class="inline-block bg-emerald-50 border border-emerald-300 text-emerald-950 font-mono font-bold text-sm px-3 py-1 tracking-wider shadow-xs">
-                ${formatPrice(data.avgCostPerPiece, seller.currency)} ${t('smart.perRecordSuffix')}
-              </span>
-              <div class="font-mono text-[11px] ${theme.highlight} font-bold uppercase tracking-wider mt-1.5 flex items-center justify-end gap-1">
-                <span>★</span> ${highlight}
-              </div>
-              ${buildFilteredCountNote(seller)}
-            </div>
-          </div>
-
-          <div class="flex flex-col gap-2.5">
-            <div class="text-[11px] font-mono tracking-wider uppercase text-muted-graphite font-semibold">${t('smart.theirRecords')}</div>
-            <div class="grid ${wide ? '' : 'grid-cols-6'} gap-2 sm:gap-2.5"${wide ? ' style="grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));"' : ''}>
-              ${buildSmartPurchaseGalleryHtml(seller, theme, wide ? 10 : 6)}
-            </div>
-          </div>
-
-          <div class="grid grid-cols-4 border border-hairline-dark py-3 font-mono bg-ivory-warm px-3 shadow-xs">
-            ${receiptCell(true, t('smart.perRecordTip'), t('smart.perRecord'), formatPrice(data.avgCostPerPiece, seller.currency), 'text-emerald-800')}
-            ${receiptCell(false, t('smart.subtotalTip'), t('smart.records'), formatPrice(data.subtotal, seller.currency))}
-            ${receiptCell(false, t('smart.shippingTip'), t('smart.shipping'), shipping, 'text-prada-blue')}
-            ${receiptCell(false, t('smart.totalTip'), t('smart.total'), formatPrice(data.totalCost, seller.currency))}
-          </div>
-          ${savings}
+      <article class="smart-purchase-option">
+        <p class="smart-label">${label}</p>
+        <div class="smart-top">
+          <h2 class="shop-name">${name}</h2>
+          <strong>${formatPrice(data.totalCost, seller.currency)}</strong>
         </div>
-
-        <div class="smart-actions flex items-center gap-3 pt-5 mt-4">
-          <button class="btn-scroll-to-seller flex-1 ${theme.button} text-pure-white text-xs font-mono font-bold py-3 uppercase tracking-wider transition-colors flex items-center justify-center gap-2 shadow-xs cursor-pointer" data-scroll-to="${escapeHTML(seller.name)}" type="button" data-tooltip="${t('smart.goToShopTip')}" data-tooltip-pos="top">
-            <span class="material-symbols-outlined text-[16px]">inventory_2</span>
-            <span>${t('smart.seeTheir', { n: count })}</span>
-          </button>
+        <p class="shop-meta">
+          <span>${getCountryFlag(seller.shipsFrom)} ${escapeHTML(seller.shipsFrom)}</span>
+          <span>${seller.ratingCount > 0 ? t('shop.ratings', { n: seller.ratingCount, pct: seller.rating }) : seller.rating + '% ' + t('smart.positive')}</span>
+          ${buildSmartPurchaseShippingTag(seller, data.shippingCost)}
+        </p>
+        ${wantsBarHTML(seller.listings)}
+        ${buildFilteredCountNote(seller)}
+        <div class="smart-covers">${buildSmartPurchaseGalleryHtml(seller, theme, 6)}</div>
+        <dl class="smart-receipt">
+            ${receiptCell(t('smart.subtotalTip'), t('smart.records'), formatPrice(data.subtotal, seller.currency))}
+            ${receiptCell(t('smart.shippingTip'), t('smart.shipping'), shipping)}
+            ${receiptCell(t('smart.perRecordTip'), t('smart.perRecord'), formatPrice(data.avgCostPerPiece, seller.currency))}
+        </dl>
+        ${savings}
+        <div class="smart-actions">
           ${cartButtonHTML(seller.listings, seller.name)}
-          <a class="border-2 border-pitch-black text-pitch-black hover:bg-surface-low px-5 py-3 text-xs font-mono uppercase tracking-wider transition-colors flex items-center gap-1.5 font-bold cursor-pointer shrink-0" href="https://www.discogs.com/seller/${encodeURIComponent(seller.name)}/mywants" target="_blank" rel="noreferrer" aria-label="${t('smart.openShopAria', { seller: escapeHTML(seller.name) })}" data-tooltip="${t('smart.openShopTip')}" data-tooltip-pos="top">
-            <span>${t('smart.viewOnDiscogs')}</span>
-            <span class="material-symbols-outlined text-[14px]">open_in_new</span>
-          </a>
+          <button class="btn-scroll-to-seller shop-more" data-scroll-to="${escapeHTML(seller.name)}" type="button" data-tooltip="${t('smart.goToShopTip')}" data-tooltip-pos="top">${t('smart.seeTheir', { n: count })}</button>
+          <a class="shop-act" href="https://www.discogs.com/seller/${encodeURIComponent(seller.name)}/mywants" target="_blank" rel="noreferrer" aria-label="${t('smart.openShopAria', { seller: escapeHTML(seller.name) })}" data-tooltip="${t('smart.openShopTip')}" data-tooltip-pos="top"><span class="material-symbols-outlined">open_in_new</span></a>
         </div>
       </article>`;
 }
@@ -180,30 +126,11 @@ function buildSmartPurchaseOptionCard({ number, theme, label, highlight, data, w
 function buildSmartPurchaseHtml(candidates) {
   const a = candidates.sellerA;
   const b = candidates.sellerB;
-  const countA = a.seller.listings.length;
-  const coverage = t('smart.coverage', { n: countA, pct: a.coveragePercent });
-  let cards;
-  if (a.seller.name === b.seller.name) {
-    cards = buildSmartPurchaseOptionCard({
-      number: '01', theme: SMART_PURCHASE_GALLERY_THEMES.red, wide: true, data: a,
-      label: t('smart.bothLabel'),
-      highlight: t('smart.bothHighlight', { coverage })
-    });
-  } else {
-    cards = buildSmartPurchaseOptionCard({
-      number: '01', theme: SMART_PURCHASE_GALLERY_THEMES.red, data: a,
-      label: t('smart.aLabel'),
-      highlight: t('smart.aHighlight', { coverage })
-    }) + buildSmartPurchaseOptionCard({
-      number: '02', theme: SMART_PURCHASE_GALLERY_THEMES.blue, data: b,
-      label: t('smart.bLabel'),
-      highlight: t('smart.bHighlight', { n: b.seller.listings.length })
-    });
-  }
-  return `
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full">${cards}
-    </div>
-  `;
+  const cards = a.seller.name === b.seller.name
+    ? buildSmartPurchaseOptionCard({ theme: SMART_PURCHASE_GALLERY_THEMES.red, data: a, label: t('smart.bothLabel') })
+    : buildSmartPurchaseOptionCard({ theme: SMART_PURCHASE_GALLERY_THEMES.red, data: a, label: t('sort.count') })
+      + buildSmartPurchaseOptionCard({ theme: SMART_PURCHASE_GALLERY_THEMES.blue, data: b, label: t('sort.cheap') });
+  return `<div class="smart-options">${cards}</div>`;
 }
 
 // Animación de entrada de la tarjeta (solo si Motion está cargado).
@@ -248,14 +175,4 @@ function bindSmartPurchaseEvents(smartPurchaseCard) {
       scrollToSellerCard(link.getAttribute('data-scroll-to'));
     });
   });
-
-  const scrollBtn = document.getElementById('btn-scroll-to-results');
-  if (scrollBtn) {
-    scrollBtn.addEventListener('click', () => {
-      const grid = document.getElementById('results-grid');
-      if (grid) {
-        grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    });
-  }
 }

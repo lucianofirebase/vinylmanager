@@ -7,21 +7,19 @@
 
 .st-insights { display: flex; flex-direction: column; gap: 16px; }
 
-.st-num { font-family: "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; }
+.st-num { font-family: var(--font-read); font-variant-numeric: tabular-nums; }
 .st-eyebrow {
   display: block;
-  font-family: "JetBrains Mono", monospace;
-  font-size: 10px;
+  font-family: var(--font-read);
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--muted-graphite);
 }
 
 /* Colores por estado (barras, puntos y números) */
 .st-bg-ok { background: var(--prada-emerald); }
 .st-bg-warn { background: var(--prada-ochre); }
-.st-bg-bad { background: var(--prada-red); }
+.st-bg-bad { background: var(--danger); }
 .st-bg-pending { background: var(--soft-stone); }
 .st-bg-blue { background: var(--prada-blue); }
 .st-bg-empty { background: var(--surface-low); }
@@ -86,7 +84,7 @@
   line-height: 1.45;
   color: var(--muted-graphite);
 }
-.st-chart__foot { margin: 10px 0 0; font-size: 12px; }
+.st-chart__foot { margin: 10px 0 0; font-size: 13px; }
 
 .st-bars, .st-discs { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
 .st-bars { gap: 9px; }
@@ -97,8 +95,8 @@
   gap: 10px;
 }
 .st-bar__label {
-  font-family: "JetBrains Mono", monospace;
-  font-size: 11px;
+  font-family: var(--font-read);
+  font-size: 13px;
   color: var(--pitch-black);
   white-space: nowrap;
   overflow: hidden;
@@ -106,7 +104,7 @@
 }
 .st-bar__track { height: 10px; background: var(--surface-low); }
 .st-bar__fill { display: block; height: 100%; }
-.st-bar__value { font-size: 12px; font-weight: 700; text-align: right; color: var(--pitch-black); }
+.st-bar__value { font-size: 13px; font-weight: 700; text-align: right; color: var(--pitch-black); }
 
 /* Listas cortas de discos (favoritos, copia única) */
 .st-disc {
@@ -120,10 +118,10 @@
 .st-disc__text { display: flex; flex-direction: column; min-width: 0; }
 .st-disc__title, .st-disc__artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st-disc__title { font-family: var(--font-read); font-size: 13px; font-weight: 700; color: var(--pitch-black); }
-.st-disc__artist { font-family: var(--font-read); font-size: 12px; color: var(--muted-graphite); }
+.st-disc__artist { font-family: var(--font-read); font-size: 13px; color: var(--muted-graphite); }
 .st-disc__price {
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--prada-emerald);
   text-decoration: none;
@@ -169,8 +167,8 @@
 /* Tarjeta "Precio frente a ventas recientes" (js/ui/sales-history-renderer.js). */
 .st-chart .sales-check-btn {
   margin-top: 10px; padding: 7px 12px; border: 1px solid var(--pitch-black); background: var(--pitch-black);
-  color: var(--pure-white); font-size: 12px; font-weight: 700; cursor: pointer;
+  color: var(--pure-white); font-size: 13px; font-weight: 700; cursor: pointer;
 }
 .st-chart .sales-check-btn:disabled { opacity: .5; cursor: wait; }
-.st-chart .sales-check-status { margin: 6px 0 0; font-size: 12px; color: var(--muted-graphite); }
+.st-chart .sales-check-status { margin: 6px 0 0; font-size: 13px; color: var(--muted-graphite); }
 .st-chart .sales-check-status:empty { display: none; }

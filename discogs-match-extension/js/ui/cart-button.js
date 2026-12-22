@@ -33,11 +33,11 @@ function cartButtonHTML(listings, sellerName, variant = 'full') {
   const attrs = `type="button" data-action="add-to-cart" data-cart-releases="${escapeHTML(pending.join(','))}" data-cart-all="${escapeHTML(releases.join(','))}" data-cart-variant="${variant}" data-seller="${escapeHTML(sellerName)}" data-tooltip="${escapeHTML(tip)}" data-tooltip-pos="top"${done ? ' disabled aria-disabled="true"' : ''}`;
   const stateClass = done ? ' is-in-cart' : '';
   if (variant === 'icon') {
-    return `<button ${attrs} aria-label="${escapeHTML(label)}" class="btn-add-to-cart${stateClass} w-8 h-8 border border-hairline-light hover:border-pitch-black flex items-center justify-center text-pitch-black transition-colors cursor-pointer disabled:opacity-50">
+    return `<button ${attrs} aria-label="${escapeHTML(label)}" class="btn-add-to-cart${stateClass} shop-act">
           <span class="material-symbols-outlined text-[16px] pointer-events-none">${icon}</span>
         </button>`;
   }
-  return `<button ${attrs} class="btn-add-to-cart${stateClass} border-2 border-pitch-black text-pitch-black hover:bg-surface-low px-4 py-3 text-xs font-mono uppercase tracking-wider transition-colors flex items-center gap-1.5 font-bold cursor-pointer shrink-0 disabled:opacity-50">
+  return `<button ${attrs} class="btn-add-to-cart${stateClass} cart-full">
             <span class="material-symbols-outlined text-[15px] pointer-events-none">${icon}</span>
             <span class="btn-add-to-cart__label">${label}</span>
           </button>`;

@@ -14,11 +14,11 @@ describe('popup', () => {
     await ctx.page.evaluate(v => localStorage.setItem('ui_theme', v), theme);
     await ctx.page.goto(ORIGIN + '/popup.html');
     return ctx.page.evaluate(() => {
-      const lum = (c) => { const [r, g, b] = c.match(/[\d.]+/g).map(Number); return (r * 299 + g * 587 + b * 114) / 1000; };
+      const lum = (c) => { const [r, g, b] = c.match(/[\d.]+/g).map(n => +n * (c.startsWith('color(') ? 255 : 1)); return (r * 299 + g * 587 + b * 114) / 1000; };
       return {
-        surfaces: ['body', '.popup-container', '.popup-header', '.session-strip', '.feature-item', '.actions-group', '.popup-footer']
+        surfaces: ['body', '.popup-container', '.session-strip', '.feature-item', '.actions-group', '.popup-footer']
           .map(s => lum(getComputedStyle(document.querySelector(s)).backgroundColor)),
-        text: lum(getComputedStyle(document.querySelector('.brand-text')).color),
+        text: lum(getComputedStyle(document.querySelector('.feature-copy strong')).color),
         version: document.getElementById('popup-version').textContent,
         body: document.body.innerText
       };

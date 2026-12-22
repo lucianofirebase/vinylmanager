@@ -1,0 +1,105 @@
+/**
+ * Pantalla de tiendas del rediseño: "Tu compra" (sumar y sacar tiendas, total con envío, presupuesto), pestañas de
+ * orden y ubicación de los filtros y de la compra según el ancho.
+ */
+const { test, describe, before, after } = require('node:test');
+const assert = require('node:assert');
+const { openDashboard } = require('../helpers/load-dashboard');
+
+describe('tu compra y pestañas de orden', () => {
+  let ctx;
+  before(async () => {
+    ctx = await openDashboard({ mode: 'extension' });
+    await ctx.page.setViewportSize({ width: 1440, height: 900 });
+    await ctx.page.evaluate(() => {
+      const L = (releaseId, sellerName, priceVal, rating) => ({ releaseId, sellerName, shipsFrom: 'Germany', currency: 'USD', priceVal, shippingVal: 10,
+        mediaCondition: 'Near Mint (NM or M-)', sleeveCondition: 'Mint (M)', rating, ratingCount: 500, thresholds: {}, listingId: sellerName + releaseId });
+      setDisplayCurrencyForTest();
+      function setDisplayCurrencyForTest() { const el = document.getElementById('display-currency'); el.value = 'USD'; el.dispatchEvent(new Event('change', { bubbles: true })); }
+      state.wants = [1, 2, 3, 4, 5].map(id => ({ id, title: 'Disco ' + id, artist: 'A', isPriority: id === 1 }));
+      state.allListings = [L(1, 'grande', 40, 99.1), L(2, 'grande', 40, 99.1), L(3, 'grande', 40, 99.1), L(3, 'barata & co', 5, 99.9), L(4, 'barata & co', 5, 99.9)];
+      filterMinMatches.value = '1'; filterRating.value = '0'; filterMinCondition.value = 'any'; filterHasShipping.checked = false;
+      groupListingsBySeller();
+      navigateToView('results-sellers', false);
+      renderResults();
+      flushSellerCards();
+    });
+  });
+  after(async () => { if (ctx) await ctx.close(); });
+
+  const read = () => ctx.page.evaluate(() => {
+    const text = (s) => [...document.querySelectorAll(s)].map(e => e.textContent.replace(/\s+/g, ' ').trim());
+    return { lines: text('#purchase-panel .buy-line__who > span:first-of-type'), total: text('#purchase-panel .buy-total strong')[0], left: text('#purchase-panel .buy-total__left')[0],
+      have: text('#purchase-panel .wants-bar__label')[0], picked: document.querySelectorAll('.seller-card.is-picked').length, carts: text('#purchase-panel [data-action="add-to-cart"]') };
+  });
+  const pick = (name) => ctx.page.evaluate(n => document.querySelector(`[data-pick-shop="${CSS.escape(n)}"]`).click(), name);
+
+  test('sumar dos tiendas no repite discos y el total es discos + envío de cada una', async () => {
+    assert.strictEqual((await read()).total, undefined);
+    await pick('grande');
+    await pick('barata & co');
+    const r = await read();
+    const expected = await ctx.page.evaluate(() => {
+      const [g, b] = ['grande', 'barata & co'].map(n => state.groupedSellers.find(s => s.name === n));
+      const only4 = b.listings.filter(l => l.releaseId === 4);
+      return formatPrice(120 + calculateSellerShipping(g, g.listings) + 5 + calculateSellerShipping(b, only4), 'USD');
+    });
+    assert.strictEqual(r.total.replace('≈ ', ''), expected);
+    assert.match(r.lines[0], /^3 discos/);
+    assert.match(r.lines[1], /^1 disco,/);
+    assert.strictEqual(r.have, '4 de tus 5 discos, 1 favorito');
+    assert.strictEqual(r.picked, 2);
+    assert.match(r.carts[0], /Al carrito \(3\)/);
+    assert.match(r.carts[1], /Al carrito/);
+  });
+
+  test('con presupuesto dice cuánto sobra o por cuánto te pasás', async () => {
+    const type = (v) => ctx.page.evaluate(async (value) => {
+      const input = document.querySelector('#budget-planner input'); input.value = value; input.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise(r => setTimeout(r, 700));
+      renderResults(); flushSellerCards();
+    }, v);
+    await type('1000');
+    assert.match((await read()).left, /sobra/i);
+    await type('50');
+    assert.match((await read()).left, /pas/i);
+    await type('');
+    assert.strictEqual((await read()).left, undefined);
+  });
+
+  test('lo elegido sigue al redibujar, se saca de a una y se vacía', async () => {
+    await ctx.page.evaluate(() => { renderResults(); flushSellerCards(); });
+    assert.strictEqual((await read()).picked, 2);
+    await ctx.page.click('[data-buy-out="grande"]');
+    let r = await read();
+    assert.match(r.lines[0], /^2 discos/, 'al sacar la primera, la segunda aporta también el disco compartido');
+    await ctx.page.click('[data-buy-clear]');
+    r = await read();
+    assert.deepStrictEqual([r.total, r.picked], [undefined, 0]);
+  });
+
+  test('las pestañas de orden cambian #sort-by y el listado', async () => {
+    const order = () => ctx.page.evaluate(() => ({ sort: sortBy.value, first: document.querySelector('.seller-card .shop-name').textContent.trim(), pressed: document.querySelector('.sort-tab[aria-pressed="true"]').dataset.sortTab }));
+    assert.deepStrictEqual(await order(), { sort: 'matches-desc', first: 'grande', pressed: 'matches-desc' });
+    await ctx.page.click('[data-sort-tab="price-asc"]');
+    assert.deepStrictEqual(await order(), { sort: 'price-asc', first: 'barata & co', pressed: 'price-asc' });
+    await ctx.page.click('[data-sort-tab="matches-desc"]');
+  });
+
+  test('ancha: filtros a la izquierda, compra a la derecha; angosta: una columna sin desborde', async () => {
+    const at = async (width) => {
+      await ctx.page.setViewportSize({ width, height: 900 });
+      return ctx.page.evaluate(() => {
+        const box = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: Math.round(r.left), right: Math.round(r.right), y: Math.round(r.top) }; };
+        return { f: box('#filter-toolbar'), list: box('.shop-list'), buy: box('.buy-col'), over: document.documentElement.scrollWidth - innerWidth };
+      });
+    };
+    const wide = await at(1440);
+    assert.ok(wide.f.right <= wide.list.x && wide.list.right <= wide.buy.x, JSON.stringify(wide));
+    for (const w of [390, 768, 1100]) {
+      const r = await at(w);
+      assert.ok(r.over <= 0, `${w}: desborda ${r.over}`);
+      assert.ok(r.buy.y < r.list.y, `${w}: la compra va antes del listado`);
+    }
+  });
+});

@@ -143,9 +143,11 @@ function renderGoldmineTag(cond, isSleeve) {
     bg = 'border-hairline-light bg-stone-100 text-muted-graphite';
     displayCond = t('grade.genericShort');
   }
+  // Discogs manda "Near Mint (NM or M-)": en la fila va la sigla; el nombre completo queda en la ayuda.
+  const short = /\(([^)\s]+)/.exec(displayCond);
   const val = displayCond || (isSleeve ? t('grade.genericShort') : 'VG+');
   const tooltipText = t(isSleeve ? 'grade.tipSleeve' : 'grade.tipMedia', { val });
-  return `<span class="border ${bg} px-2 py-0.5 text-[9px] font-mono uppercase shadow-2xs cursor-help" data-tooltip="${escapeHTML(tooltipText)}" data-tooltip-pos="top">${escapeHTML(val)}</span>`;
+  return `<span class="border ${bg} px-2 py-0.5 text-[9px] font-mono uppercase shadow-2xs cursor-help" data-tooltip="${escapeHTML(tooltipText)}" data-tooltip-pos="top">${escapeHTML(short ? short[1] : val)}</span>`;
 }
 
 // Expose on global window for clean cross-module access

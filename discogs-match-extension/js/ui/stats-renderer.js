@@ -206,7 +206,6 @@ function calculateAndRenderStats() {
           
           <!-- CHEAPEST VINYL (ACCESIBLES RANKING CON PAGINACIÓN E INFINITO) -->
           <div class="stats-card-rich relative shadow-[4px_4px_0px_rgba(0,0,0,0.04)]" id="card-cheapest-ranking">
-            <div class="absolute top-0 left-0 right-0 h-1 bg-prada-emerald"></div>
             <div class="stats-card-badge text-prada-emerald bg-emerald-50 border-prada-emerald/30">${t('cheap.badge')}</div>
             
             <div class="mb-3 pr-28">
@@ -249,7 +248,6 @@ function calculateAndRenderStats() {
         <!-- COLUMN 2: NOT FOR SALE / RESTRICTED SHIPPING -->
         <div id="stats-col-2" class="flex flex-col gap-6 min-h-0">
           <div id="stats-not-for-sale-card" class="stats-card-rich flex flex-col relative shadow-[4px_4px_0px_rgba(0,0,0,0.04)] min-h-0">
-            <div class="absolute top-0 left-0 right-0 h-1 bg-amber-500"></div>
             <div class="mb-4 shrink-0">
               <h3 class="font-sans font-extrabold text-base uppercase tracking-tight text-pitch-black"> ${t('nfs.title', { n: wantsNotForSale.length })}</h3>
               <p class="font-mono text-xs text-muted-graphite mt-1 leading-relaxed">

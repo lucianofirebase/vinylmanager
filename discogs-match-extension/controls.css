@@ -2,9 +2,6 @@
    (js/ui/select-popover.js), diálogos (js/ui/app-dialog.js), checkbox, radio, scrollbars,
    número y archivo. Escrito a mano; usa las variables de tema, así Noir se adapta solo. */
 
-/* ── Tema claro: fondo de papel (#EEEBE4) para que las tarjetas blancas se despeguen; antes era #F8F7F4,
-   casi blanco. Noir define --bone en html[data-theme="noir"], que gana por especificidad. ── */
-:root { --bone: #EEEBE4; }
 
 /* ── Desplegable de selects ── */
 #select-popover {
@@ -12,7 +9,7 @@
   max-width: 340px; max-height: 320px; overflow-y: auto; padding: 5px;
   background: var(--pure-white); border: 1px solid var(--hairline-light);
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.14);
-  font-family: "Hanken Grotesk", system-ui, sans-serif;
+  font-family: var(--font-read);
 }
 #select-popover.is-open { display: block; animation: selectPopIn .14s cubic-bezier(0.16, 1, 0.3, 1); }
 @keyframes selectPopIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
@@ -28,8 +25,7 @@
 }
 .select-popover__item[aria-disabled] { color: var(--soft-stone); cursor: default; }
 .select-popover__group {
-  padding: 9px 12px 4px; font-family: "JetBrains Mono", monospace; font-size: 10px; font-weight: 600;
-  letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted-graphite);
+  padding: 9px 12px 4px; font-family: var(--font-read); font-size: 12px; font-weight: 600; color: var(--muted-graphite);
 }
 .is-select-open.hdr-chip { border-color: var(--pitch-black); }
 
@@ -48,17 +44,17 @@
 .app-dialog-backdrop.is-open .app-dialog { transform: none; }
 .app-dialog__text {
   margin: 0 0 20px; white-space: pre-line; font-size: 14px; line-height: 1.55; color: var(--pitch-black);
-  font-family: "Hanken Grotesk", system-ui, sans-serif;
+  font-family: var(--font-read);
 }
 .app-dialog__actions { display: flex; justify-content: flex-end; gap: 8px; }
 .app-dialog__btn {
   height: 36px; padding: 0 16px; cursor: pointer; border: 1px solid var(--hairline-light); background: var(--pure-white);
-  color: var(--pitch-black); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--pitch-black); font-size: 13px; font-weight: 700;
 }
 .app-dialog__btn:hover { border-color: var(--pitch-black); }
 .app-dialog__btn--primary { background: var(--pitch-black); border-color: var(--pitch-black); color: var(--pure-white); }
-.app-dialog__btn--primary:hover { background: var(--prada-red); border-color: var(--prada-red); color: #fff; }
-.app-dialog__btn--primary.is-danger { background: var(--prada-red); border-color: var(--prada-red); color: #fff; }
+.app-dialog__btn--primary:hover { background: var(--prada-red); border-color: var(--prada-red); color: var(--pure-white); }
+.app-dialog__btn--primary.is-danger { background: var(--danger); border-color: var(--danger); color: var(--pure-white); }
 html[data-theme="noir"] .app-dialog-backdrop { background: rgba(0, 0, 0, 0.55); }
 html[data-theme="noir"] .app-dialog__btn--primary:not(.is-danger) { background: var(--noir-elevated); border-color: var(--noir-ink-soft); color: var(--noir-ink); }
 
@@ -66,13 +62,13 @@ html[data-theme="noir"] .app-dialog__btn--primary:not(.is-danger) { background: 
 .tip-dialog { width: min(480px, 100%); }
 .tip-dialog__title {
   margin: 0 0 8px; font-size: 18px; font-weight: 700; line-height: 1.3; color: var(--pitch-black);
-  font-family: "Hanken Grotesk", system-ui, sans-serif;
+  font-family: var(--font-read);
 }
 .tip-dialog .app-dialog__actions { flex-wrap: wrap; align-items: center; }
 .tip-dialog a.app-dialog__btn { display: inline-flex; align-items: center; text-decoration: none; }
 .tip-dialog__never {
   margin-right: auto; padding: 8px 0; cursor: pointer; border: 0; background: none; color: var(--muted-graphite);
-  font-size: 12px; text-decoration: underline; text-underline-offset: 3px;
+  font-size: 13px; text-decoration: underline; text-underline-offset: 3px;
 }
 .tip-dialog__never:hover { color: var(--pitch-black); }
 .tip-dialog [data-tip]:focus-visible { outline: 2px solid var(--prada-red); outline-offset: 2px; }
@@ -108,7 +104,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 input[type="file"]::file-selector-button {
   margin-right: 10px; padding: 7px 12px; cursor: pointer;
   border: 1px solid var(--pitch-black); background: var(--pure-white); color: var(--pitch-black);
-  font: 700 11px "JetBrains Mono", monospace; letter-spacing: 0.06em; text-transform: uppercase;
+  font: 700 13px var(--font-read);
 }
 input[type="file"]::file-selector-button:hover { background: var(--pitch-black); color: var(--pure-white); }
 
@@ -142,7 +138,7 @@ select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
 .discogs-connect__btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; height: 42px;
   border: 1px solid var(--pitch-black); background: var(--pitch-black); color: var(--pure-white);
-  font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer;
+  font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
   transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 .discogs-connect__btn:hover:not(:disabled) { background: var(--prada-red); border-color: var(--prada-red); }
@@ -150,19 +146,19 @@ select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
 .discogs-connect__btn:focus-visible, .discogs-connect__link:focus-visible { outline: 2px solid var(--prada-red); outline-offset: 2px; }
 .discogs-connect__btn .material-symbols-outlined { font-size: 18px; }
 .discogs-connect__hint { margin: 0; color: var(--muted-graphite); font-size: 12.5px; line-height: 1.5; }
-.discogs-connect__error { margin: 0; padding: 0.5rem 0.65rem; border: 1px solid color-mix(in srgb, var(--prada-red) 40%, transparent); background: var(--prada-red-bg); color: var(--prada-red); font-size: 10.5px; line-height: 1.45; }
-.discogs-connect.is-connected { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 0.5rem; padding: 0.6rem 0.75rem; border: 1px solid var(--hairline-light, #E5E3DC); background: var(--pure-white); font-size: 11px; color: var(--pitch-black); }
+.discogs-connect__error { margin: 0; padding: 0.5rem 0.65rem; border: 1px solid color-mix(in srgb, var(--prada-red) 40%, transparent); background: var(--prada-red-bg); color: var(--prada-red); font-size: 12px; line-height: 1.45; }
+.discogs-connect.is-connected { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 0.5rem; padding: 0.6rem 0.75rem; border: 1px solid var(--hairline-light, #E5E3DC); background: var(--pure-white); font-size: 13px; color: var(--pitch-black); }
 .discogs-connect__icon { font-size: 18px; color: var(--color-green); }
 .discogs-connect__text { flex: 1; min-width: 0; }
-.discogs-connect__link { border: 0; border-bottom: 1px solid currentColor; background: none; padding: 0; color: var(--muted-graphite); font: inherit; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; cursor: pointer; }
+.discogs-connect__link { border: 0; border-bottom: 1px solid currentColor; background: none; padding: 0; color: var(--muted-graphite); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .discogs-connect__link:hover { color: var(--prada-red); }
 
 /* Etiqueta de envío al país elegido en la tarjeta del vendedor (js/ui/shipping-policy-renderer.js) */
-.ship-status { border: 1px solid; line-height: 1.3; }
-.ship-status--loading { color: #5C5B57; border-color: #D4D2CB; background: #F5F4F0; }
+.ship-status { border: 0; border-radius: 4px; line-height: 1.3; }
+.ship-status--loading { color: var(--muted-graphite); background: var(--surface-low); }
 .ship-status--ships { color: var(--color-green); border-color: color-mix(in srgb, var(--color-green) 45%, transparent); background: color-mix(in srgb, var(--color-green) 8%, transparent); }
-.ship-status--no-ships { color: #A3231A; border-color: color-mix(in srgb, #A3231A 40%, transparent); background: color-mix(in srgb, #A3231A 7%, transparent); }
-.ship-status--unknown { color: #7A5A0E; border-color: color-mix(in srgb, var(--color-amber) 50%, transparent); background: color-mix(in srgb, var(--color-amber) 10%, transparent); }
+.ship-status--no-ships { color: var(--danger); background: var(--danger-bg); }
+.ship-status--unknown { color: var(--warn-ink); background: var(--warn-tint); }
 
 /* Diálogo de modo de análisis: mientras falta el país (paso "¿A qué país te lo mandan?"), los modos esperan. */
 #scan-cache-modal .is-waiting-country { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
@@ -179,7 +175,7 @@ select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
 .sales-badge-slot { display: block; min-height: 0; }
 .sales-badge {
   display: inline-block; margin-top: 4px; padding: 1px 6px; border: 1px solid currentColor;
-  font-size: 10px; font-weight: 700; white-space: nowrap;
+  font-size: 12px; font-weight: 700; white-space: nowrap;
 }
 .sales-badge--deal { color: var(--prada-emerald); }
 .sales-badge--fair { color: var(--muted-graphite); }
@@ -194,13 +190,13 @@ select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
 .sales-box__verdict--high { color: var(--prada-red); }
 .sales-box__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
 .sales-box__stat { display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--hairline-light); padding: 6px 8px; }
-.sales-box__stat span { font-size: 11px; color: var(--muted-graphite); }
+.sales-box__stat span { font-size: 13px; color: var(--muted-graphite); }
 .sales-box__stat b { font-size: 14px; color: var(--pitch-black); }
-.sales-box__note { margin: 0 0 8px; font-size: 12px; color: var(--muted-graphite); }
-.sales-box__recent { list-style: none; margin: 0 0 8px; padding: 0; font-size: 12px; }
+.sales-box__note { margin: 0 0 8px; font-size: 13px; color: var(--muted-graphite); }
+.sales-box__recent { list-style: none; margin: 0 0 8px; padding: 0; font-size: 13px; }
 .sales-box__recent li { display: grid; grid-template-columns: 6.5em 1fr auto; gap: 8px; padding: 3px 0; border-top: 1px solid var(--hairline-light); }
 .sales-box__recent li span:nth-child(2) { color: var(--muted-graphite); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sales-box__link { font-size: 12px; font-weight: 700; color: var(--prada-blue); }
+.sales-box__link { font-size: 13px; font-weight: 700; color: var(--prada-blue); }
 
 /* ── Avisos (showToast en renderers.js) ──
    No tenían estilo: se agregaban como texto suelto al final de la página. Abajo a la derecha, apilados;
@@ -261,7 +257,7 @@ select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
 }
 
 /* Origen de la cotización en Ajustes (js/modals.js: renderRateSource) */
-.settings-rate-auto { display: block; margin-top: 2px; font-size: 10px; color: var(--prada-emerald); }
+.settings-rate-auto { display: block; margin-top: 2px; font-size: 12px; color: var(--prada-emerald); }
 .settings-rate-auto[hidden] { display: none; }
 .settings-rate-auto__btn {
   margin-left: 4px; padding: 0; border: 0; background: none; cursor: pointer;
@@ -274,13 +270,12 @@ select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
 .tracklist-box[hidden] { display: none; }
 .tracklist-box__title {
   margin: 0 0 8px; padding-bottom: 8px; border-bottom: 1px solid var(--hairline-light);
-  font: 700 10px/1.2 "JetBrains Mono", monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pitch-black);
+  font: 700 12px/1.2 var(--font-read); color: var(--pitch-black);
 }
 .tracklist-box__count { color: var(--muted-graphite); }
 .tracklist-box__list { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; scrollbar-width: thin; }
 .tracklist-box__heading {
-  margin-top: 8px; padding: 4px 6px; font: 700 9px/1.2 "JetBrains Mono", monospace; letter-spacing: 0.1em;
-  text-transform: uppercase; color: var(--muted-graphite);
+  margin-top: 8px; padding: 4px 6px; font: 700 12px/1.2 var(--font-read); color: var(--muted-graphite);
 }
 .tracklist-box__row {
   display: grid; grid-template-columns: 18px 34px 1fr auto; align-items: center; gap: 6px;
@@ -295,26 +290,26 @@ button.tracklist-box__row:hover, button.tracklist-box__row:focus-visible { backg
 div.tracklist-box__row .tracklist-box__name { color: var(--muted-graphite); }
 .tracklist-box__icon { font-size: 16px; color: var(--prada-red); }
 .tracklist-box__icon.is-off { font-size: 14px; color: var(--soft-stone); }
-.tracklist-box__pos { font: 700 10px/1.2 "JetBrains Mono", monospace; color: var(--muted-graphite); }
-.tracklist-box__name { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tracklist-box__dur { font: 10px/1.2 "JetBrains Mono", monospace; color: var(--muted-graphite); }
+.tracklist-box__pos { font: 700 12px/1.2 var(--font-read); color: var(--muted-graphite); }
+.tracklist-box__name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tracklist-box__dur { font: 12px/1.2 var(--font-read); color: var(--muted-graphite); }
 /* Tema sin video que se escucha con el adelanto de Apple Music */
 .tracklist-box__row:has(.tracklist-box__apple) { grid-template-columns: 18px 34px 1fr auto auto; }
 .tracklist-box__apple {
   padding: 1px 5px; border: 1px solid var(--hairline-dark); color: var(--muted-graphite);
-  font: 700 8px/1.3 "JetBrains Mono", monospace; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
+  font: 700 12px/1.3 var(--font-read); white-space: nowrap;
 }
 
 /* Nota junto a un envío (js/ui/cart-button.js: shippingNoteHTML): exacto del carrito o estimado. */
 .ship-note {
-  display: inline-block; margin-left: 6px; padding: 1px 5px; border: 1px solid currentColor; cursor: help;
-  font: 700 9px/1.3 "JetBrains Mono", monospace; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; vertical-align: middle;
+  display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; cursor: help;
+  font: 600 12px/1.5 var(--font-read); white-space: nowrap; vertical-align: middle;
 }
 .ship-note.is-exact { color: var(--prada-emerald); background: var(--prada-emerald-bg); }
-.ship-note.is-est { color: var(--muted-graphite); border-style: dashed; }
+.ship-note.is-est { color: var(--muted-graphite); background: var(--surface-low); }
 
 /* "En tu carrito: N discos de esta tienda, envío X" (js/ui/shipping-notes.js: cartOrderLineHTML). */
 .ship-cart {
   display: block; margin-top: 3px; color: var(--prada-emerald); cursor: help; white-space: normal;
-  font: 600 10px/1.35 "JetBrains Mono", monospace; letter-spacing: 0.02em;
+  font: 600 12px/1.35 var(--font-read);
 }
