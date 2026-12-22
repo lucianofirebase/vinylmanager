@@ -203,13 +203,13 @@ select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
    en celular, a lo ancho y por encima de #mobile-action-bar. La entrada y salida están en motion.css. */
 .toast-container {
   position: fixed; right: 20px; bottom: 20px; z-index: 2147482500;
-  display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
-  max-width: min(420px, calc(100vw - 40px)); pointer-events: none;
+  width: min(380px, calc(100vw - 40px)); pointer-events: none;
 }
 /* Como las tarjetas de la app: borde fino, sin sombras de color; el tipo lo dice una marca cuadrada. */
 .toast-item {
   --toast-mark: var(--muted-graphite);
-  pointer-events: auto; display: flex; align-items: flex-start; gap: 11px;
+  position: absolute; left: 0; right: 0; bottom: 0; transform-origin: 50% 0;
+  pointer-events: auto; display: flex; align-items: flex-start; gap: 11px; border-radius: var(--r);
   padding: 12px 16px 12px 14px; background: var(--pure-white); color: var(--pitch-black);
   border: 1px solid var(--hairline-dark);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
@@ -217,7 +217,11 @@ select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
 }
 .toast-item.success { --toast-mark: var(--prada-emerald); }
 .toast-item.warning { --toast-mark: var(--prada-ochre); }
-.toast-item.error { --toast-mark: var(--prada-red); }
+.toast-item.error { --toast-mark: var(--danger); }
+/* Pila (js/ui/toast-stack.js): de los de atrás se ve solo el borde de arriba. */
+.toast-container.is-piled .toast-item:not(:last-child) { overflow: hidden; }
+.toast-container.is-piled .toast-item:not(:last-child) > * { opacity: 0; }
+.toast-container:not(.is-piled) .toast-item::before { content: ""; position: absolute; inset: 100% 0 auto; height: 8px; } /* el mouse no se cae entre dos avisos */
 .toast-item .toast-icon { flex-shrink: 0; width: 7px; height: 7px; margin-top: 6px; background: var(--toast-mark); }
 /* Éxito: en vez del cuadradito, un tilde (se dibuja en motion.css). */
 .toast-item.success .toast-icon { position: relative; width: 16px; height: 16px; margin-top: 1px; }
@@ -237,7 +241,7 @@ select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
 .seller-card [id^="header-strip-"], .seller-card [id^="header-strip-"] .cursor-help { cursor: pointer; }
 
 @media (max-width: 767px) {
-  .toast-container { left: 12px; right: 12px; bottom: 84px; max-width: none; align-items: stretch; }
+  .toast-container { left: 12px; right: 12px; bottom: 84px; width: auto; }
 }
 
 /* "Ya en el carrito" (js/ui/cart-button.js): deshabilitado pero legible, en verde (no con la opacidad de

@@ -1123,18 +1123,22 @@ function showToast(message, type = 'info', duration = 3500) {
   `;
 
   container.appendChild(toast);
+  ToastStack.layout(container);
 
   // Trigger smooth enter animation
   requestAnimationFrame(() => {
     toast.classList.add('show');
   });
 
-  setTimeout(() => {
+  const leave = () => {
+    if (container.matches(':hover')) { setTimeout(leave, 500); return; } // mientras los leés, no se van
     toast.classList.remove('show');
     setTimeout(() => {
-      if (toast.parentNode) toast.parentNode.removeChild(toast);
+      toast.remove();
+      ToastStack.layout(container);
     }, 300);
-  }, duration);
+  };
+  setTimeout(leave, duration);
 }
 
 

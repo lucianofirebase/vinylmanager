@@ -10,6 +10,7 @@
  */
 
 const purchasePicked = new Set(); // nombres, en el orden en que se eligieron
+let purchaseTotalShown = '';       // último total dibujado: desde ahí giran las cifras
 const WANTS_BAR_SQUARES = 40;     // hasta acá se ve disco por disco
 
 function wantsBarHTML(listings) {
@@ -71,6 +72,7 @@ function updatePurchasePanel() {
   if (!sellers.length) {
     root.innerHTML = `<h2 class="buy-title">${t('buy.title')}</h2><p class="buy-hint">${t('buy.hint')}</p>`;
     if (bar) bar.hidden = true;
+    purchaseTotalShown = '';
     return;
   }
   const buy = PurchasePicks.build({
@@ -87,6 +89,8 @@ function updatePurchasePanel() {
       <div>${purchaseBudgetHTML(buy.totalUSD, estimated)}<strong>${total}</strong></div>
       <span>${t('shop.perRecord', { amount: formatPrice(buy.totalUSD / Math.max(all.length, 1), 'USD') })}</span>
     </div>`;
+  MotionPolish.rollNumber(root.querySelector('.buy-total strong'), purchaseTotalShown);
+  purchaseTotalShown = total;
   if (bar) {
     bar.hidden = false;
     bar.innerHTML = `<span>${t('budget.plan.records', { n: all.length })}</span><strong>${total}</strong><span class="purchase-bar__go">${t('buy.see')}</span>`;
@@ -97,7 +101,10 @@ function updatePurchasePanel() {
 function togglePurchaseShop(name) {
   if (purchasePicked.has(name)) purchasePicked.delete(name); else purchasePicked.add(name);
   document.querySelectorAll('[data-pick-shop]').forEach(btn => {
-    if (btn.dataset.pickShop === name) btn.outerHTML = pickButtonHTML(name);
+    if (btn.dataset.pickShop !== name) return;
+    const slot = btn.parentElement;
+    btn.outerHTML = pickButtonHTML(name);
+    slot.querySelector('.shop-pick').classList.toggle('is-fresh', purchasePicked.has(name)); // el tilde se dibuja al elegir
   });
   const card = document.getElementById('seller-card-' + name);
   if (card) card.classList.toggle('is-picked', purchasePicked.has(name));
@@ -114,7 +121,13 @@ document.addEventListener('click', (e) => {
     return;
   }
   const out = e.target.closest('[data-buy-out]');
-  if (out) { togglePurchaseShop(out.dataset.buyOut); return; }
+  if (out) {
+    const line = out.closest('.buy-line');
+    const index = [...line.parentElement.children].indexOf(line);
+    togglePurchaseShop(out.dataset.buyOut);
+    MotionPolish.foldAway(line, document.querySelector('#purchase-panel .buy-lines'), index);
+    return;
+  }
   const see = e.target.closest('[data-buy-see]');
   if (see) { scrollToSellerCard(see.dataset.buySee); return; }
   if (e.target.closest('[data-buy-clear]')) { [...purchasePicked].forEach(togglePurchaseShop); return; }

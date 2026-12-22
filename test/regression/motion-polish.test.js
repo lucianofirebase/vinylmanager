@@ -61,6 +61,31 @@ describe('movimiento sutil', () => {
     assert.strictEqual(r.replayedEntrance, 0, 'las tarjetas que ya estaban repiten su entrada');
   });
 
+  test('tres avisos se apilan, se despliegan al pasar el mouse y un error nunca queda tapado', async () => {
+    const page = ctx.page;
+    await page.evaluate(() => { document.querySelectorAll('.toast-item').forEach(e => e.remove()); ['Uno', 'Dos', 'Tres'].forEach(m => showToast(m, 'success', 1500)); });
+    await page.waitForTimeout(400);
+    const tops = () => page.evaluate(() => ({ piled: document.querySelector('.toast-container').classList.contains('is-piled'), tops: [...document.querySelectorAll('.toast-item')].map(e => Math.round(e.getBoundingClientRect().top)) }));
+    const pile = await tops();
+    assert.strictEqual(pile.piled, true);
+    assert.ok(pile.tops[2] - pile.tops[0] <= 20, JSON.stringify(pile));
+    await page.hover('.toast-item:last-child');
+    await page.waitForTimeout(400);
+    const open = await tops();
+    assert.strictEqual(open.piled, false);
+    assert.ok(open.tops[2] - open.tops[0] > 80, JSON.stringify(open));
+    await page.waitForTimeout(1300);
+    assert.strictEqual((await tops()).tops.length, 3, 'mientras se leen no se van');
+    await page.mouse.move(5, 5);
+    await page.waitForFunction(() => !document.querySelector('.toast-item'), null, { timeout: 3000 });
+    const piledWithError = await page.evaluate(() => {
+      showToast('Falló', 'error', 300); showToast('a', 'info', 300); showToast('b', 'info', 300);
+      return document.querySelector('.toast-container').classList.contains('is-piled');
+    });
+    assert.strictEqual(piledWithError, false);
+    await page.waitForFunction(() => !document.querySelector('.toast-item'), null, { timeout: 3000 });
+  });
+
   test('los avisos son una tarjeta fija, no texto suelto', async () => {
     const r = await ctx.page.evaluate(async () => {
       showToast('Hola', 'info', 5000);

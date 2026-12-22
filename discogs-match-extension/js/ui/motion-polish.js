@@ -9,6 +9,9 @@
  * - growFrom(el, alto): el mismo elemento crece o se achica hasta su alto nuevo; lo que se suma se va descubriendo.
  * - swapIcon(el, nombre): el ícono nuevo entra desenfocado mientras el anterior se va, en vez de un cambio seco.
  * - spotlight(card): apaga por un momento las demás tarjetas para que se vea a cuál se llegó.
+ * - rollNumber(el, antes): las cifras que cambiaron giran hasta la nueva, como un cuentakilómetros. El texto del
+ *   elemento es el valor nuevo desde el primer momento (lo que gira antes es solo dibujo, en ::before).
+ * - foldAway(copia, lista, lugar): una fila que ya se sacó se pliega y las de abajo cierran el hueco.
  * Con "reducir movimiento" del sistema no anima nada. Estilos en motion.css ("Movimiento sutil").
  */
 (function (global) {
@@ -74,6 +77,41 @@
     el.animate([{ opacity: 0, filter: 'blur(5px)', scale: 0.7 }, { opacity: 1, filter: 'blur(0)', scale: 1 }], opts);
     ghost.animate([{ opacity: 1, filter: 'blur(0)', scale: 1 }, { opacity: 0, filter: 'blur(5px)', scale: 0.7 }], opts);
     setTimeout(() => ghost.remove(), opts.duration - 10);
+  }
+
+  function rollNumber(el, before) {
+    const now = el ? el.textContent : '';
+    if (!el || !before || before === now || typeof el.animate !== 'function' || !pace('roll')) return;
+    const old = [...before], chars = [...now];
+    el.innerHTML = '';
+    const reels = [];
+    chars.forEach((ch, i) => {
+      const was = old[old.length - (chars.length - i)]; // se comparan desde la derecha: unidades con unidades
+      if (!/\d/.test(ch) || !/\d/.test(was || '') || was === ch) { el.append(ch); return; }
+      const seq = [];
+      for (let d = +was; d !== +ch; d = (d + 1) % 10) seq.push(d);
+      const digit = document.createElement('span');
+      digit.className = 'odo';
+      const reel = document.createElement('span');
+      reel.className = 'odo__reel';
+      reel.dataset.seq = seq.join('\n');
+      reel.textContent = ch;
+      digit.append(reel);
+      el.append(digit);
+      reels.push([reel, seq.length]);
+    });
+    const spins = reels.map(([reel, turns], i) => reel.animate(
+      [{ transform: `translateY(${turns * 100}%)` }, { transform: 'none' }], { duration: 420 + i * 60, easing: EASE }));
+    Promise.all(spins.map(a => a.finished)).then(() => { el.textContent = now; }).catch(() => {});
+  }
+
+  function foldAway(copy, list, index) {
+    if (!copy || !list || reduced() || typeof copy.animate !== 'function') return;
+    copy.inert = true;
+    copy.setAttribute('aria-hidden', 'true');
+    list.insertBefore(copy, list.children[index] || null);
+    copy.animate([{ height: `${copy.offsetHeight}px`, opacity: 1, overflow: 'clip' }, { opacity: 0, offset: 0.5 },
+      { height: 0, paddingTop: 0, paddingBottom: 0, opacity: 0, overflow: 'clip' }], { duration: 240, easing: EASE }).onfinish = () => copy.remove();
   }
 
   let spotTimer = null;
@@ -166,7 +204,7 @@
     return moved;
   }
 
-  const MotionPolish = { reduced, pace, growFrom, swapIcon, spotlight, enterView, countUp, animateStats, flipCapture, flipPlay };
+  const MotionPolish = { reduced, pace, growFrom, rollNumber, foldAway, swapIcon, spotlight, enterView, countUp, animateStats, flipCapture, flipPlay };
   global.MotionPolish = MotionPolish;
   if (typeof module !== 'undefined' && module.exports) module.exports = MotionPolish;
 })(typeof window !== 'undefined' ? window : globalThis);

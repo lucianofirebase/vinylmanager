@@ -19,6 +19,6 @@ paths:
 - Textos en minúscula con mayúscula inicial; sin etiquetas en mayúsculas, sin franjas de color arriba de las tarjetas, sin
   puntos medios ni flechas en los botones. Texto de lectura de 14 px o más.
 - Amarillo = tus favoritos y la acción principal; verde = lo que la tienda tiene y lo elegido.
-- Movimiento (`js/ui/motion-polish.js`): `growFrom` para lo que se despliega, `swapIcon` para cambiar un ícono, `spotlight` al
+- Movimiento (`js/ui/motion-polish.js`): `rollNumber` para un total que cambia, `foldAway` para una fila que se saca (avisos apilados: `toast-stack.js`), `growFrom` para lo que se despliega, `swapIcon` para cambiar un ícono, `spotlight` al
   llevar a una tienda, `pace` para que lo repetido deje de animarse. Nunca una regla `*` con `transition … !important`: anulaba
   todas las demás transiciones.

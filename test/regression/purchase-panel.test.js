@@ -53,6 +53,21 @@ describe('tu compra y pestañas de orden', () => {
     assert.match(r.carts[1], /Al carrito/);
   });
 
+  test('las cifras del total giran, pero el texto es el valor nuevo desde el principio', async () => {
+    const r = await ctx.page.evaluate(async () => {
+      const el = document.createElement('strong');
+      el.textContent = '$303.31';
+      document.body.append(el);
+      MotionPolish.rollNumber(el, '$257.31');
+      const out = { during: el.textContent, reels: el.querySelectorAll('.odo').length };
+      await new Promise(res => setTimeout(res, 900));
+      Object.assign(out, { after: el.innerHTML });
+      el.remove();
+      return out;
+    });
+    assert.deepStrictEqual(r, { during: '$303.31', reels: 3, after: '$303.31' });
+  });
+
   test('con presupuesto dice cuánto sobra o por cuánto te pasás', async () => {
     const type = (v) => ctx.page.evaluate(async (value) => {
       const input = document.querySelector('#budget-planner input'); input.value = value; input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -71,6 +86,9 @@ describe('tu compra y pestañas de orden', () => {
     await ctx.page.evaluate(() => { renderResults(); flushSellerCards(); });
     assert.strictEqual((await read()).picked, 2);
     await ctx.page.click('[data-buy-out="grande"]');
+    const folding = await ctx.page.evaluate(() => ({ n: document.querySelectorAll('.buy-line').length, inert: document.querySelector('.buy-line').inert }));
+    assert.deepStrictEqual(folding, { n: 2, inert: true }, 'la fila sacada se pliega y no se puede tocar');
+    await ctx.page.waitForTimeout(450);
     let r = await read();
     assert.match(r.lines[0], /^2 discos/, 'al sacar la primera, la segunda aporta también el disco compartido');
     await ctx.page.click('[data-buy-clear]');
