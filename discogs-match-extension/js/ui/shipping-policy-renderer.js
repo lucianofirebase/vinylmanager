@@ -256,6 +256,7 @@ function scheduleTableRedraw() {
   tableRedrawTimer = setTimeout(() => {
     tableRedrawTimer = null;
     if (isPolicyBatchLoading) return scheduleTableRedraw();
+    if (state.resultsOnHold) return; // hay un escaneo en curso: al terminar recalcula y dibuja todo
     if (typeof groupListingsBySeller === 'function') groupListingsBySeller();
     renderResults();
   }, 2500);

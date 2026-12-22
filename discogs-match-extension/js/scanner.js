@@ -731,6 +731,7 @@ function reportScanError(error) {
 function showPartialScanResults() {
   if (!state.allListings || state.allListings.length === 0) return;
   log(t('scan.partial', { n: state.allListings.length }), 'info');
+  state.resultsOnHold = false;
   groupListingsBySeller();
   renderResults();
 }
@@ -741,6 +742,7 @@ function finishScanUI(interrupted = false) {
     closeAllProxyTabs();
   }
   state.isScanning = false;
+  state.resultsOnHold = false;
   startScanBtn.disabled = false;
   loadWantsBtn.disabled = false;
   const refreshWantsBtn = document.getElementById('refresh-wants-btn');
@@ -815,6 +817,7 @@ async function finalizeScanResults() {
   }
 
   holdResultsBehindScanPanel();
+  state.resultsOnHold = false;
   renderResults();
   saveCompletedScanResults();
   dismissScanNotice();
@@ -834,6 +837,7 @@ async function startMarketplaceScan(startIndex = 0) {
   if (!checkScanPrerequisites()) return;
 
   state.isScanning = true;
+  state.resultsOnHold = true;
   state.cancelRequested = false;
   state.rateLimitTriggered = false;
   
@@ -1036,6 +1040,7 @@ async function refreshWantlistIncremental() {
       const statsView = document.getElementById('stats-view');
       if (statsView) statsView.style.display = 'none';
 
+      state.resultsOnHold = true;
       statusCard.style.display = 'block';
       startScanCrate();
       if (logoVinyl) logoVinyl.classList.add('spinning');
@@ -1082,6 +1087,7 @@ async function refreshWantlistIncremental() {
     }
     
     log(t('refresh.processing'), 'success');
+    state.resultsOnHold = false;
     groupListingsBySeller();
     renderResults();
     
@@ -1097,6 +1103,7 @@ async function refreshWantlistIncremental() {
     alert(t('refresh.errorAlert', { msg: error.message }));
   } finally {
     state.isScanning = false;
+    state.resultsOnHold = false;
     if (logoVinyl) logoVinyl.classList.remove('spinning');
     statusCard.style.display = 'none';
     stopScanCrate();
@@ -1154,6 +1161,7 @@ function restorePreviousScanIfCancelled() {
   state.scanCountry = previous.scanCountry;
   clearScanSession();
   if (typeof closeAllProxyTabs === 'function') closeAllProxyTabs();
+  state.resultsOnHold = false;
   renderResults();
   showToast(t('scan.canceledKeepResults'), 'info', 5000);
   return true;

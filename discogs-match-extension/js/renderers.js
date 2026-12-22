@@ -841,6 +841,8 @@ function bindResultsGridEvents(root = document) {
 }
 
 function renderResults() {
+  // Un pedido que venía de antes (envíos, cotización) puede terminar en pleno escaneo: el escaneo dibuja al terminar.
+  if (state.resultsOnHold) return;
   if (state.groupedSellers.length === 0) {
     if (state.wants.length > 0) {
       showWantlistManager(false);
