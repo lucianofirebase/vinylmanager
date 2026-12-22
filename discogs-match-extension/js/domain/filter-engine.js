@@ -67,14 +67,38 @@ class FilterEngine {
 
   /** ¿La oferta coincide con la búsqueda? Artista, título, sello o nº de catálogo, sin tildes ni mayúsculas. */
   listingMatchesSearch(listing, want, query) {
-    const q = foldText(query).trim();
-    if (!q) return false;
+    const words = foldText(query).split(/\s+/).filter(Boolean);
+    if (!words.length) return false;
     const w = want || {};
     const l = listing || {};
     const artist = w.artist || l.releaseArtist || l.artist || '';
     const title = w.title || l.releaseTitle || l.title || '';
-    return [`${artist} — ${title}`, w.title, w.artist, l.title, w.label, w.catno]
-      .some(text => text && foldText(text).includes(q));
+    // Todas las palabras, en cualquier orden: "journey coltrane" encuentra "Alice Coltrane — Journey In…".
+    const text = foldText([artist, title, l.title, w.label, w.catno].filter(Boolean).join(' '));
+    return words.every(word => text.includes(word));
+  }
+
+  /** Partes de un texto que coinciden con la búsqueda: [{ text, hit }] en orden (sin distinguir tildes ni mayúsculas). */
+  splitByMatch(text, query) {
+    const chars = [...String(text || '')];
+    const marked = new Array(chars.length).fill(false);
+    const at = []; // letra original de cada letra sin tilde
+    let folded = '';
+    chars.forEach((c, i) => { for (const f of foldText(c)) { folded += f; at.push(i); } });
+    for (const word of foldText(query).split(/\s+/).filter(Boolean)) {
+      for (let p = folded.indexOf(word); p !== -1; p = folded.indexOf(word, p + word.length)) {
+        for (let k = p; k < p + word.length; k++) marked[at[k]] = true;
+      }
+    }
+    // El espacio entre dos palabras que coinciden también se marca: queda una sola franja.
+    chars.forEach((c, i) => { if (/\s/.test(c) && marked[i - 1] && marked[i + 1]) marked[i] = true; });
+    const parts = [];
+    chars.forEach((c, i) => {
+      const last = parts[parts.length - 1];
+      if (last && last.hit === marked[i]) last.text += c;
+      else parts.push({ text: c, hit: marked[i] });
+    });
+    return parts;
   }
 
   getConditionRank(condition) {
@@ -265,6 +289,7 @@ FilterEngine.cheapestAcceptedCopies = (seller, minCondRank) => filterEngine.chea
 FilterEngine.countryKeyOf = (shipsFrom, countryConfig) => filterEngine.countryKeyOf(shipsFrom, countryConfig);
 FilterEngine.isEuropeanCountry = (shipsFrom) => filterEngine.isEuropeanCountry(shipsFrom);
 FilterEngine.listingMatchesSearch = (listing, want, query) => filterEngine.listingMatchesSearch(listing, want, query);
+FilterEngine.splitByMatch = (text, query) => filterEngine.splitByMatch(text, query);
 
   if (typeof global !== 'undefined') {
     global.GOLDMINE_RANKS = GOLDMINE_RANKS;

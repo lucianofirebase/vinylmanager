@@ -59,10 +59,14 @@
   function resettable() {
     return [...document.querySelectorAll('#filter-toolbar select, #filter-toolbar input[type="checkbox"]')];
   }
+  // Sin opción marcada en el HTML, la primera (el origen se arma con los países encontrados: "Cualquier país").
+  function defaultValue(select) {
+    const def = [...select.options].find(o => o.defaultSelected) || select.options[0];
+    return def ? def.value : '';
+  }
   function isDefault(el) {
     if (el.type === 'checkbox') return el.checked === el.defaultChecked || el.disabled;
-    const def = [...el.options].find(o => o.defaultSelected);
-    return !def || el.value === def.value;
+    return el.value === defaultValue(el);
   }
 
   let measurer = null;
@@ -102,7 +106,7 @@
       reset.addEventListener('click', () => {
         resettable().filter(el => !isDefault(el)).forEach(el => {
           if (el.type === 'checkbox') el.checked = el.defaultChecked;
-          else el.value = [...el.options].find(o => o.defaultSelected).value;
+          else el.value = defaultValue(el);
           el.dispatchEvent(new Event('change', { bubbles: true }));
         });
         refreshFilters();

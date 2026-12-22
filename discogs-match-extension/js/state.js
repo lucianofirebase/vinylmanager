@@ -100,6 +100,21 @@ function syncCacheState(enabled) {
 }
 window.syncCacheState = syncCacheState;
 
+// Modo del próximo escaneo. Solo se guarda como preferencia si se pidió recordarlo: antes, elegir "en vivo" una vez
+// dejaba en vivo todos los siguientes. Al terminar el escaneo vuelve el guardado.
+function chooseScanMode(useCache, remember) {
+  if (remember) {
+    localStorage.setItem('remember_scan_cache_choice', 'true');
+    syncCacheState(useCache);
+  }
+  state.scanUseCache = useCache;
+}
+function scanUsesCache() {
+  return typeof state.scanUseCache === 'boolean' ? state.scanUseCache : localStorage.getItem('use_scan_cache') !== 'false';
+}
+document.addEventListener('vsm:scanning-change', e => { if (!e.detail.scanning) state.scanUseCache = null; });
+Object.assign(window, { chooseScanMode, scanUsesCache });
+
 function escapeHTML(str) {
   if (!str) return '';
   return String(str).replace(/[&<>'"]/g, 

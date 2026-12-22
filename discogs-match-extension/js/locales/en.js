@@ -645,6 +645,8 @@ I18n.add('en', {
   "rescan.doneLog": { "one":"Rescan finished: {n} record updated.", "other":"Rescan finished: {n} records updated." },
   "cache.purgedLog": "Cache cleared ({n} items removed from memory and storage).",
   "cache.purgedLocalLog": "Cache cleared ({n} items removed from localStorage).",
+  "cache.confirm": "This deletes the saved copies and your last scan. Your list, favourites and settings are not touched. The next scan will take longer.",
+  "cache.confirmYes": "Delete",
   "cache.purged": "Cache cleared! {n} saved items removed.",
   "cache.alreadyEmpty": "The scan cache is already empty.",
   "rate.checkingLog": "Checking the official Discogs rate for {seller}...",

@@ -455,12 +455,8 @@ function populateCountryFilter() {
 
 // Highlight matching query text with fluorescent mark
 function highlightQueryText(text, query) {
-  if (!query || !text) return escapeHTML(text || '');
-  const cleanQ = query.trim();
-  if (!cleanQ) return escapeHTML(text || '');
-  const escaped = escapeHTML(text);
-  const regex = new RegExp(`(${cleanQ.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
-  return escaped.replace(regex, '<mark class="highlight-matched-text">$1</mark>');
+  return FilterEngine.splitByMatch(text, query)
+    .map(p => (p.hit ? `<mark class="highlight-matched-text">${escapeHTML(p.text)}</mark>` : escapeHTML(p.text))).join('');
 }
 
 // Envío que informó Discogs para este listado, o null si no lo informó (no se inventa un valor).

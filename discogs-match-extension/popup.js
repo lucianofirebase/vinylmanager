@@ -19,25 +19,19 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 });
 
-function openOrFocusTab(targetPath) {
-  if (typeof chrome !== 'undefined' && chrome.tabs) {
-    const fullTarget = chrome.runtime.getURL(targetPath);
-    const basePath = chrome.runtime.getURL('dashboard.html');
-
-    chrome.tabs.query({}, (tabs) => {
-      const existingTab = tabs && tabs.find(t => t.url && t.url.startsWith(basePath));
-      if (existingTab && existingTab.id) {
-        chrome.tabs.update(existingTab.id, { active: true, url: fullTarget });
-        if (existingTab.windowId) {
-          chrome.windows.update(existingTab.windowId, { focused: true });
-        }
-      } else {
-        chrome.tabs.create({ url: fullTarget });
-      }
-    });
-  } else {
-    window.open(targetPath, '_blank');
-  }
+// Si la app ya está abierta, la trae al frente sin tocarla: antes le volvía a cargar la dirección, y eso cortaba un
+// análisis en curso. getContexts ve las pestañas de la propia extensión sin pedir el permiso "tabs".
+async function openOrFocusTab(targetPath) {
+  if (typeof chrome === 'undefined' || !chrome.tabs) { window.open(targetPath, '_blank'); return; }
+  const url = chrome.runtime.getURL(targetPath);
+  let open = null;
+  try {
+    const contexts = await chrome.runtime.getContexts({ contextTypes: ['TAB'] });
+    open = contexts.find(c => c.tabId >= 0 && String(c.documentUrl || '').startsWith(url));
+  } catch (e) { /* navegador sin getContexts: se abre una pestaña nueva */ }
+  if (!open) { chrome.tabs.create({ url }); return; }
+  chrome.tabs.update(open.tabId, { active: true });
+  chrome.windows.update(open.windowId, { focused: true });
 }
 
 function showConnectedAccount(userEl, statusEl) {

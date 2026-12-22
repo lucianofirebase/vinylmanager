@@ -645,6 +645,8 @@ I18n.add('es', {
   "rescan.doneLog": { "one":"Reescaneo terminado: {n} disco actualizado.", "other":"Reescaneo terminado: {n} discos actualizados." },
   "cache.purgedLog": "Caché purgada con éxito ({n} elementos eliminados de memoria y almacenamiento).",
   "cache.purgedLocalLog": "Caché purgada con éxito ({n} elementos eliminados de localStorage).",
+  "cache.confirm": "Se van a borrar las copias guardadas y el último análisis. Tu lista, tus favoritos y tus ajustes no se tocan. El próximo análisis va a tardar más.",
+  "cache.confirmYes": "Borrar",
   "cache.purged": "¡Caché limpiada con éxito! Se eliminaron {n} elementos guardados.",
   "cache.alreadyEmpty": "La caché de escaneo ya está completamente vacía.",
   "rate.checkingLog": "Consultando tarifa oficial en Discogs para {seller}...",

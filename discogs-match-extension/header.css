@@ -183,7 +183,11 @@
 
 /* Orden de la lista de deseos: el mismo chip de los filtros, a la altura del buscador de la lista (40 px). */
 .wants-sort-chip { height: 40px; border-radius: 20px; flex-shrink: 0; }
-@media (max-width: 767px) { .wants-sort-chip { justify-content: space-between; } .wants-sort-chip select { flex: 1; } }
+@media (max-width: 767px) {
+  .wants-sort-chip { justify-content: space-between; max-width: 100%; }
+  .wants-sort-chip select { flex: 1; min-width: 0; text-overflow: ellipsis; }
+  .wantlist-toolbar .wantlist-search-wrapper { flex: none !important; } /* flex 100% en columna (dashboard.css) lo aplastaba a 18 px */
+}
 
 /* ── Celular ── */
 @media (max-width: 767px) {

@@ -41,15 +41,8 @@ function createSellerCard(seller, idx, ctx) {
   
   // If search query is active, sort matching listings to the top so they appear immediately
   if (searchQuery) {
-    activeListings.sort((a, b) => {
-      const wantA = state.wants.find(w => String(w.id) === String(a.releaseId));
-      const wantB = state.wants.find(w => String(w.id) === String(b.releaseId));
-      const strA = `${wantA?.artist || a.artist || ''} ${wantA?.title || a.title || ''} ${a.title || ''}`.toLowerCase();
-      const strB = `${wantB?.artist || b.artist || ''} ${wantB?.title || b.title || ''} ${b.title || ''}`.toLowerCase();
-      const hitA = strA.includes(searchQuery);
-      const hitB = strB.includes(searchQuery);
-      return (hitB ? 1 : 0) - (hitA ? 1 : 0);
-    });
+    const hit = (l) => FilterEngine.listingMatchesSearch(l, state.wants.find(w => String(w.id) === String(l.releaseId)), searchQuery);
+    activeListings = [...activeListings.filter(hit), ...activeListings.filter(l => !hit(l))];
   }
 
   const cardBuyerCountryVal = resolveBuyerCountry();

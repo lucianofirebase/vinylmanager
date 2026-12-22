@@ -26,7 +26,7 @@ function bindMainControls() {
   mirrorDisabledState(loadWantsBtn, mobileLoadWantsBtn);
   mirrorDisabledState(startScanBtn, document.getElementById('mobile-start-scan-btn'));
   cancelScanBtn.addEventListener('click', cancelScan);
-  clearCacheBtn.addEventListener('click', clearScanCache);
+  clearCacheBtn.addEventListener('click', clearScanCacheAction);
 }
 
 // Orden de la lista de deseos (por fecha en que se agregó cada disco). Se recuerda entre visitas.
@@ -86,10 +86,7 @@ function bindWantlistManagerAndScan() {
 
   if (btnScanWithCache) {
     btnScanWithCache.addEventListener('click', () => {
-      if (scanRememberCacheChoice && scanRememberCacheChoice.checked) {
-        localStorage.setItem('remember_scan_cache_choice', 'true');
-      }
-      syncCacheState(true);
+      chooseScanMode(true, Boolean(scanRememberCacheChoice && scanRememberCacheChoice.checked));
       closeScanCacheModal();
       startMarketplaceScan();
     });
@@ -97,10 +94,7 @@ function bindWantlistManagerAndScan() {
 
   if (btnScanLiveDirect) {
     btnScanLiveDirect.addEventListener('click', () => {
-      if (scanRememberCacheChoice && scanRememberCacheChoice.checked) {
-        localStorage.setItem('remember_scan_cache_choice', 'true');
-      }
-      syncCacheState(false);
+      chooseScanMode(false, Boolean(scanRememberCacheChoice && scanRememberCacheChoice.checked));
       closeScanCacheModal();
       startMarketplaceScan();
     });
@@ -171,7 +165,7 @@ function bindWantlistManagerAndScan() {
   function startFullLiveRescan() {
     dismissCachedNotification();
     showToast(t('rescan.liveToast'), 'action', 3000);
-    syncCacheState(false);
+    chooseScanMode(false, false);
     startMarketplaceScan();
   }
   const btnCachedNoticeRescan = document.getElementById('btn-cached-notice-rescan');
@@ -289,10 +283,11 @@ function bindFilters() {
     });
   }
 
-  // Reset filters button listener
-  const btnResetFilters = document.getElementById('btn-reset-filters');
-  if (btnResetFilters) {
-    btnResetFilters.addEventListener('click', () => {
+  // "Mostrar todos los vendedores" (sin resultados): saca todos los filtros. "Restablecer filtros", en la barra, los
+  // vuelve a los recomendados (header-chrome.js); antes compartían el id y este botón no hacía nada.
+  const btnShowAllSellers = document.getElementById('btn-show-all-sellers');
+  if (btnShowAllSellers) {
+    btnShowAllSellers.addEventListener('click', () => {
       filterMinMatches.value = "1";
       if (filterMinCondition) filterMinCondition.value = "any";
       filterCountry.value = "all";
@@ -307,6 +302,8 @@ function bindFilters() {
         if (state.sellerCurrentPages) state.sellerCurrentPages.clear();
       }
       renderResults();
+      const toolbar = document.getElementById('filter-toolbar');
+      if (toolbar) toolbar.dispatchEvent(new Event('change')); // header-chrome.js actualiza los chips
     });
   }
 }

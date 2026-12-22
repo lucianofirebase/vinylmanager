@@ -161,7 +161,7 @@ function openSettingsModal() {
     });
   }
 
-  const currentDensity = localStorage.getItem('wants_grid_density') || 'standard';
+  const currentDensity = localStorage.getItem('wants_grid_density') || 'compact';
   updateSettingsDensityUI(currentDensity);
 
   modal.style.display = 'flex';
@@ -429,24 +429,9 @@ function applySettingsFromModal() {
   confirmSettingsSaved();
 }
 
-function clearScanCacheAction() {
-  if (typeof clearScanCache === 'function') {
-    clearScanCache();
-  } else if (typeof window !== 'undefined' && typeof window.clearScanCache === 'function') {
-    window.clearScanCache();
-  } else {
-    const keysToRemove = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key && (key.startsWith('marketplace_cache_') || key.startsWith('discogs_cache_') || key.startsWith('scan_session_') || key.startsWith('discogs_asp_banner_') || key.startsWith('discogs_completed_scan_'))) {
-        keysToRemove.push(key);
-      }
-    }
-    keysToRemove.forEach(k => localStorage.removeItem(k));
-    localStorage.removeItem('remember_scan_cache_choice');
-    showToast(t('settings.cacheFreed', { n: keysToRemove.length }), 'info');
-  }
-
+// "Limpiar caché" (menú y Ajustes): borra también el último análisis guardado, así que pregunta antes.
+async function clearScanCacheAction() {
+  if (await appConfirm(t('cache.confirm'), { confirmLabel: t('cache.confirmYes'), danger: true })) clearScanCache();
 }
 
 function resetDefaultSettingsAction() {
@@ -459,7 +444,6 @@ function resetDefaultSettingsAction() {
   // Cotizaciones puestas a mano, de cualquier moneda (antes solo se borraba la de pesos uruguayos).
   Object.keys(localStorage).filter(k => /^(custom_)?rate_[A-Z]{3}$/.test(k)).forEach(k => localStorage.removeItem(k));
   localStorage.removeItem('wants_grid_density');
-  localStorage.removeItem('display_currency');
 
   if (typeof CURRENCY_MAP !== 'undefined' && CURRENCY_MAP.UYU) CURRENCY_MAP.UYU.rate = 0.025;
   if (typeof window !== 'undefined' && window.currencyService && window.currencyService.currencyMap && window.currencyService.currencyMap.UYU) {
@@ -488,27 +472,29 @@ function resetDefaultSettingsAction() {
   const filterRatingEl = document.getElementById('filter-rating');
   if (filterRatingEl) filterRatingEl.value = '99';
 
+  // Moneda del país del comprador, guardada: antes ponía dólares y al recargar aparecía otra.
+  const currency = getCurrencyForCountry(resolveBuyerCountry()) || 'USD';
+  localStorage.setItem('display_currency', currency);
+
   // El país no es una preferencia de filtro: restablecer los ajustes no lo cambia (antes lo pasaba a Uruguay).
 
   const currSelect = document.getElementById('settings-currency');
-  if (currSelect) currSelect.value = 'USD';
+  if (currSelect) currSelect.value = currency;
   const displayCurrEl = document.getElementById('display-currency');
-  if (displayCurrEl) displayCurrEl.value = 'USD';
+  if (displayCurrEl) displayCurrEl.value = currency;
   if (typeof state !== 'undefined' && state) {
-    state.displayCurrency = 'USD';
+    state.displayCurrency = currency;
   }
   if (typeof window !== 'undefined' && window.appStore && typeof window.appStore.setState === 'function') {
-    window.appStore.setState({ displayCurrency: 'USD' });
+    window.appStore.setState({ displayCurrency: currency });
   }
 
-  const rateInput = document.getElementById('settings-rate-uyu');
-  if (rateInput) rateInput.value = '40';
   if (typeof updateSettingsExchangeRateUI === 'function') {
-    updateSettingsExchangeRateUI('USD');
+    updateSettingsExchangeRateUI(currency);
   }
 
-  updateSettingsDensityUI('standard');
-  setGridDensity('standard');
+  updateSettingsDensityUI('compact');
+  setGridDensity('compact');
 
   if (typeof state !== 'undefined' && state.allListings && state.allListings.length > 0) {
     if (typeof groupListingsBySeller === 'function') groupListingsBySeller();

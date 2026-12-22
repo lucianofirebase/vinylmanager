@@ -468,8 +468,7 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
   let cachedPartial;
   
   // Try fetching from chrome.storage.local or localStorage cache first (if user enabled cache)
-  const isCacheEnabled = localStorage.getItem('use_scan_cache') !== 'false' && (!useCacheCheckbox || useCacheCheckbox.checked);
-  if (isCacheEnabled && !options.forceLive) {
+  if (scanUsesCache() && !options.forceLive) {
     try {
       const cacheKey = `release_${item.id}_${buyerCountryVal}`;
       let cacheData = null;

@@ -6,7 +6,7 @@
 
 /* ── 1. Page / Wizard Step Transitions ── */
 .wizard-step-pane {
-  animation: stepEnter 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: stepEnter 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
   will-change: transform, opacity;
 }
 
@@ -53,7 +53,7 @@
 
 /* ── 2. Record Card Stagger + 3D Hover ── */
 .record-card-animated {
-  animation: cardReveal 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: cardReveal 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
   transform-style: preserve-3d;
   will-change: transform, box-shadow;
   transition: box-shadow 0.3s ease, border-color 0.3s ease;
@@ -258,7 +258,7 @@ label:active .material-symbols-outlined {
 
 /* ── 7. Savings Highlight Animation ── */
 .savings-highlight {
-  animation: savingsReveal 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: savingsReveal 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 @keyframes savingsReveal {
@@ -294,7 +294,7 @@ label:active .material-symbols-outlined {
 
 /* ── 8. Bento Card Morphing ── */
 .bento-card {
-  animation: bentoReveal 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: bentoReveal 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
   transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
   will-change: transform;
 }
@@ -356,7 +356,7 @@ label:active .material-symbols-outlined {
 .scroll-reveal {
   opacity: 0;
   transform: translateY(16px);
-  transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .scroll-reveal.visible {
@@ -409,7 +409,7 @@ label:active .material-symbols-outlined {
 
 /* ── 16. Top Metric Cards Pop ── */
 .metric-card-pop {
-  animation: metricPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: metricPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 @keyframes metricPop {
@@ -447,7 +447,7 @@ label:active .material-symbols-outlined {
 
 /* ── 19. Wantlist Manager Sticky Bar Entrance ── */
 .sticky-action-bar {
-  animation: stickyBarIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: stickyBarIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
   animation-delay: 0.3s;
 }
 
