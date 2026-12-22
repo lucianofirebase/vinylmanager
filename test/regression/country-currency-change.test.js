@@ -222,31 +222,25 @@ describe('cambiar país y moneda con vendedores ya analizados', () => {
     }
   });
 
-  test('persistencia: país y moneda sobreviven a recargar y se sincronizan con el asistente y Ajustes', async () => {
+  test('persistencia: país y moneda sobreviven a recargar y se sincronizan con el asistente', async () => {
     await ctx.page.evaluate(`(() => {
       const setSelect = ${setSelect};
-      openSettingsModal();
-      setSelect('settings-country', 'Argentina');
-      setSelect('settings-currency', 'USD');
-      applySettingsFromModal();
+      setSelect('buyer-country', 'Argentina');
+      setSelect('display-currency', 'USD');
     })()`);
     await ctx.page.reload({ waitUntil: 'load' });
     await ctx.page.waitForTimeout(1000);
     const r = await ctx.page.evaluate(() => {
-      openSettingsModal();
       const out = {
         header: buyerCountry.value, wizard: wizardBuyerCountry.value,
-        settings: document.getElementById('settings-country').value,
         display: document.getElementById('display-currency').value,
-        settingsCurrency: document.getElementById('settings-currency').value,
         state: [state.buyerCountry, state.displayCurrency, appStore.get('displayCurrency')]
       };
-      closeSettingsModal();
       return out;
     });
     assert.deepStrictEqual(r, {
-      header: 'Argentina', wizard: 'Argentina', settings: 'Argentina',
-      display: 'USD', settingsCurrency: 'USD', state: ['Argentina', 'USD', 'USD']
+      header: 'Argentina', wizard: 'Argentina',
+      display: 'USD', state: ['Argentina', 'USD', 'USD']
     });
   });
 

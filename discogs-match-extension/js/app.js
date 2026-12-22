@@ -9,9 +9,7 @@ function updateForwardAndBackButtons() {
   
   // Forward to results button in wantlist manager
   const btnForwardToResults = document.getElementById('btn-forward-to-results');
-  const bottomBtnForwardToResults = document.getElementById('bottom-btn-forward-to-results');
   if (btnForwardToResults) btnForwardToResults.style.display = hasResults ? 'inline-flex' : 'none';
-  if (bottomBtnForwardToResults) bottomBtnForwardToResults.style.display = hasResults ? 'inline-flex' : 'none';
 
   // Resume buttons in wizard
   const resume1 = document.getElementById('wizard-resume-wants-btn-1');
@@ -379,7 +377,7 @@ async function adoptDiscogsAccountCountry() {
   const first = (state.wants || []).find(w => w && w.id != null);
   const country = await DiscogsAccountCountry.detect({ releaseId: first ? first.id : null });
   if (!country) return '';
-  const selects = [buyerCountry, typeof wizardBuyerCountry !== 'undefined' ? wizardBuyerCountry : null, document.getElementById('settings-country')];
+  const selects = [buyerCountry, typeof wizardBuyerCountry !== 'undefined' ? wizardBuyerCountry : null];
   selects.forEach(s => ensureCountryOption(s, country));
   if (buyerCountry && buyerCountry.value !== country) {
     const before = buyerCountry.value;
@@ -425,10 +423,6 @@ function onLocationChange() {
   if (wizardBuyerCountry && wizardBuyerCountry.value !== selectedCountry) {
     wizardBuyerCountry.value = selectedCountry;
   }
-  const settingsCountry = document.getElementById('settings-country');
-  if (settingsCountry && settingsCountry.value !== selectedCountry) {
-    settingsCountry.value = selectedCountry;
-  }
   localStorage.setItem('buyer_country', selectedCountry);
 
   // Automatically adapt the currency to the buyer's country
@@ -444,13 +438,6 @@ function onLocationChange() {
       if (typeof window !== 'undefined' && window.appStore && typeof window.appStore.setState === 'function') {
         window.appStore.setState({ displayCurrency: matchingCurrency });
       }
-    }
-    const settingsCurrency = document.getElementById('settings-currency');
-    if (settingsCurrency && settingsCurrency.value !== 'original') {
-      settingsCurrency.value = matchingCurrency;
-    }
-    if (typeof updateSettingsExchangeRateUI === 'function') {
-      updateSettingsExchangeRateUI(matchingCurrency);
     }
   }
 

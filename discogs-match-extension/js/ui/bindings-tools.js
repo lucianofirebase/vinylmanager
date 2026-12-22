@@ -37,25 +37,15 @@ function bindSettingsModal() {
   const btnCloseSettingsModal = document.getElementById('btn-close-settings-modal');
   const btnCloseSettingsModalBottom = document.getElementById('btn-close-settings-modal-bottom');
   const btnSaveSettings = document.getElementById('btn-save-settings');
-  const btnClearScanCache = document.getElementById('btn-clear-scan-cache');
   const btnResetDefaultSettings = document.getElementById('btn-reset-default-settings');
-  const settingsDensityStandard = document.getElementById('settings-density-standard');
-  const settingsDensityCompact = document.getElementById('settings-density-compact');
 
   if (btnOpenSettings) btnOpenSettings.addEventListener('click', openSettingsModal);
   if (mobileBtnOpenSettings) mobileBtnOpenSettings.addEventListener('click', openSettingsModal);
   if (btnCloseSettingsModal) btnCloseSettingsModal.addEventListener('click', closeSettingsModal);
   if (btnCloseSettingsModalBottom) btnCloseSettingsModalBottom.addEventListener('click', closeSettingsModal);
   if (btnSaveSettings) btnSaveSettings.addEventListener('click', applySettingsFromModal);
-  if (btnClearScanCache) btnClearScanCache.addEventListener('click', clearScanCacheAction);
   if (btnResetDefaultSettings) btnResetDefaultSettings.addEventListener('click', resetDefaultSettingsAction);
 
-  if (settingsDensityStandard) {
-    settingsDensityStandard.addEventListener('click', () => updateSettingsDensityUI('standard'));
-  }
-  if (settingsDensityCompact) {
-    settingsDensityCompact.addEventListener('click', () => updateSettingsDensityUI('compact'));
-  }
   if (btnBackLocalStep1) {
     btnBackLocalStep1.addEventListener('click', () => {
       const step1 = document.getElementById('local-step-1');

@@ -311,7 +311,6 @@ function initMotionSystem() {
   // Scan button shimmer state machine
   const scanBtns = [
     document.getElementById('start-scan-btn'),
-    document.getElementById('manager-start-scan-btn'),
     document.getElementById('manager-start-scan-top-btn'),
   ];
   scanBtns.forEach((btn) => {

@@ -91,18 +91,14 @@ function bindBackNavigation() {
   const btnBackToWants = document.getElementById('btn-back-to-wants');
   const btnBackToWantsFromNoResults = document.getElementById('btn-back-to-wants-from-no-results');
   const btnBackToWizard = document.getElementById('btn-back-to-wizard');
-  const bottomBtnBackToWizard = document.getElementById('bottom-btn-back-to-wizard');
   const btnForwardToResults = document.getElementById('btn-forward-to-results');
-  const bottomBtnForwardToResults = document.getElementById('bottom-btn-forward-to-results');
   const wizardResumeWantsBtn1 = document.getElementById('wizard-resume-wants-btn-1');
 
   if (navBackBtn) navBackBtn.addEventListener('click', () => handleHierarchicalBack());
   if (btnBackToWants) btnBackToWants.addEventListener('click', () => navigateToView('wantlist'));
   if (btnBackToWantsFromNoResults) btnBackToWantsFromNoResults.addEventListener('click', () => navigateToView('wantlist'));
   if (btnBackToWizard) btnBackToWizard.addEventListener('click', () => navigateToView('wizard-1'));
-  if (bottomBtnBackToWizard) bottomBtnBackToWizard.addEventListener('click', () => navigateToView('wizard-1'));
   if (btnForwardToResults) btnForwardToResults.addEventListener('click', () => navigateToView('results-sellers'));
-  if (bottomBtnForwardToResults) bottomBtnForwardToResults.addEventListener('click', () => navigateToView('results-sellers'));
   if (wizardResumeWantsBtn1) wizardResumeWantsBtn1.addEventListener('click', () => navigateToView('wantlist'));
 }
 

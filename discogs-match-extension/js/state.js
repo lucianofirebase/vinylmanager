@@ -85,13 +85,9 @@ Object.keys(CURRENCY_MAP).forEach(code => {
 
 function syncCacheState(enabled) {
   const useCacheCheckbox = document.getElementById('use-cache-checkbox');
-  const managerUseCacheCheckbox = document.getElementById('manager-use-cache-checkbox');
-  const bottomUseCacheCheckbox = document.getElementById('bottom-use-cache-checkbox');
   const settingsTurbo = document.getElementById('settings-cache-turbo');
   const settingsDirect = document.getElementById('settings-cache-live');
   if (useCacheCheckbox) useCacheCheckbox.checked = enabled;
-  if (managerUseCacheCheckbox) managerUseCacheCheckbox.checked = enabled;
-  if (bottomUseCacheCheckbox) bottomUseCacheCheckbox.checked = enabled;
   if (settingsTurbo && settingsDirect) {
     settingsTurbo.checked = enabled;
     settingsDirect.checked = !enabled;

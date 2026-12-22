@@ -63,7 +63,7 @@ async function runRescanFromButton(btn, items, doneMessage, targets = []) {
       }
     });
     if (icon) icon.classList.remove('is-spinning');
-    // Las tarjetas se vuelven a dibujar solas; los botones fijos (RE-ANALIZAR) hay que restaurarlos.
+    // Las tarjetas se vuelven a dibujar solas; los botones fijos ("Actualizar estas tiendas") hay que restaurarlos.
     if (btn.isConnected) {
       if (labelEl) labelEl.textContent = original;
       else btn.innerHTML = original;

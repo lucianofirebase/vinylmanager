@@ -21,7 +21,7 @@ describe('país de la cuenta de Discogs', () => {
       const asked = [];
       window.fetchThroughTab = async (u) => { asked.push(u); return '<script>{"buyer_shipping_country":"Portugal"}</script>'; };
       const country = await adoptDiscogsAccountCountry();
-      return { country, asked, value: buyerCountry.value, settings: document.getElementById('settings-country').value, stored: localStorage.getItem('discogs_account_country'), state: state.buyerCountry };
+      return { country, asked, value: buyerCountry.value, settings: document.getElementById('wizard-buyer-country').value, stored: localStorage.getItem('discogs_account_country'), state: state.buyerCountry };
     });
     assert.deepStrictEqual(r, { country: 'Portugal', asked: ['https://www.discogs.com/sell/release/7?limit=25'], value: 'Portugal', settings: 'Portugal', stored: 'Portugal', state: 'Portugal' });
   });

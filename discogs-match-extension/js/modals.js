@@ -101,72 +101,17 @@ function openSettingsModal() {
   const rememberCheckbox = document.getElementById('settings-remember-cache');
   if (rememberCheckbox) rememberCheckbox.checked = rememberSaved;
 
-  const minMatchesSelect = document.getElementById('settings-min-matches');
-  const filterMinMatchesEl = document.getElementById('filter-min-matches');
-  if (minMatchesSelect) {
-    minMatchesSelect.value = localStorage.getItem('filter_min_matches') || (filterMinMatchesEl ? filterMinMatchesEl.value : '2');
-  }
-
-  const minCondSelect = document.getElementById('settings-min-condition');
-  const filterMinCondEl = document.getElementById('filter-min-condition');
-  if (minCondSelect) {
-    minCondSelect.value = localStorage.getItem('filter_min_condition') || (filterMinCondEl ? filterMinCondEl.value : 'VG+');
-  }
-
-  const minRatingSelect = document.getElementById('settings-min-rating');
-  const filterRatingEl = document.getElementById('filter-rating');
-  if (minRatingSelect) {
-    minRatingSelect.value = localStorage.getItem('filter_min_rating') || (filterRatingEl ? filterRatingEl.value : '99');
-  }
-
-  const countrySelect = document.getElementById('settings-country');
-  const buyerCountryEl = document.getElementById('buyer-country');
-  const savedCountry = resolveBuyerCountry();
-  if (countrySelect) {
-    countrySelect.value = savedCountry;
-  }
-
-  const currSelect = document.getElementById('settings-currency');
-  const displayCurrEl = document.getElementById('display-currency');
-  const savedCurrency = localStorage.getItem('display_currency') || (displayCurrEl ? displayCurrEl.value : (typeof getCurrencyForCountry === 'function' ? getCurrencyForCountry(savedCountry) : 'USD'));
-  if (currSelect) {
-    currSelect.value = savedCurrency;
-  }
-
-  // Update dynamic exchange rate UI for the current currency
-  updateSettingsExchangeRateUI(currSelect ? currSelect.value : savedCurrency);
-
-  // Setup change listeners inside settings modal if not already initialized
-  if (countrySelect && !countrySelect.dataset.listenerAttached) {
-    countrySelect.dataset.listenerAttached = 'true';
-    countrySelect.addEventListener('change', () => {
-      const newCountry = countrySelect.value;
-      if (typeof getCurrencyForCountry === 'function') {
-        const matchingCurr = getCurrencyForCountry(newCountry);
-        if (currSelect && currSelect.value !== 'original') {
-          currSelect.value = matchingCurr;
-        }
-        updateSettingsExchangeRateUI(currSelect ? currSelect.value : matchingCurr);
-      }
-    });
-  }
-
-  if (currSelect && !currSelect.dataset.listenerAttached) {
-    currSelect.dataset.listenerAttached = 'true';
-    currSelect.addEventListener('change', () => {
-      const activeCurr = currSelect.value === 'original' && countrySelect && typeof getCurrencyForCountry === 'function'
-        ? getCurrencyForCountry(countrySelect.value)
-        : currSelect.value;
-      updateSettingsExchangeRateUI(activeCurr);
-    });
-  }
-
-  const currentDensity = localStorage.getItem('wants_grid_density') || 'compact';
-  updateSettingsDensityUI(currentDensity);
+  updateSettingsExchangeRateUI(settingsRateCurrency());
 
   modal.style.display = 'flex';
   modal.classList.add('open');
 
+}
+
+// Moneda de la cotización que se edita en Ajustes: la elegida en el menú ⚙, o la del país si se ven precios originales.
+function settingsRateCurrency() {
+  const shown = document.getElementById('display-currency').value;
+  return shown === 'original' ? getCurrencyForCountry(resolveBuyerCountry()) : shown;
 }
 
 // Nombre de una moneda en el idioma activo (currency.<CÓDIGO>); si no hay traducción, el de CURRENCY_MAP.
@@ -237,18 +182,16 @@ document.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-rate-auto]');
   if (!btn) return;
   ExchangeRates.clearManual(btn.dataset.rateAuto);
-  const select = document.getElementById('settings-currency');
-  updateSettingsExchangeRateUI(select ? select.value : btn.dataset.rateAuto);
+  updateSettingsExchangeRateUI(settingsRateCurrency());
 });
 
 // Llegaron las cotizaciones del día: precios y Ajustes (si está abierto) se vuelven a dibujar.
 window.addEventListener('vsm:rates-updated', () => {
   const modal = document.getElementById('settings-modal');
   if (modal && modal.classList.contains('open')) {
-    const select = document.getElementById('settings-currency');
     const input = document.getElementById('settings-rate-uyu');
     // Si estás escribiendo una cotización, no se la cambia.
-    if (select && document.activeElement !== input) updateSettingsExchangeRateUI(select.value);
+    if (document.activeElement !== input) updateSettingsExchangeRateUI(settingsRateCurrency());
   }
   if (typeof state !== 'undefined' && state.groupedSellers && state.groupedSellers.length > 0) {
     if (typeof renderResults === 'function') renderResults();
@@ -288,20 +231,6 @@ function closeSettingsModal() {
   }
 }
 
-function updateSettingsDensityUI(density) {
-  const stdBtn = document.getElementById('settings-density-standard');
-  const compBtn = document.getElementById('settings-density-compact');
-  if (!stdBtn || !compBtn) return;
-
-  if (density === 'compact') {
-    stdBtn.className = 'px-3 py-1 font-bold text-[10px] uppercase cursor-pointer bg-pure-white text-muted-graphite hover:text-pitch-black';
-    compBtn.className = 'px-3 py-1 font-bold text-[10px] uppercase cursor-pointer bg-pitch-black text-pure-white';
-  } else {
-    stdBtn.className = 'px-3 py-1 font-bold text-[10px] uppercase cursor-pointer bg-pitch-black text-pure-white';
-    compBtn.className = 'px-3 py-1 font-bold text-[10px] uppercase cursor-pointer bg-pure-white text-muted-graphite hover:text-pitch-black';
-  }
-}
-
 function applySettingsFromModal() {
   // Cache mode
   const turboRadio = document.getElementById('settings-cache-turbo');
@@ -314,74 +243,12 @@ function applySettingsFromModal() {
     localStorage.setItem('remember_scan_cache_choice', rememberCheckbox.checked ? 'true' : 'false');
   }
 
-  // Min matches
-  const minMatchesSelect = document.getElementById('settings-min-matches');
-  const filterMinMatchesEl = document.getElementById('filter-min-matches');
-  if (minMatchesSelect) {
-    localStorage.setItem('filter_min_matches', minMatchesSelect.value);
-    if (filterMinMatchesEl) filterMinMatchesEl.value = minMatchesSelect.value;
-  }
-
-  // Min condition
-  const minCondSelect = document.getElementById('settings-min-condition');
-  const filterMinCondEl = document.getElementById('filter-min-condition');
-  if (minCondSelect) {
-    localStorage.setItem('filter_min_condition', minCondSelect.value);
-    if (filterMinCondEl) filterMinCondEl.value = minCondSelect.value;
-  }
-
-  // Min rating
-  const minRatingSelect = document.getElementById('settings-min-rating');
-  const filterRatingEl = document.getElementById('filter-rating');
-  if (minRatingSelect) {
-    localStorage.setItem('filter_min_rating', minRatingSelect.value);
-    if (filterRatingEl) filterRatingEl.value = minRatingSelect.value;
-  }
-
-  // Currency
-  const currSelect = document.getElementById('settings-currency');
-  const displayCurrEl = document.getElementById('display-currency');
-  let selectedCurr = 'USD';
-  if (currSelect) {
-    selectedCurr = currSelect.value;
-    localStorage.setItem('display_currency', selectedCurr);
-    if (displayCurrEl) displayCurrEl.value = selectedCurr;
-    if (typeof state !== 'undefined' && state) {
-      state.displayCurrency = selectedCurr;
-    }
-    if (typeof window !== 'undefined' && window.appStore && typeof window.appStore.setState === 'function') {
-      window.appStore.setState({ displayCurrency: selectedCurr });
-    }
-  }
-
-  // Country
-  const countrySelect = document.getElementById('settings-country');
-  const buyerCountryEl = document.getElementById('buyer-country');
-  const wizardBuyerCountryEl = document.getElementById('wizard-buyer-country');
-  let selectedCountry = resolveBuyerCountry();
-  let countryChanged = false;
-  if (countrySelect) {
-    selectedCountry = countrySelect.value;
-    const currentCountry = (typeof state !== 'undefined' && state && state.buyerCountry) || resolveBuyerCountry();
-    if (currentCountry !== selectedCountry) {
-      countryChanged = true;
-    }
-    localStorage.setItem('buyer_country', selectedCountry);
-    if (buyerCountryEl) buyerCountryEl.value = selectedCountry;
-    if (wizardBuyerCountryEl) wizardBuyerCountryEl.value = selectedCountry;
-    if (typeof state !== 'undefined' && state) {
-      state.buyerCountry = selectedCountry;
-    }
-  }
-
   // Custom Exchange Rate for the active currency
   const rateInput = document.getElementById('settings-rate-uyu');
   if (rateInput && !rateInput.disabled) {
     const val = parseFloat(rateInput.value);
-    const activeCode = selectedCurr === 'original' && typeof getCurrencyForCountry === 'function'
-      ? getCurrencyForCountry(selectedCountry)
-      : selectedCurr;
-      
+    const activeCode = settingsRateCurrency();
+
     // Solo cuenta como cotización a mano si se cambió el valor que se mostraba (antes se guardaba siempre,
     // y así una cotización automática nunca se habría usado).
     const shown = parseFloat(rateInput.dataset.shown);
@@ -396,40 +263,16 @@ function applySettingsFromModal() {
     }
   }
 
-  // Density
-  const compBtn = document.getElementById('settings-density-compact');
-  const isCompact = compBtn && compBtn.classList.contains('bg-pitch-black');
-  setGridDensity(isCompact ? 'compact' : 'standard');
-
-  // If country changed and listings are loaded, recalculate domestic/international shipping & regroup
-  if (countryChanged && typeof state !== 'undefined' && state.allListings && state.allListings.length > 0) {
-    if (typeof groupListingsBySeller === 'function') {
-      groupListingsBySeller();
-    }
-    if (typeof saveCompletedScanResults === 'function') {
-      saveCompletedScanResults();
-    }
-  }
-
   // Re-render results if any
   if (typeof state !== 'undefined' && state.groupedSellers && state.groupedSellers.length > 0) {
     if (typeof renderResults === 'function') renderResults();
     if (typeof calculateAndRenderStats === 'function') calculateAndRenderStats();
   }
 
-  // Re-render the wantlist if it is on screen (#wantlist-manager; it used to look for a #wants-manager-modal that no longer exists)
-  const wantsManager = document.getElementById('wantlist-manager');
-  if (wantsManager && wantsManager.style.display !== 'none') {
-    if (typeof renderWantsListInManager === 'function') {
-      renderWantsListInManager();
-    }
-  }
-
-  if (countryChanged) warnIfScanCountryDiffers(selectedCountry);
   confirmSettingsSaved();
 }
 
-// "Limpiar caché" (menú y Ajustes): borra también el último análisis guardado, así que pregunta antes.
+// "Borrar datos guardados" (menú): borra también el último análisis guardado, así que pregunta antes.
 async function clearScanCacheAction() {
   if (await appConfirm(t('cache.confirm'), { confirmLabel: t('cache.confirmYes'), danger: true })) clearScanCache();
 }
@@ -457,18 +300,12 @@ function resetDefaultSettingsAction() {
   if (rememberCheckbox) rememberCheckbox.checked = false;
   if (typeof syncCacheState === 'function') syncCacheState(true);
 
-  const minMatches = document.getElementById('settings-min-matches');
-  if (minMatches) minMatches.value = '2';
   const filterMinMatchesEl = document.getElementById('filter-min-matches');
   if (filterMinMatchesEl) filterMinMatchesEl.value = '2';
 
-  const minCond = document.getElementById('settings-min-condition');
-  if (minCond) minCond.value = 'VG+';
   const filterMinCondEl = document.getElementById('filter-min-condition');
   if (filterMinCondEl) filterMinCondEl.value = 'VG+';
 
-  const minRating = document.getElementById('settings-min-rating');
-  if (minRating) minRating.value = '99';
   const filterRatingEl = document.getElementById('filter-rating');
   if (filterRatingEl) filterRatingEl.value = '99';
 
@@ -478,8 +315,6 @@ function resetDefaultSettingsAction() {
 
   // El país no es una preferencia de filtro: restablecer los ajustes no lo cambia (antes lo pasaba a Uruguay).
 
-  const currSelect = document.getElementById('settings-currency');
-  if (currSelect) currSelect.value = currency;
   const displayCurrEl = document.getElementById('display-currency');
   if (displayCurrEl) displayCurrEl.value = currency;
   if (typeof state !== 'undefined' && state) {
@@ -493,7 +328,6 @@ function resetDefaultSettingsAction() {
     updateSettingsExchangeRateUI(currency);
   }
 
-  updateSettingsDensityUI('compact');
   setGridDensity('compact');
 
   if (typeof state !== 'undefined' && state.allListings && state.allListings.length > 0) {

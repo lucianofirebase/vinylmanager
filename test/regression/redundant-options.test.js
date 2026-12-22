@@ -113,6 +113,53 @@ describe('opciones que hacen lo que dicen', () => {
   });
 });
 
+describe('opciones que estaban repetidas', () => {
+  let ctx;
+  before(async () => { ctx = await openDashboard({ mode: 'extension' }); });
+  after(async () => { if (ctx) await ctx.close(); });
+
+  test('Ajustes tiene solo lo que no está en otro lado', async () => {
+    const ids = await ctx.page.evaluate(() => [...document.querySelectorAll('#settings-modal input, #settings-modal select, #settings-modal button[id]')].map(e => e.id).filter(Boolean));
+    assert.deepStrictEqual(ids.sort(), ['btn-close-settings-modal', 'btn-close-settings-modal-bottom', 'btn-reset-default-settings', 'btn-save-settings',
+      'settings-cache-live', 'settings-cache-turbo', 'settings-rate-uyu', 'settings-remember-cache']);
+  });
+
+  test('la cotización de Ajustes es la de la moneda del menú, y "Aplicar" no toca país, moneda ni filtros', async () => {
+    const r = await ctx.page.evaluate(() => {
+      const pick = (id, value) => { const el = document.getElementById(id); el.value = value; el.dispatchEvent(new Event('change', { bubbles: true })); };
+      pick('buyer-country', 'Spain');
+      pick('display-currency', 'GBP');
+      pick('filter-min-condition', 'NM');
+      const title = () => document.getElementById('settings-rate-title').textContent;
+      openSettingsModal();
+      const out = [/GBP/.test(title())];
+      document.getElementById('settings-rate-uyu').value = '0.5';
+      applySettingsFromModal();
+      out.push(getCurrencyUnitsPerUSD('GBP'), buyerCountry.value, document.getElementById('display-currency').value, filterMinCondition.value);
+      pick('display-currency', 'original');
+      openSettingsModal();
+      out.push(/EUR/.test(title()));
+      closeSettingsModal();
+      return out;
+    });
+    assert.deepStrictEqual(r, [true, 0.5, 'Spain', 'GBP', 'NM', true]);
+  });
+
+  test('exportar y comparar están siempre a mano: en el menú, o en la lista si la pantalla es angosta', async () => {
+    const seen = async (width) => {
+      await ctx.page.setViewportSize({ width, height: 800 });
+      return ctx.page.evaluate(() => {
+        document.getElementById('wantlist-manager').style.display = 'flex';
+        const on = (sel) => { const el = document.querySelector(sel); return !!el && el.getClientRects().length > 0; };
+        return [on('[data-menu-toggle="hdr-wants-menu"]'), on('#export-wants-manager-btn'), on('#import-local-sheet-manager-btn'), on('#manager-start-scan-top-btn')];
+      });
+    };
+    assert.deepStrictEqual([await seen(1280), await seen(1024), await seen(1023), await seen(390)],
+      [[true, false, false, true], [true, false, false, true], [false, true, true, true], [false, true, true, true]]);
+    assert.deepStrictEqual(ctx.errors, []);
+  });
+});
+
 describe('popup', () => {
   test('con la app abierta la trae al frente sin recargarla (recargar cortaba un análisis en curso)', async () => {
     const ctx = await openDashboard({ mode: 'extension' });

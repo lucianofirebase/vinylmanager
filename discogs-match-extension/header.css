@@ -206,4 +206,5 @@
   .hdr-stats span:not(.hdr-stats__hot) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .hdr-menu { animation: none; } }
-
+/* Exportar y comparar están en el menú de "Actualizar lista"; en pantallas angostas ese menú no aparece y van acá. */
+@media (min-width: 1024px) { .wants-tool-narrow { display: none !important; } } /* gana a las reglas de botones de .wantlist-actions-group (dashboard.css) */

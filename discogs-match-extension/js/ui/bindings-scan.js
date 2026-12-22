@@ -57,8 +57,6 @@ function mirrorDisabledState(source, target) {
 function bindWantlistManagerAndScan() {
   // Wantlist Manager controls
   const managerStartScanTopBtn = document.getElementById('manager-start-scan-top-btn');
-  const managerUseCacheCheckbox = document.getElementById('manager-use-cache-checkbox');
-  const bottomUseCacheCheckbox = document.getElementById('bottom-use-cache-checkbox');
   const btnDensityCompact = document.getElementById('btn-density-compact');
   const btnDensityStandard = document.getElementById('btn-density-standard');
   const wantsGrid = document.getElementById('wants-list-grid');
@@ -69,8 +67,6 @@ function bindWantlistManagerAndScan() {
   syncCacheState(initialCacheVal);
 
   if (useCacheCheckbox) useCacheCheckbox.addEventListener('change', () => syncCacheState(useCacheCheckbox.checked));
-  if (managerUseCacheCheckbox) managerUseCacheCheckbox.addEventListener('change', () => syncCacheState(managerUseCacheCheckbox.checked));
-  if (bottomUseCacheCheckbox) bottomUseCacheCheckbox.addEventListener('change', () => syncCacheState(bottomUseCacheCheckbox.checked));
 
   // Scan Mode / Cache Choice Dialog Handler
   const scanCacheModal = document.getElementById('scan-cache-modal');
@@ -123,12 +119,6 @@ function bindWantlistManagerAndScan() {
       openScanCacheModal(e);
       return;
     }
-    const scanBottomBtn = e.target.closest('#manager-start-scan-btn');
-    if (scanBottomBtn) {
-      e.preventDefault();
-      openScanCacheModal(e);
-      return;
-    }
   });
 
   if (btnDensityCompact) btnDensityCompact.addEventListener('click', () => setGridDensity('compact'));
@@ -150,7 +140,6 @@ function bindWantlistManagerAndScan() {
     });
     wantsSearchInput.addEventListener('search', filterWantsInManager);
   }
-  if (managerStartScanBtn) managerStartScanBtn.addEventListener('click', openScanCacheModal);
   if (managerStartScanTopBtn) managerStartScanTopBtn.addEventListener('click', openScanCacheModal);
   if (startScanBtn) startScanBtn.addEventListener('click', openScanCacheModal);
   const mobileStartScanBtn = document.getElementById('mobile-start-scan-btn');
@@ -173,10 +162,10 @@ function bindWantlistManagerAndScan() {
     btnCachedNoticeRescan.addEventListener('click', startFullLiveRescan);
   }
 
-  // RE-ANALIZAR button in results ranking: directly starts fresh live scan without asking
+  // "Actualizar estas tiendas"
   const btnRescanResults = document.getElementById('btn-rescan-results');
   if (btnRescanResults) {
-    // RE-ANALIZAR: solo los discos de las tiendas que muestran los filtros actuales (state.visibleSellers).
+    // Solo los discos de las tiendas que muestran los filtros actuales (state.visibleSellers).
     btnRescanResults.addEventListener('click', (e) => {
       e.preventDefault();
       const sellers = state.visibleSellers || [];

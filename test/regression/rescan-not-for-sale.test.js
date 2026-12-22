@@ -81,7 +81,7 @@ describe('reescanear solo los discos sin stock directo', () => {
     assert.deepStrictEqual(r.sellers, ['nueva_tienda:2', 'otra_tienda:4', 'vinylhaus:1,3']);
   });
 
-  test('RE-ANALIZAR reescanea solo los discos de las tiendas que pasan los filtros', async () => {
+  test('"Actualizar estas tiendas" reescanea solo los discos de las tiendas que pasan los filtros', async () => {
     const r = await ctx.page.evaluate(async () => {
       window.saveCompletedScanResults = () => {};
       const L = (releaseId, sellerName) => ({ releaseId, sellerName, shipsFrom: 'Germany', currency: 'EUR', priceVal: 20, shippingVal: 5,
@@ -106,7 +106,7 @@ describe('reescanear solo los discos sin stock directo', () => {
     });
     assert.deepStrictEqual(r.visible, ['vinylhaus']);
     assert.deepStrictEqual(r.calls, [{ id: 1, forceLive: true }, { id: 2, forceLive: true }]);
-    assert.match(r.label, /RE-ANALIZAR$/);
+    assert.match(r.label, /ACTUALIZAR ESTAS TIENDAS$/);
     assert.strictEqual(r.disabled, false);
   });
 });
