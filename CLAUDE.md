@@ -50,3 +50,6 @@ Sí se usan, como librerías: `ShippingEngine`, `DiscogsParser`, `CurrencyServic
   **autorización explícita del usuario** en cada caso (el hook `guard-protected.js` lo bloquea). Ver `.claude/rules/ui.md`
   y la propuesta de limpieza en `docs/propuesta-limpieza-dashboard-css.md`.
 - Push a `origin` pre-aprobado por el usuario (2026-12-14): pushear sin preguntar después de cada commit con tests en verde. Nunca `--force`.
+- Skills de terceros en `.claude/skills/` (solo texto, copiadas y revisadas el 2026-12-22; no se actualizan solas, revisar antes de reemplazarlas):
+  `chrome-extensions` (GoogleChrome/modern-web-guidance@f86bda7), `frontend-design` (anthropics/claude-plugins-official@c9308d8),
+  `workers-best-practices` (cloudflare/skills@632f781). Si contradicen las reglas o la estética de este proyecto, ganan las del proyecto.
