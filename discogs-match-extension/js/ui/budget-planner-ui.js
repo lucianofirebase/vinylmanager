@@ -82,7 +82,7 @@ function budgetStoreHTML(store) {
   const shipping = store.shippingUSD < 0.005 ? t('budget.store.freeShipping') : t('budget.store.shipping', { amount: formatPrice(store.shippingUSD, 'USD') });
   const gallery = buildSmartPurchaseGalleryHtml({ name: seller.name, listings: store.listings }, SMART_PURCHASE_GALLERY_THEMES.blue, 8);
   return `
-        <div class="budget-store" data-seller="${escapeHTML(seller.name)}" data-picks="${escapeHTML(store.listings.map(l => l.listingId || '').join(','))}" data-releases="${escapeHTML(store.listings.map(l => l.releaseId).join(','))}">
+        <div class="budget-store shop-tone-${shopTone(seller.name)}" data-seller="${escapeHTML(seller.name)}" data-picks="${escapeHTML(store.listings.map(l => l.listingId || '').join(','))}" data-releases="${escapeHTML(store.listings.map(l => l.releaseId).join(','))}">
           <div class="budget-store__top">
             <div class="budget-store__name">
               ${shopMarkHTML(seller.name)}<strong>${escapeHTML(seller.name)}</strong>

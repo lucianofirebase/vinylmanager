@@ -800,16 +800,18 @@ function renderInspectorTracklist(releaseData, apple = []) {
         <span class="tracklist-box__name">${escapeHTML(r.title)}</span>
         <span class="tracklist-box__dur">${escapeHTML(r.duration)}</span>`;
     const cls = 'tracklist-box__row' + (r.sub ? ' is-sub' : '');
+    const li = r.sub ? '<li class="is-part">' : '<li>';
+    const copy = trackCopyButtonHTML(r.title);
     if (r.apple) {
-      return `<li><button type="button" class="${cls}" data-audio="${escapeHTML(r.apple)}" data-video-title="${escapeHTML(label)}" aria-label="${escapeHTML(t('tracklist.playApple', { track: label }))}" data-tooltip="${escapeHTML(t('tracklist.appleTip'))}" data-tooltip-pos="top">
-        <span class="material-symbols-outlined tracklist-box__icon" aria-hidden="true">play_arrow</span>${inner}<span class="tracklist-box__apple">${escapeHTML(t('player.appleTag'))}</span></button></li>`;
+      return `${li}<button type="button" class="${cls}" data-audio="${escapeHTML(r.apple)}" data-video-title="${escapeHTML(label)}" aria-label="${escapeHTML(t('tracklist.playApple', { track: label }))}" data-tooltip="${escapeHTML(t('tracklist.appleTip'))}" data-tooltip-pos="top">
+        <span class="material-symbols-outlined tracklist-box__icon" aria-hidden="true">play_arrow</span>${inner}<span class="tracklist-box__apple">${escapeHTML(t('player.appleTag'))}</span></button>${copy}</li>`;
     }
     if (!r.videoId) {
-      return `<li><div class="${cls}" data-tooltip="${escapeHTML(t('tracklist.noVideo'))}" data-tooltip-pos="top">
-        <span class="material-symbols-outlined tracklist-box__icon is-off" aria-hidden="true">music_off</span>${inner}</div></li>`;
+      return `${li}<div class="${cls}" data-tooltip="${escapeHTML(t('tracklist.noVideo'))}" data-tooltip-pos="top">
+        <span class="material-symbols-outlined tracklist-box__icon is-off" aria-hidden="true">music_off</span>${inner}</div>${copy}</li>`;
     }
-    return `<li><button type="button" class="${cls}" data-video-id="${escapeHTML(r.videoId)}" data-video-title="${escapeHTML(label)}" aria-label="${escapeHTML(t('tracklist.play', { track: label }))}">
-        <span class="material-symbols-outlined tracklist-box__icon" aria-hidden="true">play_arrow</span>${inner}</button></li>`;
+    return `${li}<button type="button" class="${cls}" data-video-id="${escapeHTML(r.videoId)}" data-video-title="${escapeHTML(label)}" aria-label="${escapeHTML(t('tracklist.play', { track: label }))}">
+        <span class="material-symbols-outlined tracklist-box__icon" aria-hidden="true">play_arrow</span>${inner}</button>${copy}</li>`;
   }).join('');
   box.hidden = false;
   InspectorPlayer.markTrack();

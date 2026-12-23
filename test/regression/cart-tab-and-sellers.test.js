@@ -108,7 +108,8 @@ describe('pestaña del carrito, envío gratis y quién vende el disco', () => {
       const last = [...document.querySelectorAll('#inspector-sellers li')].pop();
       const off = { name: last.querySelector('button').textContent, text: last.querySelector('.sellers-box__cost span').textContent, cart: !!last.querySelector('[data-action="add-to-cart"]') };
       document.querySelector('[data-inspector-shop="barata"]').click();
-      await new Promise(r => setTimeout(r, 600)); // animación de cierre
+      const modal = document.getElementById('quick-inspector-modal');
+      for (let i = 0; i < 100 && getComputedStyle(modal).display !== 'none'; i++) await new Promise(r => setTimeout(r, 50)); // animación de cierre
       return { off, closed: getComputedStyle(document.getElementById('quick-inspector-modal')).display, open: document.getElementById('seller-card-barata').classList.contains('is-expanded') };
     });
     assert.deepStrictEqual(r, { off: { name: 'lejos', text: 'No envía a Uruguay', cart: false }, closed: 'none', open: true });

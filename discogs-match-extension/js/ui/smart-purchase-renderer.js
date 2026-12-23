@@ -93,7 +93,7 @@ function buildSmartPurchaseOptionCard({ theme, label, data }) {
           </p>` : '';
 
   return `
-      <article class="smart-purchase-option">
+      <article class="smart-purchase-option shop-tone-${shopTone(seller.name)}">
         <p class="smart-label">${label}</p>
         <div class="smart-top">
           ${shopMarkHTML(seller.name)}<h2 class="shop-name">${name}</h2>

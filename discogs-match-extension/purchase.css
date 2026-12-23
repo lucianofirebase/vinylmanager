@@ -63,9 +63,8 @@
 .shop-more:hover { background: var(--prada-red-bg); }
 
 /* Lo que más te conviene */
-.smart-options { display: flex; flex-direction: column; gap: 20px; }
-.smart-purchase-option + .smart-purchase-option { padding-top: 20px; border-top: 1px solid var(--hairline-light); }
-.smart-purchase-option { display: flex; flex-direction: column; gap: 8px; }
+.smart-options { display: flex; flex-direction: column; gap: 8px; }
+.smart-purchase-option { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--r); background: color-mix(in srgb, var(--shop) 13%, var(--pure-white)); }
 .smart-label { margin: 0; align-self: flex-start; padding: 2px 8px; border-radius: 4px; font-size: 13px; font-weight: 700; background: var(--surface-low); color: var(--pitch-black); }
 .smart-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .smart-top strong { font-size: 22px; font-weight: 800; }
@@ -82,13 +81,18 @@
 .smart-purchase-savings { margin: 0; font-size: 14px; color: var(--prada-red); }
 .smart-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .smart-actions .cart-full { flex: 1 1 auto; }
+/* Sobre el color de la tienda: carrito a lo ancho y en blanco, y los otros dos botones en el renglón de abajo. */
+.smart-purchase-option .cart-full { flex-basis: 100%; }
+.smart-purchase-option .wants-bar i:not(.is-in, .is-fav), .smart-purchase-option .wants-bar.is-solid { background: color-mix(in srgb, var(--shop) 28%, var(--pure-white)); }
+.smart-purchase-option .shop-more { padding-left: 4px; }
+.smart-purchase-option .shop-act { margin-left: auto; }
+:is(.smart-purchase-option, .budget-store) .cart-full:not(:hover, :disabled) { background: var(--pure-white); }
 
 /* En el celular las dos opciones van una al lado de la otra, deslizando: así el listado no queda tan abajo. */
 @media (max-width: 639px) {
   .smart-options { flex-direction: row; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -20px; padding: 0 20px; scroll-padding: 0 20px; scrollbar-width: none; }
   .smart-purchase-option { flex: 0 0 90%; scroll-snap-align: start; }
   .smart-purchase-option:only-child { flex-basis: 100%; }
-  .smart-purchase-option + .smart-purchase-option { padding-top: 0; border-top: 0; }
 }
 
 /* Total a mano en pantallas donde la compra no está al costado */
@@ -105,6 +109,5 @@
 @media (min-width: 640px) and (max-width: 1179px) {
   .smart-options { flex-direction: row; }
   .smart-purchase-option { flex: 1 1 0; min-width: 0; }
-  .smart-purchase-option + .smart-purchase-option { padding: 0 0 0 20px; border-top: 0; border-left: 1px solid var(--hairline-light); }
 }
 .buy-line .ship-note { margin-left: 0; }

@@ -49,9 +49,9 @@
 .budget-plan__meter { height: 10px; border-radius: 5px; background: var(--surface-mid); overflow: hidden; }
 .budget-plan__meter span { display: block; height: 100%; background: var(--prada-red); }
 
-.budget-plan__stores { display: flex; flex-direction: column; gap: 14px; }
-.budget-store { display: flex; flex-direction: column; gap: 8px; }
-.budget-store + .budget-store { padding-top: 14px; border-top: 1px solid var(--hairline-light); }
+.budget-plan__stores { display: flex; flex-direction: column; gap: 8px; }
+/* Cada tienda sobre su color (--shop, shops.css), como en el listado y en lo elegido. */
+.budget-store { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--r); background: color-mix(in srgb, var(--shop) 13%, var(--pure-white)); }
 .budget-store__name { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 15px; }
 .budget-store__name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .budget-store__meta { font-size: 14px; color: var(--muted-graphite); white-space: nowrap; }
