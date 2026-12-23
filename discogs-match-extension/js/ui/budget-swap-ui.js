@@ -9,7 +9,7 @@
 const budgetSwap = { pin: null, open: new Set(), viewing: 0 };
 
 const swapWant = (releaseId) => (state.wants || []).find(w => String(w.id) === String(releaseId)) || {};
-const swapPinKey = (s) => [s.amount, s.currency, s.priority, s.stores].join('|');
+const swapPinKey = (s) => [s.amount, s.currency, s.priority, s.stores, s.ignoreCart].join('|');
 
 function pinBudgetPlan(index, releaseId) {
   const plan = budgetUI.plans[index];
@@ -40,17 +40,18 @@ function withBudgetPin(plans, args, settings) {
 function budgetSwapListHTML(store, plan) {
   const seller = store.seller.name;
   const fresh = plan.fresh || new Set();
+  const inCart = DiscogsCart.addedIds();
   const isFresh = (l) => fresh.has(String(l.releaseId));
   // El que entró va primero: al final de la lista no se veía.
   const rows = [...store.listings].sort((a, b) => isFresh(b) - isFresh(a)).map(l => {
     const id = escapeHTML(String(l.releaseId));
     const want = swapWant(l.releaseId);
-    const title = escapeHTML(want.title || l.title || '');
+    const title = escapeHTML(want.title || l.title || t('trim.other'));
     return `<li${isFresh(l) ? ' class="is-fresh"' : ''}>
         <button type="button" class="preview-btn" data-preview-release="${id}" data-preview-title="${title}" data-preview-artist="${escapeHTML(want.artist || '')}" data-preview-cover="${escapeHTML(want.image || want.thumb || '')}" aria-label="${escapeHTML(t('row.listenAria', { title: want.title || '' }))}"><span class="material-symbols-outlined" aria-hidden="true">play_arrow</span></button>
-        <span class="budget-swap__what"><b>${want.isPriority ? '★ ' : ''}${title}</b><span>${escapeHTML(want.artist || '')}</span>${isFresh(l) ? `<em>${t('swap.fresh')}</em>` : ''}</span>
+        <span class="budget-swap__what"><b>${want.isPriority ? '★ ' : ''}${title}</b><span>${escapeHTML(want.artist || '')}</span>${isFresh(l) || inCart.has(DiscogsCart.listingIdOf(l)) ? `<em>${t(inCart.has(DiscogsCart.listingIdOf(l)) ? 'swap.have' : 'swap.fresh')}</em>` : ''}</span>
         <span>${formatPrice(l.priceVal, l.currency || store.seller.currency)}</span>
-        <button type="button" class="budget-swap__no" data-swap-out="${id}" data-swap-seller="${escapeHTML(seller)}" aria-label="${escapeHTML(t('swap.outAria', { title: want.title || '' }))}">${t('swap.out')}</button></li>`;
+        ${want.id == null ? '' : `<button type="button" class="budget-swap__no" data-swap-out="${id}" data-swap-seller="${escapeHTML(seller)}" aria-label="${escapeHTML(t('swap.outAria', { title: want.title || '' }))}">${t('swap.out')}</button>`}</li>`;
   }).join('');
   return `<details class="budget-swap" data-swap-store="${escapeHTML(seller)}"${budgetSwap.open.has(seller) ? ' open' : ''}><summary>${t('swap.title')}</summary><ul>${rows}</ul></details>`;
 }
@@ -61,11 +62,12 @@ function discardedInCart(releaseId) {
   return (state.allListings || []).filter(l => l && String(l.releaseId) === releaseId).map(DiscogsCart.listingIdOf).filter(id => id && inCart.has(id));
 }
 
-function budgetDiscardedHTML(discarded) {
+// trimming: el aviso de "tu carrito se pasa" ya propone sacarlos.
+function budgetDiscardedHTML(discarded, trimming) {
   if (!discarded.length) return '';
   const title = (d) => `<b>${escapeHTML(swapWant(d.releaseId).title || '')}</b>`;
   const listed = discarded.filter(d => swapWant(d.releaseId).title);
-  const inCart = listed.filter(d => discardedInCart(d.releaseId).length).map(d => `<p>${t('swap.inCart', { title: title(d) })}
+  const inCart = trimming ? '' : listed.filter(d => discardedInCart(d.releaseId).length).map(d => `<p>${t('swap.inCart', { title: title(d) })}
       <button type="button" data-swap-uncart="${escapeHTML(d.releaseId)}"${cartTrim.progress ? ' disabled' : ''}>${t('trim.go', { n: 1 })}</button></p>`).join('');
   if (!listed.length) return '';
   return `<section class="budget-out">${inCart}

@@ -4,7 +4,7 @@
  * Usa los pedidos reales del carrito (CartExact.orders); si no se leyó entero, no se muestra: el total no sería cierto.
  * El cálculo está en js/domain/cart-trim.js. Estilos: budget.css.
  */
-const cartTrim = { key: '', removed: null, budgetUSD: 0, open: false, progress: '' };
+const cartTrim = { key: '', discarded: new Set(), removed: null, budgetUSD: 0, open: false, progress: '' };
 
 const cartTrimWant = (item) => (state.wants || []).find(w => String(w.id) === String(item.releaseId));
 
@@ -34,18 +34,20 @@ function cartTrimRowHTML({ order, item }) {
   const want = cartTrimWant(item);
   const title = want ? escapeHTML(want.title) : t('trim.other');
   return `<li><label><input type="checkbox" data-trim-item="${id}"${cartTrim.removed.has(String(item.listingId)) ? ' checked' : ''}${cartTrim.progress ? ' disabled' : ''}>
-      <span class="cart-trim__what"><b>${want && want.isPriority ? '★ ' : ''}${title}</b><span>${escapeHTML(order.seller)}</span></span>
+      <span class="cart-trim__what"><b>${want && want.isPriority ? '★ ' : ''}${title}</b><span>${escapeHTML(order.seller)}${cartTrim.discarded.has(String(item.releaseId)) ? `, ${t('trim.discarded')}` : ''}</span></span>
       <span>${formatPrice(item.price, order.currency)}</span></label></li>`;
 }
 
 // '' si no hay carrito leído o si ya entra en el presupuesto.
-function cartTrimHTML(budgetUSD) {
+function cartTrimHTML(budgetUSD, discarded = []) {
   const orders = cartTrimOrders();
   const now = CartTrim.quote(orders, new Set(), CART_TRIM_MATH);
   if (!now.count || now.totalUSD <= budgetUSD + 0.005) { cartTrim.key = ''; return ''; }
   const all = orders.flatMap(order => order.items.map(item => ({ order, item })));
-  const key = budgetUSD.toFixed(2) + '|' + all.map(x => x.item.listingId).join(',');
-  if (key !== cartTrim.key) Object.assign(cartTrim, { key, open: false, budgetUSD, removed: new Set(CartTrim.suggest(orders, budgetUSD, CART_TRIM_MATH)), suggested: null });
+  cartTrim.discarded = new Set(discarded.map(d => d.releaseId));
+  const math = { ...CART_TRIM_MATH, drop: (item) => cartTrim.discarded.has(String(item.releaseId)) };
+  const key = budgetUSD.toFixed(2) + '|' + [...cartTrim.discarded].join(',') + '|' + all.map(x => x.item.listingId).join(',');
+  if (key !== cartTrim.key) Object.assign(cartTrim, { key, open: false, budgetUSD, removed: new Set(CartTrim.suggest(orders, budgetUSD, math)), suggested: null });
   if (!cartTrim.suggested) cartTrim.suggested = new Set(cartTrim.removed);
 
   const after = CartTrim.quote(orders, cartTrim.removed, CART_TRIM_MATH);

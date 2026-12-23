@@ -30,6 +30,12 @@ describe('CartTrim', () => {
     assert.deepStrictEqual(CartTrim.suggest([order('a', [10, 25, 60], 20)], 100, { ...opts, keep }), ['a2']);
     assert.deepStrictEqual(CartTrim.suggest([order('a', [10], 20)], 5, { ...opts, keep: () => true }), ['a0']);
   });
+  test('lo descartado sale primero, aunque otro alcance; si el carrito entra, no se saca nada', () => {
+    const drop = (it) => it.listingId === 'a0';
+    assert.deepStrictEqual(CartTrim.suggest([order('a', [10, 25, 60], 20)], 105, { ...opts, drop }), ['a0']);
+    assert.deepStrictEqual(CartTrim.suggest([order('a', [10, 25, 60], 20)], 100, { ...opts, drop }).sort(), ['a0', 'a1']);
+    assert.deepStrictEqual(CartTrim.suggest([order('a', [10, 25, 60], 20)], 115, { ...opts, drop }), []);
+  });
   test('no deja sacado nada que igual entraba', () => {
     const o = [order('a', [50, 5], 20), order('b', [40], 20)];
     const removed = CartTrim.suggest(o, 62, opts);

@@ -7,6 +7,7 @@
  *   removed: Set de ids de oferta. shippingOf(order, items) → envío en la moneda del pedido, para lo que queda.
  * suggest(orders, budgetUSD, { rateOf, shippingOf, keep }) → ids de oferta a sacar para no pasarse ([] si ya entra).
  *   Saca la menor cantidad posible y lo más justo que alcance; keep(item) = true: solo si no queda otra.
+ *   drop(item) = true: si hay que sacar algo, esos salen primero y todos (los que ya se descartaron).
  */
 (function (global) {
   'use strict';
@@ -40,8 +41,10 @@
     const keep = opts.keep || (() => false);
     const total = (removed) => quote(orders, removed, opts).totalUSD;
     const fits = (removed) => total(removed) <= budgetUSD + EPS;
-    const removed = new Set();
-    let left = (orders || []).flatMap(o => o.items);
+    const all = (orders || []).flatMap(o => o.items);
+    const dropped = new Set(opts.drop && !fits(new Set()) ? all.filter(opts.drop).map(idOf) : []);
+    const removed = new Set(dropped);
+    let left = all.filter(it => !dropped.has(idOf(it)));
     while (left.length && !fits(removed)) {
       const tries = left.map(it => ({ it, kept: keep(it) ? 1 : 0, total: total(new Set([...removed, idOf(it)])) }));
       const enough = tries.filter(x => x.total <= budgetUSD + EPS);
@@ -53,7 +56,7 @@
       left = left.filter(it => it !== pick.it);
     }
     // Lo último que se sacó puede haber hecho innecesario algo anterior: se devuelve lo que igual entra.
-    [...removed].forEach(id => {
+    [...removed].filter(id => !dropped.has(id)).forEach(id => {
       const without = new Set([...removed].filter(x => x !== id));
       if (fits(without)) removed.delete(id);
     });

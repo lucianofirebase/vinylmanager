@@ -169,3 +169,30 @@ test('refill: deja lo elegido y usa lo que sobra en otro disco de la tienda', ()
   assert.deepStrictEqual(none.stores[0].listings.map(x => x.releaseId), [2], 'el de 9 no entra: 27 > 24');
   assert.strictEqual(BudgetPlanner.refill({ ...args, budgetUSD: 15, keep: [{ seller: 'S', releaseId: '2' }] }), null, 'lo elegido no entra');
 });
+
+test('held: lo del carrito cuenta en el total, no se repite, y una sola tienda completa primero ese pedido', () => {
+  const X = { name: 'X', currency: 'USD', listings: [l(1, 5), l(2, 6), l(9, 8)] };
+  const Y = { name: 'Y', currency: 'USD', listings: [l(1, 1), l(3, 2), l(4, 2), l(5, 2)] };
+  const held = [{ seller: { name: 'X', currency: 'USD', listings: [] }, listings: [l(1, 5)], taxUSD: 1 }]; // hoy: 5 + 10 + 1 = 16
+  const run = (budgetUSD, maxSellers = 1) => BudgetPlanner.plan({ ...base, sellers: [X, Y], held, budgetUSD, maxSellers });
+  const [first, other] = run(50);
+  assert.deepStrictEqual(first.stores.map(s => [s.seller.name, s.listings.map(x => x.releaseId).join(), s.totalUSD, s.taxUSD, s.shippingUSD]), [['X', '1,2,9', 34, 1, 14]]);
+  assert.strictEqual(first.added, 2);
+  assert.ok(other.stores.some(s => s.seller.name === 'Y'));
+  assert.ok(other.totalUSD <= 50);
+  run(50, 3).forEach(p => {
+    assert.ok(p.totalUSD <= 50);
+    const all = p.stores.flatMap(s => s.listings.map(x => x.releaseId));
+    assert.strictEqual(new Set(all).size, all.length, 'ningún disco dos veces');
+    assert.ok(p.stores.find(s => s.seller.name === 'X').listings.some(x => x.releaseId === 1), 'lo del carrito no se mueve');
+  });
+  assert.deepStrictEqual(run(16).map(p => [p.count, p.added]), [[1, 0]], 'sin lugar para más, queda el carrito');
+  assert.deepStrictEqual(run(15), [], 'el carrito solo ya se pasa');
+});
+
+test('held: una tienda que no está en el listado cuenta igual, y no se le agregan discos', () => {
+  const held = [{ seller: { name: 'afuera', currency: 'USD', listings: [] }, listings: [l(77, 20)], taxUSD: 0 }]; // 30
+  const plans = BudgetPlanner.plan({ ...base, sellers: [B], held, budgetUSD: 46, maxSellers: 3 });
+  assert.strictEqual(plans[0].totalUSD, 44); // 30 + un disco de B con su envío (14); el segundo no entra
+  assert.strictEqual(plans[0].stores.length, 2);
+});

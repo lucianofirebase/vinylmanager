@@ -121,3 +121,5 @@
 .budget-out p button { display: block; }
 .budget-out li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .budget-out li b { font-weight: 600; }
+.budget-cart { margin-bottom: 12px; }
+.budget-cart button { min-height: 32px; font-weight: 700; color: var(--prada-red); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
