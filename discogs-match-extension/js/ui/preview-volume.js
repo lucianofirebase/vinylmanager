@@ -50,11 +50,23 @@
       try { localStorage.setItem(KEY, JSON.stringify(vol)); } catch { /* sin almacenamiento: dura la sesión */ }
     }
 
+    // Cambio del usuario en la barra: también le llega al video del inspector (inspector-player.js).
+    const announce = () => document.dispatchEvent(new CustomEvent('vsm:preview-volume'));
+
+    // Cambio hecho en el video del inspector: se guarda y vale para la barra.
+    function adopt(level, muted) {
+      vol.level = clamp(level);
+      vol.muted = Boolean(muted);
+      save();
+      apply();
+    }
+
     function set(level) {
       vol.level = clamp(level);
       vol.muted = vol.level === 0;
       save();
       apply();
+      announce();
     }
 
     function toggleMute() {
@@ -66,6 +78,7 @@
       }
       save();
       apply();
+      announce();
     }
 
     function mount(el) {
@@ -93,7 +106,7 @@
       paint();
     }
 
-    return { markup, mount, apply, set, toggleMute, get state() { return { ...vol }; } };
+    return { markup, mount, apply, set, adopt, toggleMute, get state() { return { ...vol }; } };
   }
 
   window.createPreviewVolume = createPreviewVolume;

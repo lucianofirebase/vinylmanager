@@ -27,6 +27,7 @@
   let progress = { current: 0, duration: 0 };
   let errorsInARow = 0;     // errores de YouTube seguidos: a los 3 se frena (no saltear todo en silencio)
   let volumeSent = false;   // el volumen se manda una vez por video, cuando YouTube ya responde
+  let startAt = 0;          // segundo desde donde arranca el próximo tema que se cargue (al volver del inspector)
   const audio = createPreviewAudio({
     onProgress: (current, duration) => { progress = { current, duration }; if (bar) paintProgress(); },
     onState: (value) => { if (value) errorsInARow = 0; setPlaying(value); },
@@ -121,7 +122,11 @@
     const info = data.info;
     clearTimeout(loadTimer);
     if (empty.reasonOf(bar) === 'stalled') { empty.hide(bar); paintInfo(); } // tardó pero cargó
-    if (!volumeSent) { volumeSent = true; volume.apply(); }
+    if (!volumeSent) {
+      volumeSent = true;
+      volume.apply();
+      if (startAt) { command('seekTo', [startAt, true]); startAt = 0; }
+    }
     if (data.event === 'infoDelivery' && info) {
       if (typeof info.currentTime === 'number') progress.current = info.currentTime;
       if (typeof info.duration === 'number' && info.duration > 0) progress.duration = info.duration;
@@ -200,7 +205,9 @@
   }
 
   // Carga los temas del disco (una consulta a Discogs por disco, con caché) y reproduce el actual.
-  async function playCurrent() {
+  // from: segundo desde donde arranca.
+  async function playCurrent(from = 0) {
+    startAt = from;
     const item = disc;
     if (!item) return stop();
     clearTimeout(loadTimer);
@@ -228,7 +235,7 @@
     $('.preview-player__video').style.backgroundImage = track.audio && item.cover ? `url("${String(item.cover).replace(/"/g, '%22')}")` : '';
     if (track.audio) {
       if (iframe.getAttribute('src') && iframe.getAttribute('src') !== 'about:blank') iframe.src = 'about:blank';
-      audio.play(track.audio);
+      audio.play(track.audio, startAt);
       setPlaying(true);
       return paintInfo();
     }
@@ -315,13 +322,11 @@
     const jump = e.target.closest('[data-pp-jump]');
     if (jump && disc) {
       heldByInspector = false;
-      if (typeof stopInspectorAudio === 'function') stopInspectorAudio();
       errorsInARow = 0; disc.track = +jump.getAttribute('data-pp-jump'); return playCurrent();
     }
     const el = e.target.closest('[data-pp]');
     if (!el) return;
     heldByInspector = false;
-    if (typeof stopInspectorAudio === 'function' && el.getAttribute('data-pp') !== 'toggle') stopInspectorAudio();
     const action = el.getAttribute('data-pp');
     if (action === 'next' || action === 'prev') errorsInARow = 0; // el usuario retoma a mano
     if (action === 'toggle') togglePlay();
@@ -338,8 +343,6 @@
 
   function togglePlay() {
     heldByInspector = false;
-    // Al reanudar la barra se corta el adelanto del inspector: nunca suenan dos cosas.
-    if (!playing && typeof stopInspectorAudio === 'function') stopInspectorAudio();
     if (isAudio()) { if (playing) audio.pause(); else audio.resume(); }
     else command(playing ? 'pauseVideo' : 'playVideo');
     setPlaying(!playing);
@@ -352,7 +355,6 @@
       showToast(t('player.scanLock'), 'info', 3500);
       return;
     }
-    if (typeof stopInspectorAudio === 'function') stopInspectorAudio();
     heldByInspector = false;
     if (disc && disc.releaseId === item.releaseId) return togglePlay();
     build();
@@ -389,7 +391,25 @@
     start(itemFromButton(btn));
   }, true);
 
-  // Pausa sin cerrar la barra (lo usa el inspector al poner su propio audio, para que no suenen dos cosas).
+  // Al cerrar el inspector sigue la barra. Si era este mismo disco, en el tema y el segundo por donde iba.
+  function resumeFrom({ releaseId, id, audio: url, time }) {
+    if (!disc || state.isScanning) return;
+    heldByInspector = false;
+    const at = disc.releaseId === String(releaseId) && disc.tracks
+      ? disc.tracks.findIndex(tr => (url ? tr.audio === url : tr.id === id)) : -1;
+    if (at >= 0 && at !== disc.track) {
+      disc.track = at;
+      return playCurrent(Math.floor(time));
+    }
+    if (at >= 0) {
+      if (isAudio()) audio.seek(time);
+      else if (!volumeSent) startAt = Math.floor(time); // todavía estaba cargando
+      else command('seekTo', [Math.floor(time), true]);
+    }
+    if (!playing) togglePlay();
+  }
+
+  // Pausa sin cerrar la barra (lo usa el inspector cuando suena, para que no suenen dos cosas).
   // Si todavía está cargando (no suena aún), queda en espera y se pausa apenas empiece.
   function pause() {
     if (!disc) return;
@@ -398,8 +418,13 @@
   }
 
   window.PreviewPlayer = {
-    start, next, prev, stop, pause, volume,
+    start, next, prev, stop, pause, resumeFrom, volume,
     get disc() { return disc; },
+    // Qué suena y por dónde va, para que el inspector siga el mismo tema.
+    get now() {
+      const track = disc && disc.tracks && disc.tracks[disc.track];
+      return track ? { releaseId: String(disc.releaseId), id: track.id, audio: track.audio, title: track.title, time: progress.current, playing } : null;
+    },
     get loadTimeoutMs() { return loadTimeoutMs; }, set loadTimeoutMs(ms) { loadTimeoutMs = ms; } // los tests lo acortan
   };
 })();

@@ -25,9 +25,7 @@ function closeAllModals() {
     }
   });
 
-  // Stop YouTube iframe audio playback immediately on modal close
-  const ytIframe = document.getElementById('inspector-youtube-iframe');
-  if (ytIframe) ytIframe.src = '';
+  InspectorPlayer.close();
 
   return closedAny;
 }
@@ -739,13 +737,11 @@ async function openQuickInspector(sellerName, releaseId, listingId = null) {
   renderInspectorGenres(wantInfo.genres, wantInfo.styles);
 
   // Prepare YouTube Player state
-  const iframe = document.getElementById('inspector-youtube-iframe');
   const placeholder = document.getElementById('inspector-player-placeholder');
   const nowPlaying = document.getElementById('inspector-now-playing');
   const videoCountEl = document.getElementById('inspector-video-count');
   const videosList = document.getElementById('inspector-videos-list');
 
-  if (iframe) iframe.src = '';
   if (placeholder) {
     placeholder.style.display = 'flex';
     placeholder.innerHTML = `
@@ -760,7 +756,7 @@ async function openQuickInspector(sellerName, releaseId, listingId = null) {
   // La lista de temas es la del disco anterior hasta que llegan los detalles de este.
   const tracklistBox = document.getElementById('inspector-tracklist');
   if (tracklistBox) { tracklistBox.hidden = true; tracklistBox.dataset.releaseId = ''; }
-  stopInspectorAudio();
+  InspectorPlayer.open(releaseId);
 
   // Open modal smoothly
   modal.style.display = 'flex';
@@ -785,54 +781,6 @@ function buildYouTubeEmbedUrl(videoId, protocol = location.protocol) {
   const id = encodeURIComponent(videoId);
   if (protocol === 'chrome-extension:') return `${YT_RELAY_URL}?v=${id}`;
   return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&enablejsapi=1&playsinline=1&rel=0&origin=${encodeURIComponent(location.origin)}`;
-}
-
-function playInspectorVideo(videoId, title) {
-  const iframe = document.getElementById('inspector-youtube-iframe');
-  const placeholder = document.getElementById('inspector-player-placeholder');
-  const nowPlaying = document.getElementById('inspector-now-playing');
-
-  if (nowPlaying) nowPlaying.textContent = title;
-  if (placeholder) placeholder.style.display = 'none';
-  stopInspectorAudio();
-
-  if (iframe && videoId) {
-    iframe.src = buildYouTubeEmbedUrl(videoId);
-  }
-  markInspectorTrack(row => !!videoId && row.dataset.videoId === videoId);
-}
-
-function markInspectorTrack(isCurrent) {
-  document.querySelectorAll('#inspector-tracklist .tracklist-box__row').forEach(row => {
-    row.classList.toggle('is-playing', isCurrent(row));
-  });
-}
-
-// Adelanto de Apple Music (30 s) de un tema sin video: suena con un <audio>; el reproductor de YouTube se
-// vacía y su recuadro avisa qué se está escuchando.
-let inspectorAudio = null;
-function playInspectorAudio(url, title) {
-  const iframe = document.getElementById('inspector-youtube-iframe');
-  const placeholder = document.getElementById('inspector-player-placeholder');
-  const nowPlaying = document.getElementById('inspector-now-playing');
-  if (iframe) iframe.src = '';
-  if (placeholder) {
-    placeholder.style.display = 'flex';
-    placeholder.innerHTML = `
-      <span class="material-symbols-outlined text-4xl text-prada-red">graphic_eq</span>
-      <span class="text-xs uppercase font-mono font-bold tracking-wider">${escapeHTML(title)}</span>
-      <span class="text-[10px] text-muted-graphite font-sans">${escapeHTML(t('player.applePreview'))}</span>`;
-  }
-  if (nowPlaying) nowPlaying.textContent = title + ' · ' + t('player.applePreview');
-  if (window.PreviewPlayer) window.PreviewPlayer.pause();
-  if (!inspectorAudio) inspectorAudio = new Audio();
-  inspectorAudio.src = url;
-  const p = inspectorAudio.play();
-  if (p && p.catch) p.catch(() => {});
-  markInspectorTrack(row => row.dataset.audio === url);
-}
-function stopInspectorAudio() {
-  if (inspectorAudio) { inspectorAudio.pause(); inspectorAudio.removeAttribute('src'); }
 }
 
 // Lista de temas del disco: qué trae de verdad, aunque no todos tengan video para escuchar.
@@ -863,12 +811,13 @@ function renderInspectorTracklist(releaseData, apple = []) {
         <span class="material-symbols-outlined tracklist-box__icon" aria-hidden="true">play_arrow</span>${inner}</button></li>`;
   }).join('');
   box.hidden = false;
+  InspectorPlayer.markTrack();
 }
 
 document.addEventListener('click', (e) => {
   const row = e.target.closest('#inspector-tracklist button.tracklist-box__row');
-  if (row && row.dataset.audio) playInspectorAudio(row.dataset.audio, row.dataset.videoTitle);
-  else if (row) playInspectorVideo(row.dataset.videoId, row.dataset.videoTitle);
+  if (row && row.dataset.audio) InspectorPlayer.playAudio(row.dataset.audio, row.dataset.videoTitle);
+  else if (row) InspectorPlayer.playVideo(row.dataset.videoId, row.dataset.videoTitle);
 });
 
 function renderInspectorGenres(genres = [], styles = []) {
@@ -940,6 +889,7 @@ async function loadReleaseAudioAndGenres(releaseId, artist, title) {
   if (!releaseId) return;
 
   const releaseData = await getReleaseDetails(releaseId);
+  if (!InspectorPlayer.isOpen(releaseId)) return; // se cerró, o se abrió otro disco, mientras llegaban los datos
 
   // Update Genres & Styles from release
   if (releaseData) {
@@ -956,7 +906,6 @@ async function loadReleaseAudioAndGenres(releaseId, artist, title) {
   }
 
   // Process Videos
-  const iframe = document.getElementById('inspector-youtube-iframe');
   const placeholder = document.getElementById('inspector-player-placeholder');
   const nowPlaying = document.getElementById('inspector-now-playing');
   const videoCountEl = document.getElementById('inspector-video-count');
@@ -989,21 +938,11 @@ async function loadReleaseAudioAndGenres(releaseId, artist, title) {
           e.stopPropagation();
           const vId = btn.getAttribute('data-video-id');
           const vTitle = btn.getAttribute('data-video-title');
-          playInspectorVideo(vId, vTitle);
-          videosList.querySelectorAll('.btn-select-video').forEach(b => b.classList.remove('border-prada-red', 'bg-red-50/50'));
-          btn.classList.add('border-prada-red', 'bg-red-50/50');
+          InspectorPlayer.playVideo(vId, vTitle);
         });
       });
     }
 
-    // Play first video automatically
-    const firstVid = videos[0];
-    const firstVidId = extractYouTubeId(firstVid.uri);
-    if (firstVidId) {
-      playInspectorVideo(firstVidId, firstVid.title || `${artist} - ${title}`);
-      const firstBtn = videosList?.querySelector('.btn-select-video');
-      if (firstBtn) firstBtn.classList.add('border-prada-red', 'bg-red-50/50');
-    }
   } else {
     // Sin videos, o Discogs no respondió (no es lo mismo: lo segundo se arregla reintentando).
     const failed = !releaseData;
@@ -1024,6 +963,7 @@ async function loadReleaseAudioAndGenres(releaseId, artist, title) {
     if (nowPlaying) nowPlaying.textContent = message;
     if (videosList) videosList.innerHTML = `<p class="text-[10px] text-muted-graphite p-3 font-mono text-center">${failed ? t('inspector.videosFailed') : t('inspector.noVideosLinked')}</p>`;
   }
+  InspectorPlayer.autoplay(videos, `${artist} - ${title}`);
 }
 
 function closeQuickInspector() {
@@ -1031,12 +971,7 @@ function closeQuickInspector() {
   if (modal) {
     modal.style.display = 'none';
   }
-  // Stop YouTube audio immediately
-  stopInspectorAudio();
-  const iframe = document.getElementById('inspector-youtube-iframe');
-  if (iframe) {
-    iframe.src = '';
-  }
+  InspectorPlayer.close();
 }
 window.closeQuickInspector = closeQuickInspector;
 window.openQuickInspector = openQuickInspector;

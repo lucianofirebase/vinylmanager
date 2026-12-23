@@ -4,7 +4,7 @@
  * error y volumen que el iframe de YouTube, con un <audio> en vez de postMessage.
  *
  * createPreviewAudio({ onProgress(current, duration), onState(playing), onEnded(), onError() })
- *   → { play(url), pause(), resume(), seek(sec), stop(), command(func, args), active }
+ *   → { play(url, desde), pause(), resume(), seek(sec), stop(), command(func, args), active }
  * command recibe los mismos comandos de volumen que YouTube (setVolume / mute / unMute).
  */
 function createPreviewAudio({ onProgress, onState, onEnded, onError }) {
@@ -25,11 +25,12 @@ function createPreviewAudio({ onProgress, onState, onEnded, onError }) {
     return audio;
   }
 
-  function play(url) {
+  function play(url, from = 0) {
     const a = ensure();
     a.volume = volume;
     a.muted = muted;
     a.src = url;
+    if (from) a.currentTime = from;
     const p = a.play();
     if (p && p.catch) p.catch(() => {}); // autoplay bloqueado o cambio de tema: lo informan los eventos
   }

@@ -137,7 +137,7 @@ flowchart TD
 | # | Función | Dónde | Qué hace | Código | Estado |
 |---|---|---|---|---|---|
 | 7.1 | Inspector del disco | Clic en una fila | Estado explicado (Goldmine), notas del vendedor, datos del disco, lista de temas | `modals.js`, `domain/release-tracks.js` | ⚪ |
-| 7.2 | Pre-escucha (YouTube de Discogs) | Botón escuchar | Barra fija con lista de temas y volumen; YouTube a través de `yt-relay.html` | `ui/preview-player.js`, `ui/preview-audio.js` | ⚪ |
+| 7.2 | Pre-escucha (YouTube de Discogs); el detalle del disco sigue el mismo tema, segundo y volumen (`ui/inspector-player.js`) | Botón escuchar | Barra fija con lista de temas y volumen; YouTube a través de `yt-relay.html` | `ui/preview-player.js`, `ui/preview-audio.js` | ⚪ |
 | 7.3 | Adelanto de Apple Music (30 s) | Temas sin video | Busca el tema en iTunes | `infrastructure/apple-previews.js` | ⚪ |
 | 7.4 | Buscar en YouTube | Inspector | Si Discogs no tiene videos | `modals.js` | ⚪ |
 
