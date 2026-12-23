@@ -106,7 +106,14 @@
 .st-bar__fill { display: block; height: 100%; }
 .st-bar__value { font-size: 13px; font-weight: 700; text-align: right; color: var(--pitch-black); }
 
-/* Listas cortas de discos (favoritos, copia única) */
+/* Páginas de las listas de discos (js/ui/disc-pages.js) */
+.st-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--hairline-light); font-size: 13px; color: var(--muted-graphite); }
+.st-pages button { min-height: 44px; padding: 0 14px; border-radius: var(--r); font-size: 14px; font-weight: 700; background: var(--surface-low); color: var(--pitch-black); cursor: pointer; }
+.st-pages button:hover:not(:disabled) { background: var(--surface-mid); }
+.st-pages button:disabled { opacity: 0.45; cursor: default; }
+.st-pages span { margin-left: auto; }
+
+/* Listas de discos (favoritos, copia única) */
 .st-disc {
   display: flex;
   align-items: center;

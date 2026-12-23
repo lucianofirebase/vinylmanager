@@ -102,12 +102,12 @@ function renderStatsInsights({ stats, classification, buyerCountryVal, minGrade 
     const fav = stats.favorites;
     lists.push(card('favorites', t('stats.favorites.title'),
       t('stats.favorites.sub', { found: I18n.formatNumber(fav.available.length), n: fav.total, country, cond }),
-      fav.available.length ? `<ul class="st-discs">${fav.available.slice(0, 5).map(discRow).join('')}</ul>` : ''));
+      discPagesHTML('favorites', fav.available, discRow)));
   }
   if (stats.singleCopy.length > 0) {
     lists.push(card('single', t('stats.single.title'),
       t('stats.single.sub', { n: stats.singleCopy.length, country, cond }),
-      `<ul class="st-discs">${stats.singleCopy.slice(0, 5).map(discRow).join('')}</ul>`));
+      discPagesHTML('single', stats.singleCopy, discRow)));
   }
 
   if (stats.releases.length > 0) lists.push(salesHistoryCard(stats.releases, { card, discRow }));

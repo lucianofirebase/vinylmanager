@@ -112,7 +112,7 @@ function salesHistoryCard(releases, { card, discRow }) {
     : t('sales.stats.none', { max: SALES_MAX_BATCH });
   const dealRow = (r) => discRow(r).replace('</a>', ` <span class="sales-badge sales-badge--deal">${t('sales.badge.deal', { pct: salesPct(r.cmp.diff) })}</span></a>`);
   return card('sales', t('sales.stats.title'), sub,
-    `${deals.length ? `<ul class="st-discs">${deals.slice(0, 5).map(dealRow).join('')}</ul>` : ''}
+    `${discPagesHTML('sales', deals, dealRow)}
      <p class="st-chart__foot">${t('sales.stats.intro')}</p>
      ${button}<p class="sales-check-status" role="status"></p>`);
 }
