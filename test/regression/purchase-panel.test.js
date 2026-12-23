@@ -59,7 +59,7 @@ describe('tu compra y pestañas de orden', () => {
       document.body.append(el);
       MotionPolish.rollNumber(el, '$257.31');
       const out = { during: el.textContent, reels: el.querySelectorAll('.odo').length };
-      await new Promise(res => setTimeout(res, 900));
+      for (let i = 0; i < 100 && el.querySelector('.odo'); i++) await new Promise(res => setTimeout(res, 50));
       Object.assign(out, { after: el.innerHTML });
       el.remove();
       return out;

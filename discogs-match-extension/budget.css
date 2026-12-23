@@ -87,3 +87,18 @@
   .budget-plan__meter span { transition: width 0.4s ease; }
 }
 @keyframes bpPick { 0% { box-shadow: inset 4px 0 0 var(--prada-emerald), 0 0 0 3px color-mix(in srgb, var(--prada-emerald) 55%, transparent); } 100% { box-shadow: inset 4px 0 0 var(--prada-emerald), 0 0 0 0 transparent; } }
+
+/* El carrito se pasa del presupuesto: qué sacar (js/ui/cart-trim-ui.js) */
+.cart-trim { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; padding: 12px; border-radius: var(--r); background: var(--warn-tint); font-size: 14px; line-height: 1.4; }
+.cart-trim h4 { margin: 0; font-size: 16px; font-weight: 800; color: var(--warn-ink); }
+.cart-trim p { margin: 0; color: var(--pitch-black); }
+.cart-trim ul { list-style: none; margin: 0; padding: 0; }
+.cart-trim details ul { max-height: 260px; overflow-y: auto; }
+.cart-trim label { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 44px; cursor: pointer; color: var(--pitch-black); }
+.cart-trim__what b, .cart-trim__what span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cart-trim__what span { font-size: 13px; color: var(--muted-graphite); }
+.cart-trim summary { padding: 4px 0; font-weight: 700; color: var(--prada-red); cursor: pointer; }
+.cart-trim__after span { display: block; color: var(--muted-graphite); }
+.cart-trim__after .is-over { color: var(--danger); font-weight: 600; }
+.cart-trim .cart-trim__warn { color: var(--warn-ink); font-weight: 600; }
+.cart-trim .cart-full:not(:hover, :disabled) { background: var(--pure-white); }

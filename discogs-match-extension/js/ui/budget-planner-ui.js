@@ -182,7 +182,7 @@ function renderBudgetResults() {
     const withSales = [...target].filter(id => cachedSalesSummary(id)).length;
     if (withSales < target.size / 2) notes.push(t('budget.fewSales', { n: withSales, total: target.size }));
   }
-  const notesHTML = notes.map(n => `<p class="budget-note">${escapeHTML(n)}</p>`).join('');
+  const notesHTML = cartTrimHTML(budgetUSD) + notes.map(n => `<p class="budget-note">${escapeHTML(n)}</p>`).join('');
 
   if (!plans.length) {
     const min = BudgetPlanner.cheapestEntryUSD(args);
