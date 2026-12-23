@@ -81,23 +81,50 @@ function syncCartOnce() {
 
 // Lee el carrito real: qué ofertas hay (botones "Ya en el carrito") y el envío exacto de cada pedido.
 async function applyCartFromDiscogs() {
+  return (await syncCartFromDiscogs()) === 'ok';
+}
+
+// → 'ok' | 'login' | 'error' | 'busy' (se está agregando o sacando algo: lo leído ya sería viejo).
+async function syncCartFromDiscogs() {
+  lastCartRead = Date.now();
   const cart = await DiscogsCart.readCart();
-  if (cart.status !== 'ok' || cartJobRunning) return false;
+  if (cart.status !== 'ok') return cart.status;
+  if (cartJobRunning) return 'busy';
   DiscogsCart.replaceAdded(cart.ids);
   CartExact.setOrders(cart.orders, cart.country);
   refreshCartButtons();
-  return true;
+  return 'ok';
 }
 
-// Al volver a la app (por ejemplo, después de cambiar el carrito en Discogs) se lee de nuevo, como mucho
-// una vez por minuto: así "exacto" no queda con un carrito viejo.
-let lastCartRead = 0;
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible' || typeof chrome === 'undefined' || !chrome.tabs || cartJobRunning) return;
-  if (Date.now() - lastCartRead < 60000) return;
-  lastCartRead = Date.now();
-  applyCartFromDiscogs().catch(() => {});
-});
+// Al volver a la app (por ejemplo, después de cambiar el carrito en Discogs) se lee de nuevo: al cambiar de pestaña o,
+// con las dos ventanas a la vista, al volver a esta. Si se leyó hace menos de CART_READ_GAP_MS, se espera y se lee
+// igual: saltearlo dejaba en pantalla un carrito que ya no era.
+const CART_READ_GAP_MS = 8000;
+let lastCartRead = 0, cartReadTimer = null;
+function rereadCartOnReturn() {
+  if (document.visibilityState !== 'visible' || typeof chrome === 'undefined' || !chrome.tabs || cartJobRunning || cartReadTimer) return;
+  cartReadTimer = setTimeout(() => {
+    cartReadTimer = null;
+    if (!cartJobRunning) applyCartFromDiscogs().catch(() => {});
+  }, Math.max(0, lastCartRead + CART_READ_GAP_MS - Date.now()));
+}
+document.addEventListener('visibilitychange', rereadCartOnReturn);
+window.addEventListener('focus', rereadCartOnReturn);
+
+// "Actualizar carrito", al lado de "Dónde te conviene comprar": lo lee ya y dice qué encontró.
+async function refreshCartNow(btn) {
+  if (cartJobRunning) { showToast(t('cart.busy'), 'info'); return; }
+  const icon = btn.querySelector('.material-symbols-outlined');
+  btn.disabled = true;
+  icon.classList.add('is-spinning');
+  const status = await syncCartFromDiscogs().catch(() => 'error');
+  btn.disabled = false;
+  icon.classList.remove('is-spinning');
+  const n = DiscogsCart.addedIds().size;
+  if (status === 'ok') showToast(n ? t('cart.refreshed', { n }) : t('cart.refreshedEmpty'), 'success', 4000);
+  else if (status === 'login') showToast(t('cart.login'), 'warning', 8000);
+  else showToast(t(status === 'busy' ? 'cart.busy' : 'cart.refreshFailed'), status === 'busy' ? 'info' : 'error', 6000);
+}
 
 // Cambió el carrito leído: los envíos y totales se vuelven a dibujar con los exactos.
 window.addEventListener('vsm:cart-orders', () => {
@@ -208,6 +235,8 @@ async function addSellerToCart(btn, { more = false } = {}) {
 }
 
 document.addEventListener('click', (e) => {
+  const refresh = e.target.closest('[data-refresh-cart]');
+  if (refresh) { refreshCartNow(refresh); return; }
   const btn = e.target.closest('[data-action="add-to-cart"]');
   if (!btn || btn.disabled) return;
   e.preventDefault();

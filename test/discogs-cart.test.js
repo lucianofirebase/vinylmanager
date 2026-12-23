@@ -78,6 +78,9 @@ test('readCart: los ids del carrito; sin sesión o con error no inventa un carri
   const page = '<html>' + 'x'.repeat(3000) + cartWith('5') + cartWith('6') + cartWith('5') + '</html>';
   assert.deepStrictEqual(await DiscogsCart.readCart({ fetchText: async () => page }), { status: 'ok', ids: ['5', '6'], orders: [], country: '' });
   assert.strictEqual((await DiscogsCart.readCart({ fetchText: async () => LOGIN })).status, 'login');
+  // Carrito vacío con sesión: aunque la página nombre el ingreso, no es la página de ingreso.
+  const empty = '<a href="/sell/cart/">c</a><a href="/logout">Salir</a><a href="/login?x">otra cuenta</a>';
+  assert.deepStrictEqual((({ status, ids }) => ({ status, ids }))(await DiscogsCart.readCart({ fetchText: async () => empty })), { status: 'ok', ids: [] });
   assert.strictEqual((await DiscogsCart.readCart({ fetchText: async () => '' })).status, 'error');
   assert.strictEqual((await DiscogsCart.readCart({ fetchText: async () => { throw new Error('red'); } })).status, 'error');
 });

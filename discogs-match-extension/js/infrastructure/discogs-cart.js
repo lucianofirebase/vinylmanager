@@ -63,7 +63,8 @@
     return (releaseIds || []).map(String).filter(id => !withId.has(id));
   }
 
-  const looksLikeLogin = (html) => /name=["']?password|\/login\?|id=["']?login/i.test(html) && !/sell\/cart\/\?remove=/i.test(html);
+  // Con sesión, la página tiene el enlace para salir: un carrito vacío no se confunde con la página de ingreso.
+  const looksLikeLogin = (html) => !/\/logout\b/i.test(html) && /name=["']?password|\/login\?|id=["']?login/i.test(html) && !/sell\/cart\/\?remove=/i.test(html);
 
   async function addListings(ids, opts = {}) {
     const fetchText = opts.fetchText || global.fetchThroughTab;

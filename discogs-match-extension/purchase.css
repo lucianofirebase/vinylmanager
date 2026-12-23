@@ -14,7 +14,11 @@
   .buy-col__in { position: sticky; top: calc(var(--header-h, 64px) + 16px); max-height: calc(100vh - var(--header-h, 64px) - 32px); overflow-y: auto; scrollbar-width: thin; }
 }
 .buy-title, .buy-advice { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 800; }
-.buy-advice { padding-top: 16px; border-top: 1px solid var(--hairline-light); }
+.buy-advice-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; padding-top: 16px; border-top: 1px solid var(--hairline-light); }
+.buy-refresh { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 14px; font-weight: 700; color: var(--prada-red); cursor: pointer; }
+.buy-refresh:hover { text-decoration: underline; text-underline-offset: 3px; }
+.buy-refresh:disabled { opacity: 0.6; cursor: default; }
+.buy-refresh .material-symbols-outlined { font-size: 18px; }
 .buy-hint { margin: 4px 0 0; font-size: 14px; line-height: 1.45; color: var(--muted-graphite); }
 .buy-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
 .buy-clear { padding: 4px 0; font-size: 14px; font-weight: 600; color: var(--muted-graphite); cursor: pointer; }

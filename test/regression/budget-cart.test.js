@@ -78,6 +78,27 @@ describe('el carrito dentro del presupuesto', () => {
     assert.match((await read()).text, /no pudimos leer cuánto suman/);
   });
 
+  test('si se vació en Discogs: "Actualizar carrito" lo lee y rehace la cuenta; si falla, lo dice', async () => {
+    const press = async (html) => {
+      await ctx.page.evaluate((html) => { document.querySelectorAll('.toast-item').forEach(x => x.remove()); window.reads = 0; window.fetchThroughTab = async () => { reads++; return html; }; document.querySelector('[data-refresh-cart]').click(); }, html);
+      await ctx.page.waitForSelector('.toast-item', { state: 'attached', timeout: 5000 });
+      return ctx.page.evaluate(() => ({ toast: document.querySelector('.toast-item').textContent.trim(), inCart: DiscogsCart.addedIds().size, busy: document.querySelector('[data-refresh-cart]').disabled }));
+    };
+    await ctx.page.evaluate(() => inCart({ afuera: ['99'] }));
+    assert.deepStrictEqual(await press(''), { toast: 'No pudimos leer tu carrito de Discogs. Probá de nuevo en un rato.', inCart: 1, busy: false });
+    assert.deepStrictEqual(await press('<a href="/sell/cart/">carrito</a>'), { toast: 'Carrito actualizado: está vacío.', inCart: 0, busy: false });
+    const r = await read();
+    assert.deepStrictEqual(r.stores, [['una', '1,2,3']]);
+    assert.strictEqual(r.note, '');
+  });
+
+  test('al volver a la app enseguida no se saltea la lectura: espera un poco y lee una vez', async () => {
+    await ctx.page.evaluate(() => { inCart({ afuera: ['99'] }); reads = 0; lastCartRead = Date.now() - CART_READ_GAP_MS + 300; window.dispatchEvent(new Event('focus')); document.dispatchEvent(new Event('visibilitychange')); });
+    assert.strictEqual(await ctx.page.evaluate(() => reads), 0);
+    await ctx.page.waitForFunction(() => DiscogsCart.addedIds().size === 0, null, { timeout: 5000 });
+    assert.strictEqual(await ctx.page.evaluate(() => reads), 1);
+  });
+
   test('si se pasa, propone sacar el descartado y no otro; no ofrece una compra aparte', async () => {
     await ctx.page.evaluate(() => { inCart({ una: ['11', '12', '13'] }); document.querySelector('.budget-plan [data-swap-out="3"]').click(); budget(35); });
     const r = await ctx.page.evaluate(() => ({ ticked: [...document.querySelectorAll('[data-trim-item]:checked')].map(i => i.dataset.trimItem), row: document.querySelector('.cart-trim li').textContent, twice: Boolean(document.querySelector('.budget-out p')) }));
