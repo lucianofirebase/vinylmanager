@@ -409,7 +409,7 @@ I18n.add('es', {
   "ship.gapLess": "menos",
   "ship.gapSee": "Ver qué más vende",
   "ship.estimateTip": "Envío aproximado: si la tienda publica su tabla de envío se calcula con ella, pero Discogs no informa cuánto pesa cada disco (se usa un peso de referencia). Agregalos al carrito y la app muestra el exacto.",
-  "cart.inCartTip": { "one": "Ya agregaste este disco a tu carrito de Discogs.", "other": "Ya agregaste estos {n} discos a tu carrito de Discogs." },
+  "cart.inCartTip": { "one": "Este disco ya está en tu carrito de Discogs. Tocá para abrirlo.", "other": "Estos {n} discos ya están en tu carrito de Discogs. Tocá para abrirlo." },
   "cart.someInCart": { "one": "1 ya está en tu carrito.", "other": "{n} ya están en tu carrito." },
   "cart.panel.eyebrow": "Carrito de Discogs",
   "cart.panel.hint": "Podés seguir usando la app mientras tanto. Minimizalo si te molesta.",

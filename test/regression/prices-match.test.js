@@ -108,12 +108,12 @@ describe('los precios coinciden en toda la pantalla', () => {
       const lines = document.querySelectorAll('.buy-line').length;
       await addPurchaseToCart();
       const toast = [...document.querySelectorAll('.toast-item')].pop().textContent.trim();
-      const button = document.querySelector('[data-buy-all]');
-      const out = { lines, asked: asked.length, toast, text: button.textContent, disabled: button.disabled };
+      const button = document.querySelector('.buy-all');
+      const out = { lines, asked: asked.length, toast, text: button.textContent, opensCart: button.matches('[data-open-cart]:not(:disabled)') };
       localStorage.removeItem(DiscogsCart.CART_MEMORY_KEY);
       return out;
     });
-    assert.deepStrictEqual(r, { lines: 2, asked: 3, toast: '3 discos quedaron en tu carrito de Discogs.', text: 'Ya en el carrito', disabled: true });
+    assert.deepStrictEqual(r, { lines: 2, asked: 3, toast: '3 discos quedaron en tu carrito de Discogs.', text: 'Ya en el carrito', opensCart: true });
   });
 
   test('buscar un disco avisa cuántas tiendas esconde "Lote", y las muestra', async () => {

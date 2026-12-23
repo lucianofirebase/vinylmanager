@@ -246,10 +246,8 @@ select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
   .toast-container { left: 12px; right: 12px; bottom: 84px; width: auto; }
 }
 
-/* "Ya en el carrito" (js/ui/cart-button.js): deshabilitado pero legible, en verde (no con la opacidad de
-   disabled:opacity-50, que lo hacía parecer roto). */
-.btn-add-to-cart.is-in-cart:disabled {
-  opacity: 1; cursor: default;
+/* "Ya en el carrito" (js/ui/cart-button.js): en verde; al tocarlo abre el carrito de Discogs. */
+.btn-add-to-cart.is-in-cart {
   color: var(--prada-emerald); border-color: var(--prada-emerald);
   background: var(--prada-emerald-bg);
 }

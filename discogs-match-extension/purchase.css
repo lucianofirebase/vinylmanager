@@ -45,6 +45,8 @@
 .buy-cart:hover { text-decoration: underline; text-underline-offset: 3px; }
 .buy-line__who > .ship-gap { margin: 6px 0 0 6px; }
 .buy-all:hover { background: color-mix(in srgb, var(--sun) 88%, #000); }
+.buy-all.is-in-cart { background: var(--prada-emerald-bg); color: var(--prada-emerald); }
+.buy-all.is-in-cart:hover { text-decoration: underline; text-underline-offset: 3px; }
 .buy-all:disabled { background: var(--surface-low); color: var(--muted-graphite); cursor: default; }
 .buy-total { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 2px solid var(--pitch-black); font-size: 14px; color: var(--muted-graphite); }
 .buy-total strong { display: block; font-size: 30px; line-height: 1.1; font-weight: 800; color: var(--pitch-black); }

@@ -71,10 +71,14 @@ function purchaseBudgetHTML(totalUSD, estimated) {
   return `<span class="buy-total__left${left < 0 ? ' is-over' : ''}">${approx}${t(left < 0 ? 'buy.over' : 'buy.left', { amount: formatPrice(Math.abs(left), 'USD') })}</span>`;
 }
 
-// El botón principal: todos los discos que faltan, de todas las tiendas elegidas.
+// El botón principal: todos los discos que faltan, de todas las tiendas elegidas. Si ya están todos, abre el carrito
+// (y no hace falta el otro botón que lo abre). Sin ningún disco marcado no hay nada que agregar.
 function purchaseAllHTML(lines) {
   const pending = lines.reduce((n, l) => n + cartReleasesState(l.listings, DiscogsCart.releasesOf(l.listings)).pending.length, 0);
-  return `<button type="button" class="buy-all" data-buy-all${pending ? '' : ' disabled'}>${pending ? t('buy.all', { n: pending }) : t('cart.inCart')}</button>`;
+  const any = lines.some(l => l.listings.length);
+  if (any && !pending) return `<button type="button" class="buy-all is-in-cart" data-open-cart>${t('cart.inCart')}</button>`;
+  return `<button type="button" class="buy-all" data-buy-all${any ? '' : ' disabled'}>${t('buy.all', { n: pending })}</button>
+    <button type="button" class="buy-cart" data-open-cart>${t('buy.openCart')}</button>`;
 }
 
 function purchaseSellers() {
@@ -113,8 +117,7 @@ function updatePurchasePanel() {
       <div>${purchaseBudgetHTML(buy.totalUSD, estimated)}<strong>${total}</strong></div>
       <span>${t('shop.perRecord', { amount: formatPrice(buy.totalUSD / Math.max(all.length, 1), 'USD') })}</span>
     </div>
-    ${purchaseAllHTML(buy.lines)}
-    <button type="button" class="buy-cart" data-open-cart>${t('buy.openCart')}</button>`;
+    ${purchaseAllHTML(buy.lines)}`;
   MotionPolish.rollNumber(root.querySelector('.buy-total strong'), purchaseTotalShown);
   purchaseTotalShown = total;
   if (bar) {
@@ -133,7 +136,7 @@ function rememberShopPicks(name) {
 // "Llevar todo al carrito": tienda por tienda; si falta la sesión de Discogs, no sigue con las demás.
 async function addPurchaseToCart() {
   const names = purchaseSellers().map(s => s.name);
-  const button = (name) => document.querySelector(`#purchase-panel .buy-line [data-action="add-to-cart"][data-seller="${CSS.escape(name)}"]:not(:disabled)`);
+  const button = (name) => document.querySelector(`#purchase-panel .buy-line [data-action="add-to-cart"][data-seller="${CSS.escape(name)}"]:not(:disabled, .is-in-cart)`);
   const todo = names.filter(button);
   let added = 0, failed = 0;
   for (const [i, name] of todo.entries()) {

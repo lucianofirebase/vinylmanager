@@ -409,7 +409,7 @@ I18n.add('en', {
   "ship.gapLess": "less",
   "ship.gapSee": "See what else they sell",
   "ship.estimateTip": "Approximate shipping: if the store publishes its shipping table it's used, but Discogs doesn't say how much each record weighs (a reference weight is used). Add them to your cart and the app shows the exact amount.",
-  "cart.inCartTip": { "one": "You already added this record to your Discogs cart.", "other": "You already added these {n} records to your Discogs cart." },
+  "cart.inCartTip": { "one": "This record is already in your Discogs cart. Click to open it.", "other": "These {n} records are already in your Discogs cart. Click to open it." },
   "cart.someInCart": { "one": "1 is already in your cart.", "other": "{n} are already in your cart." },
   "cart.panel.eyebrow": "Discogs cart",
   "cart.panel.hint": "You can keep using the app meanwhile. Minimize it if it gets in the way.",

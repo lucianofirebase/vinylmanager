@@ -71,14 +71,27 @@ describe('botón Al carrito', () => {
     assert.deepStrictEqual(r.opened, ['https://www.discogs.com/sell/cart/']);
   });
 
-  test('lo agregado queda como "Ya en el carrito", deshabilitado, también en las opciones de compra', async () => {
+  test('"Ya en el carrito" abre el carrito y no agrega nada', async () => {
+    const r = await ctx.page.evaluate(() => {
+      const real = { open: openDiscogsCart, add: DiscogsCart.addListings };
+      let opened = 0, added = 0;
+      openDiscogsCart = () => { opened++; };
+      DiscogsCart.addListings = async () => { added++; return { status: 'ok', added: [], failed: [] }; };
+      document.querySelector('.btn-add-to-cart.is-in-cart').click();
+      openDiscogsCart = real.open; DiscogsCart.addListings = real.add;
+      return { opened, added };
+    });
+    assert.deepStrictEqual(r, { opened: 1, added: 0 });
+  });
+
+  test('lo agregado queda como "Ya en el carrito", también en las opciones de compra', async () => {
     const r = await ctx.page.evaluate(() => {
       const seller = document.querySelector('#seller-card-tiendaA [data-action="add-to-cart"]');
       const smart = [...document.querySelectorAll('#smart-purchase-card [data-action="add-to-cart"]')].find(b => b.dataset.seller === 'tiendaA');
       return { seller: { disabled: seller.disabled, inCart: seller.classList.contains('is-in-cart'), label: seller.getAttribute('aria-label') }, smart: smart && { disabled: smart.disabled, text: smart.querySelector('.btn-add-to-cart__label').textContent } };
     });
-    assert.deepStrictEqual(r.seller, { disabled: true, inCart: true, label: 'Ya en el carrito' });
-    assert.deepStrictEqual(r.smart, { disabled: true, text: 'Ya en el carrito' });
+    assert.deepStrictEqual(r.seller, { disabled: false, inCart: true, label: 'Ya en el carrito' });
+    assert.deepStrictEqual(r.smart, { disabled: false, text: 'Ya en el carrito' });
   });
 
   test('si en Discogs sacaste algo del carrito, el botón vuelve a habilitarse (y agrega solo lo que falta)', async () => {

@@ -25,7 +25,7 @@ function cartCopies(seller, btn, releases) {
 }
 
 // variant: 'full' (botón con texto, opciones de compra) o 'icon' (cuadrado, tarjeta de vendedor).
-// Si todos sus discos ya están en el carrito queda deshabilitado ("Ya en el carrito"); si están algunos, agrega
+// Si todos sus discos ya están en el carrito dice "Ya en el carrito" y lo abre en Discogs; si están algunos, agrega
 // solo los que faltan. data-cart-all guarda todos, para volver a calcularlo (refreshCartButtons).
 function cartButtonHTML(listings, sellerName, variant = 'full') {
   const releases = DiscogsCart.releasesOf(listings);
@@ -41,7 +41,7 @@ function cartButtonHTML(listings, sellerName, variant = 'full') {
     : t('cart.tip', { n: pending.length }) + (inCart.length ? ' ' + t('cart.someInCart', { n: inCart.length }) : '');
   const icon = done ? 'shopping_cart_checkout' : 'add_shopping_cart';
   const ids = DiscogsCart.bestCopies(listings, releases).map(l => `${l.releaseId}:${DiscogsCart.listingIdOf(l)}`).join(',');
-  const attrs = `data-cart-ids="${escapeHTML(ids)}" type="button" data-action="add-to-cart" data-cart-releases="${escapeHTML(pending.join(','))}" data-cart-all="${escapeHTML(releases.join(','))}" data-cart-variant="${variant}" data-seller="${escapeHTML(sellerName)}" data-tooltip="${escapeHTML(tip)}" data-tooltip-pos="top"${done ? ' disabled aria-disabled="true"' : ''}`;
+  const attrs = `data-cart-ids="${escapeHTML(ids)}" type="button" data-action="add-to-cart" data-cart-releases="${escapeHTML(pending.join(','))}" data-cart-all="${escapeHTML(releases.join(','))}" data-cart-variant="${variant}" data-seller="${escapeHTML(sellerName)}" data-tooltip="${escapeHTML(tip)}" data-tooltip-pos="top"`;
   const stateClass = done ? ' is-in-cart' : '';
   if (variant === 'icon') {
     return `<button ${attrs} aria-label="${escapeHTML(label)}" class="btn-add-to-cart${stateClass} shop-act">
@@ -66,7 +66,7 @@ function refreshCartButtons() {
   updatePurchasePanel();
 }
 
-// Una vez por sesión se lee el carrito real de Discogs: si sacaste algo allá, el botón vuelve a habilitarse.
+// Una vez por sesión se lee el carrito real de Discogs: si sacaste algo allá, el botón vuelve a ofrecer agregarlo.
 // Solo en la extensión (en la web no hay sesión de discogs.com que usar). Si falla, queda lo recordado.
 let cartSyncStarted = false;
 function syncCartOnce() {
@@ -212,5 +212,6 @@ document.addEventListener('click', (e) => {
   if (!btn || btn.disabled) return;
   e.preventDefault();
   e.stopPropagation();
-  addSellerToCart(btn);
+  if (btn.classList.contains('is-in-cart')) openDiscogsCart();
+  else addSellerToCart(btn);
 });
