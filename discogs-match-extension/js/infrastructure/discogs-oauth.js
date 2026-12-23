@@ -115,6 +115,18 @@
       return resp;
     }
 
+    // Cambios en la lista de deseos (PUT o DELETE). Un backend viejo ignora method y firma un GET: no sirve, y mandarlo
+    // daría 401 como si el acceso estuviera revocado; por eso se comprueba qué firmó.
+    async function sendApi(method, apiUrl) {
+      const s = read();
+      if (!s || !backend) throw new Error('Discogs no está conectado');
+      const signed = await backendPost('/oauth/sign', { url: toApiUrl(apiUrl), method }, s.session);
+      if (signed.status === 401) { clear('expired'); throw new Error('Sesión vencida'); }
+      if (!signed.ok) throw new Error('No se pudo firmar el pedido');
+      if (signed.data.method !== method) throw Object.assign(new Error('El backend no firma cambios'), { code: 'unsupported' });
+      return fetchImpl(signed.data.url, { method, headers: { Authorization: signed.data.authorization, Accept: 'application/json' } });
+    }
+
     // Lee el resultado que el backend deja en el fragmento (#vsm_oauth=ok&code=… o #vsm_oauth=error&reason=…).
     function parseResult(url) {
       const hash = String(url || '').split('#')[1] || '';
@@ -178,7 +190,7 @@
     }
 
     return {
-      isConfigured, isConnected, getUsername, fetchApi, toApiUrl, parseResult, connect, disconnect,
+      isConfigured, isConnected, getUsername, fetchApi, sendApi, toApiUrl, parseResult, connect, disconnect,
       configure(opts = {}) { if ('backendUrl' in opts) backend = String(opts.backendUrl || '').replace(/\/+$/, ''); }
     };
   }

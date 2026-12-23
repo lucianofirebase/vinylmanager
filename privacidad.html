@@ -31,7 +31,7 @@
   <main>
     <span class="label">Discogs Wishlist Matcher</span>
     <h1>Política de privacidad</h1>
-    <p class="updated">Vigente desde el 22 de diciembre de 2026.</p>
+    <p class="updated">Vigente desde el 23 de diciembre de 2026.</p>
 
     <div class="summary">
       <p><strong>En resumen:</strong> la extensión lee tu lista de deseos y el marketplace de Discogs para buscar
@@ -43,7 +43,7 @@
     <h2>Qué datos usa</h2>
     <ul>
       <li><strong>Tu cuenta de Discogs</strong> (nombre de usuario y la autorización OAuth que das en discogs.com).
-        Sirve para leer tu lista de deseos. La extensión nunca ve tu contraseña: la escribís en discogs.com.</li>
+        Sirve para leer tu lista de deseos y tu colección, y para agregar o sacar de la lista los discos que elijas en "Para vos". La extensión nunca ve tu contraseña: la escribís en discogs.com.</li>
       <li><strong>Datos públicos de Discogs:</strong> los discos de tu lista, las ofertas del marketplace, los vendedores,
         sus precios, envíos y reputación.</li>
       <li><strong>Historial de ventas de un disco</strong> (lo que se pagó por él en Discogs), solo cuando abrís un disco o
@@ -61,10 +61,9 @@
     <h2>Dónde quedan</h2>
     <ul>
       <li><strong>En tu navegador</strong> (almacenamiento local de la extensión): la lista de deseos, el último análisis, un resumen de las copias y precios del anterior (para mostrarte qué cambió),
-        el historial de ventas consultado (3 semanas), el país de envío de tu cuenta de Discogs (para analizar con ese país), tus preferencias y un identificador de sesión al azar.</li>
+        el historial de ventas consultado (3 semanas), los discos recomendados y los que marcaste como "No me interesa", el país de envío de tu cuenta de Discogs (para analizar con ese país), tus preferencias y un identificador de sesión al azar.</li>
       <li><strong>En el servidor de conexión</strong> (un Cloudflare Worker del proyecto): el token de acceso de Discogs,
-        cifrado y asociado a ese identificador de sesión. El servidor solo <em>firma</em> los pedidos de lectura que la
-        extensión le hace a Discogs, porque el protocolo OAuth 1.0a necesita un secreto que no puede ir dentro de la
+        cifrado y asociado a ese identificador de sesión. El servidor solo <em>firma</em> los pedidos que la extensión le hace a Discogs (leer, y agregar o sacar discos de tu lista de deseos cuando lo pedís), porque el protocolo OAuth 1.0a necesita un secreto que no puede ir dentro de la
         extensión. No recibe tu lista de deseos ni los resultados, y no guarda registros con tokens.</li>
     </ul>
 

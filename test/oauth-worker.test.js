@@ -207,6 +207,23 @@ describe('firmador OAuth 1.0a de Discogs (Worker)', () => {
     assert.strictEqual((await call(env, '/oauth/sign', { session })).status, 405, 'solo POST');
   });
 
+  test('cambios: solo agregar o sacar un disco de la lista de deseos, y dice qué método firmó', async () => {
+    const env = makeEnv(); const discogs = makeDiscogs(oauth1);
+    const { session } = await connect(env, discogs);
+    const sign = (method, path) => post(env, '/oauth/sign', { url: 'https://api.discogs.com' + path, method }, { session });
+    const get = await (await post(env, '/oauth/sign', { url: 'https://api.discogs.com/users/x' }, { session })).json();
+    assert.strictEqual(get.method, 'GET');
+    for (const method of ['PUT', 'DELETE']) {
+      const r = await sign(method, '/users/Lucho/wants/123');
+      assert.strictEqual(r.status, 200);
+      assert.strictEqual((await r.json()).method, method);
+      for (const bad of ['/users/Lucho', '/users/Lucho/wants', '/users/Lucho/wants/123/x', '/users/Lucho/wants/abc', '/users/Lucho/wants/123?notes=x', '/users/Lucho/collection/folders/1/releases/123', '/marketplace/listings/1']) {
+        assert.strictEqual((await sign(method, bad)).status, 400, `${method} ${bad}`);
+      }
+    }
+    for (const method of ['POST', 'PATCH', 'put', '', 1, null]) assert.strictEqual((await sign(method, '/users/Lucho/wants/123')).status, 400, String(method));
+  });
+
   test('orígenes: uno ajeno no puede usar ninguna ruta de la app ni recibe CORS', async () => {
     const env = makeEnv(); const discogs = makeDiscogs(oauth1);
     const { session } = await connect(env, discogs);

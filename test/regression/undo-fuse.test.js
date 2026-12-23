@@ -95,6 +95,7 @@ describe('deshacer con cuenta regresiva', () => {
     await page.hover('.toast-item');
     const left = () => page.evaluate(() => { const c = document.querySelector('.toast-item .fuse').getAnimations()[0]; return 1200 - c.currentTime; });
     await page.waitForFunction(() => document.querySelector('.toast-item .fuse').getAnimations()[0].playState === 'paused');
+    await page.evaluate(async () => { await document.querySelector('.toast-item .fuse').getAnimations()[0].ready; }); // la pausa ya se aplicó
     const a = await left();
     await page.waitForTimeout(1500);
     assert.strictEqual(await left(), a, 'no se consume con el mouse encima');

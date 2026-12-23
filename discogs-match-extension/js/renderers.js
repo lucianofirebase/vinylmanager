@@ -705,6 +705,7 @@ function showResultsView() {
   if (statsView) statsView.style.display = currentActiveTab === 'stats' ? 'flex' : 'none';
   const localView = document.getElementById('local-view');
   if (localView) localView.style.display = currentActiveTab === 'local' ? 'block' : 'none';
+  document.getElementById('recos-view').style.display = currentActiveTab === 'recos' ? 'block' : 'none';
   if (currentActiveTab === 'stats') {
     calculateAndRenderStats();
   }
@@ -864,6 +865,7 @@ function renderResults() {
       if (tabNavigation) tabNavigation.style.display = 'none';
       const statsView = document.getElementById('stats-view');
       if (statsView) statsView.style.display = 'none';
+      document.getElementById('recos-view').style.display = 'none';
       toggleFiltersState(false);
       currentAppView = 'wizard-1';
     }

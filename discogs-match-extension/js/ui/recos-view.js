@@ -1,0 +1,164 @@
+/**
+ * Vinyl Stock Manager • Pestaña "Para vos" (js/ui/recos-view.js)
+ * Discos que no están en tu lista ni en tu colección, por los artistas y sellos que más se repiten en tu lista
+ * (js/domain/recommendations.js). Se buscan cuando lo pedís y quedan guardados hasta que los busques de nuevo.
+ * renderRecos() → la llama switchTab. recommendedRecord(id) → datos para el detalle (js/modals.js). Estilos: recos.css.
+ */
+const RECOS_KEY = 'vsm_recos', RECOS_NO_KEY = 'vsm_recos_no';
+const RECOS_PAGE = 24;
+const recos = { busy: false, progress: '', shown: RECOS_PAGE, added: new Set(), saving: new Set(), data: null };
+
+function recosRead(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; }
+}
+function recosWrite(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* sin lugar: vale para esta sesión */ }
+}
+
+// { user, at, items, noCollection, failed }; lo de otra cuenta no vale.
+function recosData() {
+  if (!recos.data) recos.data = recosRead(RECOS_KEY, null);
+  return recos.data && recos.data.user === DiscogsOAuth.getUsername() ? recos.data : null;
+}
+
+function recommendedRecord(releaseId) {
+  const r = (recosData()?.items || []).find(x => String(x.id) === String(releaseId));
+  return r && { title: r.title, artist: r.artist, image: r.image, year: r.year, formats: r.formats, labels: [r.label, r.catno].filter(Boolean).join(' - ') };
+}
+
+function visibleRecos() {
+  const wanted = new Set((state.wants || []).map(w => String(w.id)));
+  const dismissed = new Set(recosRead(RECOS_NO_KEY, []));
+  return (recosData()?.items || []).filter(r => recos.added.has(String(r.id)) || (!wanted.has(String(r.id)) && !dismissed.has(String(r.id))));
+}
+
+function recoCardHTML(r) {
+  const id = String(r.id);
+  const added = recos.added.has(id), saving = recos.saving.has(id);
+  const why = r.reasons.map(x => t(x.kind === 'artist' ? 'recos.byArtist' : 'recos.byLabel', { n: x.n, name: escapeHTML(x.name) })).join(' ');
+  const meta = [r.year, r.label].filter(Boolean).map(escapeHTML).join(', ');
+  return `<li class="reco" data-reco="${id}">
+      <button type="button" class="reco__open" data-inspect-release="${id}">
+        <span class="reco__cover">${r.image ? `<img src="${escapeHTML(r.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="material-symbols-outlined" aria-hidden="true">album</span>'}</span>
+        <b class="reco__title">${escapeHTML(r.title)}</b>
+        <span class="reco__artist">${escapeHTML(r.artist)}</span>
+      </button>
+      <span class="reco__meta">${meta}</span>
+      <p class="reco__why">${why}</p>
+      <span class="reco__meta">${t('recos.community', { want: I18n.formatNumber(r.want), have: I18n.formatNumber(r.have) })}</span>
+      <div class="reco__actions">
+        <button type="button" class="reco__add${added ? ' is-added' : ''}" data-reco-add="${id}"${added || saving ? ' disabled' : ''}>${t(added ? 'recos.added' : saving ? 'recos.adding' : 'recos.add')}</button>
+        ${added ? '' : `<button type="button" class="reco__no" data-reco-no="${id}" aria-label="${escapeHTML(t('recos.noFor', { title: r.title }))}" data-tooltip="${t('recos.no')}"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>`}
+      </div>
+    </li>`;
+}
+
+function recosBodyHTML() {
+  if (!DiscogsOAuth.isConnected()) return `<p class="recos__note">${t('recos.connect')}</p>`;
+  const data = recosData();
+  const search = `<button type="button" class="recos__go${data ? ' is-quiet' : ''}" data-recos-go${recos.busy ? ' disabled' : ''}>${recos.busy ? recos.progress : t(data ? 'recos.again' : 'recos.go')}</button>`;
+  if (!data) return `<div class="recos__start">${search}</div>`;
+  const items = visibleRecos();
+  const notes = [data.noCollection && t('recos.noCollection'), data.failed && t('recos.partial', { n: data.failed })].filter(Boolean).map(x => `<p class="recos__note">${x}</p>`).join('');
+  return `<div class="recos__bar"><span>${t('recos.count', { n: items.length })}</span>${search}</div>${notes}
+    ${items.length ? `<ul class="recos__grid">${items.slice(0, recos.shown).map(recoCardHTML).join('')}</ul>` : `<p class="recos__note">${t('recos.empty')}</p>`}
+    ${items.length > recos.shown ? `<button type="button" class="recos__more" data-recos-more>${t('recos.more', { n: Math.min(RECOS_PAGE, items.length - recos.shown) })}</button>` : ''}`;
+}
+
+function renderRecos() {
+  document.getElementById('recos-view').innerHTML = `<h1 class="recos__title">${t('recos.title')}</h1><p class="recos__intro">${t('recos.intro')}</p>${recosBodyHTML()}`;
+}
+
+function paintRecosProgress(text) {
+  recos.progress = text;
+  const btn = document.querySelector('[data-recos-go]');
+  if (btn) btn.textContent = text;
+}
+
+async function searchRecos() {
+  if (recos.busy) return;
+  if (state.isScanning) { showToast(t('recos.scanning'), 'info'); return; }
+  const user = DiscogsOAuth.getUsername();
+  recos.busy = true;
+  recos.progress = t('recos.reading');
+  renderRecos();
+  try {
+    const wants = await DiscogsLibrary.wants(user);
+    if (!wants.length) { showToast(t('recos.noWants'), 'warning', 6000); return; }
+    const owned = await DiscogsLibrary.collection(user).catch(() => null); // puede ser privada o fallar: se avisa
+    const favorites = new Set((state.wants || []).filter(w => w.isPriority).map(w => String(w.id)));
+    const taste = Recommendations.tasteOf(wants, favorites);
+    const queries = Recommendations.queriesFor(taste);
+    const items = [];
+    let failed = 0;
+    for (const [i, query] of queries.entries()) {
+      paintRecosProgress(t('recos.progress', { i: i + 1, n: queries.length }));
+      try { items.push(...await DiscogsLibrary.search(query)); } catch (e) { failed++; }
+      if (!DiscogsOAuth.isConnected()) throw new Error('sin cuenta');
+    }
+    if (queries.length && failed === queries.length) throw new Error('sin resultados');
+    recos.data = { user, at: Date.now(), items: Recommendations.rank({ taste, items, have: [...wants, ...(owned || [])] }), noCollection: !owned, failed };
+    recosWrite(RECOS_KEY, recos.data);
+    recos.added.clear();
+    recos.shown = RECOS_PAGE;
+  } catch (e) {
+    showToast(t('recos.failed'), 'error', 7000);
+  } finally {
+    recos.busy = false;
+    renderRecos();
+  }
+}
+
+// La lista cambió: se guarda y se actualizan el contador y la pantalla de la lista.
+function wantsChanged() {
+  persistWantsCache();
+  updateWantsTicker();
+  renderRecos();
+}
+
+async function addReco(id) {
+  if (recos.saving.has(id) || recos.added.has(id)) return;
+  recos.saving.add(id);
+  renderRecos();
+  try {
+    const want = WantlistSync.fromApiItem(await DiscogsLibrary.addWant(DiscogsOAuth.getUsername(), id));
+    if (!state.wants.some(w => String(w.id) === id)) state.wants.push(want);
+    recos.added.add(id);
+    showToast(t('recos.addedToast', { title: want.title }), 'success', 8000, { label: t('trim.undo'), run: () => removeReco(id) });
+  } catch (e) {
+    if (e.code === 'unsupported') {
+      window.open(`https://www.discogs.com/release/${id}`, '_blank', 'noopener');
+      showToast(t('recos.unsupported'), 'info', 9000);
+    } else showToast(t('recos.addFailed'), 'error', 7000);
+  }
+  recos.saving.delete(id);
+  wantsChanged();
+}
+
+async function removeReco(id) {
+  try {
+    await DiscogsLibrary.removeWant(DiscogsOAuth.getUsername(), id);
+    state.wants = state.wants.filter(w => String(w.id) !== id);
+    recos.added.delete(id);
+    showToast(t('recos.removed'), 'success');
+  } catch (e) { showToast(t('recos.removeFailed'), 'error', 7000); }
+  wantsChanged();
+}
+
+function dismissReco(id) {
+  recosWrite(RECOS_NO_KEY, [...new Set([...recosRead(RECOS_NO_KEY, []), id])]);
+  renderRecos();
+  showToast(t('recos.dismissed'), 'info', 7000, { label: t('trim.undo'), run: () => {
+    recosWrite(RECOS_NO_KEY, recosRead(RECOS_NO_KEY, []).filter(x => x !== id));
+    renderRecos();
+  } });
+}
+
+document.addEventListener('click', (e) => {
+  const at = (attr) => e.target.closest(`[${attr}]`);
+  if (at('data-recos-go')) searchRecos();
+  else if (at('data-recos-more')) { recos.shown += RECOS_PAGE; renderRecos(); }
+  else if (at('data-reco-add')) addReco(at('data-reco-add').dataset.recoAdd);
+  else if (at('data-reco-no')) dismissReco(at('data-reco-no').dataset.recoNo);
+});
+document.addEventListener('vsm:language-change', () => { if (state.currentTab === 'recos') renderRecos(); });

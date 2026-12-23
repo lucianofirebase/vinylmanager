@@ -1,0 +1,29 @@
+/* recos.css — Pestaña "Para vos" (js/ui/recos-view.js): discos recomendados a partir de la lista de deseos. */
+.recos { width: 100%; }
+.recos__title { margin: 0; font-size: 24px; line-height: 1.25; font-weight: 800; }
+.recos__intro { max-width: 68ch; margin: 6px 0 20px; font-size: 15px; line-height: 1.5; color: var(--muted-graphite); }
+.recos__note { max-width: 68ch; margin: 0 0 16px; font-size: 14px; line-height: 1.5; color: var(--muted-graphite); }
+.recos__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; font-size: 14px; color: var(--muted-graphite); }
+.recos__go { min-height: 48px; padding: 0 20px; border-radius: var(--r); font-size: 15px; font-weight: 700; background: var(--sun); color: var(--sun-ink); cursor: pointer; font-variant-numeric: tabular-nums; }
+.recos__go.is-quiet { min-height: 44px; padding: 0; background: none; color: var(--prada-red); font-size: 14px; }
+.recos__go.is-quiet:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
+.recos__go:disabled { opacity: 0.7; cursor: default; }
+.recos__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.reco { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: var(--r-lg); background: var(--pure-white); }
+.reco__open { display: flex; flex-direction: column; gap: 2px; text-align: left; cursor: pointer; }
+.reco__cover { display: grid; place-items: center; width: 100%; aspect-ratio: 1; margin-bottom: 8px; overflow: hidden; border-radius: var(--r-sm); background: var(--surface-low); color: var(--muted-graphite); }
+.reco__cover img { width: 100%; height: 100%; object-fit: cover; }
+.reco__title { font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.reco__open:hover .reco__title { text-decoration: underline; text-underline-offset: 3px; }
+.reco__artist { font-size: 14px; color: var(--muted-graphite); }
+.reco__meta { font-size: 13px; color: var(--muted-graphite); }
+.reco__why { margin: 0; font-size: 13px; line-height: 1.4; font-weight: 600; color: var(--prada-emerald); }
+.reco__actions { display: flex; gap: 6px; margin-top: auto; padding-top: 6px; }
+.reco__add { flex: 1; min-height: 40px; border-radius: var(--r); font-size: 14px; font-weight: 700; background: var(--prada-red-bg); color: var(--prada-red); cursor: pointer; }
+.reco__add:hover:not(:disabled) { background: var(--prada-emerald); color: var(--pure-white); }
+.reco__add:disabled { cursor: default; }
+.reco__add.is-added { background: var(--prada-emerald); color: var(--pure-white); }
+.reco__no { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r); color: var(--muted-graphite); cursor: pointer; }
+.reco__no:hover { background: var(--surface-low); color: var(--pitch-black); }
+.reco__no .material-symbols-outlined { font-size: 20px; }
+.recos__more { display: block; min-height: 44px; margin: 20px auto 0; padding: 0 20px; border-radius: var(--r); font-size: 14px; font-weight: 700; background: var(--surface-mid); color: var(--pitch-black); cursor: pointer; }

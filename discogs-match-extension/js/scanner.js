@@ -694,11 +694,13 @@ function showScanProgressUI() {
   if (filterToolbar) filterToolbar.style.display = 'none';
   const statsView = document.getElementById('stats-view');
   if (statsView) statsView.style.display = 'none';
+  document.getElementById('recos-view').style.display = 'none';
   const tabBtnSellers = document.getElementById('tab-btn-sellers');
   const tabBtnStats = document.getElementById('tab-btn-stats');
   if (tabBtnSellers && tabBtnStats) {
     tabBtnSellers.classList.add('active');
     tabBtnStats.classList.remove('active');
+    document.getElementById('tab-btn-recos').classList.remove('active');
   }
 
   // Scroll to top immediately to prevent the split page artifact with prior results
@@ -1047,6 +1049,7 @@ async function refreshWantlistIncremental() {
       if (filterToolbar) filterToolbar.style.display = 'none';
       const statsView = document.getElementById('stats-view');
       if (statsView) statsView.style.display = 'none';
+      document.getElementById('recos-view').style.display = 'none';
 
       state.resultsOnHold = true;
       statusCard.style.display = 'block';

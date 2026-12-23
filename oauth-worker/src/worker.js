@@ -16,7 +16,8 @@
  *   (extensión → Discogs: access_token)                → token de acceso del usuario
  *   POST /oauth/session  {ticket, token, secret}       → sesión opaca + firma de GET /oauth/identity
  * Uso:
- *   POST /oauth/sign     {url}   (Bearer sesión)       → firma de un GET a api.discogs.com (solo lectura)
+ *   POST /oauth/sign     {url, method?} (Bearer sesión) → firma de un GET a api.discogs.com; con method PUT o DELETE,
+ *                                                        solo /users/{u}/wants/{id} (agregar o sacar de la lista de deseos)
  *   GET  /oauth/me               (Bearer sesión)       → {ok:true} si la sesión vale
  *   POST /oauth/logout           (Bearer sesión)       → borra la sesión
  *
@@ -26,7 +27,8 @@
  *   - Credenciales cifradas con AES-GCM atado a la clave del registro; claves = SHA-256 de sesión / código / token.
  *   - <return> exacto contra ALLOWED_RETURN_URLS; el nonce <state> vuelve y la app solo acepta el suyo.
  *   - CORS solo para ALLOWED_ORIGINS; un Origin ajeno recibe 403 en todas las rutas de la app.
- *   - Solo se firman GET a api.discogs.com (sin oauth_* en la consulta, sin ?token=): no se puede modificar la cuenta.
+ *   - Se firman GET a api.discogs.com (sin oauth_* en la consulta, sin ?token=) y, como único cambio posible en la
+ *     cuenta, agregar o sacar un disco de la lista de deseos.
  *   - No se loguean tokens ni secretos (ver logFailure); los errores no devuelven detalles.
  */
 import { buildAuthorizationHeader } from './oauth1.js';
@@ -43,6 +45,9 @@ const SESSION_REFRESH = 24 * 60 * 60;    // al usarla se renueva, como mucho una
 const SESSION_RE = /^[A-Za-z0-9_-]{40,64}$/;
 const STATE_RE = /^[A-Za-z0-9_-]{16,64}$/;
 const CODE_RE = /^[A-Za-z0-9_-]{30,40}$/;
+// Lo único que se puede modificar: agregar o sacar un disco de la lista de deseos.
+const WANT_METHODS = ['PUT', 'DELETE'];
+const WANT_PATH_RE = /^\/users\/[^/]+\/wants\/\d+$/;
 const CRED_RE = /^[A-Za-z0-9_-]{8,128}$/; // tokens y secretos que entrega Discogs
 
 const enc = new TextEncoder();
@@ -215,13 +220,16 @@ async function signApi(env, request) {
   const sess = await loadSession(env, request);
   if (!sess) return json(env, request, 401, { error: 'session' });
   let u;
-  try { u = new URL(str((await readJson(request)).url)); } catch { return json(env, request, 400, { error: 'url' }); }
+  const b = await readJson(request);
+  const method = b.method === undefined ? 'GET' : str(b.method);
+  try { u = new URL(str(b.url)); } catch { return json(env, request, 400, { error: 'url' }); }
   if (u.origin !== DISCOGS_API || u.username || u.password || u.hash) return json(env, request, 400, { error: 'url' });
   if (u.pathname.length > 300 || !/^\/[A-Za-z0-9/_.%\-]*$/.test(u.pathname) || u.pathname.includes('..') || u.pathname.startsWith('/oauth/')) return json(env, request, 400, { error: 'path' });
   for (const k of u.searchParams.keys()) if (/^oauth_/i.test(k)) return json(env, request, 400, { error: 'query' });
   u.searchParams.delete('token'); // nunca firmar junto a un token personal
+  if (method !== 'GET' && !(WANT_METHODS.includes(method) && WANT_PATH_RE.test(u.pathname) && !u.search)) return json(env, request, 400, { error: 'method' });
   const target = u.toString();
-  return json(env, request, 200, { url: target, authorization: await sign(env, 'GET', target, { token: sess.token, tokenSecret: sess.secret }) });
+  return json(env, request, 200, { url: target, method, authorization: await sign(env, method, target, { token: sess.token, tokenSecret: sess.secret }) });
 }
 
 export async function handle(request, env) {

@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="cart-panel.css">
   <link rel="stylesheet" href="budget.css">
   <link rel="stylesheet" href="stats.css">
+  <link rel="stylesheet" href="recos.css">
   <link rel="stylesheet" href="scan-changes.css">
   <link rel="stylesheet" href="components.css">
   <link rel="stylesheet" href="shops.css">
@@ -255,6 +256,10 @@
         <button id="tab-btn-stats"
           data-tooltip="Ver estadísticas globales, vinilos sin envío y objetos de deseo" data-tooltip-pos="bottom" data-i18n-tooltip="h.ver_estadisticas_globales_vinilos_sin" data-i18n="h.estadisticas">
           Estadísticas
+        </button>
+        <button id="tab-btn-recos"
+          data-tooltip="Discos que no tenés, por los artistas y sellos de tu lista" data-tooltip-pos="bottom" data-i18n-tooltip="recos.tabTip" data-i18n="recos.tab">
+          Para vos
         </button>
         <button id="btn-back-to-wants"
           data-tooltip="Volver al catálogo para marcar o desmarcar favoritos ★" data-tooltip-pos="bottom" data-i18n-tooltip="h.volver_al_catalogo_para_marcar" data-i18n="h.lista_de_deseos">
@@ -823,6 +828,9 @@
         <div class="stats-view-container" id="stats-view" style="display: none;">
           <!-- Dynamically populated statistics dashboard -->
         </div>
+
+        <!-- Recomendaciones a partir de la lista (js/ui/recos-view.js) -->
+        <div class="recos" id="recos-view" style="display: none;"></div>
 
         <!-- LOCAL MATCHES VIEW CONTAINER -->
         <div class="local-view-container" id="local-view" style="display: none;">
@@ -1537,6 +1545,7 @@
   <script src="js/infrastructure/cache-repository.js"></script>
   <script src="js/infrastructure/discogs-shipping.js"></script>
   <script src="js/infrastructure/discogs-oauth.js"></script>
+  <script src="js/infrastructure/discogs-library.js"></script>
   <script src="js/infrastructure/discogs-rate-limiter.js"></script>
   <script src="js/infrastructure/discogs-market-stats.js"></script>
   <script src="js/infrastructure/discogs-sales-history.js"></script>
@@ -1565,6 +1574,7 @@
   <script src="js/domain/release-tracks.js"></script>
   <script src="js/domain/wantlist-stats.js"></script>
   <script src="js/domain/wantlist-sync.js"></script>
+  <script src="js/domain/recommendations.js"></script>
   <script src="js/domain/sales-history.js"></script>
 
   <!-- Layer 4: Orchestration & Domain Services -->
@@ -1579,6 +1589,7 @@
   <script src="js/ui/smart-purchase-renderer.js"></script>
   <script src="js/ui/shipping-policy-renderer.js"></script>
   <script src="js/ui/disc-pages.js"></script>
+  <script src="js/ui/recos-view.js"></script>
   <script src="js/ui/sales-history-renderer.js"></script>
   <script src="js/ui/budget-planner-ui.js"></script>
   <script src="js/ui/cart-trim-ui.js"></script>

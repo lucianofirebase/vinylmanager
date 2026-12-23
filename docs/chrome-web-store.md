@@ -92,7 +92,7 @@ Comparar la lista de deseos de Discogs del usuario con el marketplace de Discogs
 | `identity` | Abrir la ventana de autorización OAuth de Discogs (`chrome.identity.launchWebAuthFlow`) para conectar la cuenta. |
 | `scripting` | Inyectar en esa pestaña de discogs.com el script que pide las páginas del marketplace, si el content script todavía no cargó. |
 | `declarativeNetRequestWithHostAccess` (reemplaza a `declarativeNetRequest` desde 1.1.1) | Enviar el encabezado `Referer: https://www.discogs.com/` en los pedidos de la extensión a discogs.com (imágenes y páginas), que Discogs exige. Regla fija en `rules.json`, limitada a los pedidos que hace la propia extensión. |
-| Permiso de host `*.discogs.com`, `api.discogs.com` | Leer la lista de deseos (API de Discogs) y las ofertas, vendedores y envíos del marketplace de Discogs. |
+| Permiso de host `*.discogs.com`, `api.discogs.com` | Leer la lista de deseos y la colección, buscar discos para recomendar y agregar o sacar de la lista los que elija el usuario (API de Discogs) y las ofertas, vendedores y envíos del marketplace de Discogs. |
 | Permiso de host `itunes.apple.com` (nuevo en 1.1.0) | Buscar en el buscador público de iTunes el adelanto de 30 segundos de los temas que no tienen video en Discogs (solo se envían el artista y el título del disco). El buscador no admite pedidos desde una extensión sin este permiso. |
 
 **Código remoto:**

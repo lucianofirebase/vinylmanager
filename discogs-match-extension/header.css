@@ -124,7 +124,7 @@
 .hdr-search input::placeholder { color: var(--soft-stone); }
 /* Cada pestaña muestra solo los filtros que se le aplican: en Estadísticas, el estado; en locales, ninguno. */
 [data-view="results-stats"] #filter-toolbar :is(.hdr-chip:not([for="filter-min-condition"]), .hdr-search, .hdr-filters__reset),
-[data-view="results-local"] #filter-toolbar { display: none !important; }
+[data-view="results-local"] #filter-toolbar, [data-view="results-recos"] #filter-toolbar { display: none !important; }
 /* Columna izquierda: una fila por filtro, con el nombre a la izquierda y lo elegido a la derecha. */
 @media (min-width: 1024px) {
   .hdr-filters { width: 232px; margin-right: 24px; position: sticky; top: calc(var(--header-h, 64px) + 16px); }

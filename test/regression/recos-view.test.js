@@ -1,0 +1,95 @@
+/**
+ * Pestaña "Para vos": busca a partir de la lista, agrega a la lista de Discogs, deshace y descarta. La red está simulada.
+ */
+const { test, describe, before, after } = require('node:test');
+const assert = require('node:assert');
+const { openDashboard } = require('../helpers/load-dashboard');
+
+describe('pestaña de recomendaciones', () => {
+  let ctx, page;
+  before(async () => {
+    ctx = await openDashboard({ mode: 'extension' });
+    page = ctx.page;
+    await page.evaluate(() => {
+      window.saveCompletedScanResults = () => {};
+      const info = (id, artist, title, label) => ({ id, basic_information: { id, title, artists: [{ name: artist }], labels: [{ name: label, catno: 'C1' }], styles: ['House'], formats: [{ name: 'Vinyl' }] } });
+      const wants = [info(1, 'Swayzak', 'Uno', 'Pagan'), info(2, 'Swayzak', 'Dos', 'Pagan')];
+      state.wants = wants.map(WantlistSync.fromApiItem);
+      state.allListings = [{ releaseId: 1, sellerName: 'x', shipsFrom: 'Germany', currency: 'USD', priceVal: 10, shippingVal: 5, mediaCondition: 'NM', sleeveCondition: 'NM', rating: 100, ratingCount: 10, thresholds: {}, listingId: '9' }];
+      groupListingsBySeller(); navigateToView('results-sellers', false); renderResults();
+      window.sent = []; window.fail = null; window.connected = true;
+      DiscogsOAuth.isConnected = () => connected;
+      DiscogsOAuth.getUsername = () => 'yo';
+      const hit = (id, title) => ({ id, type: 'release', title, label: ['Pagan'], style: ['House'], format: ['Vinyl'], year: '1999', cover_image: '', community: { want: 10, have: 5 } });
+      window.fetchDirect = async (url) => {
+        const u = new URL(url);
+        if (u.pathname.endsWith('/wants')) return JSON.stringify({ wants, pagination: { pages: 1 } });
+        if (u.pathname.includes('/collection/')) { if (fail === 'collection') throw new Error('403'); return JSON.stringify({ releases: [info(7, 'Swayzak', 'Tengo', 'Pagan')], pagination: { pages: 1 } }); }
+        return JSON.stringify({ results: [hit(1, 'Swayzak - Uno'), hit(7, 'Swayzak - Tengo'), hit(20, 'Swayzak - Nuevo <b>'), hit(21, 'Swayzak - Otro')] });
+      };
+      DiscogsOAuth.sendApi = async (method, url) => {
+        if (fail === 'old') throw Object.assign(new Error('x'), { code: 'unsupported' });
+        sent.push(method + ' ' + new URL(url).pathname);
+        return new Response(method === 'PUT' ? JSON.stringify(info(20, 'Swayzak', 'Nuevo <b>', 'Pagan')) : null, { status: method === 'PUT' ? 201 : 204 });
+      };
+      window.opened = []; window.open = (u) => { opened.push(u); };
+      window.cards = () => [...document.querySelectorAll('.reco')].map(c => c.dataset.reco);
+      window.toast = () => document.querySelector('.toast-item:last-child')?.textContent.replace(/\s+/g, ' ').trim() || '';
+      window.press = (sel) => document.querySelector(sel).click();
+    });
+  });
+  after(async () => { if (ctx) await ctx.close(); });
+  const until = (fn, arg) => page.waitForFunction(fn, arg, { timeout: 5000 });
+
+  test('la pestaña muestra solo su pantalla; sin cuenta pide conectarla', async () => {
+    const r = await page.evaluate(() => {
+      connected = false;
+      press('#tab-btn-recos');
+      const shown = ['results-view-wrapper', 'stats-view', 'local-view', 'recos-view'].filter(id => getComputedStyle(document.getElementById(id)).display !== 'none');
+      const out = { shown, active: [...document.querySelectorAll('#tab-navigation .active')].map(b => b.id), go: !!document.querySelector('[data-recos-go]'), filters: getComputedStyle(document.getElementById('filter-toolbar')).display };
+      connected = true; renderRecos();
+      return out;
+    });
+    assert.deepStrictEqual(r, { shown: ['recos-view'], active: ['tab-btn-recos'], go: false, filters: 'none' });
+  });
+
+  test('busca y muestra lo que no está en la lista ni en la colección, con el motivo', async () => {
+    await page.evaluate(() => press('[data-recos-go]'));
+    await until(() => cards().length > 0);
+    const r = await page.evaluate(() => ({ cards: cards(), why: document.querySelector('.reco__why').textContent, escaped: !document.querySelector('.reco__title b'), saved: JSON.parse(localStorage.vsm_recos).items.length }));
+    assert.deepStrictEqual(r.cards.sort(), ['20', '21']);
+    assert.strictEqual(r.why, 'Tenés 2 discos de Swayzak en tu lista. Tenés 2 discos del sello Pagan.');
+    assert.ok(r.escaped);
+    assert.strictEqual(r.saved, 2);
+  });
+
+  test('el detalle muestra sus datos', async () => {
+    const r = await page.evaluate(() => { press('[data-inspect-release="20"]'); const out = document.getElementById('inspector-release-title').textContent + ' / ' + document.getElementById('inspector-release-artist').textContent; closeAllModals(); return out; });
+    assert.strictEqual(r, 'Nuevo <b> / Swayzak');
+  });
+
+  test('agregar lo manda a Discogs y a la lista; Deshacer lo saca', async () => {
+    await page.evaluate(() => press('[data-reco-add="20"]'));
+    await until(() => document.querySelector('[data-reco-add="20"].is-added'));
+    assert.deepStrictEqual(await page.evaluate(() => ({ sent, wants: state.wants.map(w => w.id), cards: cards().length })), { sent: ['PUT /users/yo/wants/20'], wants: [1, 2, 20], cards: 2 });
+    await page.evaluate(() => press('.toast-item:last-child .toast-item__action'));
+    await until(() => document.querySelector('[data-reco-add="20"]:not(:disabled)'));
+    assert.deepStrictEqual(await page.evaluate(() => ({ sent, wants: state.wants.map(w => w.id) })), { sent: ['PUT /users/yo/wants/20', 'DELETE /users/yo/wants/20'], wants: [1, 2] });
+  });
+
+  test('si el servidor todavía no firma cambios, abre el disco en Discogs y no lo da por agregado', async () => {
+    await page.evaluate(() => { fail = 'old'; press('[data-reco-add="20"]'); });
+    await until(() => opened.length);
+    await until(() => document.querySelector('[data-reco-add="20"]:not(:disabled)'));
+    assert.deepStrictEqual(await page.evaluate(() => ({ opened, wants: state.wants.length })), { opened: ['https://www.discogs.com/release/20'], wants: 2 });
+  });
+
+  test('"No me interesa" lo saca, también en la próxima búsqueda; sin colección avisa', async () => {
+    await page.evaluate(() => { fail = 'collection'; press('[data-reco-no="21"]'); press('[data-recos-go]'); });
+    await until(() => !recos.busy && cards().includes('7'));
+    const r = await page.evaluate(() => ({ cards: cards().sort(), note: document.querySelector('.recos__note').textContent }));
+    assert.deepStrictEqual(r.cards, ['20', '7']);
+    assert.match(r.note, /No pudimos leer tu colección/);
+    assert.deepStrictEqual(ctx.errors, []);
+  });
+});

@@ -640,7 +640,7 @@ async function openQuickInspector(sellerName, releaseId, listingId = null) {
   const listing = inspectorCopy(sellerName, releaseId, listingId);
 
   // 2. Look up wantlist metadata
-  const wantInfo = (state.wants || []).find(w => String(w.id) === String(releaseId)) || {};
+  const wantInfo = (state.wants || []).find(w => String(w.id) === String(releaseId)) || recommendedRecord(releaseId) || {};
 
   // Resolve Title, Artist, Image, Year, Label
   const title = wantInfo.title || listing?.releaseTitle || listing?.title || t('inspector.untitled');
