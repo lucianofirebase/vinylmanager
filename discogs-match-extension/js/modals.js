@@ -630,16 +630,8 @@ async function openQuickInspector(sellerName, releaseId, listingId = null) {
   const modal = document.getElementById('quick-inspector-modal');
   if (!modal) return;
 
-  // 1. Look up seller and listing
-  const seller = (state.groupedSellers || []).find(s => s.name === sellerName);
-  // La copia exacta que se tocó; sin número de publicación (o si ya no está), la de ese disco en la tienda.
-  let listing = (listingId && (state.allListings || []).find(l => l && l.sellerName === sellerName && String(l.listingId) === String(listingId))) || null;
-  if (!listing && seller && seller.listings) {
-    listing = seller.listings.find(l => (listingId && String(l.listingId) === String(listingId)) || String(l.releaseId) === String(releaseId));
-  }
-  if (!listing && state.allListings) {
-    listing = state.allListings.find(l => (listingId && String(l.listingId) === String(listingId)) || String(l.releaseId) === String(releaseId));
-  }
+  // 1. La copia que se muestra (js/ui/inspector-copy.js); null si nadie lo vende
+  const listing = inspectorCopy(sellerName, releaseId, listingId);
 
   // 2. Look up wantlist metadata
   const wantInfo = (state.wants || []).find(w => String(w.id) === String(releaseId)) || {};
@@ -649,9 +641,9 @@ async function openQuickInspector(sellerName, releaseId, listingId = null) {
   const artist = wantInfo.artist || listing?.releaseArtist || listing?.artist || t('inspector.unknownArtist');
   const rawCover = wantInfo.image || wantInfo.cover || listing?.image || '';
   const coverUrl = typeof upgradeDiscogsImageUrl === 'function' ? upgradeDiscogsImageUrl(rawCover) : rawCover;
-  const year = wantInfo.year || listing?.year || '—';
-  const formats = wantInfo.formats || t('smart.vinylFallback');
-  const labels = wantInfo.labels || [wantInfo.label, wantInfo.catno].filter(Boolean).join(' • ') || 'Marketplace Item';
+  const year = wantInfo.year || listing?.year || '';
+  const formats = wantInfo.formats || '';
+  const labels = wantInfo.labels || [wantInfo.label, wantInfo.catno].filter(Boolean).join(' • ');
 
   // Populate basic header
   const titleEl = document.getElementById('inspector-release-title');
@@ -668,63 +660,11 @@ async function openQuickInspector(sellerName, releaseId, listingId = null) {
     coverEl.style.display = coverUrl ? 'block' : 'none';
     if (coverEl.nextElementSibling) coverEl.nextElementSibling.style.display = coverUrl ? 'none' : 'flex';
   }
-  if (yearEl) yearEl.textContent = year;
+  if (yearEl) { yearEl.textContent = year; yearEl.style.display = year ? '' : 'none'; }
   if (formatEl) formatEl.textContent = formats;
   if (labelEl) labelEl.textContent = labels;
 
-  // Goldmine condition
-  const mediaCond = (listing?.mediaCondition || 'VG+').toUpperCase();
-  const sleeveCond = (listing?.sleeveCondition || 'Generic').toUpperCase();
-  const mediaGradeEl = document.getElementById('inspector-media-grade');
-  const sleeveGradeEl = document.getElementById('inspector-sleeve-grade');
-  const mediaDescEl = document.getElementById('inspector-media-desc');
-  const sleeveDescEl = document.getElementById('inspector-sleeve-desc');
-
-  if (mediaGradeEl && typeof renderGoldmineTag === 'function') {
-    mediaGradeEl.innerHTML = renderGoldmineTag(mediaCond, false);
-  }
-  if (sleeveGradeEl && typeof renderGoldmineTag === 'function') {
-    sleeveGradeEl.innerHTML = renderGoldmineTag(sleeveCond, true);
-  }
-
-  if (mediaDescEl) mediaDescEl.textContent = goldmineDescription(mediaCond);
-  if (sleeveDescEl) sleeveDescEl.textContent = goldmineDescription(sleeveCond);
-
-  // Seller comments
-  const commentsBox = document.getElementById('inspector-comments-box');
-  if (commentsBox) {
-    const rawComments = (listing?.comments || '').trim();
-    if (rawComments) {
-      commentsBox.innerHTML = `“${escapeHTML(rawComments)}”`;
-      commentsBox.classList.remove('text-muted-graphite', 'italic');
-      commentsBox.classList.add('text-pitch-black');
-    } else {
-      commentsBox.innerHTML = `<em>${t('inspector.noNotes')}</em>`;
-      commentsBox.classList.remove('text-pitch-black');
-      commentsBox.classList.add('text-muted-graphite', 'italic');
-    }
-  }
-
-  // Seller offer & pricing
-  const sellerNameEl = document.getElementById('inspector-seller-name');
-  const sellerMetaEl = document.getElementById('inspector-seller-meta');
-  const itemPriceEl = document.getElementById('inspector-item-price');
-  const btnOffer = document.getElementById('inspector-btn-discogs-offer');
-
-  const sName = sellerName || listing?.sellerName || 'Tienda';
-  const shipsFrom = seller?.shipsFrom || listing?.shipsFrom || t('inspector.international');
-  const rating = seller?.rating !== undefined ? seller.rating : (listing?.rating || 100);
-  const ratingCount = seller?.ratingCount || listing?.ratingCount || 0;
-
-  if (sellerNameEl) sellerNameEl.textContent = sName;
-  if (sellerMetaEl) sellerMetaEl.textContent = t('inspector.sellerMeta', { from: I18n.countryName(shipsFrom), rating, votes: I18n.formatNumber(ratingCount) });
-  if (itemPriceEl && listing) {
-    itemPriceEl.textContent = formatPrice(listing.priceVal, listing.currency);
-  }
-  if (btnOffer) {
-    const targetUrl = discogsOfferUrl(listing || { releaseId });
-    btnOffer.href = targetUrl;
-  }
+  showInspectorCopy(releaseId, listing);
   showInspectorSalesHistory(releaseId, listing);
   showInspectorSellers(releaseId, listing);
 

@@ -40,15 +40,13 @@ function inspectorSellerRowHTML({ listing, seller, shipping, noShips, totalUSD }
 
 function showInspectorSellers(releaseId, listing) {
   const box = document.getElementById('inspector-sellers');
-  box.hidden = !(state.allListings || []).length; // sin un análisis no se sabe quién lo vende
+  box.hidden = !listing; // si nadie lo vende, lo dice inspector-copy.js
   if (box.hidden) return;
   const copies = inspectorCopies(releaseId);
   const rows = copies.map(c => inspectorSellerRowHTML(c, listing && listing.listingId));
   const rest = rows.length - INSPECTOR_SELLERS_SHOWN;
-  box.querySelector('.sellers-box__count').textContent = copies.length
-    ? t('inspector.sellersCount', { n: copies.length, shops: I18n.formatNumber(new Set(copies.map(c => c.seller.name)).size) }) : '';
-  box.querySelector('.sellers-box__body').innerHTML = !rows.length ? `<p>${t('inspector.noSellers')}</p>`
-    : `<ul>${rows.slice(0, INSPECTOR_SELLERS_SHOWN).join('')}</ul>${rest > 0
+  box.querySelector('.sellers-box__count').textContent = t('inspector.sellersCount', { n: copies.length, shops: I18n.formatNumber(new Set(copies.map(c => c.seller.name)).size) });
+  box.querySelector('.sellers-box__body').innerHTML = `<ul>${rows.slice(0, INSPECTOR_SELLERS_SHOWN).join('')}</ul>${rest > 0
       ? `<details><summary>${t('inspector.moreSellers', { n: rest })}</summary><ul>${rows.slice(INSPECTOR_SELLERS_SHOWN).join('')}</ul></details>` : ''}`;
 }
 

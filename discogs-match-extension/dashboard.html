@@ -1314,6 +1314,14 @@
               </div>
             </div>
 
+            <!-- Nadie lo vende, o todavía no se analizó (js/ui/inspector-copy.js) -->
+            <div id="inspector-no-copy" class="inspector-no-copy" hidden>
+              <p id="inspector-no-copy-text"></p>
+              <a id="inspector-no-copy-link" href="#" target="_blank" rel="noreferrer" data-i18n="inspector.seeInDiscogs">Ver este disco en Discogs</a>
+            </div>
+
+            <!-- La copia que se está viendo: solo con una copia a la venta -->
+            <div id="inspector-copy" class="space-y-5">
             <!-- Goldmine Condition Breakdown -->
             <div class="border border-hairline-light p-4 bg-pure-white space-y-3">
               <div class="flex items-center justify-between border-b border-hairline-light pb-2">
@@ -1321,7 +1329,6 @@
                   <span class="material-symbols-outlined text-[15px] text-prada-blue">verified</span>
                   Estado de esta copia (Goldmine standard)
                 </span>
-                <span class="text-[9px] text-muted-graphite font-mono" data-i18n="h.verificado">Verificado</span>
               </div>
               <div class="grid grid-cols-2 gap-3">
                 <div class="p-2.5 bg-surface-low border border-hairline-light">
@@ -1371,6 +1378,8 @@
                   <span class="material-symbols-outlined text-[14px]">open_in_new</span>
                 </a>
               </div>
+            </div>
+
             </div>
 
             <!-- Todas las copias del último análisis (js/ui/inspector-sellers.js) -->
@@ -1562,6 +1571,7 @@
   <script src="js/ui/cart-button.js"></script>
   <script src="js/ui/shipping-notes.js"></script>
   <script src="js/ui/inspector-sellers.js"></script>
+  <script src="js/ui/inspector-copy.js"></script>
   <script src="js/ui/track-copy.js"></script>
   <script src="js/ui/smart-purchase-renderer.js"></script>
   <script src="js/ui/shipping-policy-renderer.js"></script>

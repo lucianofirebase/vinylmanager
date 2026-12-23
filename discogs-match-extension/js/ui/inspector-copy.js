@@ -1,0 +1,53 @@
+/**
+ * La copia que muestra el detalle de un disco (js/ui/inspector-copy.js): estado, notas, tienda y precio.
+ * Solo datos leídos de Discogs: si nadie lo vende, esas secciones no se muestran, y lo que falta se dice que falta.
+ */
+
+// La copia tocada. Sin publicación, la de esa tienda. Desde la lista de deseos (sin tienda), o si la tocada ya no
+// está, la más barata con envío, que es la primera de "Quién lo vende". null si no hay ninguna.
+function inspectorCopy(sellerName, releaseId, listingId) {
+  const copies = inspectorCopies(releaseId).map(c => c.listing);
+  const inShop = copies.filter(l => l.sellerName === sellerName);
+  return inShop.find(l => listingId && String(l.listingId) === String(listingId)) || inShop[0] || copies[0] || null;
+}
+
+function inspectorShopMeta(listing, seller) {
+  const from = seller.shipsFrom || listing.shipsFrom;
+  const rating = seller.rating ?? listing.rating;
+  const votes = Number(seller.ratingCount || listing.ratingCount) || 0;
+  return [
+    from ? t('inspector.shipsFrom', { from: I18n.countryName(from) }) : '',
+    votes && rating != null ? t('inspector.shopRating', { rating, votes: I18n.formatNumber(votes) }) : t('inspector.noRatings')
+  ].filter(Boolean).join('. ');
+}
+
+function showInspectorCopy(releaseId, listing) {
+  const $ = (id) => document.getElementById(id);
+  $('inspector-copy').hidden = !listing;
+  $('inspector-no-copy').hidden = Boolean(listing);
+  if (!listing) {
+    $('inspector-no-copy-text').textContent = t((state.allListings || []).length ? 'inspector.noSellers' : 'inspector.notScanned');
+    $('inspector-no-copy-link').href = discogsOfferUrl({ releaseId });
+    return;
+  }
+
+  const showGrade = (part, condition, isSleeve) => {
+    $(`inspector-${part}-grade`).innerHTML = condition ? renderGoldmineTag(condition.toUpperCase(), isSleeve) : '';
+    $(`inspector-${part}-desc`).textContent = condition ? goldmineDescription(condition) : t('inspector.noGrade');
+  };
+  showGrade('media', listing.mediaCondition, false);
+  showGrade('sleeve', listing.sleeveCondition, true);
+
+  const comments = (listing.comments || '').trim();
+  const box = $('inspector-comments-box');
+  box.innerHTML = comments ? `“${escapeHTML(comments)}”` : `<em>${t('inspector.noNotes')}</em>`;
+  box.classList.toggle('text-pitch-black', Boolean(comments));
+  box.classList.toggle('text-muted-graphite', !comments);
+  box.classList.toggle('italic', !comments);
+
+  const seller = (state.groupedSellers || []).find(s => s.name === listing.sellerName) || {};
+  $('inspector-seller-name').textContent = listing.sellerName;
+  $('inspector-seller-meta').textContent = inspectorShopMeta(listing, seller);
+  $('inspector-item-price').textContent = formatPrice(listing.priceVal, listing.currency);
+  $('inspector-btn-discogs-offer').href = discogsOfferUrl(listing);
+}

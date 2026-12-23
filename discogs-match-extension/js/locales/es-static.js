@@ -316,7 +316,6 @@ I18n.add('es', {
   "h.artista": "Artista",
   "h.sello_catalogo": "Sello • Catálogo",
   "h.estado_de_esta_copia_goldmine": "Estado de esta copia (Goldmine standard)",
-  "h.verificado": "Verificado",
   "h.vinilo_disco": "Vinilo / disco",
   "h.descripcion_de_la_gradacion_del": "Descripción de la gradación del disco.",
   "h.portada_funda": "Portada / funda",
