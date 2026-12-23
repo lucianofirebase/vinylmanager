@@ -7,6 +7,7 @@
  *
  * pickListings(listings, releaseIds?) → la copia más barata de cada disco (un vendedor puede tener dos del mismo),
  *                                       opcionalmente solo de esos discos.
+ * bestCopies(listings, releaseIds?) → lo mismo, pero las ofertas enteras.
  * releasesOf(listings)    → los discos (release ids) de esas ofertas, sin repetir.
  * releasesWithoutId(listings, releaseIds) → los discos sin ninguna oferta con id (leídos antes de que se
  *                                       reconocieran los enlaces "/es/sell/item/…"): hay que volver a leerlos.
@@ -38,7 +39,8 @@
     return [...new Set((listings || []).filter(l => l && l.releaseId != null).map(l => String(l.releaseId)))];
   }
 
-  function pickListings(listings, releaseIds) {
+  // La copia más barata con id de cada disco.
+  function bestCopies(listings, releaseIds) {
     const only = releaseIds ? new Set(releaseIds.map(String)) : null;
     const best = new Map();
     (listings || []).forEach(l => {
@@ -49,8 +51,10 @@
       const prev = best.get(key);
       if (!prev || (Number(l.priceVal) || 0) < (Number(prev.priceVal) || 0)) best.set(key, l);
     });
-    return [...best.values()].map(listingIdOf);
+    return [...best.values()];
   }
+
+  const pickListings = (listings, releaseIds) => bestCopies(listings, releaseIds).map(listingIdOf);
 
   function releasesWithoutId(listings, releaseIds) {
     const withId = new Set((listings || []).filter(l => l && listingIdOf(l)).map(l => String(l.releaseId)));
@@ -126,7 +130,7 @@
     }
   }
 
-  const DiscogsCart = { CART_URL, CART_MEMORY_KEY, listingIdOf, addedIds, rememberAdded, replaceAdded, readCart, pickListings, releasesOf, releasesWithoutId, addListings };
+  const DiscogsCart = { CART_URL, CART_MEMORY_KEY, listingIdOf, addedIds, rememberAdded, replaceAdded, readCart, bestCopies, pickListings, releasesOf, releasesWithoutId, addListings };
   global.DiscogsCart = DiscogsCart;
   if (typeof module !== 'undefined' && module.exports) module.exports = DiscogsCart;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,9 +1,10 @@
 /**
  * Vinyl Stock Manager • Botón "Agregar al carrito" (js/ui/cart-button.js)
  * En las opciones de compra (smart-purchase-renderer.js) y en cada vendedor (seller-card-renderer.js).
- * El botón lleva los discos del vendedor. Al tocarlo: si alguno no tiene id de oferta (leído antes de que se
- * reconocieran los enlaces "/es/sell/item/…"), primero lo vuelve a leer (rescanReleases); después agrega la copia
- * más barata de cada disco (DiscogsCart.pickListings) con la sesión de discogs.com. El progreso se ve en un panel
+ * El botón lleva los discos del vendedor y qué copia de cada uno se muestra (data-cart-ids): se agrega esa, no otra más
+ * barata que no cumple el estado elegido. Al tocarlo: si alguno no tiene id de oferta (leído antes de que se
+ * reconocieran los enlaces "/es/sell/item/…"), primero lo vuelve a leer (rescanReleases); después agrega
+ * cada copia con la sesión de discogs.com. El progreso se ve en un panel
  * flotante (cart-progress-panel.js) que no bloquea la app; al terminar ofrece abrir el carrito en Discogs.
  */
 
@@ -12,6 +13,15 @@ function cartReleasesState(listings, releases) {
   const added = DiscogsCart.addedIds();
   const inCart = releases.filter(r => (listings || []).some(l => String(l.releaseId) === r && added.has(DiscogsCart.listingIdOf(l))));
   return { inCart, pending: releases.filter(r => !inCart.includes(r)) };
+}
+
+// La copia de cada disco que ofrece el botón: la que se mostró; si no tenía id o ya no está, la que se ve ahora.
+function cartCopies(seller, btn, releases) {
+  const ids = new Map((btn.dataset.cartIds || '').split(',').filter(Boolean).map(pair => pair.split(':')));
+  const pool = seller.allCopies || seller.listings || [];
+  const shown = seller.displayListings || seller.listings || [];
+  return releases.map(r => (ids.has(r) && pool.find(l => String(l.releaseId) === r && DiscogsCart.listingIdOf(l) === ids.get(r)))
+    || shown.find(l => String(l.releaseId) === r)).filter(Boolean);
 }
 
 // variant: 'full' (botón con texto, opciones de compra) o 'icon' (cuadrado, tarjeta de vendedor).
@@ -30,7 +40,8 @@ function cartButtonHTML(listings, sellerName, variant = 'full') {
   const tip = done ? t('cart.inCartTip', { n: releases.length })
     : t('cart.tip', { n: pending.length }) + (inCart.length ? ' ' + t('cart.someInCart', { n: inCart.length }) : '');
   const icon = done ? 'shopping_cart_checkout' : 'add_shopping_cart';
-  const attrs = `type="button" data-action="add-to-cart" data-cart-releases="${escapeHTML(pending.join(','))}" data-cart-all="${escapeHTML(releases.join(','))}" data-cart-variant="${variant}" data-seller="${escapeHTML(sellerName)}" data-tooltip="${escapeHTML(tip)}" data-tooltip-pos="top"${done ? ' disabled aria-disabled="true"' : ''}`;
+  const ids = DiscogsCart.bestCopies(listings, releases).map(l => `${l.releaseId}:${DiscogsCart.listingIdOf(l)}`).join(',');
+  const attrs = `data-cart-ids="${escapeHTML(ids)}" type="button" data-action="add-to-cart" data-cart-releases="${escapeHTML(pending.join(','))}" data-cart-all="${escapeHTML(releases.join(','))}" data-cart-variant="${variant}" data-seller="${escapeHTML(sellerName)}" data-tooltip="${escapeHTML(tip)}" data-tooltip-pos="top"${done ? ' disabled aria-disabled="true"' : ''}`;
   const stateClass = done ? ' is-in-cart' : '';
   if (variant === 'icon') {
     return `<button ${attrs} aria-label="${escapeHTML(label)}" class="btn-add-to-cart${stateClass} w-8 h-8 border border-hairline-light hover:border-pitch-black flex items-center justify-center text-pitch-black transition-colors cursor-pointer disabled:opacity-50">
@@ -47,10 +58,9 @@ function cartButtonHTML(listings, sellerName, variant = 'full') {
 function refreshCartButtons() {
   document.querySelectorAll('[data-action="add-to-cart"][data-cart-all]').forEach(btn => {
     if (btn.getAttribute('aria-busy') === 'true') return;
-    const all = new Set(btn.dataset.cartAll.split(','));
     const seller = (state.groupedSellers || []).find(s => s.name === btn.dataset.seller);
     if (!seller) return;
-    const html = cartButtonHTML(seller.listings.filter(l => all.has(String(l.releaseId))), seller.name, btn.dataset.cartVariant || 'full');
+    const html = cartButtonHTML(cartCopies(seller, btn, btn.dataset.cartAll.split(',')), seller.name, btn.dataset.cartVariant || 'full');
     if (html) btn.outerHTML = html;
   });
 }
@@ -121,7 +131,7 @@ async function addSellerToCart(btn) {
   if (releases.length === 0) return;
   if (state.isScanning) { showToast(t('rescan.busy'), 'info', 3000); return; }
   const sellerName = btn.dataset.seller;
-  const sellerListings = () => ((state.groupedSellers || []).find(s => s.name === sellerName) || {}).listings || [];
+  const copies = () => cartCopies((state.groupedSellers || []).find(s => s.name === sellerName) || {}, btn, releases);
   cartJobRunning = true;
   const labelEl = btn.querySelector('.btn-add-to-cart__label');
   const iconEl = btn.querySelector('.material-symbols-outlined');
@@ -132,16 +142,17 @@ async function addSellerToCart(btn) {
   if (iconEl) { iconEl.textContent = 'progress_activity'; iconEl.classList.add('is-spinning'); }
   const progress = CartProgressPanel.open({ seller: sellerName, total: releases.length });
   try {
-    const missing = DiscogsCart.releasesWithoutId(sellerListings(), releases);
+    const missing = DiscogsCart.releasesWithoutId(copies(), releases);
     if (missing.length) {
       progress.refresh(0, missing.length);
       const missingSet = new Set(missing);
       await rescanReleases((state.wants || []).filter(w => missingSet.has(String(w.id))), (d, total) => progress.refresh(d, total));
     }
     // Después de releer, un disco puede ya no estar en venta en esta tienda: se cuenta como no agregado.
-    const ids = DiscogsCart.pickListings(sellerListings(), releases);
+    const chosen = copies();
+    const ids = DiscogsCart.pickListings(chosen, releases);
     const gone = releases.length - ids.length;
-    const infoOf = cartItemInfo(sellerListings());
+    const infoOf = cartItemInfo(chosen);
     progress.start(ids.length, Math.max(gone, 0), ids.map(infoOf));
     const result = ids.length ? await DiscogsCart.addListings(ids, {
       onProgress: (done, total) => {
