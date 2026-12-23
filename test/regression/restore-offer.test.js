@@ -65,6 +65,23 @@ describe('ofrecer restaurar el análisis guardado', () => {
     assert.strictEqual(r.sellers, 2);
   });
 
+  test('las cifras giran hasta su valor, que se lee bien desde el primer momento', async () => {
+    const r = await ctx.page.evaluate(async () => {
+      const cells = [...document.querySelectorAll('.restore-offer__stats dd')];
+      const text = () => cells.map(c => c.textContent);
+      showRestoreOffer({ dateText: 'x', ageText: 'x', sellers: 2161, offers: 5335, alone: true }, () => {});
+      const start = { text: text(), reels: cells.map(c => c.querySelectorAll('.odo').length) };
+      await new Promise(r => setTimeout(r, 900));
+      const end = { text: text(), reels: cells.map(c => c.querySelectorAll('.odo').length) };
+      hideRestoreOffer();
+      return { start, end };
+    });
+    assert.deepStrictEqual(r.start.reels, [4, 4], 'giran todas las cifras');
+    assert.deepStrictEqual(r.end.reels, [0, 0]);
+    assert.deepStrictEqual(r.start.text, r.end.text);
+    assert.deepStrictEqual(r.end.text.map(t => t.replace(/\D/g, '')), ['2161', '5335']);
+  });
+
   test('empezar un escaneo retira la oferta', async () => {
     await seedAndInit();
     assert.strictEqual((await read()).offerShown, true);

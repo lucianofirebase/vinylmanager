@@ -100,6 +100,9 @@ function showRestoreOffer({ dateText, ageText, sellers, offers, alone = false },
   strip.querySelector('#btn-restore-offer-accept').onclick = () => { hideRestoreOffer(); onAccept(); };
   strip.querySelector('#btn-restore-offer-dismiss').onclick = () => { hideRestoreOffer(); if (onDismiss) onDismiss(); };
   strip.style.display = 'flex';
+  // Las cifras llegan girando, como un candado de bicicleta: arrancan corridas tres lugares, así giran todas.
+  strip.querySelectorAll('.restore-offer__stats dd').forEach(el =>
+    MotionPolish.rollNumber(el, el.textContent.replace(/\d/g, d => (Number(d) + 3) % 10)));
   setTimeout(() => strip.classList.add('is-visible'), 16);
 }
 
