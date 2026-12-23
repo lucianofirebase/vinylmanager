@@ -82,6 +82,18 @@ describe('ofrecer restaurar el análisis guardado', () => {
     assert.deepStrictEqual(r.end.text.map(t => t.replace(/\D/g, '')), ['2161', '5335']);
   });
 
+  test('en el celular los dos botones conservan su alto', async () => {
+    await ctx.page.setViewportSize({ width: 390, height: 844 });
+    const heights = await ctx.page.evaluate(() => {
+      showRestoreOffer({ dateText: 'x', ageText: 'x', sellers: 1, offers: 1, alone: true }, () => {});
+      const h = ['accept', 'dismiss'].map(k => document.getElementById('btn-restore-offer-' + k).offsetHeight);
+      hideRestoreOffer();
+      return h;
+    });
+    await ctx.page.setViewportSize({ width: 1440, height: 900 });
+    assert.deepStrictEqual(heights, [48, 48]);
+  });
+
   test('empezar un escaneo retira la oferta', async () => {
     await seedAndInit();
     assert.strictEqual((await read()).offerShown, true);

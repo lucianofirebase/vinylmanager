@@ -132,7 +132,6 @@ I18n.add('en', {
   "h.volver_a_escanear_toda_la": "Scan your whole list on Discogs again",
   "h.escanear_de_nuevo": "Scan again",
   "h.ocultar_aviso": "Hide notice",
-  "h.analisis_guardado": "Saved scan",
   "h.retoma_tu_ultimo_analisis": "Pick up your last scan",
   "h.tiendas_3": "Shops",
   "h.ofertas_2": "Listings",

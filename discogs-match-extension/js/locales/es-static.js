@@ -132,7 +132,6 @@ I18n.add('es', {
   "h.volver_a_escanear_toda_la": "Volver a escanear toda la lista en Discogs",
   "h.escanear_de_nuevo": "Escanear de nuevo",
   "h.ocultar_aviso": "Ocultar aviso",
-  "h.analisis_guardado": "Análisis guardado",
   "h.retoma_tu_ultimo_analisis": "Retomá tu último análisis",
   "h.tiendas_3": "Tiendas",
   "h.ofertas_2": "Ofertas",

@@ -643,8 +643,7 @@ body.is-restoring #restored-scan-strip {
   margin: 0 0 1rem;
   padding: 0;
   color: var(--muted-graphite);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 13px;
+  font-size: 14px;
   opacity: 0;
   transform: translateY(-4px);
   transition: opacity 0.3s ease, transform 0.3s ease;
@@ -676,7 +675,6 @@ body.is-restoring #restored-scan-strip {
   color: var(--pitch-black);
   cursor: pointer;
   font: inherit;
-  font-size: 13px;
   font-weight: 700;
   padding: 0.15rem 0;
   transition: border-color 0.2s ease;
@@ -694,8 +692,8 @@ body.is-restoring #restored-scan-strip {
   font-size: 14px;
 }
 
-/* Oferta de restaurar el análisis guardado (js/ui/restore-screen.js:showRestoreOffer). Tarjeta como el
-   panel de abajo: borde fino, barra superior y botón principal rojo. */
+/* Oferta de restaurar el análisis guardado (js/ui/restore-screen.js:showRestoreOffer). Tarjeta blanca
+   redondeada, como las tiendas, con el botón principal en el color de acción. */
 .restore-offer {
   align-items: center;
   flex-wrap: wrap;
@@ -703,10 +701,7 @@ body.is-restoring #restored-scan-strip {
   margin: 0 0 1.25rem;
   padding: 1.25rem 1.5rem;
   background: var(--pure-white);
-  border: 1px solid var(--hairline-dark, #1A1A1A);
-  border-top: 4px solid var(--prada-blue);
-  
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  border-radius: var(--r-lg);
   opacity: 0;
   transform: translateY(-6px);
   transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
@@ -715,38 +710,35 @@ body.is-restoring #restored-scan-strip {
 .restore-offer__icon {
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   width: 48px; height: 48px;
-  border: 1px solid var(--hairline-light, #E5E3DC);
-  color: var(--prada-blue);
+  border-radius: var(--r);
+  background: var(--prada-red-bg);
+  color: var(--prada-red);
 }
 .restore-offer__icon .material-symbols-outlined { font-size: 26px; }
 .restore-offer__body { flex: 1 1 260px; min-width: 0; }
-.restore-offer__eyebrow {
-  display: block; margin-bottom: 0.25rem;
-  color: var(--prada-blue); font-size: 12px; font-weight: 700;
-}
 .restore-offer__title {
   margin: 0;
   color: var(--pitch-black);
   font-family: var(--font-read); font-size: 18px; font-weight: 800;
 }
-.restore-offer__meta { margin: 0.25rem 0 0; color: var(--muted-graphite); font-size: 13px; }
+.restore-offer__meta { margin: 0.25rem 0 0; color: var(--muted-graphite); font-size: 14px; }
 .restore-offer__stats { display: flex; gap: 1.75rem; margin: 0; }
 .restore-offer__stats div { display: flex; flex-direction: column-reverse; }
-.restore-offer__stats dt { color: var(--muted-graphite); font-size: 12px; }
+.restore-offer__stats dt { color: var(--muted-graphite); font-size: 14px; }
 .restore-offer__stats dd { margin: 0; color: var(--pitch-black); font-family: var(--font-read); font-size: 22px; font-weight: 800; line-height: 1.1; }
 .restore-offer__actions { display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0; }
 .restore-offer__accept,
 .restore-offer__dismiss {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
   height: 40px; padding: 0 1.1rem;
-  font: inherit; font-size: 13px; font-weight: 700;
+  font: inherit; font-size: 15px; font-weight: 700; border-radius: var(--r);
   cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 .restore-offer__accept { border: 1px solid var(--prada-red); background: var(--prada-red); color: var(--pure-white); }
 .restore-offer__accept:hover { background: var(--prada-red-dark); border-color: var(--prada-red-dark); }
 .restore-offer__accept .material-symbols-outlined { font-size: 18px; }
-.restore-offer__dismiss { border: 1px solid var(--hairline-dark, #1A1A1A); background: transparent; color: var(--pitch-black); }
-.restore-offer__dismiss:hover { background: var(--surface-low, #EEECE6); }
+.restore-offer__dismiss { border: 1px solid var(--hairline-dark); background: transparent; color: var(--pitch-black); }
+.restore-offer__dismiss:hover { background: var(--surface-low); }
 .restore-offer__accept:focus-visible,
 .restore-offer__dismiss:focus-visible { outline: 2px solid var(--prada-red); outline-offset: 2px; }
 /* Sola en pantalla (al abrir la app, antes de elegir): tarjeta centrada en columna, como la del inicio. */
@@ -756,25 +748,23 @@ body.is-restoring #restored-scan-strip {
   margin: clamp(2rem, 9vh, 6rem) auto 2rem;
   padding: 2.5rem 2.5rem 2rem;
   text-align: center;
-  
 }
 .restore-offer--alone .restore-offer__icon { width: 64px; height: 64px; margin-bottom: 1.25rem; }
 .restore-offer--alone .restore-offer__icon .material-symbols-outlined { font-size: 32px; }
 .restore-offer--alone .restore-offer__body { flex: none; width: 100%; }
-.restore-offer--alone .restore-offer__eyebrow { margin-bottom: 0.5rem; }
-.restore-offer--alone .restore-offer__title { font-family: var(--font-read, system-ui, sans-serif); font-size: 28px; font-weight: 700; }
-.restore-offer--alone .restore-offer__meta { margin-top: 0.5rem; font-size: 13px; }
+.restore-offer--alone .restore-offer__title { font-size: 28px; line-height: 1.2; }
+.restore-offer--alone .restore-offer__meta { margin-top: 0.5rem; font-size: 15px; }
 .restore-offer--alone .restore-offer__stats {
   justify-content: center; gap: 0; width: 100%;
   margin: 1.75rem 0; padding: 1.25rem 0;
-  border-top: 1px solid var(--hairline-light, #E5E3DC); border-bottom: 1px solid var(--hairline-light, #E5E3DC);
+  border-top: 1px solid var(--hairline-light); border-bottom: 1px solid var(--hairline-light);
 }
 .restore-offer--alone .restore-offer__stats div { flex: 1; align-items: center; gap: 0.35rem; }
-.restore-offer--alone .restore-offer__stats div + div { border-left: 1px solid var(--hairline-light, #E5E3DC); }
+.restore-offer--alone .restore-offer__stats div + div { border-left: 1px solid var(--hairline-light); }
 .restore-offer--alone .restore-offer__stats dd { font-size: 32px; }
 .restore-offer--alone .restore-offer__actions { flex-direction: column; align-items: stretch; width: 100%; gap: 0.6rem; }
 .restore-offer--alone .restore-offer__accept,
-.restore-offer--alone .restore-offer__dismiss { height: 48px; font-size: 13px; }
+.restore-offer--alone .restore-offer__dismiss { flex: none; height: 48px; }
 .restore-offer--alone .restore-offer__dismiss { border-color: transparent; color: var(--muted-graphite); }
 .restore-offer--alone .restore-offer__dismiss:hover { color: var(--pitch-black); }
 

@@ -134,7 +134,7 @@ select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
 .stock-check-badge.is-available { color: var(--color-green); border-color: color-mix(in srgb, var(--color-green) 45%, transparent); background: color-mix(in srgb, var(--color-green) 8%, transparent); }
 
 /* Conectar con Discogs por OAuth (js/ui/discogs-connect.js) */
-.discogs-connect { display: flex; flex-direction: column; gap: 0.5rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.discogs-connect { display: flex; flex-direction: column; gap: 0.5rem; }
 .discogs-connect__btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; height: 42px;
   border: 1px solid var(--pitch-black); background: var(--pitch-black); color: var(--pure-white);
