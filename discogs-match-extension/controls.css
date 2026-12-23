@@ -215,6 +215,8 @@ select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
   font-family: var(--font-read); font-size: 13px; line-height: 1.45;
 }
+.toast-item__action { flex: none; margin: -8px -8px -8px auto; min-height: 36px; padding: 0 10px; border-radius: var(--r); font-weight: 700; color: var(--prada-red); cursor: pointer; }
+.toast-item__action:hover { background: var(--prada-red-bg); }
 .toast-item.success { --toast-mark: var(--prada-emerald); }
 .toast-item.warning { --toast-mark: var(--prada-ochre); }
 .toast-item.error { --toast-mark: var(--danger); }

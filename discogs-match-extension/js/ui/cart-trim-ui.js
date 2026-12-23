@@ -66,6 +66,33 @@ function cartTrimHTML(budgetUSD) {
     </section>`;
 }
 
+// Se vuelve a leer el carrito: lo que hay de verdad es lo que se informa. Si no se puede leer, vale lo que contestó
+// Discogs a cada pedido (stays) y los pedidos guardados ya no sirven. Devuelve los ids que están en el carrito.
+async function cartAfterChange(ids, stays) {
+  if (!await applyCartFromDiscogs().catch(() => false)) {
+    const others = [...DiscogsCart.addedIds()].filter(id => !ids.includes(id));
+    DiscogsCart.replaceAdded(others.concat(ids.filter(stays)));
+    CartExact.setOrders([], '');
+    refreshCartButtons();
+  }
+  return DiscogsCart.addedIds();
+}
+
+// "Deshacer": vuelve a agregar lo que se sacó. Una copia que se vendió en el medio no vuelve, y se avisa.
+async function undoTrim(ids) {
+  if (cartJobRunning) { showToast(t('cart.busy'), 'info'); return; }
+  cartJobRunning = true;
+  let result = { status: 'error', added: [] };
+  showToast(t('trim.undoing'), 'info', 3000);
+  try { result = await DiscogsCart.addListings(ids); } finally { cartJobRunning = false; }
+  const inCart = await cartAfterChange(ids, id => result.added.includes(id));
+  const missing = ids.filter(id => !inCart.has(id)).length;
+  if (result.status === 'login') showToast(t('cart.login'), 'warning', 8000);
+  else if (missing) showToast(t('trim.undoFailed', { n: missing }), 'error', 7000);
+  else showToast(t('trim.undone', { n: ids.length }), 'success', 4000);
+  renderBudgetResults();
+}
+
 async function removeTrimmedFromCart() {
   if (cartJobRunning) { showToast(t('cart.busy'), 'info'); return; }
   const ids = [...cartTrim.removed];
@@ -81,18 +108,11 @@ async function removeTrimmedFromCart() {
     cartTrim.progress = '';
     cartTrim.key = '';
   }
-  // Se vuelve a leer el carrito: lo que quedó de verdad es lo que se informa. Si no se puede leer, los pedidos
-  // guardados ya no valen.
-  let gone = result.removed;
-  if (await applyCartFromDiscogs().catch(() => false)) gone = ids.filter(id => !DiscogsCart.addedIds().has(id));
-  else if (gone.length) {
-    DiscogsCart.replaceAdded([...DiscogsCart.addedIds()].filter(id => !gone.includes(id)));
-    CartExact.setOrders([], '');
-    refreshCartButtons();
-  }
+  const inCart = await cartAfterChange(ids, id => !result.removed.includes(id));
+  const gone = ids.filter(id => !inCart.has(id));
   if (result.status === 'login') showToast(t('cart.login'), 'warning', 8000);
   else if (gone.length < ids.length) showToast(t('trim.failed', { n: ids.length - gone.length }), 'error', 7000);
-  else showToast(t('trim.done', { n: gone.length }), 'success', 4000);
+  else showToast(t('trim.done', { n: gone.length }), 'success', 10000, { label: t('trim.undo'), run: () => undoTrim(gone) });
   renderBudgetResults();
 }
 

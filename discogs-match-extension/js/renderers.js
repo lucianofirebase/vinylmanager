@@ -1115,7 +1115,8 @@ function renderWantsManagerList() {
 
 
 
-function showToast(message, type = 'info', duration = 3500) {
+// action: { label, run } agrega un botón (por ejemplo, "Deshacer"); al tocarlo el aviso se va.
+function showToast(message, type = 'info', duration = 3500, action = null) {
   let container = document.querySelector('.toast-container');
   if (!container) {
     container = document.createElement('div');
@@ -1128,7 +1129,8 @@ function showToast(message, type = 'info', duration = 3500) {
   toast.className = `toast-item ${['info', 'success', 'warning', 'error'].includes(type) ? type : 'info'}`;
   toast.innerHTML = `
     <span class="toast-icon" aria-hidden="true"></span>
-    <span>${escapeHTML(message)}</span>
+    <span>${escapeHTML(message)}</span>${action ? `
+    <button type="button" class="toast-item__action">${escapeHTML(action.label)}</button>` : ''}
   `;
 
   container.appendChild(toast);
@@ -1139,14 +1141,15 @@ function showToast(message, type = 'info', duration = 3500) {
     toast.classList.add('show');
   });
 
-  const leave = () => {
-    if (container.matches(':hover')) { setTimeout(leave, 500); return; } // mientras los leés, no se van
+  const leave = (now) => {
+    if (!now && container.matches(':is(:hover, :focus-within)')) { setTimeout(leave, 500); return; } // mientras los leés, no se van
     toast.classList.remove('show');
     setTimeout(() => {
       toast.remove();
       ToastStack.layout(container);
     }, 300);
   };
+  if (action) toast.querySelector('.toast-item__action').addEventListener('click', () => { leave(true); action.run(); }, { once: true });
   setTimeout(leave, duration);
 }
 

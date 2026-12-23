@@ -23,7 +23,8 @@ describe('ajustar el carrito al presupuesto', () => {
       window.cart = ['11', '12', '13', '99'];
       window.asked = [];
       const page = () => ' '.repeat(2500) + '<a href="/sell/cart/">c</a>' + cart.map(id => `<a href="/sell/cart/?remove=${id}">x</a>`).join('');
-      window.fetchThroughTab = async (u) => { const id = (String(u).match(/remove=(\d+)/) || [])[1]; if (id) { asked.push(id); if (id !== window.stuck) cart = cart.filter(x => x !== id); } return page(); };
+      window.fetchThroughTab = async (u) => { const add = (String(u).match(/add=(\d+)/) || [])[1]; if (add && add !== window.sold) cart.push(add);
+        const id = (String(u).match(/remove=(\d+)/) || [])[1]; if (id) { asked.push(id); if (id !== window.stuck) cart = cart.filter(x => x !== id); } return page(); };
       CartOrders.parseCartOrders = () => {
         if (!cart.length) return [];
         const items = cart.map(id => ({ listingId: id, releaseId: { 11: '1', 12: '2', 13: '3', 99: '77' }[id], price: prices[id] }));
@@ -77,6 +78,21 @@ describe('ajustar el carrito al presupuesto', () => {
     await ctx.page.waitForFunction(() => !document.querySelector('.cart-trim'), null, { timeout: 5000 });
     const r = await ctx.page.evaluate(() => ({ asked, cart, remembered: [...DiscogsCart.addedIds()].sort() }));
     assert.deepStrictEqual(r, { asked: ['12'], cart: ['11', '13', '99'], remembered: ['11', '13', '99'] });
+  });
+
+  test('"Deshacer" lo vuelve a poner; si se vendió en el medio, lo avisa', async () => {
+    const undo = async () => {
+      await ctx.page.evaluate(() => { document.querySelector('.toast-item__action').click(); });
+      await ctx.page.waitForFunction(() => /volvi/.test([...document.querySelectorAll('.toast-item')].pop()?.textContent), null, { timeout: 5000 });
+      return ctx.page.evaluate(() => { const text = [...document.querySelectorAll('.toast-item')].pop().textContent.trim(); document.querySelectorAll('.toast-item').forEach(x => x.remove()); return { text, cart: [...cart].sort(), offered: !!document.querySelector('.cart-trim') }; });
+    };
+    assert.deepStrictEqual(await undo(), { text: 'El disco volvió a tu carrito.', cart: ['11', '12', '13', '99'], offered: true });
+    await ctx.page.evaluate(() => { window.sold = '13'; document.querySelector('[data-trim-go]').click(); });
+    await ctx.page.waitForSelector('.toast-item__action', { state: 'attached', timeout: 5000 });
+    const r = await undo();
+    assert.strictEqual(r.text, '1 disco no volvió al carrito: puede que se haya vendido.');
+    assert.deepStrictEqual(r.cart, ['11', '12', '99']);
+    await ctx.page.evaluate(() => { window.sold = null; cart = ['11', '13', '99']; return applyCartFromDiscogs(); });
   });
 
   test('si Discogs no lo sacó, no dice que sí', async () => {
