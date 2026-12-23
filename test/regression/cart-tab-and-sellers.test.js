@@ -62,10 +62,10 @@ describe('pestaña del carrito, envío gratis y quién vende el disco', () => {
       return p && { text: p.textContent, worth: p.classList.contains('is-worth') };
     }, name);
     const near = await gap('cerca');
-    assert.match(near.text, /Te faltan solo \$5\.00 en discos para el envío gratis/);
+    assert.match(near.text, /^Envío gratis desde \$100\.00 en discos: llevás \$95\.00, te faltan \$5\.00\. Es menos que los/);
     assert.strictEqual(near.worth, true);
     const far = await gap('barata');
-    assert.match(far.text, /Te faltan \$180\.00/);
+    assert.match(far.text, /llevás \$20\.00, te faltan \$180\.00/);
     assert.strictEqual(far.worth, false);
     assert.strictEqual(await gap('lejos'), null, 'sin un monto conocido no se dice nada');
 
@@ -76,6 +76,20 @@ describe('pestaña del carrito, envío gratis y quién vende el disco', () => {
       return freeShippingGapHTML(s, [...s.listings, { ...s.listings[0], priceVal: 5 }]);
     });
     assert.strictEqual(reached, '', 'al llegar al monto deja de avisar');
+  });
+
+  test('en el presupuesto dice con qué disco se llega, cuánto sale todo y cuánto más es', async () => {
+    const r = await ctx.page.evaluate(() => {
+      const s = state.groupedSellers.find(x => x.name === 'cerca');
+      const now = s.listings.filter(l => l.releaseId === 1); // 50 en discos; con el otro (45) no se llega a 100
+      const text = (seller, taken) => { const d = document.createElement('div'); d.innerHTML = freeShippingGapHTML(seller, now, taken); return d.textContent; };
+      const more = { ...s, listings: [...s.listings, { ...s.listings[0], releaseId: 3, priceVal: 60 }] };
+      const shipping = calculateSellerShipping(s, now);
+      return { none: text(s, ['1']), fill: text(more, ['1']), taken: text(more, ['1', '3']), extra: formatPrice(60 - shipping, 'USD') };
+    });
+    assert.doesNotMatch(r.none, /Si sumás/);
+    assert.ok(r.fill.includes(`Si sumás Disco 3 llegás: 2 discos por $110.00, `) && r.fill.includes(`${r.extra} más que ahora.`), r.fill);
+    assert.doesNotMatch(r.taken, /Si sumás Disco 3/, 'no propone un disco que ya viene de otra tienda');
   });
 
   test('lo que ya está en el carrito de esa tienda también dice cuánto le falta', async () => {

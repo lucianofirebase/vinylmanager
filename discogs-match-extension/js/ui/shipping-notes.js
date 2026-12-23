@@ -44,14 +44,30 @@ function cartOrderLineHTML(seller, listings) {
   return `<span class="ship-cart" data-tooltip="${escapeHTML(tip)}" data-tooltip-pos="top">${escapeHTML(t('ship.inCart', { n: order.items.length, amount: formatPrice(order.shipping, order.currency) }) + gap)}</span>`;
 }
 
-// Si lo que falta es menos que el envío que se paga, conviene sumar un disco más: se dice y se resalta.
-function freeShippingGapHTML(seller, listings) {
+// La cuenta entera (desde cuánto es gratis, cuánto llevás en discos y cuánto falta), porque el total de la compra
+// incluye el envío y no se puede comparar con ese monto. taken: discos de toda la compra; con él, dice además con qué
+// discos de tu lista se llega y cuánto cambia el total. Se resalta si llegar cuesta menos que el envío que se paga.
+function freeShippingGapHTML(seller, listings, taken = null) {
   const list = listings || [];
   const shipping = list.length ? calculateSellerShipping(seller, list) : 0;
   const gapUSD = shipping >= 0.005 ? FilterEngine.freeShippingGapUSD(seller, CURRENCY_MAP, list) : 0;
   if (!(gapUSD > 0 && gapUSD < Infinity)) return '';
-  const worth = gapUSD < shipping * CurrencyService.getCurrencyRate(seller.currency);
-  const text = t(worth ? 'ship.gapWorth' : 'ship.gap', {
-    gap: `<b>${formatPrice(gapUSD, 'USD')}</b>`, shipping: (isShippingExact(seller, list) ? '' : '≈ ') + formatPrice(shipping, seller.currency) });
-  return `<p class="ship-gap${worth ? ' is-worth' : ''}">${text} <a href="https://www.discogs.com/seller/${encodeURIComponent(seller.name)}/profile" target="_blank" rel="noreferrer">${t('ship.gapSee')}</a></p>`;
+  const rate = CurrencyService.getCurrencyRate(seller.currency);
+  const approx = isShippingExact(seller, list) ? '' : '≈ ';
+  const sum = (ls) => ls.reduce((s, l) => s + (Number(l.priceVal) || 0), 0);
+  const subtotal = sum(list);
+  const from = seller.freeShippingThreshold;
+  const base = t('ship.gap', { from: formatPrice(from.amount, from.currency || seller.currency), have: formatPrice(subtotal, seller.currency), gap: `<b>${formatPrice(gapUSD, 'USD')}</b>` });
+
+  const fill = taken ? FreeShippingFill.pick(seller.listings, taken, gapUSD / rate) : null;
+  let worth = gapUSD < shipping * rate;
+  let how = worth ? t('ship.gapWorth', { shipping: approx + formatPrice(shipping, seller.currency) }) : '';
+  if (fill && calculateSellerShipping(seller, [...list, ...fill]) < 0.005) {
+    const extra = sum(fill) - shipping; // lo que cambia el total: los discos nuevos menos el envío que ya no se paga
+    const names = fill.map(l => `<b>${escapeHTML((state.wants || []).find(w => String(w.id) === String(l.releaseId))?.title || l.title || '')}</b>`);
+    worth = extra <= 0;
+    how = t('ship.gapFill', { names: new Intl.ListFormat(I18n.lang).format(names), n: list.length + fill.length, total: formatPrice(subtotal + sum(fill), seller.currency),
+      extra: approx + formatPrice(Math.abs(extra), seller.currency), dir: t(worth ? 'ship.gapLess' : 'ship.gapMore') });
+  }
+  return `<p class="ship-gap${worth ? ' is-worth' : ''}">${base}${how ? ' ' + how : ''} <a href="https://www.discogs.com/seller/${encodeURIComponent(seller.name)}/profile" target="_blank" rel="noreferrer">${t('ship.gapSee')}</a></p>`;
 }

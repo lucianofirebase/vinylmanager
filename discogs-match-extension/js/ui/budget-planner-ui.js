@@ -77,7 +77,10 @@ function budgetBarHTML(settings) {
     <div class="budget-results" aria-live="polite"></div>`;
 }
 
-function budgetStoreHTML(store) {
+// taken: los discos de toda la compra (para no proponer uno que ya viene de otra tienda).
+const planReleases = (plan) => plan.stores.flatMap(s => s.listings.map(l => String(l.releaseId)));
+
+function budgetStoreHTML(store, taken) {
   const seller = store.seller;
   const shipping = store.shippingUSD < 0.005 ? t('budget.store.freeShipping') : t('budget.store.shipping', { amount: formatPrice(store.shippingUSD, 'USD') });
   const gallery = buildSmartPurchaseGalleryHtml({ name: seller.name, listings: store.listings }, SMART_PURCHASE_GALLERY_THEMES.blue, 8);
@@ -90,7 +93,7 @@ function budgetStoreHTML(store) {
             </div>
             <div class="budget-store__sum">${formatPrice(store.subtotalUSD, 'USD')} + ${shipping} = <strong>${formatPrice(store.totalUSD, 'USD')}</strong>${store.shippingUSD < 0.005 ? '' : shippingNoteHTML(seller, store.listings)}${cartOrderLineHTML(seller, store.listings)}</div>
           </div>
-          ${freeShippingGapHTML(seller, store.listings)}
+          ${freeShippingGapHTML(seller, store.listings, taken)}
           <div class="budget-store__covers">${gallery}</div>
           <div class="budget-store__actions smart-actions">
             <button type="button" class="budget-store__see" data-scroll-to="${escapeHTML(seller.name)}">
@@ -103,7 +106,7 @@ function budgetStoreHTML(store) {
 
 // Tiendas de una compra: las primeras, y las demás detrás de un botón (se dibujan al abrirlo).
 function budgetPlanStoresHTML(plan, index) {
-  const shown = plan.stores.slice(0, BUDGET_STORES_SHOWN).map(budgetStoreHTML).join('');
+  const shown = plan.stores.slice(0, BUDGET_STORES_SHOWN).map(s => budgetStoreHTML(s, planReleases(plan))).join('');
   const rest = plan.stores.length - BUDGET_STORES_SHOWN;
   if (rest <= 0) return shown;
   return shown + `
@@ -232,7 +235,7 @@ function bindBudgetPlanner(root) {
       const plan = budgetUI.plans[Number(more.dataset.budgetMore)];
       if (!plan) return;
       const rest = plan.stores.slice(BUDGET_STORES_SHOWN);
-      more.insertAdjacentHTML('beforebegin', rest.map(budgetStoreHTML).join(''));
+      more.insertAdjacentHTML('beforebegin', rest.map(s => budgetStoreHTML(s, planReleases(plan))).join(''));
       more.remove();
       requestSellerShippingPolicies(rest.map(s => s.seller.name));
       return;
