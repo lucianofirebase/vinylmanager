@@ -85,9 +85,8 @@ function budgetStoreHTML(store) {
         <div class="budget-store" data-seller="${escapeHTML(seller.name)}" data-picks="${escapeHTML(store.listings.map(l => l.listingId || '').join(','))}" data-releases="${escapeHTML(store.listings.map(l => l.releaseId).join(','))}">
           <div class="budget-store__top">
             <div class="budget-store__name">
-              <span aria-hidden="true">${getCountryFlag(seller.shipsFrom)}</span>
               <strong>${escapeHTML(seller.name)}</strong>
-              <span class="budget-store__meta">${t('budget.plan.records', { n: store.listings.length })}</span>
+              <span class="budget-store__meta">${t('budget.plan.records', { n: store.listings.length })}, ${escapeHTML(I18n.countryName(seller.shipsFrom))}</span>
             </div>
             <div class="budget-store__sum">${formatPrice(store.subtotalUSD, 'USD')} + ${shipping} = <strong>${formatPrice(store.totalUSD, 'USD')}</strong>${store.shippingUSD < 0.005 ? '' : shippingNoteHTML(seller, store.listings)}${cartOrderLineHTML(seller, store.listings)}</div>
           </div>
@@ -153,8 +152,12 @@ function renderBudgetResults() {
   const settings = budgetSettings();
   const currency = budgetCurrency();
   const amount = budgetAmount(settings, currency);
-  root.querySelector('[data-budget-clear]').hidden = !amount;
+  const input = root.querySelector('#budget-amount');
+  const invalid = input.value.trim() !== '' && BudgetPlanner.parseAmount(input.value) === null;
+  input.setAttribute('aria-invalid', String(invalid));
+  root.querySelector('[data-budget-clear]').hidden = !amount && !invalid;
   root.classList.toggle('has-budget', !!amount);
+  if (invalid) { box.innerHTML = `<p class="budget-note is-error">${t('budget.invalid')}</p>`; return; }
   if (!amount) { box.innerHTML = `<p class="budget-note">${t('budget.hint')}</p>`; return; }
 
   const budgetUSD = amount * CurrencyService.getCurrencyRate(currency);

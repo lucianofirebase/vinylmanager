@@ -146,7 +146,7 @@ class FilterEngine {
       minMatches, minRating, country = 'all', minCondRank = 0,
       priorityOnly = false, priorityIds = [], searchQuery = '', wants = [],
       hasShipping = false, freeShippingOnly = false,
-      countryConfig = null, buyerCountry = '', aspCacheResolver = null
+      countryConfig = null, buyerCountry = '', aspCacheResolver = null, shippingOf = null, isExcluded = null
     } = options;
 
     return sellers.filter(seller => {
@@ -212,19 +212,36 @@ class FilterEngine {
         }
       }
 
+      if (shippingOf) this.priceSeller(seller, { shippingOf, isExcluded });
       return true;
     });
+  }
+
+  /**
+   * Lo que se compraría en esta tienda: los discos que se muestran menos los que se desmarcaron, y su total con envío.
+   * Todo lo que habla de plata (tarjeta, pestañas de orden, orden, opciones de compra) sale de acá.
+   */
+  priceSeller(seller, { shippingOf, isExcluded = null }) {
+    const shown = seller.displayListings || seller.listings || [];
+    seller.buyListings = isExcluded ? shown.filter(l => !isExcluded(seller, l)) : shown;
+    const subtotal = seller.buyListings.reduce((sum, l) => sum + (Number(l.priceVal) || 0), 0);
+    seller.totalPrice = seller.buyListings.length ? subtotal + (Number(shippingOf(seller, seller.buyListings)) || 0) : 0;
+    return seller;
+  }
+
+  /** Los discos de la tienda que entran en las cuentas (ver priceSeller). */
+  buyable(seller) {
+    return seller.buyListings || seller.displayListings || seller.listings || [];
   }
 
   /** Ordena una copia de la lista (lógica de renderResults, etapa 3.1). currencyMap: CURRENCY_MAP para normalizar precios. */
   // Cuánto le falta (en USD) al lote del vendedor para llegar a su envío gratis: 0 si ya lo desbloqueó,
   // Infinity si no tiene umbral conocido.
   freeShippingGapUSD(seller, currencyMap = null) {
-    if (seller.hasFreeShippingUnlocked) return 0;
     const threshold = seller.freeShippingThreshold;
-    if (!threshold || !(threshold.amount > 0)) return Infinity;
+    if (!threshold || !(threshold.amount > 0)) return seller.hasFreeShippingUnlocked ? 0 : Infinity;
     const rate = (code) => (currencyMap && currencyMap[code]?.rate) || 1.0;
-    const listings = seller.displayListings || seller.listings || [];
+    const listings = this.buyable(seller);
     const subtotal = listings.reduce((sum, l) => sum + (l.priceVal || 0), 0);
     const thresholdUSD = threshold.amount * rate(threshold.currency || seller.currency);
     return Math.max(thresholdUSD - subtotal * rate(seller.currency), 0);
@@ -232,8 +249,8 @@ class FilterEngine {
 
   sortSellers(sellers, sortCriteria = 'matches-desc', currencyMap = null) {
     return [...sellers].sort((a, b) => {
-      const countA = (a.displayListings || a.listings || []).length;
-      const countB = (b.displayListings || b.listings || []).length;
+      const countA = this.buyable(a).length;
+      const countB = this.buyable(b).length;
 
       if (sortCriteria === 'matches-desc') {
         if (countB !== countA) {
@@ -246,8 +263,9 @@ class FilterEngine {
         // "MENOR PRECIO PROMEDIO": Costo promedio real por disco normalizado a USD
         const rateA = (currencyMap && currencyMap[a.currency]?.rate) || 1.0;
         const rateB = (currencyMap && currencyMap[b.currency]?.rate) || 1.0;
-        const avgA = ((a.totalPrice || 0) * rateA) / Math.max(countA, 1);
-        const avgB = ((b.totalPrice || 0) * rateB) / Math.max(countB, 1);
+        // Sin ningún disco marcado no hay precio por disco: va al final, no primero por "costar 0".
+        const avgA = countA ? ((a.totalPrice || 0) * rateA) / countA : Number.MAX_VALUE;
+        const avgB = countB ? ((b.totalPrice || 0) * rateB) / countB : Number.MAX_VALUE;
         if (Math.abs(avgA - avgB) > 0.01) {
           return avgA - avgB;
         }
@@ -285,6 +303,9 @@ FilterEngine.isConditionAccepted = (itemCond, minCond) => filterEngine.isConditi
 FilterEngine.matchesConditionFilter = (itemCond, minCond) => filterEngine.isConditionAccepted(itemCond, minCond);
 FilterEngine.applyFilters = (sellers, options) => filterEngine.applyFilters(sellers, options);
 FilterEngine.sortSellers = (sellers, sortBy, currencyMap) => filterEngine.sortSellers(sellers, sortBy, currencyMap);
+FilterEngine.priceSeller = (seller, options) => filterEngine.priceSeller(seller, options);
+FilterEngine.freeShippingGapUSD = (seller, currencyMap) => filterEngine.freeShippingGapUSD(seller, currencyMap);
+FilterEngine.buyable = (seller) => filterEngine.buyable(seller);
 FilterEngine.cheapestAcceptedCopies = (seller, minCondRank) => filterEngine.cheapestAcceptedCopies(seller, minCondRank);
 FilterEngine.countryKeyOf = (shipsFrom, countryConfig) => filterEngine.countryKeyOf(shipsFrom, countryConfig);
 FilterEngine.isEuropeanCountry = (shipsFrom) => filterEngine.isEuropeanCountry(shipsFrom);

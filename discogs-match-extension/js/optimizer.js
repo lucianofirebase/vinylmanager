@@ -12,9 +12,9 @@ function renderSmartPurchase(filteredSellers) {
   const targetReleases = priorityFilterActive ? priorityIds : state.wants.map(w => w.id);
 
   // Opción A (más discos) y B (mejor costo promedio): cálculo en OptimizerService (etapa 3.3)
-  // Mismas ofertas que muestra la tarjeta del ranking: las que pasan el filtro de estado (displayListings),
+  // Mismas ofertas que suma la tarjeta del ranking: las que pasan el filtro de estado y están marcadas,
   // no todas las del vendedor. Copia superficial: no se toca el vendedor original.
-  const visibleSellers = filteredSellers.map(s => (s.displayListings ? { ...s, listings: s.displayListings, forSaleTotal: s.listings.length } : s));
+  const visibleSellers = filteredSellers.map(s => ({ ...s, listings: FilterEngine.buyable(s), forSaleTotal: s.listings.length - (s.displayListings || s.listings).length + FilterEngine.buyable(s).length })).filter(s => s.listings.length);
   const candidates = OptimizerService.calculateSmartPurchaseCandidates(visibleSellers, targetReleases, state.wants.length);
   // Las tiendas recomendadas necesitan su tabla de envío aunque su tarjeta no esté en pantalla.
   if (candidates) requestSellerShippingPolicies([candidates.sellerA, candidates.sellerB].filter(Boolean).map(c => c.seller.name));

@@ -102,6 +102,9 @@ test('parseAmount entiende miles y decimales', () => {
   assert.strictEqual(BudgetPlanner.parseAmount('12,50'), 12.5);
   assert.strictEqual(BudgetPlanner.parseAmount('abc'), null);
   assert.strictEqual(BudgetPlanner.parseAmount('0'), null);
+  assert.strictEqual(BudgetPlanner.parseAmount('US$ 1 500'), 1500);
+  assert.strictEqual(BudgetPlanner.parseAmount('500 USD'), 500);
+  for (const bad of ['-500', '1e9', '2k', '.']) assert.strictEqual(BudgetPlanner.parseAmount(bad), null, bad);
 });
 
 test('una compra con envío gratis siempre está entre las opciones, aunque ahorre menos', () => {

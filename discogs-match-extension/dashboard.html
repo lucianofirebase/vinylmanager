@@ -463,6 +463,9 @@
     </section>
         <div class="results-main flex flex-col min-w-0">
 
+        <!-- Tiendas que "Lote" esconde al buscar (js/ui/sort-tabs.js) -->
+        <p id="lot-notice" class="lot-notice" role="status" hidden></p>
+
         <!-- Línea fija del análisis restaurado de caché (reemplaza al banner flotante y al toast) -->
         <div id="restored-scan-strip" class="restored-scan-strip" role="status" style="display: none;">
           <span class="material-symbols-outlined restored-scan-strip__icon" aria-hidden="true">history</span>
@@ -650,12 +653,6 @@
                 <span class="material-symbols-outlined text-[15px]">swap_horiz</span>
                 <span data-i18n="h.cambiar_origen">Cambiar origen</span>
               </button>
-              <button id="btn-forward-to-results"
-                class="px-3.5 py-1.5 border border-hairline-dark text-pitch-black font-bold uppercase tracking-wider hover:bg-surface-low flex items-center gap-1.5 transition-colors cursor-pointer"
-                style="display: none;" data-tooltip="Ir a los resultados del último análisis" data-tooltip-pos="bottom" data-i18n-tooltip="h.ir_a_los_resultados_del">
-                <span data-i18n="h.ver_resultados">Ver resultados</span>
-                <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
-              </button>
             </div>
 
             <!-- Corner Grid Density Controls (Compact vs Standard) -->
@@ -751,7 +748,11 @@
 
             <!-- Columna de la compra: lo que elegís, tu presupuesto y lo que más te conviene -->
             <aside class="buy-col" aria-label="Tu compra" data-i18n-aria-label="buy.title">
-              <div class="buy-col__in">
+              <button id="buy-toggle" type="button" class="buy-toggle" aria-expanded="false" aria-controls="buy-col-in">
+                <span data-i18n="buy.toggle">Tu compra y presupuesto</span>
+                <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+              </button>
+              <div id="buy-col-in" class="buy-col__in">
                 <section id="purchase-panel" class="purchase-panel" aria-live="polite"></section>
                 <h1 class="buy-advice" data-i18n="h.donde_te_conviene_comprar">Dónde te conviene comprar</h1>
                 <div id="budget-planner" class="budget-planner" hidden></div>
@@ -765,17 +766,13 @@
               <div class="list-head">
                 <p id="selection-sellers-summary" data-i18n="h.cada_tienda_con_los_discos">Cada tienda con los discos de tu lista que tiene a la venta.</p>
                 <div class="list-tools">
-                  <label class="hdr-chip hdr-chip--sort list-sort" data-fit-select for="sort-by"
-          data-tooltip="Criterio de ordenación de los resultados de vendedores" data-tooltip-pos="bottom" data-i18n-tooltip="h.criterio_de_ordenacion_de_los">
-          <span class="material-symbols-outlined hdr-chip__icon" aria-hidden="true">swap_vert</span>
-          <select id="sort-by" aria-label="Criterio de ordenación de resultados" data-i18n-aria-label="h.criterio_de_ordenacion_de_resultados">
+                  <!-- Guarda el orden elegido; se elige con #sort-tabs -->
+                  <select id="sort-by" hidden aria-label="Criterio de ordenación de resultados" data-i18n-aria-label="h.criterio_de_ordenacion_de_resultados">
             <option value="matches-desc" selected data-i18n="h.mayor_coincidencia">Mayor coincidencia</option>
             <option value="price-asc" data-i18n="h.menor_precio_promedio">Menor precio promedio</option>
             <option value="rating-desc" data-i18n="h.mejor_calificacion">Mejor calificación</option>
             <option value="free-unlocked" hidden data-i18n="h.envio_gratis_desbloqueado">Envío gratis desbloqueado</option>
           </select>
-          <span class="material-symbols-outlined hdr-chip__caret" aria-hidden="true">expand_more</span>
-        </label>
                   <button id="btn-rescan-results"
                   class="link-btn"
                   type="button"
@@ -907,7 +904,7 @@
       <div class="flex justify-between items-start mb-6">
         <div>
           <h2 class="font-sans text-xl font-extrabold uppercase tracking-tight text-pitch-black" data-i18n="h.exportar_a_sheets_excel">Exportar a Sheets / Excel</h2>
-          <p class="text-xs text-muted-graphite font-mono mt-1" data-i18n="h.exporta_tu_wantlist_para_comparar">Exportá tu Wantlist para comparar con catálogos locales o almacenar tu registro.</p>
+          <p class="text-xs text-muted-graphite font-mono mt-1" data-i18n="h.exporta_tu_wantlist_para_comparar">Exportá tu lista de deseos para comparar con catálogos locales o almacenar tu registro.</p>
         </div>
         <button id="btn-close-export-modal-top" class="w-8 h-8 border border-hairline-light hover:border-pitch-black flex items-center justify-center text-pitch-black transition-colors cursor-pointer text-lg font-mono"
           data-tooltip="Cerrar modal de exportación" data-tooltip-pos="left" data-i18n-tooltip="h.cerrar_modal_de_exportacion">&times;</button>
@@ -919,7 +916,7 @@
           <div class="space-y-2 text-xs" role="radiogroup" aria-labelledby="export-scope-title">
             <label class="flex items-center gap-2 cursor-pointer" data-tooltip="Exportar todos los vinilos de tu lista de deseos actual" data-tooltip-pos="top" data-i18n-tooltip="h.exportar_todos_los_vinilos_de">
               <input type="radio" name="export-scope" value="all" checked class="accent-prada-red">
-              <span class="text-pitch-black" data-i18n-nodes="h.toda_la_wantlist|h.discos">Toda la wantlist (<strong id="export-count-all" class="text-prada-red">0</strong> discos)</span>
+              <span class="text-pitch-black" data-i18n-nodes="h.toda_la_wantlist|h.discos">Toda la lista de deseos (<strong id="export-count-all" class="text-prada-red">0</strong> discos)</span>
             </label>
             <label class="flex items-center gap-2 cursor-pointer" data-tooltip="Exportar únicamente los discos marcados como favoritos con estrella" data-tooltip-pos="top" data-i18n-tooltip="h.exportar_unicamente_los_discos_marcados">
               <input type="radio" name="export-scope" value="priority" class="accent-prada-red">
@@ -1105,7 +1102,7 @@
         <div>
           <span id="local-modal-badge" class="font-mono text-[10px] font-bold tracking-widest text-prada-red uppercase block mb-1" data-i18n="h.catalogo_local_sheets">Catálogo local / Sheets</span>
           <h2 id="local-modal-title" class="font-sans text-xl md:text-2xl font-extrabold uppercase tracking-tight text-pitch-black" data-i18n="h.cruzar_planilla_local_drive_excel">Cruzar planilla local (Drive / Excel)</h2>
-          <p id="local-modal-desc" class="text-xs text-muted-graphite font-mono mt-1" data-i18n="h.copia_el_stock_de_disquerias">Copiá el stock de disquerías locales para encontrar coincidencias inmediatas con tu Wantlist.</p>
+          <p id="local-modal-desc" class="text-xs text-muted-graphite font-mono mt-1" data-i18n="h.copia_el_stock_de_disquerias">Copiá el stock de disquerías locales para encontrar coincidencias inmediatas con tu lista de deseos.</p>
         </div>
         <button id="btn-close-local-modal-top" class="w-8 h-8 border border-hairline-light hover:border-pitch-black flex items-center justify-center text-pitch-black transition-colors cursor-pointer text-lg font-mono"
           data-tooltip="Cerrar modal" data-tooltip-pos="left" data-i18n-tooltip="h.cerrar_modal">&times;</button>
@@ -1158,8 +1155,8 @@
               class="border border-hairline-dark bg-pure-white hover:bg-surface-low text-pitch-black px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
               data-tooltip="Volver al paso de pegado de datos" data-tooltip-pos="top" data-i18n-tooltip="h.volver_al_paso_de_pegado" data-i18n="h.atras">Atrás</button>
             <button id="btn-run-local-match" class="bg-prada-red hover:bg-prada-red-dark text-pure-white px-5 py-2 text-xs font-bold uppercase tracking-wider transition-colors shadow-sm cursor-pointer"
-              data-tooltip="Ejecutar cruce inteligente entre tu Wantlist y el catálogo local" data-tooltip-pos="top" data-i18n-tooltip="h.ejecutar_cruce_inteligente_entre_tu" data-i18n="h.cruzar_con_mi_wantlist">
-               Cruzar con mi Wantlist
+              data-tooltip="Ejecutar cruce inteligente entre tu lista de deseos y el catálogo local" data-tooltip-pos="top" data-i18n-tooltip="h.ejecutar_cruce_inteligente_entre_tu" data-i18n="h.cruzar_con_mi_wantlist">
+               Cruzar con mi lista de deseos
             </button>
           </div>
         </div>
@@ -1494,7 +1491,7 @@
     <div id="mobile-user-badge"
       class="shrink-0 border border-hairline-dark bg-pure-white px-2.5 py-2 flex items-center gap-1.5 cursor-pointer"
       title="Gestionar cuenta"
-      data-tooltip="Gestionar usuario y sesión activa de Discogs" data-tooltip-pos="top" data-i18n-title="h.gestionar_cuenta" data-i18n-tooltip="h.gestionar_usuario_y_sesion_activa">
+      data-tooltip="Gestionar usuario y sesión de Discogs" data-tooltip-pos="top" data-i18n-title="h.gestionar_cuenta" data-i18n-tooltip="h.gestionar_usuario_y_sesion_activa">
       <span class="w-1.5 h-1.5 bg-prada-red" id="mobile-status-dot"></span>
       <span class="font-mono text-[10px] font-bold uppercase text-pitch-black max-w-[75px] truncate" id="mobile-username">—</span>
     </div>
@@ -1561,6 +1558,7 @@
   <script src="js/ui/budget-planner-ui.js"></script>
   <script src="js/ui/purchase-panel.js"></script>
   <script src="js/ui/sort-tabs.js"></script>
+  <script src="js/ui/record-choice.js"></script>
   <script src="js/ui/motion-polish.js"></script>
   <script src="js/ui/toast-stack.js"></script>
   <script src="js/ui/stats-insights.js"></script>

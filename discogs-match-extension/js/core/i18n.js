@@ -11,6 +11,7 @@
  * - HTML estático: data-i18n (texto), data-i18n-html (HTML de confianza del diccionario),
  *   data-i18n-nodes="k1|k2" (nodos de texto directos con letras, en orden; '' = no se toca),
  *   data-i18n-title / -placeholder / -tooltip / -aria-label / -alt (atributos).
+ * - countryName(nombre): el país como lo escribe Discogs (en inglés) → en el idioma activo.
  * - Idioma: el guardado en localStorage ('ui_lang', como las demás preferencias: 'buyer_country', 'ui_theme'…);
  *   si no hay, el del navegador (es* → español; cualquier otro → inglés).
  * - setLanguage(lang) guarda, traduce el HTML estático y avisa con el evento 'vsm:language-change' en document
@@ -156,8 +157,28 @@
     document.addEventListener('vsm:language-change', bindSelectors);
   }
 
+  // Discogs escribe los países en inglés: se muestran en el idioma de la app (lo que no es un país queda igual).
+  const COUNTRY_ALIASES = { usa: 'US', uk: 'GB', 'czech republic': 'CZ', 'russian federation': 'RU', turkey: 'TR', macedonia: 'MK' };
+  let countryCodes = null;
+
+  function countryName(name) {
+    const clean = String(name || '').trim();
+    if (!clean) return '';
+    if (!countryCodes) {
+      countryCodes = new Map(Object.entries(COUNTRY_ALIASES));
+      const english = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' });
+      const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+      letters.forEach(a => letters.forEach(b => {
+        const label = english.of(a + b);
+        if (label && !countryCodes.has(label.toLowerCase())) countryCodes.set(label.toLowerCase(), a + b);
+      }));
+    }
+    const code = countryCodes.get(clean.toLowerCase());
+    return code ? new Intl.DisplayNames([LOCALES[lang]], { type: 'region' }).of(code) : clean;
+  }
+
   const I18n = {
-    add, t, apply, setLanguage, locale, formatNumber,
+    add, t, countryName, apply, setLanguage, locale, formatNumber,
     get lang() { return lang; },
     get supported() { return SUPPORTED.slice(); },
     _dicts: dicts

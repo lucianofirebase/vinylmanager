@@ -477,7 +477,7 @@ function calculateAndRenderStats() {
               <span class="text-[10px] text-muted-graphite uppercase tracking-wider block truncate mt-0.5" title="${escapeHTML(w ? w.artist : '')}">${escapeHTML(w ? w.artist : t('common.unknown'))}</span>
               <div class="flex items-center justify-between mt-1 flex-wrap gap-2">
                 <span class="font-mono font-bold text-xs text-emerald-700">${formatPrice(l.priceVal, l.currency)}</span>
-                <span class="text-[9px] text-muted-graphite uppercase"> ${escapeHTML(l.sellerName || t('common.seller'))} (${escapeHTML(l.shipsFrom || 'N/A')})</span>
+                <span class="text-[9px] text-muted-graphite uppercase"> ${escapeHTML(l.sellerName || t('common.seller'))} (${escapeHTML(I18n.countryName(l.shipsFrom) || 'N/A')})</span>
                 <a href="${escapeHTML(discogsOfferUrl(l))}" target="_blank" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black text-[9px] font-mono font-bold uppercase px-2 py-0.5 transition-colors shadow-2xs"
                   data-tooltip="${t('cheap.openTip')}" data-tooltip-pos="left">${t('cheap.open')}</a>
               </div>

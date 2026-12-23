@@ -10,7 +10,6 @@ function renderStatsInsights({ stats, classification, buyerCountryVal, minGrade 
   const cond = minGrade ? t('stats.cond', { grade: minGrade }) : '';
   const esc = (v) => escapeHTML(String(v == null ? '' : v));
   const money = (usd) => formatPrice(usd, 'USD');
-  const flag = (c) => (typeof getCountryFlag === 'function' ? getCountryFlag(c) : '');
   const pct = (n, total) => (total > 0 ? Math.round((n / total) * 100) : 0);
   const country = esc(shippingCountryLabel(buyerCountryVal));
   const offerUrl = discogsOfferUrl;
@@ -51,7 +50,7 @@ function renderStatsInsights({ stats, classification, buyerCountryVal, minGrade 
       ${tile(t('stats.kpi.median'), price.releases ? money(price.medianUSD) : '—',
         price.releases ? t('stats.kpi.medianNote', { min: money(price.minUSD), max: money(price.maxUSD) }) : t('stats.kpi.medianEmpty'), 'median')}
       ${tile(t('stats.kpi.seller'), topSeller ? t('common.records', { n: topSeller.count }) : '—',
-        topSeller ? t('stats.kpi.sellerNote', { seller: `${flag(topSeller.shipsFrom)} ${esc(topSeller.name)}`, subtotal: formatPrice(topSeller.subtotal, topSeller.currency), shipping: formatPrice(topSeller.shipping, topSeller.currency) }) : t('stats.kpi.sellerEmpty'), 'seller')}
+        topSeller ? t('stats.kpi.sellerNote', { seller: esc(topSeller.name), subtotal: formatPrice(topSeller.subtotal, topSeller.currency), shipping: formatPrice(topSeller.shipping, topSeller.currency) }) : t('stats.kpi.sellerEmpty'), 'seller')}
     </div>`;
 
   // ── Gráficos de barras (HTML/CSS) ──
@@ -82,7 +81,7 @@ function renderStatsInsights({ stats, classification, buyerCountryVal, minGrade 
     const rest = stats.countries.length - top.length;
     charts.push(card('countries', t('stats.countries.title'),
       t('stats.countries.sub'),
-      `<ul class="st-bars">${bars(top.map(c => ({ label: `${flag(c.country)} ${esc(c.country)}`, title: `${esc(c.country)}: ${t('common.shops', { n: c.sellers })}`, n: c.releases, tone: 'blue' })), top.length ? top[0].releases : 0)}</ul>
+      `<ul class="st-bars">${bars(top.map(c => ({ label: esc(I18n.countryName(c.country)), title: `${esc(I18n.countryName(c.country))}: ${t('common.shops', { n: c.sellers })}`, n: c.releases, tone: 'blue' })), top.length ? top[0].releases : 0)}</ul>
        ${rest > 0 ? `<p class="st-chart__foot">${t('stats.countries.more', { n: rest })}</p>` : ''}`));
 
     const graded = stats.conditions.reduce((s, c) => s + c.count, 0);

@@ -432,14 +432,14 @@ function populateCountryFilter() {
   });
 
   // Sort alphabetically
-  const sortedCountries = Array.from(uniqueMap.values()).sort((a, b) => a.localeCompare(b));
+  const sortedCountries = Array.from(uniqueMap.values()).sort((a, b) => I18n.countryName(a).localeCompare(I18n.countryName(b)));
 
   // Build options HTML
   let optionsHtml = `<option value="all" data-i18n="h.cualquier_pais">${t('h.cualquier_pais')}</option>`;
   optionsHtml += `<option value="Europe">${t('filter.europe')}</option>`;
 
   sortedCountries.forEach(countryName => {
-    optionsHtml += `<option value="${escapeHTML(countryName)}">${escapeHTML(countryName)}</option>`;
+    optionsHtml += `<option value="${escapeHTML(countryName)}">${escapeHTML(I18n.countryName(countryName))}</option>`;
   });
 
   filterCountry.innerHTML = optionsHtml;
@@ -533,9 +533,9 @@ function buildSellerListingRowsHtml(activeListings, seller, priorityIds, searchQ
       : escapeHTML(`${artistLabel} — ${titleLabel}`);
 
     listingsHtml += `
-      <div class="seller-listing-row ${rowHighlightClass} grid grid-cols-12 gap-3 items-center px-4 py-2.5 hover:bg-ivory-warm transition-colors cursor-pointer" data-seller="${escapeHTML(seller.name)}" data-page="${pageNumber}" style="${isHiddenStyle}">
+      <div class="seller-listing-row ${rowHighlightClass}${isRecordExcluded(seller, list) ? ' is-out' : ''} grid grid-cols-12 gap-3 items-center px-4 py-2.5 hover:bg-ivory-warm transition-colors cursor-pointer" data-seller="${escapeHTML(seller.name)}" data-page="${pageNumber}" style="${isHiddenStyle}">
         <div class="col-span-4 flex items-center gap-3">
-          <input checked="" class="h-4 w-4 border-hairline-dark text-prada-red shrink-0 focus:ring-0 cursor-pointer" type="checkbox"
+          <input ${isRecordExcluded(seller, list) ? '' : 'checked=""'} data-include-record="${escapeHTML(String(list.releaseId))}" aria-label="${escapeHTML(t('row.includeAria', { title: titleLabel }))}" class="h-4 w-4 border-hairline-dark text-prada-red shrink-0 focus:ring-0 cursor-pointer" type="checkbox"
             data-tooltip="${t('row.includeTip')}" data-tooltip-pos="top"/>
           <div class="w-12 h-12 bg-bone border border-hairline-light shrink-0 overflow-hidden relative group/img cursor-pointer"
             data-action="inspect" data-seller="${escapeHTML(seller.name)}" data-release-id="${list.releaseId}" data-listing-id="${list.listingId || ''}"
@@ -563,7 +563,7 @@ function buildSellerListingRowsHtml(activeListings, seller, priorityIds, searchQ
           ${knownListingShipping(list) !== null
             ? `<span class="text-muted-graphite line-through text-[10px] block" data-tooltip="${t('row.shipKnownTip')}" data-tooltip-pos="top">${formatPrice(knownListingShipping(list), list.currency)}</span>`
             : `<span class="text-muted-graphite line-through text-[10px] block" data-tooltip="${t('row.shipEstTip')}" data-tooltip-pos="top">≈ ${formatPrice(ShippingEngine.calculateSellerShipping(seller, [list]), seller.currency)}</span>`}
-          <span class="font-bold text-prada-emerald block" data-tooltip="${t('row.bundleTip')}" data-tooltip-pos="top">${t('row.bundle')} ${formatPrice(bundleItemShipping, seller.currency)}</span>
+          <span class="font-bold text-prada-emerald block row-bundle" data-tooltip="${t('row.bundleTip')}" data-tooltip-pos="top">${t('row.bundle')} ${formatPrice(bundleItemShipping, seller.currency)}</span>
         </div>
         <div class="col-span-2 flex justify-center gap-1">
           <button type="button" class="preview-btn" data-preview-release="${escapeHTML(String(list.releaseId))}" data-preview-title="${escapeHTML(titleLabel)}" data-preview-artist="${escapeHTML(artistLabel)}" data-preview-cover="${escapeHTML(coverThumb || '')}"
@@ -607,8 +607,7 @@ function handleSellerColumnSort(sellerName, col) {
   if (rowsContainer) {
     const priorityIds = (state.wants || []).filter(w => w.isPriority).map(w => w.id);
     const searchQuery = filterSearchRelease ? filterSearchRelease.value.trim().toLowerCase() : '';
-    const activeShipping = calculateSellerShipping(seller, sortedListings);
-    const bundleItemShipping = activeShipping / Math.max(sortedListings.length, 1);
+    const bundleItemShipping = sellerBundleShipping(seller);
     
     rowsContainer.innerHTML = buildSellerListingRowsHtml(sortedListings, seller, priorityIds, searchQuery, bundleItemShipping);
   }
@@ -724,7 +723,11 @@ function updateResultsTickers(filtered) {
   const tickerSellers = document.getElementById('ticker-sellers-count');
   if (tickerSellers) tickerSellers.textContent = `${filtered.length}`;
   const tickerMatches = document.getElementById('ticker-matches-count');
-  const totalOffersCount = filtered.reduce((s, sel) => s + (sel.listings?.length || 0), 0);
+  // Lo que se ve en las tarjetas; buscando un disco o un artista, solo las ofertas que coinciden.
+  const query = filterSearchRelease ? filterSearchRelease.value.trim().toLowerCase() : '';
+  const wantsById = query ? new Map((state.wants || []).map(w => [String(w.id), w])) : null;
+  const isHit = l => !query || FilterEngine.listingMatchesSearch(l, wantsById.get(String(l.releaseId)), query);
+  const totalOffersCount = filtered.reduce((s, sel) => s + (sel.displayListings || sel.listings || []).filter(isHit).length, 0);
   if (tickerMatches) tickerMatches.textContent = I18n.formatNumber(totalOffersCount);
   const selectionSummary = document.getElementById('selection-sellers-summary');
   if (selectionSummary) {
@@ -888,7 +891,7 @@ function renderResults() {
   
   // Filter + sort (lógica en FilterEngine, etapa 3.1)
   const resultsBuyerCountry = resolveBuyerCountry();
-  let filtered = FilterEngine.applyFilters(state.groupedSellers, {
+  const filters = {
     minMatches,
     minRating,
     country: countryFilter,
@@ -902,15 +905,21 @@ function renderResults() {
     countryConfig: COUNTRY_CONFIG,
     buyerCountry: resultsBuyerCountry,
     aspCacheResolver: getCachedAspBanner
-  });
+  };
+  // Tiendas que tienen lo buscado pero quedan afuera solo por "Lote" (aviso arriba del listado).
+  const hiddenByLot = searchQuery && minMatches > 1
+    ? FilterEngine.applyFilters(state.groupedSellers, { ...filters, minMatches: 1 }).filter(s => s.displayListings.length < minMatches).length : 0;
+  let filtered = FilterEngine.applyFilters(state.groupedSellers, { ...filters, ...sellerPricing() });
   filtered = FilterEngine.sortSellers(filtered, sortCriteria, CURRENCY_MAP);
   state.visibleSellers = filtered;
+  renderLotNotice(hiddenByLot, minMatches);
   
   // UI Display
   if (filtered.length === 0) {
     cancelSellerCardsJob();
     updateResultsTickers(filtered); // el encabezado seguía con las coincidencias de antes de filtrar
     showNoResultsView();
+    document.getElementById('purchase-bar').hidden = true; // vuelve sola al haber resultados
 
     // Only verify ASP if free shipping filter is active
     if (typeof verifyDisplayedSellersAsp === 'function' && state && state.groupedSellers && filterFreeShipping && filterFreeShipping.checked) {

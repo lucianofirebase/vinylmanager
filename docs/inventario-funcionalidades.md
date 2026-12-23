@@ -90,7 +90,7 @@ flowchart TD
 | 3.6 | Envía a mi país | Chip | Saca tiendas sin envío conocido a tu país | `domain/filter-engine.js`, `parser.js` | ✅ (dos errores arreglados) |
 | 3.7 | Envío gratis | Chip | Solo tiendas con envío gratis o umbral | `domain/filter-engine.js` | ✅ (umbral en otra moneda arreglado 21/12) |
 | 3.8 | Favoritos | Chip | Solo tiendas con discos marcados ★ | `domain/filter-engine.js` | ✅ (arreglado 21/12) |
-| 3.9 | Ordenar (coincidencia, precio promedio, calificación, envío gratis desbloqueado) | Selector | Orden de las tarjetas | `domain/filter-engine.js:sortSellers` | ✅ (desempate en la misma moneda, 21/12) |
+| 3.9 | Ordenar (coincidencia, precio promedio, calificación, envío gratis) | Pestañas sobre el listado | Orden de las tarjetas | `domain/filter-engine.js:sortSellers` | ✅ (desempate en la misma moneda, 21/12) |
 | 3.10 | Buscar disco o artista | Buscador | Filtra tiendas que tienen ese disco | `domain/filter-engine.js` | ✅ (sin tildes, arreglado 21/12) |
 | 3.11 | Restablecer filtros | Enlace | Vuelve a los valores por defecto | `ui/bindings-scan.js` | ⚪ |
 | 3.12 | Tarjeta de tienda | Lista "Todas las tiendas" | Coincidencias, subtotal, envío, total, reputación, país, ✓ envía a tu país | `ui/seller-card-renderer.js` | 🟡 |
@@ -116,7 +116,7 @@ flowchart TD
 
 | # | Función | Dónde | Qué hace | Código | Estado |
 |---|---|---|---|---|---|
-| 5.1 | Al carrito (N) | Presupuesto, compra inteligente, tarjetas | Agrega las ofertas a tu carrito de discogs.com; vos confirmás la compra en Discogs | `ui/cart-button.js`, `infrastructure/discogs-cart.js` | ✅ usado el 20/12 |
+| 5.1 | Al carrito (N) | Presupuesto, compra inteligente, tarjetas | Agrega a tu carrito de discogs.com la copia que se muestra de cada disco marcado (`ui/record-choice.js`); vos confirmás la compra en Discogs | `ui/cart-button.js`, `infrastructure/discogs-cart.js` | ✅ usado el 20/12 |
 | 5.2 | Panel de progreso del carrito | Flotante | Progreso, minimizar, "Abrir carrito" | `ui/cart-progress-panel.js` | 🟡 |
 | 5.3 | "Ya en el carrito" | Botones | Desactiva lo que ya está en el carrito | `domain/cart-orders.js` | ✅ |
 | 5.4 | Envío exacto desde el carrito | Interno | Lee el carrito y usa el envío real de cada pedido | `infrastructure/cart-exact.js` | ✅ |

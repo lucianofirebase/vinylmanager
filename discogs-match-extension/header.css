@@ -30,6 +30,9 @@
 .hdr-btn:disabled { opacity: .5; cursor: not-allowed; }
 .hdr-btn--primary { background: var(--sun); border-color: var(--sun); color: var(--sun-ink); font-weight: 700; }
 .hdr-btn--primary:hover { background: color-mix(in srgb, var(--sun) 88%, #000); }
+/* Con resultados a la vista, lo principal es comprar: analizar de nuevo pasa a segundo plano. */
+.has-results .hdr-btn--primary { background: transparent; border-color: var(--top-line); color: var(--top-ink); }
+.has-results .hdr-btn--primary:hover { background: var(--top-raise); }
 .hdr-split { position: relative; display: flex; }
 .hdr-split__main { border-right-width: 0; border-radius: var(--r) 0 0 var(--r); }
 .hdr-split__caret { padding: 0 9px; border-radius: 0 var(--r) var(--r) 0; }
@@ -119,6 +122,9 @@
 .hdr-search .material-symbols-outlined { color: var(--muted-graphite); }
 .hdr-search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font-size: 15px; color: var(--pitch-black); }
 .hdr-search input::placeholder { color: var(--soft-stone); }
+/* Cada pestaña muestra solo los filtros que se le aplican: en Estadísticas, el estado; en locales, ninguno. */
+[data-view="results-stats"] #filter-toolbar :is(.hdr-chip:not([for="filter-min-condition"]), .hdr-search, .hdr-filters__reset),
+[data-view="results-local"] #filter-toolbar { display: none !important; }
 /* Columna izquierda: una fila por filtro, con el nombre a la izquierda y lo elegido a la derecha. */
 @media (min-width: 1024px) {
   .hdr-filters { width: 232px; margin-right: 24px; position: sticky; top: calc(var(--header-h, 64px) + 16px); }

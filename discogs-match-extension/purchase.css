@@ -2,7 +2,15 @@
    conviene (js/ui/smart-purchase-renderer.js). En pantallas anchas queda fija al costado del listado. */
 .buy-col { min-width: 0; }
 .buy-col__in { display: flex; flex-direction: column; gap: 16px; padding: 20px; background: var(--pure-white); border-radius: var(--r-lg); }
+/* Sin lugar al costado va plegada en un renglón, para que el listado quede arriba (setPurchaseOpen). */
+.buy-toggle { width: 100%; min-height: 52px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 16px; font-weight: 700; background: var(--pure-white); border-radius: var(--r-lg); cursor: pointer; }
+.buy-toggle .material-symbols-outlined { transition: transform .2s; }
+.buy-toggle[aria-expanded="true"] .material-symbols-outlined { transform: rotate(180deg); }
+.buy-col.is-open .buy-toggle { margin-bottom: 8px; }
+.buy-col { scroll-margin-top: calc(var(--header-h, 64px) + 12px); }
+@media (max-width: 1179px) { .buy-col:not(.is-open) .buy-col__in { display: none; } }
 @media (min-width: 1180px) {
+  .buy-toggle { display: none; }
   .buy-col__in { position: sticky; top: calc(var(--header-h, 64px) + 16px); max-height: calc(100vh - var(--header-h, 64px) - 32px); overflow-y: auto; scrollbar-width: thin; }
 }
 .buy-title, .buy-advice { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 800; }
@@ -12,29 +20,34 @@
 .buy-clear { padding: 4px 0; font-size: 14px; font-weight: 600; color: var(--muted-graphite); cursor: pointer; }
 .buy-clear:hover { color: var(--pitch-black); text-decoration: underline; }
 .buy-lines { list-style: none; margin: 8px 0 0; padding: 0; }
-.buy-line { display: grid; grid-template-columns: minmax(0, 1fr) auto 32px; gap: 6px 8px; align-items: start; padding: 12px 0; border-top: 1px solid var(--hairline-light); font-size: 14px; }
+.buy-line { display: grid; grid-template-columns: minmax(0, 1fr) auto 32px 32px; gap: 0 4px; align-items: start; padding: 8px 0; border-top: 1px solid var(--hairline-light); font-size: 14px; }
 .buy-line__who > span:not(.ship-note) { display: block; color: var(--muted-graphite); }
 .buy-line__name { font-size: 15px; font-weight: 700; text-align: left; border-radius: 4px; cursor: pointer; }
 .buy-line__name:hover { text-decoration: underline; }
-.buy-line > strong { font-size: 16px; }
+.buy-line > strong { padding-right: 4px; font-size: 16px; line-height: 1.45; }
+.buy-line .shop-act { grid-column: 3; width: 32px; height: 32px; margin-top: -4px; }
 .buy-line.is-empty > strong { color: var(--muted-graphite); }
-.buy-line__out { width: 32px; height: 32px; margin: -4px -6px 0 0; display: grid; place-items: center; color: var(--muted-graphite); cursor: pointer; }
+.buy-line__out { grid-column: 4; width: 32px; height: 32px; margin: -4px -6px 0 0; display: grid; place-items: center; color: var(--muted-graphite); cursor: pointer; }
 .buy-line__out:hover { background: var(--surface-low); color: var(--pitch-black); }
 .buy-line__out .material-symbols-outlined { font-size: 18px; }
-.buy-line .cart-full { grid-column: 1 / -1; }
+.buy-line__note { color: var(--pitch-black) !important; }
+.buy-line__note button { font-weight: 600; color: var(--prada-red); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.buy-all { width: 100%; min-height: 48px; margin-top: 12px; padding: 0 16px; font-size: 16px; font-weight: 700; background: var(--sun); color: var(--sun-ink); cursor: pointer; }
+.buy-all:hover { background: color-mix(in srgb, var(--sun) 88%, #000); }
+.buy-all:disabled { background: var(--surface-low); color: var(--muted-graphite); cursor: default; }
 .buy-total { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 2px solid var(--pitch-black); font-size: 14px; color: var(--muted-graphite); }
 .buy-total strong { display: block; font-size: 30px; line-height: 1.1; font-weight: 800; color: var(--pitch-black); }
 .buy-total__left { display: block; color: var(--prada-red); font-weight: 600; }
 .buy-total__left.is-over { color: var(--danger); }
 
-/* Botón de carrito con texto */
+/* Botón de carrito con texto. En verde suave: el amarillo queda para el botón principal, el de "Tu compra". */
 .cart-full {
   min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
-  font-size: 15px; font-weight: 700; background: var(--sun); color: var(--sun-ink);
+  font-size: 15px; font-weight: 700; background: var(--prada-red-bg); color: var(--prada-red-dark);
 }
 .cart-full .material-symbols-outlined { font-size: 19px; }
-.cart-full:hover { background: color-mix(in srgb, var(--sun) 88%, #000); }
-.cart-full:disabled { background: var(--prada-red-bg); color: var(--prada-red-dark); cursor: default; }
+.cart-full:hover { background: var(--prada-red); color: var(--pure-white); }
+.cart-full:disabled { background: var(--surface-low); color: var(--muted-graphite); cursor: default; }
 .shop-more { min-height: 44px; padding: 0 12px; font-size: 14px; font-weight: 700; color: var(--prada-red); cursor: pointer; }
 .shop-more:hover { background: var(--prada-red-bg); }
 
@@ -42,7 +55,7 @@
 .smart-options { display: flex; flex-direction: column; gap: 20px; }
 .smart-purchase-option + .smart-purchase-option { padding-top: 20px; border-top: 1px solid var(--hairline-light); }
 .smart-purchase-option { display: flex; flex-direction: column; gap: 8px; }
-.smart-label { margin: 0; align-self: flex-start; padding: 2px 8px; border-radius: 4px; font-size: 13px; font-weight: 700; background: var(--sun); color: var(--sun-ink); }
+.smart-label { margin: 0; align-self: flex-start; padding: 2px 8px; border-radius: 4px; font-size: 13px; font-weight: 700; background: var(--surface-low); color: var(--pitch-black); }
 .smart-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .smart-top strong { font-size: 22px; font-weight: 800; }
 .smart-top .shop-name { min-width: 0; overflow-wrap: anywhere; }

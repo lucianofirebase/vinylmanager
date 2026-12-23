@@ -30,7 +30,7 @@ describe('tu compra y pestañas de orden', () => {
   const read = () => ctx.page.evaluate(() => {
     const text = (s) => [...document.querySelectorAll(s)].map(e => e.textContent.replace(/\s+/g, ' ').trim());
     return { lines: text('#purchase-panel .buy-line__who > span:first-of-type'), total: text('#purchase-panel .buy-total strong')[0], left: text('#purchase-panel .buy-total__left')[0],
-      have: text('#purchase-panel .wants-bar__label')[0], picked: document.querySelectorAll('.seller-card.is-picked').length, carts: text('#purchase-panel [data-action="add-to-cart"]') };
+      have: text('#purchase-panel .wants-bar__label')[0], picked: document.querySelectorAll('.seller-card.is-picked').length, all: text('#purchase-panel [data-buy-all]')[0], notes: text('#purchase-panel .buy-line__note') };
   });
   const pick = (name) => ctx.page.evaluate(n => document.querySelector(`[data-pick-shop="${CSS.escape(n)}"]`).click(), name);
 
@@ -49,8 +49,7 @@ describe('tu compra y pestañas de orden', () => {
     assert.match(r.lines[1], /^1 disco,/);
     assert.strictEqual(r.have, '4 de tus 5 discos, 1 favorito');
     assert.strictEqual(r.picked, 2);
-    assert.match(r.carts[0], /Al carrito \(3\)/);
-    assert.match(r.carts[1], /Al carrito/);
+    assert.strictEqual(r.all, 'Llevar los 4 discos al carrito', 'un solo botón principal');
   });
 
   test('las cifras del total giran, pero el texto es el valor nuevo desde el principio', async () => {
@@ -117,7 +116,11 @@ describe('tu compra y pestañas de orden', () => {
     for (const w of [390, 768, 1100]) {
       const r = await at(w);
       assert.ok(r.over <= 0, `${w}: desborda ${r.over}`);
-      assert.ok(r.buy.y < r.list.y, `${w}: la compra va antes del listado`);
+      assert.ok(r.list.y - r.buy.y < 90, `${w}: la compra va plegada en un renglón y el listado queda arriba (${r.list.y - r.buy.y})`);
     }
+    await ctx.page.click('#buy-toggle');
+    assert.ok(await ctx.page.isVisible('#budget-planner'), 'se abre con un toque');
+    await ctx.page.click('#buy-toggle');
+    assert.ok(!await ctx.page.isVisible('#budget-planner'));
   });
 });

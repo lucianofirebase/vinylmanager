@@ -12,7 +12,7 @@ document.addEventListener('vsm:language-change', () => {
   updateWantsTicker();
   updatePriorityFilterUI();
   if ((state.wants || []).length) renderWantsListInManager(false);
-  if ((state.groupedSellers || []).length) renderResults();
+  if ((state.groupedSellers || []).length) { populateCountryFilter(); renderResults(); }
   if ((state.localMatches || []).length) renderLocalMatches();
   if (state.currentTab === 'stats') calculateAndRenderStats();
 });

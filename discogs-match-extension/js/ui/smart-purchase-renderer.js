@@ -4,7 +4,7 @@
  * una sola tarjeta si es la misma tienda).
  * Extraído de optimizer.js: renderSmartPurchase en la etapa 3.3, sin cambios de comportamiento
  * (snapshot test/characterization/renderSmartPurchase.json). Los cálculos viven en OptimizerService.
- * Usa globales de state.js (escapeHTML, formatPrice, getCountryFlag, upgradeDiscogsImageUrl) en tiempo de ejecución.
+ * Usa globales de state.js (escapeHTML, formatPrice, upgradeDiscogsImageUrl) en tiempo de ejecución.
  */
 
 // Temas de color de las opciones de la compra inteligente.
@@ -100,7 +100,7 @@ function buildSmartPurchaseOptionCard({ theme, label, data }) {
           <strong>${formatPrice(data.totalCost, seller.currency)}</strong>
         </div>
         <p class="shop-meta">
-          <span>${getCountryFlag(seller.shipsFrom)} ${escapeHTML(seller.shipsFrom)}</span>
+          <span>${escapeHTML(I18n.countryName(seller.shipsFrom))}</span>
           <span>${seller.ratingCount > 0 ? t('shop.ratings', { n: seller.ratingCount, pct: seller.rating }) : seller.rating + '% ' + t('smart.positive')}</span>
           ${buildSmartPurchaseShippingTag(seller, data.shippingCost)}
         </p>

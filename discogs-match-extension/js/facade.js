@@ -13,7 +13,6 @@
       global.CurrencyService.formatPrice(amount, currency, displayCurrency);
     global.getCurrencyRate = (curr) => global.CurrencyService.getCurrencyRate(curr);
     global.convertPrice = (amount, from, to) => global.CurrencyService.convertPrice(amount, from, to);
-    global.getCountryFlag = (country) => global.CurrencyService.getCountryFlag(country);
     global.detectCurrencyInContext = (text, fallback) => global.CurrencyService.detectCurrencyInContext(text, fallback);
   }
 

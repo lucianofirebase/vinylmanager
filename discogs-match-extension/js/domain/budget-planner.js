@@ -278,9 +278,10 @@
   }
 
   // "8.000" / "8,000" / "$U 8.000" → 8000; "12.5" o "12,50" → 12.5 (decimales solo con 1 o 2 cifras).
+  // Lo que no es un monto ("-500", "1e9", "abc") da null: no se adivina otro número.
   function parseAmount(text) {
-    const t = String(text || '').replace(/[^\d.,]/g, '');
-    if (!t) return null;
+    const t = String(text || '').trim().replace(/^[\p{L}\p{Sc}\s]+/u, '').replace(/\s+[\p{L}\p{Sc}]+$/u, '').replace(/\s*\p{Sc}$/u, '').replace(/\s/g, '');
+    if (!/^[\d.,]*\d[\d.,]*$/.test(t)) return null;
     const dec = t.match(/^(.*)[.,](\d{1,2})$/);
     const n = dec ? parseFloat(dec[1].replace(/[.,]/g, '') + '.' + dec[2]) : parseFloat(t.replace(/[.,]/g, ''));
     return isFinite(n) && n > 0 ? n : null;

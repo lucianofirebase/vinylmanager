@@ -4,7 +4,7 @@ paths:
   - "discogs-match-extension/*.html"
 ---
 # UI
-- Usar `escapeHTML`, `formatPrice`, `getCountryFlag`, `upgradeDiscogsImageUrl` existentes (`state.js` / `CurrencyService`);
+- Usar `escapeHTML`, `formatPrice`, `I18n.countryName` (países; sin banderas, en Windows no se ven), `upgradeDiscogsImageUrl` existentes (`state.js` / `CurrencyService`);
   no crear copias locales (ya hay 4 `escapeHTML`, ver auditoría M3).
 - Todo texto que venga de Discogs (vendedor, título, país) se escapa, también dentro de atributos `id`/`data-*`.
 - Script nuevo en `dashboard.html`: respetar el orden de capas (core → domain → infrastructure → services → ui → legacy → facade → app).

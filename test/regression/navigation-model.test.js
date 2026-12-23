@@ -37,12 +37,13 @@ describe('navegación entre bienvenida, lista de deseos y resultados', () => {
     const changeText = await page.textContent('#btn-back-to-wizard');
     assert.doesNotMatch(changeText, /inicio/i, 'el botón ya no promete volver a un "inicio"');
     assert.match(changeText, /cambiar/i);
-    assert.match(await page.textContent('#btn-forward-to-results'), /ver resultados/i);
+    assert.strictEqual(await visible(page, '#tab-btn-sellers'), true, 'las pestañas siguen a la vista');
+    assert.deepStrictEqual(await page.$$eval('#tab-navigation .active', els => els.map(e => e.id)), ['btn-back-to-wants']);
   });
 
-  test('"Ver resultados" vuelve a los resultados, y ← vuelve a la lista', async () => {
+  test('la pestaña Vendedores vuelve a los resultados, y ← vuelve a la lista', async () => {
     const page = ctx.page;
-    await page.click('#btn-forward-to-results');
+    await page.click('#tab-btn-sellers');
     assert.strictEqual(await view(page), 'results-sellers');
     assert.strictEqual(await visible(page, '#results-view-wrapper'), true);
     assert.match(await page.getAttribute('#nav-back-btn', 'aria-label'), /lista de deseos/i, '← dice a dónde va');
@@ -65,7 +66,7 @@ describe('navegación entre bienvenida, lista de deseos y resultados', () => {
 
   test('desde otra pestaña de resultados, ← va a Vendedores y después a la lista', async () => {
     const page = ctx.page;
-    await page.click('#btn-forward-to-results');
+    await page.click('#tab-btn-sellers');
     await page.click('#tab-btn-stats');
     assert.strictEqual(await view(page), 'results-stats');
     assert.match(await page.getAttribute('#nav-back-btn', 'aria-label'), /vendedores/i);
@@ -77,7 +78,7 @@ describe('navegación entre bienvenida, lista de deseos y resultados', () => {
 
   test('el botón atrás del navegador deshace el último paso', async () => {
     const page = ctx.page;
-    await page.click('#btn-forward-to-results');
+    await page.click('#tab-btn-sellers');
     await page.click('#btn-back-to-wants');
     assert.strictEqual(await view(page), 'wantlist');
     await page.goBack();

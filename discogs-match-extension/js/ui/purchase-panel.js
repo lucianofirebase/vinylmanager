@@ -2,18 +2,20 @@
  * Vinyl Stock Manager • Tu compra (js/ui/purchase-panel.js)
  * Panel "Tu compra" (#purchase-panel): las tiendas que elegiste con "Sumar a mi compra", los discos que aporta cada
  * una (sin repetir, PurchasePicks) y el total con envío, comparado con el presupuesto si escribiste uno.
- * Lo elegido vale para esta sesión: con otro análisis o al sacar una tienda con los filtros, sale de la suma.
+ * Lo elegido vale para esta sesión y no cambia al tocar los filtros: lo que ya no los pasa queda, avisado, y se puede
+ * pasar a los filtros de ahora. Solo sale lo que otro análisis ya no encuentra.
  *
- * wantsBarHTML(listings) → barra con qué parte de tu lista cubren esas ofertas (cuadraditos; con listas largas, barra).
+ * wantsBarHTML(listings, { best }) → barra con qué parte de tu lista cubren esas ofertas (cuadraditos; con listas largas,
+ *   barra). best: discos de la tienda que más tiene; con listas largas la barra se compara con ella, no con toda la lista.
  * pickButtonHTML(sellerName) → botón "Sumar a mi compra" de cada tienda.
  * updatePurchasePanel() → lo llama renderSmartPurchase cuando cambian las tiendas visibles.
  */
 
-const purchasePicked = new Set(); // nombres, en el orden en que se eligieron
+const purchasePicked = new Map(); // tienda → sus discos (PurchasePicks.remember), en el orden en que se eligieron
 let purchaseTotalShown = '';       // último total dibujado: desde ahí giran las cifras
 const WANTS_BAR_SQUARES = 40;     // hasta acá se ve disco por disco
 
-function wantsBarHTML(listings) {
+function wantsBarHTML(listings, { best = 0 } = {}) {
   const wants = state.wants || [];
   const have = new Set([...(listings || [])].map(l => String(l.releaseId)));
   const owned = wants.filter(w => have.has(String(w.id)));
@@ -23,7 +25,7 @@ function wantsBarHTML(listings) {
   if (wants.length <= WANTS_BAR_SQUARES) {
     marks = wants.map(w => `<i class="${have.has(String(w.id)) ? (w.isPriority ? 'is-fav' : 'is-in') : ''}"></i>`).join('');
   } else {
-    const pct = (n) => (n / wants.length * 100).toFixed(2);
+    const pct = (n) => (n / Math.max(best || wants.length, 1) * 100).toFixed(2);
     marks = `<i class="is-fav" style="flex:0 0 ${pct(favorites)}%"></i><i class="is-in" style="flex:0 0 ${pct(owned.length - favorites)}%"></i>`;
   }
   return `<div class="wants-bar${wants.length > WANTS_BAR_SQUARES ? ' is-solid' : ''}" role="img" aria-label="${escapeHTML(label)}">${marks}</div><span class="wants-bar__label">${escapeHTML(label)}</span>`;
@@ -37,6 +39,14 @@ function pickButtonHTML(sellerName) {
         </button>`;
 }
 
+// Lo elegido que no pasa los filtros de ahora, o lo que sumarían: se avisa, no se cambia solo.
+function purchaseFilterNoteHTML(line) {
+  const { outside, extra, hidden } = line.seller.picks;
+  if (!outside && !extra && !hidden) return '';
+  const text = hidden ? t('buy.shopOutside') : outside ? t('buy.outside', { n: outside }) : t('buy.extra', { n: extra });
+  return `<span class="buy-line__note">${text}${hidden ? '' : ` <button type="button" data-buy-refilter="${escapeHTML(line.seller.name)}">${t('buy.refilter')}</button>`}</span>`;
+}
+
 function purchaseLineHTML(line) {
   const name = escapeHTML(line.seller.name);
   const detail = line.listings.length
@@ -44,10 +54,10 @@ function purchaseLineHTML(line) {
     : t('buy.nothingNew');
   return `<li class="buy-line${line.listings.length ? '' : ' is-empty'}">
       <div class="buy-line__who"><button type="button" class="buy-line__name" data-buy-see="${name}">${name}</button>
-        <span>${detail}</span>${line.listings.length && line.shippingUSD >= 0.005 ? shippingNoteHTML(line.seller, line.listings) : ''}${cartOrderLineHTML(line.seller, line.listings)}</div>
+        <span>${detail}</span>${line.listings.length && line.shippingUSD >= 0.005 ? shippingNoteHTML(line.seller, line.listings) : ''}${cartOrderLineHTML(line.seller, line.listings)}${purchaseFilterNoteHTML(line)}</div>
       <strong>${formatPrice(line.totalUSD, 'USD')}</strong>
+      ${cartButtonHTML(line.listings, line.seller.name, 'icon')}
       <button type="button" class="buy-line__out" data-buy-out="${name}" aria-label="${escapeHTML(t('buy.remove', { seller: line.seller.name }))}"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
-      ${cartButtonHTML(line.listings, line.seller.name)}
     </li>`;
 }
 
@@ -60,15 +70,28 @@ function purchaseBudgetHTML(totalUSD, estimated) {
   return `<span class="buy-total__left${left < 0 ? ' is-over' : ''}">${approx}${t(left < 0 ? 'buy.over' : 'buy.left', { amount: formatPrice(Math.abs(left), 'USD') })}</span>`;
 }
 
+// El botón principal: todos los discos que faltan, de todas las tiendas elegidas.
+function purchaseAllHTML(lines) {
+  const pending = lines.reduce((n, l) => n + cartReleasesState(l.listings, DiscogsCart.releasesOf(l.listings)).pending.length, 0);
+  return `<button type="button" class="buy-all" data-buy-all${pending ? '' : ' disabled'}>${pending ? t('buy.all', { n: pending }) : t('cart.inCart')}</button>`;
+}
+
+function purchaseSellers() {
+  const shown = new Set((state.visibleSellers || []).map(s => s.name));
+  return [...purchasePicked].map(([name, picked]) => {
+    const s = (state.groupedSellers || []).find(x => x.name === name);
+    if (!s) return null;
+    const hidden = !shown.has(name);
+    const picks = PurchasePicks.resolve(picked, s, hidden ? [] : (s.displayListings || s.listings));
+    return { ...s, picks: { ...picks, hidden }, listings: picks.listings.filter(l => !isRecordExcluded(s, l)) };
+  }).filter(s => s && s.picks.listings.length);
+}
+
 function updatePurchasePanel() {
   const root = document.getElementById('purchase-panel');
   const bar = document.getElementById('purchase-bar');
   if (!root) return;
-  const visible = new Map((state.visibleSellers || []).map(s => [s.name, s]));
-  const sellers = [...purchasePicked].filter(n => visible.has(n)).map(n => {
-    const s = visible.get(n);
-    return s.displayListings ? { ...s, listings: s.displayListings } : s;
-  });
+  const sellers = purchaseSellers();
   if (!sellers.length) {
     root.innerHTML = `<h2 class="buy-title">${t('buy.title')}</h2><p class="buy-hint">${t('buy.hint')}</p>`;
     if (bar) bar.hidden = true;
@@ -88,7 +111,8 @@ function updatePurchasePanel() {
     <div class="buy-total">
       <div>${purchaseBudgetHTML(buy.totalUSD, estimated)}<strong>${total}</strong></div>
       <span>${t('shop.perRecord', { amount: formatPrice(buy.totalUSD / Math.max(all.length, 1), 'USD') })}</span>
-    </div>`;
+    </div>
+    ${purchaseAllHTML(buy.lines)}`;
   MotionPolish.rollNumber(root.querySelector('.buy-total strong'), purchaseTotalShown);
   purchaseTotalShown = total;
   if (bar) {
@@ -98,8 +122,31 @@ function updatePurchasePanel() {
   requestSellerShippingPolicies(sellers.map(s => s.name));
 }
 
+// Guarda (o vuelve a guardar) los discos de la tienda que se ven ahora.
+function rememberShopPicks(name) {
+  const seller = (state.visibleSellers || []).find(s => s.name === name);
+  if (seller) purchasePicked.set(name, PurchasePicks.remember(seller.displayListings || seller.listings));
+}
+
+// "Llevar todo al carrito": tienda por tienda; si falta la sesión de Discogs, no sigue con las demás.
+async function addPurchaseToCart() {
+  const names = purchaseSellers().map(s => s.name);
+  const button = (name) => document.querySelector(`#purchase-panel .buy-line [data-action="add-to-cart"][data-seller="${CSS.escape(name)}"]:not(:disabled)`);
+  const todo = names.filter(button);
+  let added = 0, failed = 0;
+  for (const [i, name] of todo.entries()) {
+    const btn = button(name);
+    if (!btn) continue;
+    const result = await addSellerToCart(btn, { more: i < todo.length - 1 });
+    if (!result || result.status === 'login') return;
+    added += result.added;
+    failed += result.failed;
+  }
+  if (todo.length > 1) showToast(t(failed ? 'buy.allPartial' : 'buy.allDone', { n: added, failed }), failed ? 'warning' : 'success', 7000);
+}
+
 function togglePurchaseShop(name) {
-  if (purchasePicked.has(name)) purchasePicked.delete(name); else purchasePicked.add(name);
+  if (purchasePicked.has(name)) purchasePicked.delete(name); else rememberShopPicks(name);
   document.querySelectorAll('[data-pick-shop]').forEach(btn => {
     if (btn.dataset.pickShop !== name) return;
     const slot = btn.parentElement;
@@ -109,6 +156,12 @@ function togglePurchaseShop(name) {
   const card = document.getElementById('seller-card-' + name);
   if (card) card.classList.toggle('is-picked', purchasePicked.has(name));
   updatePurchasePanel();
+}
+
+// En pantallas angostas la columna de la compra va plegada: así el listado queda arriba.
+function setPurchaseOpen(open) {
+  document.querySelector('.buy-col').classList.toggle('is-open', open);
+  document.getElementById('buy-toggle').setAttribute('aria-expanded', String(open));
 }
 
 document.addEventListener('click', (e) => {
@@ -130,8 +183,16 @@ document.addEventListener('click', (e) => {
   }
   const see = e.target.closest('[data-buy-see]');
   if (see) { scrollToSellerCard(see.dataset.buySee); return; }
-  if (e.target.closest('[data-buy-clear]')) { [...purchasePicked].forEach(togglePurchaseShop); return; }
-  if (e.target.closest('#purchase-bar')) document.getElementById('purchase-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (e.target.closest('[data-buy-clear]')) { [...purchasePicked.keys()].forEach(togglePurchaseShop); return; }
+  if (e.target.closest('[data-buy-all]')) { addPurchaseToCart(); return; }
+  const refilter = e.target.closest('[data-buy-refilter]');
+  if (refilter) { rememberShopPicks(refilter.dataset.buyRefilter); updatePurchasePanel(); return; }
+  if (e.target.closest('#buy-toggle')) { setPurchaseOpen(!document.querySelector('.buy-col').classList.contains('is-open')); return; }
+  if (e.target.closest('#purchase-bar')) {
+    if (currentAppView !== 'results-sellers') navigateToView('results-sellers');
+    setPurchaseOpen(true);
+    document.querySelector('.buy-col').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 });
 
 // La barra con el total es para cuando "Tu compra" no se ve: con el panel en pantalla repetiría lo mismo.

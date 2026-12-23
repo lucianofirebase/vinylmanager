@@ -7,9 +7,16 @@ function updateForwardAndBackButtons() {
   const hasWants = state.wants && state.wants.length > 0;
   const hasResults = state.groupedSellers && state.groupedSellers.length > 0;
   
-  // Forward to results button in wantlist manager
-  const btnForwardToResults = document.getElementById('btn-forward-to-results');
-  if (btnForwardToResults) btnForwardToResults.style.display = hasResults ? 'inline-flex' : 'none';
+  // La hoja de estilos usa la vista (qué filtros se aplican en cada pestaña) y si ya hay resultados (con resultados, lo
+  // principal es comprar, no volver a analizar).
+  document.body.dataset.view = currentAppView;
+  document.body.classList.toggle('has-results', Boolean(hasResults));
+
+  // La lista de deseos es una pestaña más: con resultados, las otras siguen a la vista.
+  if (currentAppView === 'wantlist') {
+    ['header-nav-row', 'tab-navigation'].forEach(id => { document.getElementById(id).style.display = hasResults ? 'flex' : 'none'; });
+    document.querySelectorAll('#tab-navigation > button').forEach(b => b.classList.toggle('active', b.id === 'btn-back-to-wants'));
+  }
 
   // Resume buttons in wizard
   const resume1 = document.getElementById('wizard-resume-wants-btn-1');
@@ -97,8 +104,6 @@ function navigateToView(viewName, pushHistory = true) {
     if (resultsViewWrapper) resultsViewWrapper.style.display = 'none';
     if (noResultsState) noResultsState.style.display = 'none';
     if (smartPurchaseCard) smartPurchaseCard.style.display = 'none';
-    if (tabNavigation) tabNavigation.style.display = 'none';
-    if (headerNavRow) headerNavRow.style.display = 'none';
     if (statsView) statsView.style.display = 'none';
     if (localView) localView.style.display = 'none';
     if (filterToolbar) filterToolbar.style.display = 'none';
@@ -454,54 +459,6 @@ function onLocationChange() {
   }
 }
 
-function checkHardwareAcceleration() {
-  try {
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
-    if (!gl) {
-      showGPUWarningBanner();
-      return;
-    }
-
-    const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
-    if (debugInfo) {
-      const renderer = gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) || '';
-      if (/swiftshader|software|llvmpipe|basic render|microsoft basic/i.test(renderer)) {
-        showGPUWarningBanner();
-      }
-    }
-  } catch (e) {
-    console.warn('GPU Hardware acceleration check skipped:', e);
-  }
-}
-
-function showGPUWarningBanner() {
-  if (localStorage.getItem('dismissed_gpu_warning') === 'true') return;
-
-  const banner = document.createElement('div');
-  banner.className = 'gpu-warning-banner';
-  banner.innerHTML = `
-    <span class="gpu-banner-icon material-symbols-outlined" aria-hidden="true">bolt</span>
-    <div class="gpu-banner-text">
-      <strong>${t('gpu.title')}</strong>
-      <p>${t('gpu.body')}</p>
-    </div>
-    <button class="gpu-banner-close" title="${t('gpu.close')}">✕</button>
-  `;
-
-  document.body.appendChild(banner);
-  requestAnimationFrame(() => banner.classList.add('show'));
-
-  const closeBtn = banner.querySelector('.gpu-banner-close');
-  if (closeBtn) {
-    closeBtn.addEventListener('click', () => {
-      banner.classList.remove('show');
-      localStorage.setItem('dismissed_gpu_warning', 'true');
-      setTimeout(() => banner.remove(), 400);
-    });
-  }
-}
-
 // ===============================================
 // TAB SWITCHING FUNCTION
 // ===============================================
@@ -759,7 +716,6 @@ async function initApp() {
   });
   
   // Check GPU Hardware Acceleration
-  checkHardwareAcceleration();
   
   // Lock filters initially until results exist
   toggleFiltersState(false);

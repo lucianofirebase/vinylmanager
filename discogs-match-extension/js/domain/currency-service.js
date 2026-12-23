@@ -233,38 +233,6 @@ class CurrencyService {
     this.autoRates = {};
   }
 
-  getCountryFlag(country) {
-    if (!country) return '🌐';
-    const c = country.toLowerCase();
-    if (c.includes('other') || c.includes('otro') || c.includes('internacional') || c.includes('international') || c.includes('world')) return '🌐';
-    if (c.includes('germany') || c.includes('alemania') || c.includes('deutschland')) return '🇩🇪';
-    if (c.includes('united kingdom') || c.includes('reino unido') || c.includes('uk') || c.includes('great britain')) return '🇬🇧';
-    if (c.includes('united states') || c.includes('estados unidos') || c.includes('usa') || c.includes('ee.uu')) return '🇺🇸';
-    if (c.includes('spain') || c.includes('españa')) return '🇪🇸';
-    if (c.includes('france') || c.includes('francia')) return '🇫🇷';
-    if (c.includes('italy') || c.includes('italia')) return '🇮🇹';
-    if (c.includes('netherlands') || c.includes('países bajos') || c.includes('holanda') || c.includes('amsterdam') || c.includes('rotterdam')) return '🇳🇱';
-    if (c.includes('japan') || c.includes('japón') || c.includes('japon') || c.includes('tokyo')) return '🇯🇵';
-    if (c.includes('uruguay') || c.includes('montevideo')) return '🇺🇾';
-    if (c.includes('argentina') || c.includes('buenos aires')) return '🇦🇷';
-    if (c.includes('brazil') || c.includes('brasil')) return '🇧🇷';
-    if (c.includes('chile') || c.includes('santiago')) return '🇨🇱';
-    if (c.includes('colombia') || c.includes('bogota') || c.includes('bogotá')) return '🇨🇴';
-    if (c.includes('mexico') || c.includes('méxico')) return '🇲🇽';
-    if (c.includes('hungary') || c.includes('hungría')) return '🇭🇺';
-    if (c.includes('austria')) return '🇦🇹';
-    if (c.includes('switzerland') || c.includes('suiza') || c.includes('schweiz')) return '🇨🇭';
-    if (c.includes('canada') || c.includes('canadá')) return '🇨🇦';
-    if (c.includes('australia')) return '🇦🇺';
-    if (c.includes('belgium') || c.includes('bélgica')) return '🇧🇪';
-    if (c.includes('sweden') || c.includes('suecia') || c.includes('sverige')) return '🇸🇪';
-    if (c.includes('norway') || c.includes('noruega') || c.includes('norge')) return '🇳🇴';
-    if (c.includes('denmark') || c.includes('dinamarca') || c.includes('danmark')) return '🇩🇰';
-    if (c.includes('new zealand') || c.includes('nueva zelanda')) return '🇳🇿';
-    if (c.includes('poland') || c.includes('polonia')) return '🇵🇱';
-    return '📍';
-  }
-
   getCurrencyForCountry(countryName) {
     if (!countryName) return 'USD';
     const config = this.countryConfig[countryName];
@@ -408,7 +376,6 @@ const currencyService = new CurrencyService();
 CurrencyService.getCurrencyRate = (curr) => (CURRENCY_MAP[curr]?.rate || 1.0);
 CurrencyService.formatPrice = (amount, from, target) => currencyService.formatPrice(amount, from, target);
 CurrencyService.convertPrice = (amount, from, target) => currencyService.convert(amount, from, target);
-CurrencyService.getCountryFlag = (country) => currencyService.getCountryFlag(country);
 CurrencyService.detectCurrencyInContext = (text, fallback) => {
   if (!text) return fallback || 'USD';
   const upper = text.toUpperCase();

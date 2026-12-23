@@ -370,7 +370,7 @@ async function verifyDisplayedSellersAsp(displayedSellers) {
           seller.aspBannerThreshold = thresh;
           seller.freeShippingThreshold = thresh;
           
-          const activeListings = seller.displayListings || seller.listings || [];
+          const activeListings = FilterEngine.buyable(seller);
           const activeSubtotal = activeListings.reduce((sum, item) => sum + (item.priceVal || 0), 0);
           seller.estimatedShipping = calculateSellerShipping(seller, activeListings);
           seller.totalPrice = activeSubtotal + seller.estimatedShipping;
@@ -393,7 +393,7 @@ async function verifyDisplayedSellersAsp(displayedSellers) {
             seller.aspBannerThreshold = null;
             seller.freeShippingThreshold = null;
             seller.hasFreeShippingUnlocked = false;
-            const activeListings = seller.displayListings || seller.listings || [];
+            const activeListings = FilterEngine.buyable(seller);
             const activeSubtotal = activeListings.reduce((sum, item) => sum + (item.priceVal || 0), 0);
             seller.estimatedShipping = calculateSellerShipping(seller, activeListings);
             seller.totalPrice = activeSubtotal + seller.estimatedShipping;

@@ -36,7 +36,8 @@ function closeAllModals() {
 // EXPORT FOR GOOGLE SHEETS / EXCEL FUNCTIONS
 // ==========================================
 
-function openExportSheetsModal() {
+// scope 'offers': desde el listado de tiendas, viene marcado exportar las ofertas.
+function openExportSheetsModal(scope) {
   const exportSheetsModal = document.getElementById('export-sheets-modal');
   if (!exportSheetsModal) return;
   
@@ -63,6 +64,9 @@ function openExportSheetsModal() {
       exportScopeOffersLabel.style.opacity = '0.5';
     }
   }
+  
+  const wanted = scope === 'offers' && offersCount > 0 ? 'offers' : 'all';
+  document.querySelectorAll('input[name="export-scope"]').forEach(r => { r.checked = r.value === wanted; });
   
   const toastMsg = document.getElementById('export-toast-msg');
   if (toastMsg) toastMsg.style.display = 'none';
@@ -457,7 +461,7 @@ function handleDownloadCsvAction() {
   const scope = scopeRadio ? scopeRadio.value : 'all';
   
   const usernameStr = state.username ? state.username : 'discogs';
-  const dateStr = new Date().toISOString().slice(0, 10);
+  const dateStr = new Date().toLocaleDateString('sv-SE'); // AAAA-MM-DD con la fecha de acá, no la de Greenwich
   
   if (scope === 'offers' && state.allListings && state.allListings.length > 0) {
     const csvData = generateOffersCSV(state.allListings);
@@ -715,7 +719,7 @@ async function openQuickInspector(sellerName, releaseId, listingId = null) {
   const ratingCount = seller?.ratingCount || listing?.ratingCount || 0;
 
   if (sellerNameEl) sellerNameEl.textContent = sName;
-  if (sellerMetaEl) sellerMetaEl.textContent = t('inspector.sellerMeta', { from: shipsFrom, rating, votes: I18n.formatNumber(ratingCount) });
+  if (sellerMetaEl) sellerMetaEl.textContent = t('inspector.sellerMeta', { from: I18n.countryName(shipsFrom), rating, votes: I18n.formatNumber(ratingCount) });
   if (itemPriceEl && listing) {
     itemPriceEl.textContent = formatPrice(listing.priceVal, listing.currency);
   }

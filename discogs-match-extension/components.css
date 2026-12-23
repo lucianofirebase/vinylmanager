@@ -106,6 +106,7 @@ input[type="checkbox"] { border-radius: 4px; }
 }
 #mobile-load-wants-btn { background: var(--top-raise); color: var(--top-ink); }
 #mobile-start-scan-btn { background: var(--sun); color: var(--sun-ink); }
+.has-results #mobile-start-scan-btn { background: var(--top-raise); color: var(--top-ink); }
 #mobile-bar-spacer { display: block; height: calc(64px + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 1024px) { #mobile-action-bar, #mobile-bar-spacer { display: none !important; } }
 @media (max-width: 640px) {

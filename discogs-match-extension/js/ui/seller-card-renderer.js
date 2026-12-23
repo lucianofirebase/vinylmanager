@@ -57,11 +57,14 @@ function createSellerCard(seller, idx, ctx) {
     }
   }
 
-  const activeSubtotal = activeListings.reduce((sum, item) => sum + (item.priceVal || 0), 0);
-  const activeShipping = calculateSellerShipping(seller, activeListings);
+  // Las filas muestran todo lo que pasa los filtros; las cuentas, solo los discos marcados (record-choice.js).
+  FilterEngine.priceSeller(seller, sellerPricing());
+  const buyListings = FilterEngine.buyable(seller);
+  const activeSubtotal = buyListings.reduce((sum, item) => sum + (item.priceVal || 0), 0);
+  const activeShipping = buyListings.length ? calculateSellerShipping(seller, buyListings) : 0;
   const activeTotalPrice = activeSubtotal + activeShipping;
-  const bundleItemShipping = activeShipping / Math.max(activeListings.length, 1);
-  const matchPct = ((activeListings.length / Math.max(state.wants.length, 1)) * 100).toFixed(1);
+  const bundleItemShipping = sellerBundleShipping(seller);
+  const matchPct = ((buyListings.length / Math.max(state.wants.length, 1)) * 100).toFixed(1);
   const buyerCountryVal = resolveBuyerCountry();
   const isManuallyExpanded = Boolean(state.expandedSellers && state.expandedSellers.has(seller.name));
   const isAutoExpanded = Boolean(searchQuery) || isManuallyExpanded;
@@ -125,7 +128,7 @@ function createSellerCard(seller, idx, ctx) {
       <div class="shop-who seller-card-identity">
         <h3 class="shop-name truncate">${sellerNameDisplay}</h3>
         <p class="shop-meta">
-          <span data-tooltip="${t('card.originTip')}" data-tooltip-pos="top">${getCountryFlag(seller.shipsFrom)} ${escapeHTML(seller.shipsFrom)}</span>
+          <span data-tooltip="${t('card.originTip')}" data-tooltip-pos="top">${escapeHTML(I18n.countryName(seller.shipsFrom))}</span>
           <span data-tooltip="${t('card.ratingTip')}" data-tooltip-pos="top">${seller.ratingCount > 0 ? t('shop.ratings', { n: seller.ratingCount, pct: seller.rating }) : seller.rating + '%'}</span>
         </p>
         <div class="shop-tags">
@@ -139,17 +142,17 @@ function createSellerCard(seller, idx, ctx) {
       </div>
       <div class="shop-cost" data-tooltip="${t('card.totalTip')}" data-tooltip-pos="top">
         <strong>${formatPrice(activeTotalPrice, seller.currency)}</strong>
-        <span>${t('shop.perRecord', { amount: formatPrice(activeTotalPrice / Math.max(activeListings.length, 1), seller.currency) })}</span>
+        <span>${t('shop.perRecord', { amount: formatPrice(activeTotalPrice / Math.max(buyListings.length, 1), seller.currency) })}</span>
       </div>
-      <div class="shop-have" data-tooltip="${t('card.matchesTip', { pct: matchPct })}" data-tooltip-pos="top">${wantsBarHTML(activeListings)}</div>
+      <div class="shop-have" data-tooltip="${t('card.matchesTip', { pct: matchPct })}" data-tooltip-pos="top">${wantsBarHTML(buyListings, { best: mostRecordsInAShop() })}</div>
       <div class="metrics-pod shop-split">
         <span data-tooltip="${t('card.subtotalTip')}" data-tooltip-pos="top">${t('shop.records', { amount: `<b>${formatPrice(activeSubtotal, seller.currency)}</b>` })}</span>
         <span data-tooltip="${isThresholdUnlocked ? t('card.shipUnlockedTip') : (hasThreshold ? t('card.shipThresholdTip', { remaining: formatPrice(remainingForFree, seller.currency) }) : t('card.shipEstTip', { country: escapeHTML(shippingCountryLabel(buyerCountryVal)) }))}" data-tooltip-pos="top">${t('shop.shippingTo', { country: escapeHTML(shippingCountryLabel(buyerCountryVal)) })} <b>${activeShipping === 0 ? t('card.free') : formatPrice(activeShipping, seller.currency)}</b></span>
-        ${activeShipping === 0 ? '' : `${sellerShippingWarning}${shippingNoteHTML(seller, activeListings)}${cartOrderLineHTML(seller, activeListings)}`}
+        ${activeShipping === 0 ? '' : `${sellerShippingWarning}${shippingNoteHTML(seller, buyListings)}${cartOrderLineHTML(seller, buyListings)}`}${excludedCountHTML(activeListings.length - buyListings.length)}
       </div>
       <div class="shop-acts">
         ${pickButtonHTML(seller.name)}
-        ${cartButtonHTML(activeListings, seller.name, 'icon')}
+        ${cartButtonHTML(buyListings, seller.name, 'icon')}
         <a class="shop-act" href="https://www.discogs.com/seller/${encodeURIComponent(seller.name)}/mywants" target="_blank" rel="noreferrer" aria-label="${t('smart.openShopAria', { seller: escapeHTML(seller.name) })}"
           data-tooltip="${t('card.discogsTip')}" data-tooltip-pos="top"><span class="material-symbols-outlined pointer-events-none">open_in_new</span></a>
         <button type="button" class="btn-rescan-seller shop-act" data-seller-name="${escapeHTML(seller.name)}" aria-label="${t('card.rescanAria')}"

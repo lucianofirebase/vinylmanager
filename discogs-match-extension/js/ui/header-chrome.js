@@ -90,7 +90,6 @@
       chip.classList.toggle('is-set', !isDefault(select));
       fitSelect(select);
     });
-    document.querySelectorAll('[data-fit-select] select').forEach(fitSelect);
     const reset = document.getElementById('btn-reset-filters');
     if (reset) reset.hidden = resettable().every(isDefault);
   }

@@ -12,9 +12,11 @@ function bindMobileMenuAndTabs() {
   const tabBtnSellers = document.getElementById('tab-btn-sellers');
   const tabBtnLocal = document.getElementById('tab-btn-local');
   const tabBtnStats = document.getElementById('tab-btn-stats');
-  if (tabBtnSellers) tabBtnSellers.addEventListener('click', () => switchTab('sellers', true));
-  if (tabBtnLocal) tabBtnLocal.addEventListener('click', () => switchTab('local', true));
-  if (tabBtnStats) tabBtnStats.addEventListener('click', () => switchTab('stats', true));
+  // Desde la lista de deseos hay que cambiar de pantalla; entre pestañas de resultados, solo de pestaña.
+  const openTab = tab => (currentAppView === 'wantlist' ? navigateToView(`results-${tab}`) : switchTab(tab, true));
+  if (tabBtnSellers) tabBtnSellers.addEventListener('click', () => openTab('sellers'));
+  if (tabBtnLocal) tabBtnLocal.addEventListener('click', () => openTab('local'));
+  if (tabBtnStats) tabBtnStats.addEventListener('click', () => openTab('stats'));
 }
 
 // Menú de la cuenta de usuario.
@@ -91,14 +93,12 @@ function bindBackNavigation() {
   const btnBackToWants = document.getElementById('btn-back-to-wants');
   const btnBackToWantsFromNoResults = document.getElementById('btn-back-to-wants-from-no-results');
   const btnBackToWizard = document.getElementById('btn-back-to-wizard');
-  const btnForwardToResults = document.getElementById('btn-forward-to-results');
   const wizardResumeWantsBtn1 = document.getElementById('wizard-resume-wants-btn-1');
 
   if (navBackBtn) navBackBtn.addEventListener('click', () => handleHierarchicalBack());
   if (btnBackToWants) btnBackToWants.addEventListener('click', () => navigateToView('wantlist'));
   if (btnBackToWantsFromNoResults) btnBackToWantsFromNoResults.addEventListener('click', () => navigateToView('wantlist'));
   if (btnBackToWizard) btnBackToWizard.addEventListener('click', () => navigateToView('wizard-1'));
-  if (btnForwardToResults) btnForwardToResults.addEventListener('click', () => navigateToView('results-sellers'));
   if (wizardResumeWantsBtn1) wizardResumeWantsBtn1.addEventListener('click', () => navigateToView('wantlist'));
 }
 
