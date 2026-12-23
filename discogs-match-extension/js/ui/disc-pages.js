@@ -1,9 +1,22 @@
 /**
  * Listas de discos de Estadísticas de a páginas (js/ui/disc-pages.js): favoritos, una sola copia en venta y precio
  * frente a ventas recientes. discPagesHTML(key, items, row) dibuja la lista con "Anterior" y "Siguiente"; cada lista
- * recuerda su página al redibujar (key). Estilos: stats.css.
+ * recuerda su página al redibujar (key). También abre el detalle de un disco desde Estadísticas. Estilos: stats.css.
  */
 const DISC_PAGE_SIZE = 10;
+// Atributos del botón que abre el detalle del disco: con la copia de la lista o, si nadie lo vende, sin copia.
+function discInspectAttrs(releaseId, listing) {
+  const l = listing || {};
+  return `data-inspect-release="${escapeHTML(String(releaseId))}" data-inspect-seller="${escapeHTML(l.sellerName || '')}" data-inspect-listing="${escapeHTML(String(l.listingId || ''))}"`;
+}
+
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-inspect-release]');
+  if (!btn) return;
+  const { inspectSeller, inspectRelease, inspectListing } = btn.dataset;
+  openQuickInspector(inspectSeller || null, inspectRelease, inspectListing || null);
+});
+
 const discPages = new Map(); // key → { items, row, page }
 
 function discPagesBody(list) {

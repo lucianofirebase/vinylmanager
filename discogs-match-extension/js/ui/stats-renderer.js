@@ -159,7 +159,7 @@ function calculateAndRenderStats() {
               ${(!w || !w.image) ? `<span class="flex items-center justify-center h-full text-muted-graphite"><span class="material-symbols-outlined text-lg">album</span></span>` : ''}
             </div>
             <div class="not-for-sale-text text-left min-w-0 flex-1">
-              <span class="not-for-sale-title font-sans font-extrabold text-xs uppercase tracking-tight text-pitch-black block truncate" title="${escapeHTML(w ? w.title : '')}">${escapeHTML(w ? w.title : t('common.unknown'))}</span>
+              <button type="button" ${discInspectAttrs(w ? w.id : '')} class="st-open not-for-sale-title font-sans font-extrabold text-xs uppercase tracking-tight text-pitch-black block truncate" title="${escapeHTML(w ? w.title : '')}">${escapeHTML(w ? w.title : t('common.unknown'))}</button>
               <span class="not-for-sale-artist text-[10px] text-muted-graphite uppercase tracking-wider block truncate mt-0.5" title="${escapeHTML(w ? w.artist : '')}">${escapeHTML(w ? w.artist : t('common.unknown'))}</span>
               ${badgeHtml}
               <div class="stock-check-slot mt-1"></div>
@@ -473,7 +473,7 @@ function calculateAndRenderStats() {
           <div class="stats-album-layout flex items-center justify-between py-2 border-b border-hairline-light font-mono hover:bg-ivory-warm/70 px-1.5 transition-colors">
             <div class="stats-album-cover w-11 h-11 border border-hairline-dark bg-bone shrink-0 shadow-2xs" style="background-image: url('${(w && w.image) ? w.image : ''}'); background-size: cover; background-position: center;"></div>
             <div class="stats-album-info ml-3 flex-1 min-w-0 text-left">
-              <span class="font-sans font-bold text-xs uppercase tracking-tight text-pitch-black block truncate" title="${escapeHTML(w ? w.title : '')}">${globalRank}. ${escapeHTML(w ? w.title : t('common.unknown'))}</span>
+              <button type="button" ${discInspectAttrs(l.releaseId, l)} class="st-open font-sans font-bold text-xs uppercase tracking-tight text-pitch-black block truncate" title="${escapeHTML(w ? w.title : '')}">${globalRank}. ${escapeHTML(w ? w.title : t('common.unknown'))}</button>
               <span class="text-[10px] text-muted-graphite uppercase tracking-wider block truncate mt-0.5" title="${escapeHTML(w ? w.artist : '')}">${escapeHTML(w ? w.artist : t('common.unknown'))}</span>
               <div class="flex items-center justify-between mt-1 flex-wrap gap-2">
                 <span class="font-mono font-bold text-xs text-emerald-700">${formatPrice(l.priceVal, l.currency)}</span>

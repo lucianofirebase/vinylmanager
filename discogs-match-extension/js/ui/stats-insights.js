@@ -94,7 +94,7 @@ function renderStatsInsights({ stats, classification, buyerCountryVal, minGrade 
   const lists = [];
   const discRow = (r) => `
     <li class="st-disc">
-      <span class="st-disc__text"><b class="st-disc__title" title="${esc(r.want && r.want.title)}">${esc(r.want && r.want.title)}</b><span class="st-disc__artist">${esc(r.want && r.want.artist)}</span></span>
+      <button type="button" class="st-disc__text st-open" ${discInspectAttrs(r.listing.releaseId, r.listing)}><b class="st-disc__title" title="${esc(r.want && r.want.title)}">${esc(r.want && r.want.title)}</b><span class="st-disc__artist">${esc(r.want && r.want.artist)}</span></button>
       <a class="st-disc__price st-num" href="${esc(offerUrl(r.listing))}" target="_blank" title="${t('stats.cheapestCopy')}">${money(r.priceUSD)} ↗</a>
     </li>`;
 

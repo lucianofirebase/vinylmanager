@@ -44,6 +44,24 @@ describe('listas de Estadísticas de a páginas', () => {
     });
   }
 
+  test('tocar un disco abre su detalle con esa copia, y sin copia si nadie lo vende; el precio sigue yendo a Discogs', async () => {
+    const r = await ctx.page.evaluate(() => {
+      state.wants.push({ id: 900, title: 'Agotado', artist: 'Z', totalWorldListings: 0 });
+      calculateAndRenderStats();
+      const calls = [], real = openQuickInspector;
+      openQuickInspector = (...args) => { calls.push(args); };
+      const row = document.querySelector('[data-disc-pages="single"] .st-disc');
+      row.querySelector('.st-disc__title').click();
+      const id = row.querySelector('button').dataset.inspectRelease;
+      document.querySelector('#cheapest-list-container .st-open').click();
+      document.querySelector('.not-for-sale-row[data-release-id="900"] .st-open').click();
+      openQuickInspector = real;
+      return { calls, id, link: row.querySelector('a').href };
+    });
+    assert.deepStrictEqual(r.calls, [['x', r.id, r.id], ['x', '1', '1'], [null, '900', null]]);
+    assert.match(r.link, /sell\/item\//);
+  });
+
   test('al redibujar sigue en su página; con menos discos no queda en una vacía, y con pocos no hay botones', async () => {
     const r = await ctx.page.evaluate(() => {
       const count = () => document.querySelectorAll('[data-disc-pages="single"] .st-disc').length;

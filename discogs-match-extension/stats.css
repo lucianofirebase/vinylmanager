@@ -106,6 +106,15 @@
 .st-bar__fill { display: block; height: 100%; }
 .st-bar__value { font-size: 13px; font-weight: 700; text-align: right; color: var(--pitch-black); }
 
+/* El título abre el detalle del disco (js/ui/disc-pages.js) */
+.st-open { max-width: 100%; text-align: left; cursor: pointer; }
+.st-open:not(.st-disc__text), .st-open .st-disc__title { text-decoration: underline; text-decoration-color: var(--hairline-dark); text-underline-offset: 3px; }
+.st-open:hover, .st-open:hover .st-disc__title { text-decoration-color: currentColor; }
+.st-disc__text.st-open { flex: 1; min-height: 44px; justify-content: center; align-items: flex-start; }
+.st-open > * { max-width: 100%; }
+/* Ancho y alto de más: el recorte del título largo no se come la última letra ni el subrayado. */
+.st-open:not(.st-disc__text) { width: 100%; padding-bottom: 4px; margin-bottom: -4px; }
+
 /* Páginas de las listas de discos (js/ui/disc-pages.js) */
 .st-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--hairline-light); font-size: 13px; color: var(--muted-graphite); }
 .st-pages button { min-height: 44px; padding: 0 14px; border-radius: var(--r); font-size: 14px; font-weight: 700; background: var(--surface-low); color: var(--pitch-black); cursor: pointer; }
