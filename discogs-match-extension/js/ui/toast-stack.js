@@ -2,12 +2,31 @@
  * Vinyl Stock Manager • Pila de avisos (js/ui/toast-stack.js)
  * Con 3 avisos o más a la vez, los viejos se juntan detrás del último; al pasar el mouse (o tocar) se despliegan.
  * Nunca se tapa una advertencia ni un error: si hay alguno detrás, se ven todos.
+ * ToastStack.countdown(toast, ms, onEnd) le pone la mecha (js/ui/fuse.js) con lo que le queda; mientras los leés (mouse o
+ *   foco encima) se frena la de todos.
  * ToastStack.layout(container) ubica los avisos; lo llama showToast (js/renderers.js) al agregar y al sacar uno.
  */
 (function (global) {
   'use strict';
 
   const GAP = 8, PEEK = 9, MIN_PILE = 3;
+
+  const fuses = new WeakMap(); // aviso → su mecha
+
+  function hold(container) {
+    const reading = container.matches(':is(:hover, :focus-within)');
+    container.querySelectorAll('.toast-item').forEach(el => { const fuse = fuses.get(el); if (fuse) fuse.hold(reading); });
+  }
+
+  function countdown(toast, ms, onEnd) {
+    const container = toast.parentElement;
+    if (!container.dataset.fuses) {
+      container.dataset.fuses = '1';
+      ['pointerenter', 'pointerleave', 'focusin', 'focusout'].forEach(type => container.addEventListener(type, () => setTimeout(hold, 0, container)));
+    }
+    fuses.set(toast, global.Fuse.burn(toast, ms, onEnd));
+    hold(container);
+  }
 
   function layout(container) {
     if (!container.dataset.stack) {
@@ -30,5 +49,5 @@
     });
   }
 
-  global.ToastStack = { layout };
+  global.ToastStack = { layout, countdown };
 })(window);

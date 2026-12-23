@@ -613,6 +613,7 @@ I18n.add('es', {
   "settings.savedShort": "Guardado",
   "settings.cacheFreed": "Caché liberado: {n} elementos eliminados",
   "settings.reset": "Ajustes restablecidos a sus valores predeterminados",
+  "settings.undone": "Tus ajustes volvieron a como estaban",
   "export.empty": "No hay discos en esta selección para exportar.",
   "export.copyFailed": "No se pudo copiar automáticamente. Podés usar la opción de Descargar CSV.",
   "scan.noWants": "Tu lista de deseos no tiene vinilos cargados. Sincronizá tu lista en el Paso 03 antes de escanear.",

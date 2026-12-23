@@ -217,6 +217,14 @@ select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
 }
 .toast-item__action { flex: none; margin: -8px -8px -8px auto; min-height: 36px; padding: 0 10px; border-radius: var(--r); font-weight: 700; color: var(--prada-red); cursor: pointer; }
 .toast-item__action:hover { background: var(--prada-red-bg); }
+/* Mecha (js/ui/fuse.js): el tiempo que le queda al aviso o al botón "Deshacer". */
+.fuse { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: currentColor; transform-origin: 0 50%; pointer-events: none; }
+.toast-item > .fuse { left: var(--r); right: var(--r); height: 2px; background: var(--toast-mark); }
+.undo-fuse { position: relative; overflow: hidden; min-height: 36px; padding: 0 14px; border-radius: var(--r); font-size: 14px; font-weight: 700; color: var(--prada-red); background: var(--prada-red-bg); cursor: pointer; }
+.undo-fuse:hover { text-decoration: underline; text-underline-offset: 3px; }
+.undo-fuse.is-wide { flex: 1; min-height: 44px; }
+#btn-reset-default-settings[hidden] { display: none !important; } /* gana a .flex (dashboard.css) */
+@media (prefers-reduced-motion: reduce) { .fuse { visibility: hidden; } }
 .toast-item.success { --toast-mark: var(--prada-emerald); }
 .toast-item.warning { --toast-mark: var(--prada-ochre); }
 .toast-item.error { --toast-mark: var(--danger); }

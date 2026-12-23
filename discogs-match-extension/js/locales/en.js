@@ -613,6 +613,7 @@ I18n.add('en', {
   "settings.savedShort": "Saved",
   "settings.cacheFreed": "Cache cleared: {n} items deleted",
   "settings.reset": "Settings reset to their defaults",
+  "settings.undone": "Your settings are back to how they were",
   "export.empty": "There are no records in this selection to export.",
   "export.copyFailed": "Couldn't copy automatically. You can use Download CSV instead.",
   "scan.noWants": "Your Wantlist has no records loaded. Sync your list in Step 03 before scanning.",

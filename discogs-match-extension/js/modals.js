@@ -279,7 +279,20 @@ async function clearScanCacheAction() {
   if (await appConfirm(t('cache.confirm'), { confirmLabel: t('cache.confirmYes'), danger: true })) clearScanCache();
 }
 
+// Rehace los resultados con los ajustes de ahora (al restablecerlos o deshacerlo).
+function repaintAfterSettings() {
+  if (state.allListings && state.allListings.length > 0) {
+    groupListingsBySeller();
+    saveCompletedScanResults();
+  }
+  if (state.groupedSellers && state.groupedSellers.length > 0) {
+    renderResults();
+    calculateAndRenderStats();
+  }
+}
+
 function resetDefaultSettingsAction() {
+  const restore = snapshotSettings(); // js/ui/settings-undo.js
   localStorage.removeItem('use_scan_cache');
   localStorage.removeItem('remember_scan_cache_choice');
   localStorage.removeItem('filter_min_matches');
@@ -332,15 +345,8 @@ function resetDefaultSettingsAction() {
 
   setGridDensity('compact');
 
-  if (typeof state !== 'undefined' && state.allListings && state.allListings.length > 0) {
-    if (typeof groupListingsBySeller === 'function') groupListingsBySeller();
-    if (typeof saveCompletedScanResults === 'function') saveCompletedScanResults();
-  }
-  if (typeof state !== 'undefined' && state.groupedSellers && state.groupedSellers.length > 0) {
-    if (typeof renderResults === 'function') renderResults();
-    if (typeof calculateAndRenderStats === 'function') calculateAndRenderStats();
-  }
-
+  repaintAfterSettings();
+  offerSettingsUndo(restore);
   showToast(t('settings.reset'), 'info');
 }
 

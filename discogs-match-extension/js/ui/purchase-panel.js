@@ -12,6 +12,8 @@
  */
 
 const purchasePicked = new Map(); // tienda → sus discos (PurchasePicks.remember), en el orden en que se eligieron
+const PURCHASE_UNDO_MS = 10000;
+let purchaseUndo = null;          // botón "Deshacer" (Fuse) después de vaciar, mientras no vence
 let purchaseTotalShown = '';       // último total dibujado: desde ahí giran las cifras
 const WANTS_BAR_SQUARES = 40;     // hasta acá se ve disco por disco
 
@@ -98,7 +100,8 @@ function updatePurchasePanel() {
   if (!root) return;
   const sellers = purchaseSellers();
   if (!sellers.length) {
-    root.innerHTML = `<h2 class="buy-title">${t('buy.title')}</h2><p class="buy-hint">${t('buy.hint')}</p>`;
+    root.innerHTML = `<div class="buy-head"><h2 class="buy-title">${t('buy.title')}</h2></div><p class="buy-hint">${t('buy.hint')}</p>`;
+    if (purchaseUndo) root.querySelector('.buy-head').append(purchaseUndo);
     if (bar) bar.hidden = true;
     purchaseTotalShown = '';
     return;
@@ -152,6 +155,12 @@ async function addPurchaseToCart() {
 
 function togglePurchaseShop(name) {
   if (purchasePicked.has(name)) purchasePicked.delete(name); else rememberShopPicks(name);
+  if (purchaseUndo && purchasePicked.size) purchaseUndo.cancelUndo(); // ya se está armando otra compra
+  paintShopPick(name);
+  updatePurchasePanel();
+}
+
+function paintShopPick(name) {
   document.querySelectorAll('[data-pick-shop]').forEach(btn => {
     if (btn.dataset.pickShop !== name) return;
     const slot = btn.parentElement;
@@ -160,7 +169,20 @@ function togglePurchaseShop(name) {
   });
   const card = document.getElementById('seller-card-' + name);
   if (card) card.classList.toggle('is-picked', purchasePicked.has(name));
+}
+
+// "Vaciar": saca todas las tiendas y deja "Deshacer" en su lugar por unos segundos.
+function clearPurchase() {
+  const before = [...purchasePicked];
+  purchasePicked.clear();
+  if (purchaseUndo) purchaseUndo.cancelUndo();
+  purchaseUndo = Fuse.undoButton(PURCHASE_UNDO_MS, () => {
+    before.forEach(([name, picked]) => { purchasePicked.set(name, picked); paintShopPick(name); });
+    updatePurchasePanel();
+  }, () => { purchaseUndo = null; });
+  before.forEach(([name]) => paintShopPick(name));
   updatePurchasePanel();
+  if (purchaseUndo.isConnected) purchaseUndo.focus({ preventScroll: true });
 }
 
 // En pantallas angostas la columna de la compra va plegada: así el listado queda arriba.
@@ -188,7 +210,7 @@ document.addEventListener('click', (e) => {
   }
   const see = e.target.closest('[data-buy-see]');
   if (see) { scrollToSellerCard(see.dataset.buySee); return; }
-  if (e.target.closest('[data-buy-clear]')) { [...purchasePicked.keys()].forEach(togglePurchaseShop); return; }
+  if (e.target.closest('[data-buy-clear]')) { clearPurchase(); return; }
   if (e.target.closest('[data-buy-all]')) { addPurchaseToCart(); return; }
   if (e.target.closest('[data-open-cart]')) { openDiscogsCart(); return; }
   const refilter = e.target.closest('[data-buy-refilter]');

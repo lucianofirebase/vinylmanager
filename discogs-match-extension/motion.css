@@ -848,6 +848,7 @@ html[data-theme="noir"] .is-refreshing::after {
 #tooltip-layer[data-pos="bottom"] .tooltip-layer-arrow { bottom: 100%; margin-left: -4px; border-bottom-color: var(--top); }
 #tooltip-layer[data-pos="left"] .tooltip-layer-arrow { left: 100%; margin-top: -4px; border-left-color: var(--top); }
 #tooltip-layer[data-pos="right"] .tooltip-layer-arrow { right: 100%; margin-top: -4px; border-right-color: var(--top); }
+#tooltip-layer.is-warm { transition: none; }
 @media (prefers-reduced-motion: reduce) { #tooltip-layer { transition: none; } }
 
 /* ── Cierre del panel de escaneo (js/ui/scan-finish.js) ── */

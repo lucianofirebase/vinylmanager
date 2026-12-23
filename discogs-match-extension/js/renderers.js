@@ -1141,16 +1141,15 @@ function showToast(message, type = 'info', duration = 3500, action = null) {
     toast.classList.add('show');
   });
 
-  const leave = (now) => {
-    if (!now && container.matches(':is(:hover, :focus-within)')) { setTimeout(leave, 500); return; } // mientras los leés, no se van
+  const leave = () => {
     toast.classList.remove('show');
     setTimeout(() => {
       toast.remove();
       ToastStack.layout(container);
     }, 300);
   };
-  if (action) toast.querySelector('.toast-item__action').addEventListener('click', () => { leave(true); action.run(); }, { once: true });
-  setTimeout(leave, duration);
+  if (action) toast.querySelector('.toast-item__action').addEventListener('click', () => { leave(); action.run(); }, { once: true });
+  ToastStack.countdown(toast, duration, leave);
 }
 
 
