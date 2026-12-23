@@ -20,6 +20,9 @@
  *   pagarías igual comprando en una sola). "Mejores precios" ordena por este: combinar solo gana si lo que
  *   ahorrás en los discos de la otra tienda supera su envío.
  *
+ * BudgetPlanner.refill({ ...lo mismo, keep: [{ seller, releaseId }] }) → la misma compra después de descartar un disco:
+ * deja esos discos en su tienda y usa lo que sobra en otros de esas tiendas. null si lo que queda no entra.
+ *
  * Las opciones llevan cada una otra tienda principal, para que no sean casi la misma compra.
  * Si alguna compra llega al envío gratis (todas sus tiendas con envío 0) y no quedó entre las opciones, la mejor
  * de esas reemplaza a la última: el envío gratis no cuenta en "Mejores precios" (ahorro frente a ventas) y quedaba
@@ -227,14 +230,33 @@
     return out;
   }
 
-  function plan({ sellers, favorites = [], budgetUSD, priority = 'count', maxSellers = 1, shippingOf, rateOf, dealOf, limit = 3 }) {
-    if (!(budgetUSD > 0) || !Array.isArray(sellers) || !sellers.length) return [];
+  function prepare({ sellers, favorites, budgetUSD, priority, shippingOf, rateOf, dealOf }) {
     rateOf = rateOf || (() => 1);
     const favSet = new Set((favorites || []).map(String));
     const stores = sellers
       .map(seller => ({ seller, items: [...itemsOf(seller, rateOf, dealOf).values()] }))
       .filter(s => s.items.length);
-    const ctx = { budgetUSD, shippingOf, rateOf, favorites: favSet, order: orderFor(priority, favSet) };
+    return { stores, ctx: { budgetUSD, shippingOf, rateOf, favorites: favSet, order: orderFor(priority, favSet) } };
+  }
+
+  function refill({ keep, ...args }) {
+    const { stores, ctx } = prepare(args);
+    const a = newAssignment(stores, ctx);
+    keep.forEach(({ seller, releaseId }) => {
+      const item = (a.byRelease.get(String(releaseId)) || []).find(it => it.seller.name === seller);
+      if (!item || a.taken.has(item.releaseId)) return;
+      a.chosen.get(item.seller).push(item);
+      a.taken.add(item.releaseId);
+    });
+    a.chosen.forEach((items, seller) => { const cost = a.costOf(seller, items); a.storeCost.set(seller, cost); a.total += cost; });
+    if (a.total > ctx.budgetUSD + 1e-9) return null;
+    addReleases(a, ctx);
+    return summarize(a, ctx, null);
+  }
+
+  function plan({ sellers, favorites = [], budgetUSD, priority = 'count', maxSellers = 1, shippingOf, rateOf, dealOf, limit = 3 }) {
+    if (!(budgetUSD > 0) || !Array.isArray(sellers) || !sellers.length) return [];
+    const { stores, ctx } = prepare({ sellers, favorites, budgetUSD, priority, shippingOf, rateOf, dealOf });
 
     const combos = stores.map(s => [s]);
     if (maxSellers > 1) {
@@ -287,7 +309,7 @@
     return isFinite(n) && n > 0 ? n : null;
   }
 
-  const BudgetPlanner = { plan, cheapestEntryUSD, parseAmount, COMBO_POOL };
+  const BudgetPlanner = { plan, refill, cheapestEntryUSD, parseAmount, COMBO_POOL };
   global.BudgetPlanner = BudgetPlanner;
   if (typeof module !== 'undefined' && module.exports) module.exports = BudgetPlanner;
 })(typeof window !== 'undefined' ? window : globalThis);

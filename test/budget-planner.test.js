@@ -158,3 +158,14 @@ test('todas las tiendas: nunca pasa el presupuesto', () => {
   plans.forEach(p => assert.ok(p.totalUSD <= 70 + 1e-9));
   assert.ok(plans[0].count >= 4);
 });
+
+test('refill: deja lo elegido y usa lo que sobra en otro disco de la tienda', () => {
+  const S = { name: 'S', currency: 'USD', listings: [l(1, 5), l(2, 6), l(3, 9), l(4, 30)] };
+  const args = { ...base, sellers: [S], budgetUSD: 24 }; // 1 y 2: 11 + 12 de envío = 23
+  const r = BudgetPlanner.refill({ ...args, budgetUSD: 28, sellers: [{ ...S, listings: S.listings.slice(1) }], keep: [{ seller: 'S', releaseId: '2' }] });
+  assert.deepStrictEqual(r.stores[0].listings.map(x => x.releaseId), [2, 3]);
+  assert.strictEqual(r.totalUSD, 27);
+  const none = BudgetPlanner.refill({ ...args, sellers: [{ ...S, listings: S.listings.slice(1) }], keep: [{ seller: 'S', releaseId: '2' }] });
+  assert.deepStrictEqual(none.stores[0].listings.map(x => x.releaseId), [2], 'el de 9 no entra: 27 > 24');
+  assert.strictEqual(BudgetPlanner.refill({ ...args, budgetUSD: 15, keep: [{ seller: 'S', releaseId: '2' }] }), null, 'lo elegido no entra');
+});

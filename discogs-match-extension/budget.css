@@ -102,3 +102,22 @@
 .cart-trim__after .is-over { color: var(--danger); font-weight: 600; }
 .cart-trim .cart-trim__warn { color: var(--warn-ink); font-weight: 600; }
 .cart-trim .cart-full:not(:hover, :disabled) { background: var(--pure-white); }
+
+/* Escuchar o cambiar los discos de una compra (js/ui/budget-swap-ui.js) */
+:is(.budget-swap, .budget-out) summary { padding: 12px 0; font-size: 14px; line-height: 20px; font-weight: 700; color: var(--prada-red); cursor: pointer; }
+:is(.budget-swap, .budget-out) ul { list-style: none; margin: 0; padding: 0; }
+.budget-swap li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--hairline-light); font-size: 14px; }
+.budget-swap li.is-fresh { margin: 0 -8px; padding: 8px; border-radius: var(--r); background: var(--pure-white); }
+.budget-swap .preview-btn { width: 40px; height: 40px; }
+.budget-swap__what b, .budget-swap__what span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.budget-swap__what span { font-size: 13px; color: var(--muted-graphite); }
+.budget-swap__what em { font-style: normal; font-size: 13px; font-weight: 700; color: var(--prada-emerald); }
+.budget-swap__no { grid-column: 2 / -1; justify-self: start; min-height: 36px; font-size: 13px; font-weight: 600; color: var(--muted-graphite); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.budget-swap__no:hover { color: var(--pitch-black); }
+.budget-out { margin-bottom: 12px; font-size: 14px; }
+.budget-out p { margin: 0; padding: 12px; border-radius: var(--r); background: var(--warn-tint); color: var(--pitch-black); }
+.budget-out p + p { margin-top: 8px; }
+.budget-out button { min-height: 44px; font-weight: 700; color: var(--prada-red); cursor: pointer; }
+.budget-out p button { display: block; }
+.budget-out li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.budget-out li b { font-weight: 600; }

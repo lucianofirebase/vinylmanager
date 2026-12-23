@@ -10,7 +10,7 @@
  */
 
 const BUDGET_STORAGE_KEY = 'vsm_budget';
-const BUDGET_DEFAULTS = { amount: null, currency: null, priority: 'count', stores: 1 };
+const BUDGET_DEFAULTS = { amount: null, currency: null, priority: 'count', stores: 1, discarded: [] };
 const budgetUI = { sellers: [], targetReleases: [], timer: null, plans: [] };
 // Una compra con muchas tiendas muestra primero las que más discos ponen; el resto, con "Ver las otras".
 const BUDGET_STORES_SHOWN = 5;
@@ -80,7 +80,7 @@ function budgetBarHTML(settings) {
 // taken: los discos de toda la compra (para no proponer uno que ya viene de otra tienda).
 const planReleases = (plan) => plan.stores.flatMap(s => s.listings.map(l => String(l.releaseId)));
 
-function budgetStoreHTML(store, taken) {
+function budgetStoreHTML(store, taken, plan = {}) {
   const seller = store.seller;
   const shipping = store.shippingUSD < 0.005 ? t('budget.store.freeShipping') : t('budget.store.shipping', { amount: formatPrice(store.shippingUSD, 'USD') });
   const gallery = buildSmartPurchaseGalleryHtml({ name: seller.name, listings: store.listings }, SMART_PURCHASE_GALLERY_THEMES.blue, 8);
@@ -95,6 +95,7 @@ function budgetStoreHTML(store, taken) {
           </div>
           ${freeShippingGapHTML(seller, store.listings, taken)}
           <div class="budget-store__covers">${gallery}</div>
+          ${budgetSwapListHTML(store, plan)}
           <div class="budget-store__actions smart-actions">
             <button type="button" class="budget-store__see" data-scroll-to="${escapeHTML(seller.name)}">
               <span class="material-symbols-outlined" aria-hidden="true">inventory_2</span>${t('budget.store.see')}
@@ -106,7 +107,7 @@ function budgetStoreHTML(store, taken) {
 
 // Tiendas de una compra: las primeras, y las demás detrás de un botón (se dibujan al abrirlo).
 function budgetPlanStoresHTML(plan, index) {
-  const shown = plan.stores.slice(0, BUDGET_STORES_SHOWN).map(s => budgetStoreHTML(s, planReleases(plan))).join('');
+  const shown = plan.stores.slice(0, BUDGET_STORES_SHOWN).map(s => budgetStoreHTML(s, planReleases(plan), plan)).join('');
   const rest = plan.stores.length - BUDGET_STORES_SHOWN;
   if (rest <= 0) return shown;
   return shown + `
@@ -128,12 +129,12 @@ function budgetPlanHTML(plan, index, budgetUSD, available) {
   if (plan.stores.length > 1) facts.push(t('budget.plan.stores', { n: plan.stores.length }));
   if (allIn) facts.push(t('budget.plan.allIn'));
   return `
-      <article class="budget-plan${index === 0 ? ' is-best' : ''}" style="--i:${index}"${estimated ? ' data-estimated' : ''}>
+      <article class="budget-plan${index === 0 ? ' is-best' : ''}" style="--i:${index}" data-plan="${index}"${estimated ? ' data-estimated' : ''}>
         <header class="budget-plan__head">
           <span class="budget-plan__rank">${index + 1}</span>
           <div class="budget-plan__headline">
             <strong>${t('budget.plan.records', { n: plan.count })}</strong>
-            ${index === 0 ? `<span class="budget-plan__badge">${t('budget.plan.best')}</span>` : ''}
+            ${plan.adjusted || index === 0 ? `<span class="budget-plan__badge">${t(plan.adjusted ? 'swap.badge' : 'budget.plan.best')}</span>` : ''}
             ${plan.freeShipping ? `<span class="budget-plan__badge is-free">${t('budget.plan.freeShipping')}</span>` : ''}
             ${facts.length ? `<span class="budget-plan__facts">${facts.join(' · ')}</span>` : ''}
           </div>
@@ -145,6 +146,7 @@ function budgetPlanHTML(plan, index, budgetUSD, available) {
           </div>
         </header>
         <div class="budget-plan__meter" role="img" aria-label="${escapeHTML(t('budget.plan.meter', { pct }))}"><span style="width:${pct}%"></span></div>
+        ${plan.adjusted && !plan.fresh.size ? `<p class="budget-note">${t('swap.none', { n: plan.searched })}</p>` : ''}
         <div class="budget-plan__stores">${budgetPlanStoresHTML(plan, index)}</div>
       </article>`;
 }
@@ -165,7 +167,9 @@ function renderBudgetResults() {
   if (!amount) { box.innerHTML = `<p class="budget-note">${t('budget.hint')}</p>`; return; }
 
   const budgetUSD = amount * CurrencyService.getCurrencyRate(currency);
-  const target = new Set(budgetUI.targetReleases.map(String));
+  const all = new Set(budgetUI.targetReleases.map(String));
+  const discarded = new Set(settings.discarded.map(d => d.releaseId));
+  const target = new Set([...all].filter(id => !discarded.has(id)));
   const sellers = budgetUI.sellers.map(s => ({ ...s, listings: (s.listings || []).filter(l => target.has(String(l.releaseId))) }));
   const favorites = (state.wants || []).filter(w => w.isPriority && target.has(String(w.id))).map(w => w.id);
   const args = {
@@ -174,7 +178,7 @@ function renderBudgetResults() {
     rateOf: (code) => CurrencyService.getCurrencyRate(code),
     dealOf: budgetDealOf
   };
-  const plans = BudgetPlanner.plan(args);
+  const plans = withBudgetPin(BudgetPlanner.plan(args), args, settings);
 
   const notes = [];
   if (settings.priority === 'favorites' && favorites.length === 0) notes.push(t('budget.noFavorites'));
@@ -182,14 +186,14 @@ function renderBudgetResults() {
     const withSales = [...target].filter(id => cachedSalesSummary(id)).length;
     if (withSales < target.size / 2) notes.push(t('budget.fewSales', { n: withSales, total: target.size }));
   }
-  const notesHTML = cartTrimHTML(budgetUSD) + notes.map(n => `<p class="budget-note">${escapeHTML(n)}</p>`).join('');
+  const notesHTML = budgetDiscardedHTML(settings.discarded) + cartTrimHTML(budgetUSD) + notes.map(n => `<p class="budget-note">${escapeHTML(n)}</p>`).join('');
 
   if (!plans.length) {
     const min = BudgetPlanner.cheapestEntryUSD(args);
     box.innerHTML = notesHTML + `<p class="budget-note is-empty">${min ? t('budget.none', { amount: formatPrice(min, 'USD') }) : t('budget.noneAtAll')}</p>`;
     return;
   }
-  const available = new Set(sellers.flatMap(s => s.listings.map(l => String(l.releaseId)))).size;
+  const available = new Set(budgetUI.sellers.flatMap(s => (s.listings || []).map(l => String(l.releaseId))).filter(id => all.has(id))).size;
   budgetUI.plans = plans;
   // La mejor, abierta; las otras, plegadas (si las tenías abiertas, siguen así al redibujar).
   const [best, ...others] = plans.map((p, i) => budgetPlanHTML(p, i, budgetUSD, available));
@@ -235,7 +239,7 @@ function bindBudgetPlanner(root) {
       const plan = budgetUI.plans[Number(more.dataset.budgetMore)];
       if (!plan) return;
       const rest = plan.stores.slice(BUDGET_STORES_SHOWN);
-      more.insertAdjacentHTML('beforebegin', rest.map(s => budgetStoreHTML(s, planReleases(plan))).join(''));
+      more.insertAdjacentHTML('beforebegin', rest.map(s => budgetStoreHTML(s, planReleases(plan), plan)).join(''));
       more.remove();
       requestSellerShippingPolicies(rest.map(s => s.seller.name));
       return;
@@ -253,6 +257,7 @@ function bindBudgetPlanner(root) {
     if (shop) {
       e.preventDefault();
       const store = shop.closest('.budget-store');
+      if (store) budgetSwap.viewing = Number(store.closest('.budget-plan').dataset.plan);
       if (store) showBudgetPicks(store.dataset.seller, store.dataset.picks.split(','), store.dataset.releases.split(','), store.closest('[data-estimated]') !== null);
       else scrollToSellerCard(shop.dataset.scrollTo);
     }

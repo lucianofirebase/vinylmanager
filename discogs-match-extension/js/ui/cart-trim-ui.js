@@ -93,9 +93,9 @@ async function undoTrim(ids) {
   renderBudgetResults();
 }
 
-async function removeTrimmedFromCart() {
+// ids: ofertas a sacar del carrito de Discogs. También lo usa budget-swap-ui.js (un disco descartado).
+async function removeFromCart(ids) {
   if (cartJobRunning) { showToast(t('cart.busy'), 'info'); return; }
-  const ids = [...cartTrim.removed];
   if (!ids.length) return;
   cartJobRunning = true;
   const paint = (text) => { cartTrim.progress = text; renderBudgetResults(); };
@@ -127,5 +127,5 @@ document.addEventListener('change', (e) => {
 });
 
 document.addEventListener('click', (e) => {
-  if (e.target.closest('[data-trim-go]')) removeTrimmedFromCart();
+  if (e.target.closest('[data-trim-go]')) removeFromCart([...cartTrim.removed]);
 });
