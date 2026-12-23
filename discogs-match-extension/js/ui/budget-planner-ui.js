@@ -85,7 +85,7 @@ function budgetStoreHTML(store) {
         <div class="budget-store" data-seller="${escapeHTML(seller.name)}" data-picks="${escapeHTML(store.listings.map(l => l.listingId || '').join(','))}" data-releases="${escapeHTML(store.listings.map(l => l.releaseId).join(','))}">
           <div class="budget-store__top">
             <div class="budget-store__name">
-              <strong>${escapeHTML(seller.name)}</strong>
+              ${shopMarkHTML(seller.name)}<strong>${escapeHTML(seller.name)}</strong>
               <span class="budget-store__meta">${t('budget.plan.records', { n: store.listings.length })}, ${escapeHTML(I18n.countryName(seller.shipsFrom))}</span>
             </div>
             <div class="budget-store__sum">${formatPrice(store.subtotalUSD, 'USD')} + ${shipping} = <strong>${formatPrice(store.totalUSD, 'USD')}</strong>${store.shippingUSD < 0.005 ? '' : shippingNoteHTML(seller, store.listings)}${cartOrderLineHTML(seller, store.listings)}</div>

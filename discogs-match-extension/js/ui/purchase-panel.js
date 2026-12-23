@@ -52,7 +52,8 @@ function purchaseLineHTML(line) {
   const detail = line.listings.length
     ? t('budget.plan.records', { n: line.listings.length }) + ', ' + (line.shippingUSD < 0.005 ? t('budget.store.freeShipping') : t('budget.store.shipping', { amount: formatPrice(line.shippingUSD, 'USD') }))
     : t('buy.nothingNew');
-  return `<li class="buy-line${line.listings.length ? '' : ' is-empty'}">
+  return `<li class="buy-line${line.listings.length ? '' : ' is-empty'} shop-tone-${shopTone(line.seller.name)}">
+      ${shopMarkHTML(line.seller.name)}
       <div class="buy-line__who"><button type="button" class="buy-line__name" data-buy-see="${name}">${name}</button>
         <span>${detail}</span>${line.listings.length && line.shippingUSD >= 0.005 ? shippingNoteHTML(line.seller, line.listings) : ''}${cartOrderLineHTML(line.seller, line.listings)}${purchaseFilterNoteHTML(line)}</div>
       <strong>${formatPrice(line.totalUSD, 'USD')}</strong>

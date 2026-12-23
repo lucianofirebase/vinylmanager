@@ -124,7 +124,8 @@ function createSellerCard(seller, idx, ctx) {
     <div class="shop-strip ${isAutoExpanded ? '' : 'hidden'}" id="strip-indicator-${seller.name}"></div>
 
     <!-- Resumen de la tienda (siempre a la vista); un clic en cualquier parte libre abre sus discos -->
-    <div class="shop-head" id="header-strip-${seller.name}">
+    <div class="shop-head shop-tone-${shopTone(seller.name)}" id="header-strip-${seller.name}">
+      ${shopMarkHTML(seller.name)}
       <div class="shop-who seller-card-identity">
         <h3 class="shop-name truncate">${sellerNameDisplay}</h3>
         <p class="shop-meta">

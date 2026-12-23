@@ -96,7 +96,7 @@ function buildSmartPurchaseOptionCard({ theme, label, data }) {
       <article class="smart-purchase-option">
         <p class="smart-label">${label}</p>
         <div class="smart-top">
-          <h2 class="shop-name">${name}</h2>
+          ${shopMarkHTML(seller.name)}<h2 class="shop-name">${name}</h2>
           <strong>${formatPrice(data.totalCost, seller.currency)}</strong>
         </div>
         <p class="shop-meta">

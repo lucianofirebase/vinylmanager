@@ -52,7 +52,7 @@
 .budget-plan__stores { display: flex; flex-direction: column; gap: 14px; }
 .budget-store { display: flex; flex-direction: column; gap: 8px; }
 .budget-store + .budget-store { padding-top: 14px; border-top: 1px solid var(--hairline-light); }
-.budget-store__name { display: flex; align-items: baseline; gap: 6px; min-width: 0; font-size: 15px; }
+.budget-store__name { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 15px; }
 .budget-store__name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .budget-store__meta { font-size: 14px; color: var(--muted-graphite); white-space: nowrap; }
 .budget-store__sum { font-size: 14px; color: var(--muted-graphite); }
