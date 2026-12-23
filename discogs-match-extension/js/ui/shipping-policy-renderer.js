@@ -32,6 +32,17 @@ function resolveSellerShippingPolicy(seller, country) {
   return seller.shippingPolicy || null;
 }
 
+// Desde qué monto la tienda envía gratis, según su política para el país; null si no lo ofrece.
+function policyFreeShippingThreshold(policy) {
+  if (!policy || !policy.freeShipping || policy.freeShippingMinimum == null) return null;
+  return {
+    amount: policy.freeShippingMinimum,
+    currency: policy.currency || 'USD',
+    scope: 'asp_banner',
+    raw: t('ship.freeFrom', { amount: policy.formattedFreeShippingMinimum || policy.freeShippingMinimum })
+  };
+}
+
 // Estado que ve el usuario: consultando | envía | no envía | a consultar (la política no lo dice o falló).
 function shippingPolicyState(policy, country) {
   if (!policy || policy.status === 'loading') return 'loading';
@@ -189,12 +200,7 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
 
         // If free shipping is officially confirmed, link to seller properties for threshold math
         if (policy && policy.freeShipping && policy.freeShippingMinimum != null) {
-          seller.aspBannerThreshold = {
-            amount: policy.freeShippingMinimum,
-            currency: policy.currency || 'USD',
-            scope: 'asp_banner',
-            raw: t('ship.freeFrom', { amount: policy.formattedFreeShippingMinimum || policy.freeShippingMinimum })
-          };
+          seller.aspBannerThreshold = policyFreeShippingThreshold(policy);
           seller.freeShippingThreshold = seller.aspBannerThreshold;
           let thresholdInSellerCurrency = seller.freeShippingThreshold.amount;
           if (seller.freeShippingThreshold.currency && seller.currency && seller.freeShippingThreshold.currency !== seller.currency && typeof CURRENCY_MAP !== 'undefined') {

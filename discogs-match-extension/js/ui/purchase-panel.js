@@ -55,7 +55,7 @@ function purchaseLineHTML(line) {
   return `<li class="buy-line${line.listings.length ? '' : ' is-empty'} shop-tone-${shopTone(line.seller.name)}">
       ${shopMarkHTML(line.seller.name)}
       <div class="buy-line__who"><button type="button" class="buy-line__name" data-buy-see="${name}">${name}</button>
-        <span>${detail}</span>${line.listings.length && line.shippingUSD >= 0.005 ? shippingNoteHTML(line.seller, line.listings) : ''}${cartOrderLineHTML(line.seller, line.listings)}${purchaseFilterNoteHTML(line)}</div>
+        <span>${detail}</span>${line.listings.length && line.shippingUSD >= 0.005 ? shippingNoteHTML(line.seller, line.listings) : ''}${cartOrderLineHTML(line.seller, line.listings)}${freeShippingGapHTML(line.seller, line.listings)}${purchaseFilterNoteHTML(line)}</div>
       <strong>${formatPrice(line.totalUSD, 'USD')}</strong>
       ${cartButtonHTML(line.listings, line.seller.name, 'icon')}
       <button type="button" class="buy-line__out" data-buy-out="${name}" aria-label="${escapeHTML(t('buy.remove', { seller: line.seller.name }))}"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
@@ -113,7 +113,8 @@ function updatePurchasePanel() {
       <div>${purchaseBudgetHTML(buy.totalUSD, estimated)}<strong>${total}</strong></div>
       <span>${t('shop.perRecord', { amount: formatPrice(buy.totalUSD / Math.max(all.length, 1), 'USD') })}</span>
     </div>
-    ${purchaseAllHTML(buy.lines)}`;
+    ${purchaseAllHTML(buy.lines)}
+    <button type="button" class="buy-cart" data-open-cart>${t('buy.openCart')}</button>`;
   MotionPolish.rollNumber(root.querySelector('.buy-total strong'), purchaseTotalShown);
   purchaseTotalShown = total;
   if (bar) {
@@ -186,6 +187,7 @@ document.addEventListener('click', (e) => {
   if (see) { scrollToSellerCard(see.dataset.buySee); return; }
   if (e.target.closest('[data-buy-clear]')) { [...purchasePicked.keys()].forEach(togglePurchaseShop); return; }
   if (e.target.closest('[data-buy-all]')) { addPurchaseToCart(); return; }
+  if (e.target.closest('[data-open-cart]')) { openDiscogsCart(); return; }
   const refilter = e.target.closest('[data-buy-refilter]');
   if (refilter) { rememberShopPicks(refilter.dataset.buyRefilter); updatePurchasePanel(); return; }
   if (e.target.closest('#buy-toggle')) { setPurchaseOpen(!document.querySelector('.buy-col').classList.contains('is-open')); return; }

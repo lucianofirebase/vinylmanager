@@ -41,6 +41,9 @@
 .buy-line__note { color: var(--pitch-black) !important; }
 .buy-line__note button { font-weight: 600; color: var(--prada-red); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .buy-all { width: 100%; min-height: 48px; margin-top: 12px; padding: 0 16px; font-size: 16px; font-weight: 700; background: var(--sun); color: var(--sun-ink); cursor: pointer; }
+.buy-cart { width: 100%; min-height: 40px; margin-top: 4px; font-size: 14px; font-weight: 600; color: var(--prada-red); cursor: pointer; }
+.buy-cart:hover { text-decoration: underline; text-underline-offset: 3px; }
+.buy-line__who > .ship-gap { margin: 6px 0 0 6px; }
 .buy-all:hover { background: color-mix(in srgb, var(--sun) 88%, #000); }
 .buy-all:disabled { background: var(--surface-low); color: var(--muted-graphite); cursor: default; }
 .buy-total { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 2px solid var(--pitch-black); font-size: 14px; color: var(--muted-graphite); }

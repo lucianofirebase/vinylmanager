@@ -113,6 +113,7 @@ function buildSmartPurchaseOptionCard({ theme, label, data }) {
             ${receiptCell(t('smart.perRecordTip'), t('smart.perRecord'), formatPrice(data.avgCostPerPiece, seller.currency))}
         </dl>
         ${savings}
+        ${freeShippingGapHTML(seller, seller.listings)}
         <div class="smart-actions">
           ${cartButtonHTML(seller.listings, seller.name)}
           <button class="btn-scroll-to-seller shop-more" data-scroll-to="${escapeHTML(seller.name)}" type="button" data-tooltip="${t('smart.goToShopTip')}" data-tooltip-pos="top">${t('smart.seeTheir', { n: count })}</button>

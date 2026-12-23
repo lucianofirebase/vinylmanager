@@ -236,12 +236,11 @@ class FilterEngine {
 
   /** Ordena una copia de la lista (lógica de renderResults, etapa 3.1). currencyMap: CURRENCY_MAP para normalizar precios. */
   // Cuánto le falta (en USD) al lote del vendedor para llegar a su envío gratis: 0 si ya lo desbloqueó,
-  // Infinity si no tiene umbral conocido.
-  freeShippingGapUSD(seller, currencyMap = null) {
+  // Infinity si no tiene umbral conocido. listings: el lote a mirar (por defecto, lo que se compraría en la tienda).
+  freeShippingGapUSD(seller, currencyMap = null, listings = this.buyable(seller)) {
     const threshold = seller.freeShippingThreshold;
     if (!threshold || !(threshold.amount > 0)) return seller.hasFreeShippingUnlocked ? 0 : Infinity;
     const rate = (code) => (currencyMap && currencyMap[code]?.rate) || 1.0;
-    const listings = this.buyable(seller);
     const subtotal = listings.reduce((sum, l) => sum + (l.priceVal || 0), 0);
     const thresholdUSD = threshold.amount * rate(threshold.currency || seller.currency);
     return Math.max(thresholdUSD - subtotal * rate(seller.currency), 0);
@@ -304,7 +303,7 @@ FilterEngine.matchesConditionFilter = (itemCond, minCond) => filterEngine.isCond
 FilterEngine.applyFilters = (sellers, options) => filterEngine.applyFilters(sellers, options);
 FilterEngine.sortSellers = (sellers, sortBy, currencyMap) => filterEngine.sortSellers(sellers, sortBy, currencyMap);
 FilterEngine.priceSeller = (seller, options) => filterEngine.priceSeller(seller, options);
-FilterEngine.freeShippingGapUSD = (seller, currencyMap) => filterEngine.freeShippingGapUSD(seller, currencyMap);
+FilterEngine.freeShippingGapUSD = (seller, currencyMap, listings) => filterEngine.freeShippingGapUSD(seller, currencyMap, listings);
 FilterEngine.buyable = (seller) => filterEngine.buyable(seller);
 FilterEngine.cheapestAcceptedCopies = (seller, minCondRank) => filterEngine.cheapestAcceptedCopies(seller, minCondRank);
 FilterEngine.countryKeyOf = (shipsFrom, countryConfig) => filterEngine.countryKeyOf(shipsFrom, countryConfig);

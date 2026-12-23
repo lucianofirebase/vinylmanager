@@ -108,9 +108,20 @@ window.addEventListener('vsm:cart-orders', () => {
   }
 });
 
-function openDiscogsCart() {
-  if (typeof chrome !== 'undefined' && chrome.tabs && chrome.tabs.create) chrome.tabs.create({ url: DiscogsCart.CART_URL });
-  else window.open(DiscogsCart.CART_URL, '_blank');
+// Si el carrito ya está abierto en una pestaña, va a esa y la vuelve a cargar; si no, abre una. Se carga la dirección
+// sin parámetros: una pestaña que quedó en "?add=…" volvería a agregar ese disco con solo recargarla.
+async function openDiscogsCart() {
+  if (typeof chrome === 'undefined' || !chrome.tabs || !chrome.tabs.create) { window.open(DiscogsCart.CART_URL, '_blank'); return; }
+  let open = null;
+  try {
+    const tabs = await chrome.tabs.query({ url: ['https://www.discogs.com/sell/cart*', 'https://www.discogs.com/*/sell/cart*'] });
+    // Solo el carrito en sí: una pestaña en otro paso de la compra no se toca.
+    open = tabs.filter(tab => /\/sell\/cart\/?$/.test(new URL(tab.url).pathname)).sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0))[0];
+  } catch (e) { /* no se pudo mirar las pestañas: se abre una nueva */ }
+  if (!open) { chrome.tabs.create({ url: DiscogsCart.CART_URL }); return; }
+  const { origin, pathname } = new URL(open.url);
+  await chrome.tabs.update(open.id, { active: true, url: origin + pathname });
+  if (chrome.windows) chrome.windows.update(open.windowId, { focused: true });
 }
 
 let cartJobRunning = false;

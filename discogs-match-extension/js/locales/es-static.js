@@ -178,6 +178,7 @@ I18n.add('es', {
   "h.orden_de_la_lista": "Orden de la lista de deseos",
   "h.ventas_recientes_en_discogs": "Ventas recientes en Discogs",
   "h.tracklist": "Lista de temas",
+  "h.quien_lo_vende": "Quién lo vende",
   "h.orden_ultimos_agregados": "Últimos agregados (como en Discogs)",
   "h.orden_primeros_agregados": "Primeros agregados",
   "h.buscar_disco_o_artista_3": "Buscar disco o artista...",

@@ -214,7 +214,12 @@ function groupListingsBySeller() {
     // 2. Listing-level threshold detected during scan (only if domestic or matches region/worldwide)
     const cachedAspForSeller = typeof getCachedAspBanner === 'function' ? getCachedAspBanner(seller.name, buyerCountryVal) : undefined;
     let finalThresh = null;
-    if (cachedAspForSeller !== undefined) {
+    // 0. La política de la tienda para este país, si ya se leyó: al reagrupar (p. ej. al leer el carrito) el monto
+    //    se perdía hasta la próxima consulta, y con él el aviso de cuánto falta para el envío gratis.
+    const policy = resolveSellerShippingPolicy(seller, resolveBuyerCountry(buyerCountryVal));
+    if (policy && policy.status === 'success' && policy.country === resolveBuyerCountry(buyerCountryVal)) {
+      finalThresh = policyFreeShippingThreshold(policy);
+    } else if (cachedAspForSeller !== undefined) {
       finalThresh = cachedAspForSeller;
     } else if (seller.aspBannerThreshold) {
       finalThresh = seller.aspBannerThreshold;

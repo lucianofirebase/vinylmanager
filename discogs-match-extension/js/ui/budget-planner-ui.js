@@ -90,6 +90,7 @@ function budgetStoreHTML(store) {
             </div>
             <div class="budget-store__sum">${formatPrice(store.subtotalUSD, 'USD')} + ${shipping} = <strong>${formatPrice(store.totalUSD, 'USD')}</strong>${store.shippingUSD < 0.005 ? '' : shippingNoteHTML(seller, store.listings)}${cartOrderLineHTML(seller, store.listings)}</div>
           </div>
+          ${freeShippingGapHTML(seller, store.listings)}
           <div class="budget-store__covers">${gallery}</div>
           <div class="budget-store__actions smart-actions">
             <button type="button" class="budget-store__see" data-scroll-to="${escapeHTML(seller.name)}">
