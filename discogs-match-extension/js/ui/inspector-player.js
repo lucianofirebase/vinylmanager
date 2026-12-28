@@ -4,7 +4,8 @@
  *  - si el disco que se abre es el que suena en la barra, sigue ese tema desde el segundo por donde iba;
  *  - cuando suena el detalle la barra queda en pausa, y al cerrarlo sigue la barra (en el tema y el segundo del
  *    detalle, si es el mismo disco). Si en el detalle se puso pausa, no se reanuda nada;
- *  - el volumen es el mismo: el elegido en la barra vale acá y el que se cambia en el video queda en la barra.
+ *  - el volumen es el mismo: el elegido en la barra vale acá y el que se cambia en el video queda en la barra. Debajo del
+ *    video hay otra barra de volumen (#inspector-volume), porque la de YouTube es muy chica en ese recuadro.
  *
  * InspectorPlayer: open(releaseId) · isOpen(releaseId) · autoplay(videos, título) · playVideo(id, título, segundo)
  *   · playAudio(url, título, segundo) · markTrack() · close()
@@ -26,6 +27,10 @@
     const f = frame();
     if (f && f.contentWindow) f.contentWindow.postMessage(JSON.stringify(msg), '*');
   }
+  const volumeBox = el('inspector-volume');
+  volumeBox.innerHTML = PreviewPlayer.volume.markup;
+  PreviewPlayer.volume.mount(volumeBox);
+
   const command = (func, args = []) => post({ event: 'command', func, args, id: 'inspector', channel: 'widget' });
 
   function sendVolume() {
@@ -94,6 +99,7 @@
     ready = false;
     reported = {};
     volumeSeen = null;
+    volumeBox.hidden = false;
     takeOver();
     if (audio) { audio.pause(); audio.removeAttribute('src'); }
     if (el('inspector-now-playing')) el('inspector-now-playing').textContent = title;
@@ -159,6 +165,7 @@
     if (frame()) frame().src = '';
     current = null;
     playing = false;
+    volumeBox.hidden = true;
   }
 
   function open(id) {

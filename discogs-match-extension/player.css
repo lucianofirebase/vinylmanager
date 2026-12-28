@@ -91,6 +91,24 @@ body.has-preview-player .main-content { padding-bottom: 72px; }
 .preview-player__vol-track:focus-visible { outline: 2px solid var(--prada-red); outline-offset: 6px; }
 @media (max-width: 720px) { .preview-player__vol-track { display: none; } }
 
+/* El mismo volumen debajo del video, en el detalle de un disco (js/ui/inspector-player.js): ocupa todo el ancho, con
+   una perilla a la vista y 44 px de alto para agarrarla. */
+.inspector-volume .preview-player__volume { gap: 8px; padding-right: 10px; }
+.inspector-volume button {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; height: 44px;
+  border: 0; border-radius: var(--r); background: none; color: var(--pitch-black); cursor: pointer;
+}
+.inspector-volume button:hover { background: var(--surface-low); }
+.inspector-volume button:focus-visible { outline: 2px solid var(--prada-red); outline-offset: -2px; }
+.inspector-volume button .material-symbols-outlined { font-size: 22px; }
+.inspector-volume .preview-player__vol-track { display: block; flex: 1; width: auto; height: 6px; border-radius: 3px; }
+.inspector-volume .preview-player__vol-track::before { inset: -19px 0; }
+.inspector-volume .preview-player__vol-fill { border-radius: 3px; background: var(--prada-red); }
+.inspector-volume .preview-player__vol-fill::after {
+  content: ''; position: absolute; right: -9px; top: 50%; width: 18px; height: 18px; margin-top: -9px;
+  border-radius: 50%; background: var(--prada-red);
+}
+
 /* Durante un escaneo la pre-escucha no se usa (js/ui/preview-player.js:syncScanLock): ▶ se atenúa y avisa al tocarlo. */
 body.preview-locked [data-preview-release] { opacity: 0.35; cursor: not-allowed; }
 body.preview-locked .preview-btn:hover, body.preview-locked .preview-btn.is-previewing { border-color: var(--hairline-light, #E5E3DC); color: var(--pitch-black); }
