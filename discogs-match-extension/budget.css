@@ -69,7 +69,7 @@
 .budget-plan__more:hover { background: var(--surface-mid); }
 .budget-plan__more .material-symbols-outlined { font-size: 19px; }
 
-/* Discos de la compra en el listado de la tienda ("Ver la tienda": showBudgetPicks). Usa las variables de
+/* Discos de la compra en el listado de la tienda ("Ver la tienda": js/ui/budget-picks.js). Usa las variables de
    dashboard.css, que Noir reasigna, así sirve en los dos temas. */
 .seller-listing-row.is-budget-pick {
   position: relative;
@@ -83,7 +83,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .seller-listing-row.is-budget-pick { animation: bpPick 1.4s ease-out 0.3s 2; }
+  .seller-listing-row.is-budget-pick.is-arriving { animation: bpPick 1.4s ease-out 0.3s 2; }
   .budget-plan__meter span { transition: width 0.4s ease; }
 }
 @keyframes bpPick { 0% { box-shadow: inset 4px 0 0 var(--prada-emerald), 0 0 0 3px color-mix(in srgb, var(--prada-emerald) 55%, transparent); } 100% { box-shadow: inset 4px 0 0 var(--prada-emerald), 0 0 0 0 transparent; } }

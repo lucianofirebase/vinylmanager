@@ -6,7 +6,7 @@
  * muestra sus discos por tienda y "Al carrito". Con "Combinar" no hay tope de tiendas: de a muchas, se ven las
  * primeras BUDGET_STORES_SHOWN y el resto con "Ver las otras". renderSmartPurchase (optimizer.js) le pasa las tiendas que pasan
  * los filtros. Lo elegido se guarda en localStorage (monto con su moneda). Estilos: budget.css.
- * "Ver la tienda" abre la tienda en el listado con los discos de esa compra primero y resaltados.
+ * "Ver la tienda" abre la tienda en el listado con los discos de esa compra primero y marcados (budget-picks.js).
  */
 
 const BUDGET_STORAGE_KEY = 'vsm_budget';
@@ -85,7 +85,7 @@ function budgetStoreHTML(store, taken, plan = {}) {
   const shipping = store.shippingUSD < 0.005 ? t('budget.store.freeShipping') : t('budget.store.shipping', { amount: formatPrice(store.shippingUSD, 'USD') });
   const gallery = buildSmartPurchaseGalleryHtml({ name: seller.name, listings: store.listings }, SMART_PURCHASE_GALLERY_THEMES.blue, 8);
   return `
-        <div class="budget-store shop-tone-${shopTone(seller.name)}" data-seller="${escapeHTML(seller.name)}" data-picks="${escapeHTML(store.listings.map(l => l.listingId || '').join(','))}" data-releases="${escapeHTML(store.listings.map(l => l.releaseId).join(','))}">
+        <div class="budget-store shop-tone-${shopTone(seller.name)}" data-seller="${escapeHTML(seller.name)}" data-releases="${escapeHTML(store.listings.map(l => l.releaseId).join(','))}">
           <div class="budget-store__top">
             <div class="budget-store__name">
               ${shopMarkHTML(seller.name)}<strong>${escapeHTML(seller.name)}</strong>
@@ -116,10 +116,12 @@ function budgetPlanStoresHTML(plan, index) {
         </button>`;
 }
 
+const isBudgetPlanEstimated = (plan) => plan.stores.some(s => s.shippingUSD >= 0.005 && !isShippingExact(s.seller, s.listings));
+
 function budgetPlanHTML(plan, index, budgetUSD, available) {
   const pct = Math.min(100, Math.round((plan.totalUSD / budgetUSD) * 100));
   // Si algún envío es estimado, lo que sobra también: no se afirma que entra (envío gratis o exacto = dato real).
-  const estimated = plan.stores.some(s => s.shippingUSD >= 0.005 && !isShippingExact(s.seller, s.listings));
+  const estimated = isBudgetPlanEstimated(plan);
   const left = formatPrice(Math.max(budgetUSD - plan.totalUSD, 0), 'USD');
   // Si ya están todos los discos que se consiguen, lo que sobra no se puede gastar en más.
   const allIn = new Set(planReleases(plan).filter(id => available.has(id))).size >= available.size;
@@ -154,6 +156,12 @@ function budgetPlanHTML(plan, index, budgetUSD, available) {
 function renderBudgetResults() {
   const root = document.getElementById('budget-planner');
   if (!root) return;
+  const { plans, args } = drawBudgetResults(root) || {};
+  followBudgetPicks(plans, args);
+}
+
+// Devuelve las compras que dibujó y con qué se calcularon; nada si no hay ninguna.
+function drawBudgetResults(root) {
   const box = root.querySelector('.budget-results');
   const settings = budgetSettings();
   const currency = budgetCurrency();
@@ -207,6 +215,7 @@ function renderBudgetResults() {
   // Las tiendas a la vista necesitan su tabla de envío (al llegar, se recalcula y se redibuja). Las que están
   // detrás de "Ver las otras" se piden al abrirlas: no se consulta por cientos de tiendas que nadie mira.
   requestSellerShippingPolicies(plans.flatMap(p => p.stores.slice(0, BUDGET_STORES_SHOWN).map(s => s.seller.name)));
+  return { plans, args };
 }
 
 function bindBudgetPlanner(root) {
@@ -261,48 +270,10 @@ function bindBudgetPlanner(root) {
     if (shop) {
       e.preventDefault();
       const store = shop.closest('.budget-store');
-      if (store) budgetSwap.viewing = Number(store.closest('.budget-plan').dataset.plan);
-      if (store) showBudgetPicks(store.dataset.seller, store.dataset.picks.split(','), store.dataset.releases.split(','), store.closest('[data-estimated]') !== null);
+      if (store) showBudgetPicks(store.dataset.seller, Number(store.closest('.budget-plan').dataset.plan));
       else scrollToSellerCard(shop.dataset.scrollTo);
     }
   });
-}
-
-// Abre la tienda en el listado y pone primero, resaltados, los discos de la compra (para escucharlos rápido).
-// Las filas van de a 10 por página (renderers.js): se reordenan, se renumeran las páginas y se vuelve a la 1.
-// El resaltado dura hasta que el listado se vuelve a dibujar (otro filtro u orden).
-// estimated: el plan tiene envíos estimados, así que "entra en tu presupuesto" tampoco es seguro.
-function showBudgetPicks(sellerName, listingIds, releaseIds, estimated = false) {
-  expandSellerCard(sellerName);
-  const card = document.getElementById('seller-card-' + sellerName);
-  if (!card) return;
-  document.querySelectorAll('.seller-listing-row.is-budget-pick').forEach(r => r.classList.remove('is-budget-pick'));
-  const rows = [...card.querySelectorAll(`.seller-listing-row[data-seller="${CSS.escape(sellerName)}"]`)];
-  const byListing = new Set(listingIds.filter(Boolean));
-  const byRelease = new Set(releaseIds.map(String));
-  const isPick = (row) => {
-    const ref = row.querySelector('[data-release-id]');
-    if (!ref) return false;
-    return byListing.size ? byListing.has(ref.dataset.listingId) : byRelease.has(ref.dataset.releaseId);
-  };
-  const picks = rows.filter(isPick);
-  if (!picks.length) { scrollToSellerCard(sellerName); return; }
-  const parent = rows[0].parentElement;
-  const anchor = rows[0];
-  picks.forEach(row => parent.insertBefore(row, anchor));
-  [...card.querySelectorAll(`.seller-listing-row[data-seller="${CSS.escape(sellerName)}"]`)].forEach((row, i) => {
-    const page = Math.floor(i / 10) + 1;
-    row.setAttribute('data-page', page);
-    row.style.display = page === 1 ? '' : 'none';
-  });
-  goToSellerPage(sellerName, 1);
-  picks.forEach(row => {
-    row.dataset.budgetLabel = t(estimated ? 'budget.pickTagEst' : 'budget.pickTag');
-    row.classList.remove('is-budget-pick');
-    void row.offsetWidth;
-    row.classList.add('is-budget-pick');
-  });
-  picks[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 // La barra se arma una vez (si no, se perdería lo que se está escribiendo); se rehace si cambia la moneda o el idioma.

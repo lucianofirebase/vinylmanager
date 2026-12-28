@@ -1,0 +1,95 @@
+/**
+ * Vinyl Stock Manager • Los discos de tu presupuesto en el listado (js/ui/budget-picks.js)
+ * "Ver la tienda" (budget-planner-ui.js) abre la tienda y pone primero, marcados "En tu presupuesto", los discos de esa
+ * compra. La marca sigue a la compra: queda al redibujar el listado (llegan envíos, cotización o carrito), cambia si la
+ * compra cambia y se va cuando esos discos ya no entran. Las filas las dibuja renderers.js con budgetPicksFirst y
+ * budgetPickMark. Estilos: budget.css.
+ */
+
+// keys: publicaciones marcadas. estimated: la compra tiene envíos estimados, así que "entra" tampoco es seguro.
+// first: van primero (hasta que ordenás una columna). settings: con qué presupuesto se eligieron.
+const budgetPicks = { seller: null, keys: new Set(), estimated: false, first: true, settings: '' };
+
+const budgetPickKey = (listingId, releaseId) => String(listingId || 'r' + releaseId);
+const isBudgetPick = (sellerName, listing) => budgetPicks.seller === sellerName && budgetPicks.keys.has(budgetPickKey(listing.listingId, listing.releaseId));
+const budgetPickLabel = () => t(budgetPicks.estimated ? 'budget.pickTagEst' : 'budget.pickTag');
+
+function setBudgetPicks(store, plan) {
+  budgetPicks.keys = new Set(store.listings.map(l => budgetPickKey(l.listingId, l.releaseId)));
+  budgetPicks.estimated = isBudgetPlanEstimated(plan);
+}
+
+function budgetPicksFirst(sellerName, listings) {
+  if (budgetPicks.seller !== sellerName || !budgetPicks.first) return listings;
+  const picked = (l) => isBudgetPick(sellerName, l);
+  return [...listings.filter(picked), ...listings.filter(l => !picked(l))];
+}
+
+// Clase y rótulo de la fila de un disco de la compra.
+const budgetPickMark = (sellerName, listing) => isBudgetPick(sellerName, listing)
+  ? { className: ' is-budget-pick', attrs: ` data-budget-label="${escapeHTML(budgetPickLabel())}"` } : { className: '', attrs: '' };
+
+const sellerRows = (sellerName) => [...document.querySelectorAll(`.seller-listing-row[data-seller="${CSS.escape(sellerName)}"]`)];
+
+// Pone al día la marca en las filas ya dibujadas, sin moverlas. Devuelve las marcadas.
+function paintBudgetPicks() {
+  document.querySelectorAll('.seller-listing-row.is-budget-pick').forEach(row => row.classList.remove('is-budget-pick'));
+  if (!budgetPicks.seller) return [];
+  const rows = sellerRows(budgetPicks.seller).filter(row => {
+    const ref = row.querySelector('[data-release-id]');
+    return ref && budgetPicks.keys.has(budgetPickKey(ref.dataset.listingId, ref.dataset.releaseId));
+  });
+  rows.forEach(row => { row.dataset.budgetLabel = budgetPickLabel(); row.classList.add('is-budget-pick'); });
+  return rows;
+}
+
+// Abre la tienda en el listado con los discos de esa compra primero y marcados (para escucharlos rápido).
+// Las filas van de a 10 por página (renderers.js): se reordenan, se renumeran las páginas y se vuelve a la 1.
+function showBudgetPicks(sellerName, planIndex) {
+  const plan = budgetUI.plans[planIndex];
+  budgetSwap.viewing = planIndex;
+  Object.assign(budgetPicks, { seller: sellerName, first: true, settings: swapPinKey(budgetSettings()) });
+  setBudgetPicks(plan.stores.find(s => s.seller.name === sellerName), plan);
+  expandSellerCard(sellerName);
+  const picks = paintBudgetPicks();
+  if (!picks.length) { scrollToSellerCard(sellerName); return; }
+  picks[0].parentElement.prepend(...picks);
+  sellerRows(sellerName).forEach((row, i) => row.setAttribute('data-page', Math.floor(i / 10) + 1));
+  goToSellerPage(sellerName, 1);
+  picks.forEach(row => {
+    row.classList.remove('is-arriving');
+    void row.offsetWidth;
+    row.classList.add('is-arriving');
+  });
+  picks[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+// Se volvieron a calcular las compras (sin argumentos: no hay ninguna). La marca pasa a la compra de ahora; si esa tienda ya
+// no está entre las opciones, queda mientras esos discos sigan entrando.
+function followBudgetPicks(plans = [], args = null) {
+  const { seller } = budgetPicks;
+  if (!seller) return;
+  const storeIn = (plan) => plan && plan.stores.find(s => s.seller.name === seller);
+  const index = storeIn(plans[budgetSwap.viewing]) ? budgetSwap.viewing : plans.findIndex(storeIn);
+  if (index >= 0) {
+    budgetSwap.viewing = index;
+    setBudgetPicks(storeIn(plans[index]), plans[index]);
+  } else if (args) {
+    const sellers = args.sellers.filter(s => s.name === seller);
+    if (!sellers.length) return; // tus filtros la esconden: no hay filas que marcar
+    budgetSwap.viewing = -1; // no es ninguna de las opciones: desmarcar un disco no busca reemplazo
+    const keep = sellers[0].listings.filter(l => isBudgetPick(seller, l)).map(l => ({ seller, releaseId: String(l.releaseId) }));
+    const alone = keep.length ? BudgetPlanner.refill({ ...args, sellers, keep }) : null;
+    if (alone) budgetPicks.estimated = isBudgetPlanEstimated(alone);
+    else forgetBudgetPicks();
+  } else {
+    forgetBudgetPicks();
+  }
+  paintBudgetPicks();
+}
+
+// Si el presupuesto es el mismo, lo que cambió fue el envío, la cotización o el carrito: se avisa.
+function forgetBudgetPicks() {
+  if (budgetPicks.settings === swapPinKey(budgetSettings())) showToast(t('budget.picksGone', { seller: budgetPicks.seller }), 'info', 7000);
+  budgetPicks.seller = null;
+}

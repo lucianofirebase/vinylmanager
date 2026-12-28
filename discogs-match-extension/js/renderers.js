@@ -503,7 +503,9 @@ function sortSellerListings(listings, col, dir = 'asc') {
 // Generate the HTML for catalog rows of a seller
 function buildSellerListingRowsHtml(activeListings, seller, priorityIds, searchQuery, bundleItemShipping) {
   let listingsHtml = '';
+  if (!searchQuery) activeListings = budgetPicksFirst(seller.name, activeListings); // buscando, primero lo que coincide
   activeListings.forEach((list, rowIdx) => {
+    const budgetPick = budgetPickMark(seller.name, list);
     const pageNumber = Math.floor(rowIdx / 10) + 1;
     const isHiddenStyle = pageNumber > 1 ? 'display: none;' : '';
     const wantInfo = (state.wants || []).find(w => String(w.id) === String(list.releaseId)) || { title: '', artist: t('wants.unknownArtist') };
@@ -533,7 +535,7 @@ function buildSellerListingRowsHtml(activeListings, seller, priorityIds, searchQ
       : escapeHTML(`${artistLabel} — ${titleLabel}`);
 
     listingsHtml += `
-      <div class="seller-listing-row ${rowHighlightClass}${isRecordExcluded(seller, list) ? ' is-out' : ''} grid grid-cols-12 gap-3 items-center px-4 py-2.5 hover:bg-ivory-warm transition-colors cursor-pointer" data-seller="${escapeHTML(seller.name)}" data-page="${pageNumber}" style="${isHiddenStyle}">
+      <div class="seller-listing-row ${rowHighlightClass}${isRecordExcluded(seller, list) ? ' is-out' : ''}${budgetPick.className} grid grid-cols-12 gap-3 items-center px-4 py-2.5 hover:bg-ivory-warm transition-colors cursor-pointer" data-seller="${escapeHTML(seller.name)}"${budgetPick.attrs} data-page="${pageNumber}" style="${isHiddenStyle}">
         <div class="col-span-4 flex items-center gap-3">
           <input ${isRecordExcluded(seller, list) ? '' : 'checked=""'} data-include-record="${escapeHTML(String(list.releaseId))}" aria-label="${escapeHTML(t('row.includeAria', { title: titleLabel }))}" class="h-4 w-4 border-hairline-dark text-prada-red shrink-0 focus:ring-0 cursor-pointer" type="checkbox"
             data-tooltip="${t('row.includeTip')}" data-tooltip-pos="top"/>
@@ -595,6 +597,7 @@ function handleSellerColumnSort(sellerName, col) {
   }
   
   state.sellerSort.set(sellerName, { col, dir: newDir });
+  if (budgetPicks.seller === sellerName) budgetPicks.first = false; // siguen marcados, pero en el orden elegido
   
   const seller = (state.groupedSellers || []).find(s => s.name === sellerName);
   if (!seller) return;

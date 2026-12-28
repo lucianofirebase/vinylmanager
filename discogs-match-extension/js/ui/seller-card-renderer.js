@@ -23,9 +23,7 @@ function rememberExpandedSellers(grid) {
     grid.querySelectorAll('.seller-pagination').forEach(pEl => {
       const sName = pEl.getAttribute('data-seller');
       const curPage = parseInt(pEl.getAttribute('data-current-page'), 10) || 1;
-      if (sName && curPage > 1) {
-        state.sellerCurrentPages.set(sName, curPage);
-      }
+      if (sName) state.sellerCurrentPages.set(sName, curPage); // también la 1: si no, volvía a la que habías dejado
     });
   }
 }
