@@ -1,7 +1,8 @@
 /**
  * Vinyl Stock Manager • Pestaña "Para vos" (js/ui/recos-view.js)
- * Discos que no están en tu lista ni en tu colección, por los artistas y sellos que más se repiten en tu lista
- * (js/domain/recommendations.js). Se buscan cuando lo pedís y quedan guardados hasta que los busques de nuevo.
+ * Discos que no están en tu lista ni en tu colección, a partir de los artistas, sellos y estilos que más se repiten en tu
+ * lista (js/domain/recommendations.js), con el criterio que elijas (js/ui/recos-criteria.js). Se buscan cuando lo pedís y
+ * quedan guardados hasta que los busques de nuevo.
  * renderRecos() → la llama switchTab. recommendedRecord(id) → datos para el detalle (js/modals.js). Estilos: recos.css.
  */
 const RECOS_KEY = 'vsm_recos', RECOS_NO_KEY = 'vsm_recos_no';
@@ -15,7 +16,7 @@ function recosWrite(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* sin lugar: vale para esta sesión */ }
 }
 
-// { user, at, items, noCollection, failed }; lo de otra cuenta no vale.
+// { user, at, criteria, items, noCollection, failed }; lo de otra cuenta no vale.
 function recosData() {
   if (!recos.data) recos.data = recosRead(RECOS_KEY, null);
   return recos.data && recos.data.user === DiscogsOAuth.getUsername() ? recos.data : null;
@@ -35,7 +36,7 @@ function visibleRecos() {
 function recoCardHTML(r) {
   const id = String(r.id);
   const added = recos.added.has(id), saving = recos.saving.has(id);
-  const why = r.reasons.map(x => t(x.kind === 'artist' ? 'recos.byArtist' : 'recos.byLabel', { n: x.n, name: escapeHTML(x.name) })).join(' ');
+  const why = r.reasons.map(x => t({ artist: 'recos.byArtist', label: 'recos.byLabel', style: 'recos.byStyle' }[x.kind], { n: x.n, name: escapeHTML(x.name) })).join(' ');
   const meta = [r.year, r.label].filter(Boolean).map(escapeHTML).join(', ');
   return `<li class="reco" data-reco="${id}">
       <button type="button" class="reco__open" data-inspect-release="${id}">
@@ -56,11 +57,13 @@ function recoCardHTML(r) {
 function recosBodyHTML() {
   if (!DiscogsOAuth.isConnected()) return `<p class="recos__note">${t('recos.connect')}</p>`;
   const data = recosData();
-  const search = `<button type="button" class="recos__go${data ? ' is-quiet' : ''}" data-recos-go${recos.busy ? ' disabled' : ''}>${recos.busy ? recos.progress : t(data ? 'recos.again' : 'recos.go')}</button>`;
-  if (!data) return `<div class="recos__start">${search}</div>`;
+  const same = data && sameRecosCriteria(data.criteria);
+  const search = recosCriteriaHTML(`<button type="button" class="recos__go${same ? ' is-quiet' : ''}" data-recos-go${recos.busy || !canSearchRecos(recosCriteria()) ? ' disabled' : ''}>${recos.busy ? recos.progress : t(!data ? 'recos.go' : same ? 'recos.again' : 'recos.goNew')}</button>`);
+  if (!data) return search;
   const items = visibleRecos();
   const notes = [data.noCollection && t('recos.noCollection'), data.failed && t('recos.partial', { n: data.failed })].filter(Boolean).map(x => `<p class="recos__note">${x}</p>`).join('');
-  return `<div class="recos__bar"><span>${t('recos.count', { n: items.length })}</span>${search}</div>${notes}
+  const stale = same || recos.busy ? '' : `<span class="recos__stale">${t('recos.stale')}</span>`;
+  return `${search}<div class="recos__bar"><span>${t('recos.count', { n: items.length })}</span>${stale}</div>${notes}
     ${items.length ? `<ul class="recos__grid">${items.slice(0, recos.shown).map(recoCardHTML).join('')}</ul>` : `<p class="recos__note">${t('recos.empty')}</p>`}
     ${items.length > recos.shown ? `<button type="button" class="recos__more" data-recos-more>${t('recos.more', { n: Math.min(RECOS_PAGE, items.length - recos.shown) })}</button>` : ''}`;
 }
@@ -79,6 +82,7 @@ async function searchRecos() {
   if (recos.busy) return;
   if (state.isScanning) { showToast(t('recos.scanning'), 'info'); return; }
   const user = DiscogsOAuth.getUsername();
+  const criteria = recosCriteria();
   recos.busy = true;
   recos.progress = t('recos.reading');
   renderRecos();
@@ -88,7 +92,7 @@ async function searchRecos() {
     const owned = await DiscogsLibrary.collection(user).catch(() => null); // puede ser privada o fallar: se avisa
     const favorites = new Set((state.wants || []).filter(w => w.isPriority).map(w => String(w.id)));
     const taste = Recommendations.tasteOf(wants, favorites);
-    const queries = Recommendations.queriesFor(taste);
+    const queries = Recommendations.queriesFor(taste, criteria);
     const items = [];
     let failed = 0;
     for (const [i, query] of queries.entries()) {
@@ -97,7 +101,7 @@ async function searchRecos() {
       if (!DiscogsOAuth.isConnected()) throw new Error('sin cuenta');
     }
     if (queries.length && failed === queries.length) throw new Error('sin resultados');
-    recos.data = { user, at: Date.now(), items: Recommendations.rank({ taste, items, have: [...wants, ...(owned || [])] }), noCollection: !owned, failed };
+    recos.data = { user, at: Date.now(), criteria, items: Recommendations.rank({ taste, items, have: [...wants, ...(owned || [])], criteria }), noCollection: !owned, failed };
     recosWrite(RECOS_KEY, recos.data);
     recos.added.clear();
     recos.shown = RECOS_PAGE;

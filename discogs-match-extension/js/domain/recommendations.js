@@ -1,10 +1,12 @@
 /**
  * Vinyl Stock Manager • Recomendaciones a partir de la lista de deseos (js/domain/recommendations.js)
- * Reglas puras, sin red ni DOM. Solo se recomienda por algo que se puede decir: el mismo artista o el mismo sello que
- * otros discos de la lista. Los estilos en común y cuánta gente lo quiere solo ordenan.
- *   tasteOf(wants, favorites) → { artists, labels, styles, total }: cuántos discos hay de cada uno.
- *   queriesFor(taste)         → qué buscar en Discogs: [{ kind: 'artist'|'label', name }].
- *   rank({ taste, items, have }) → [{ id, title, artist, …, reasons: [{ kind, name, n }] }], lo mejor primero.
+ * Reglas puras, sin red ni DOM. Solo se recomienda por algo que se puede decir: el mismo artista, el mismo sello o, si se
+ * piden artistas o sellos nuevos, el mismo estilo que otros discos de la lista. Cuánta gente lo quiere solo ordena.
+ *   tasteOf(wants, favorites)   → { artists, labels, styles, years, total }: cuántos discos hay de cada uno.
+ *   stylesOf(wants)             → [{ name, n }], los estilos de la lista, el más repetido primero.
+ *   queriesFor(taste, criteria) → qué buscar en Discogs: [{ kind: 'artist'|'label'|'style', name, style?, year? }].
+ *   rank({ taste, items, have, criteria }) → [{ id, title, artist, …, reasons: [{ kind, name, n }] }], lo mejor primero.
+ * criteria: { artists, labels: 'any' | 'mine' (de la lista) | 'new' (ni en la lista ni en have), style: '' | uno | NEW_STYLES }.
  * wants y have son discos como los da Discogs (basic_information); items, resultados de su buscador.
  */
 (function (global) {
@@ -12,6 +14,8 @@
 
   const MAX_QUERIES = 14;  // de cada tipo
   const MAX_RESULTS = 120;
+  const NEW_STYLES = '*new';
+  const ANY = { artists: 'any', labels: 'any', style: '' };
   const PER_ARTIST = 3, PER_LABEL = 4; // que no sea todo del mismo
   const NOT_AN_ARTIST = /^(various|unknown artist|no artist)( artists)?$/i;
   const NOT_A_LABEL = /^(not on label|white label|none)\b/i;
@@ -23,7 +27,7 @@
   const infoOf = (record) => record.basic_information || record;
 
   function tasteOf(wants, favorites = new Set()) {
-    const taste = { artists: new Map(), labels: new Map(), styles: new Map(), total: (wants || []).length };
+    const taste = { artists: new Map(), labels: new Map(), styles: new Map(), years: new Map(), total: (wants || []).length };
     const count = (map, name, favorite) => {
       const entry = map.get(key(name)) || { name, n: 0, favorites: 0 };
       entry.n++;
@@ -36,17 +40,42 @@
       const once = (list) => [...new Map((list || []).filter(Boolean).map(name => [key(name), name])).values()];
       once((info.artists || []).map(a => a.name)).filter(n => !NOT_AN_ARTIST.test(displayName(n))).forEach(n => count(taste.artists, n, favorite));
       once((info.labels || []).map(l => l.name)).filter(n => !NOT_A_LABEL.test(n)).forEach(n => count(taste.labels, n, favorite));
-      once(info.styles).forEach(n => count(taste.styles, n, favorite));
+      once(info.styles).forEach(n => {
+        count(taste.styles, n, favorite);
+        if (Number(info.year) > 0) count(taste.years, `${n}|${info.year}`, favorite); // de qué años le gusta ese estilo
+      });
     });
     return taste;
   }
 
   const weight = (entry) => entry.n + entry.favorites; // un favorito vale doble
 
-  function queriesFor(taste) {
-    const top = (map, kind) => [...map.values()].sort((a, b) => weight(b) - weight(a)).slice(0, MAX_QUERIES).map(e => ({ kind, name: e.name }));
-    return [...top(taste.artists, 'artist'), ...top(taste.labels, 'label')];
+  const heaviest = (entries) => [...entries].sort((a, b) => weight(b) - weight(a));
+  const stylesOf = (wants) => heaviest(tasteOf((wants || []).map(w => ({ styles: infoOf(w).styles }))).styles.values()).map(({ name, n }) => ({ name, n }));
+
+  function queriesFor(taste, { artists, labels, style } = ANY) {
+    const chosen = style && style !== NEW_STYLES ? style : '';
+    const top = (map, kind) => heaviest(map.values()).slice(0, MAX_QUERIES).map(e => ({ kind, name: e.name, ...(chosen && { style: chosen }) }));
+    const byStyle = () => {
+      const ours = (name) => !chosen || key(name) === key(chosen);
+      const years = heaviest(taste.years.values()).map(e => { const at = e.name.lastIndexOf('|'); return { kind: 'style', name: e.name.slice(0, at), year: Number(e.name.slice(at + 1)) }; });
+      return [...heaviest(taste.styles.values()).filter(e => ours(e.name)).slice(0, MAX_QUERIES).map(e => ({ kind: 'style', name: e.name })),
+        ...years.filter(q => ours(q.name)).slice(0, MAX_QUERIES)];
+    };
+    const own = artists === 'mine' || labels === 'mine';
+    return [
+      ...(artists === 'mine' || (artists === 'any' && labels !== 'mine') ? top(taste.artists, 'artist') : []),
+      ...(labels === 'mine' || (labels === 'any' && artists !== 'mine') ? top(taste.labels, 'label') : []),
+      // Con algo nuevo y nada fijado en lo de la lista, se parte de sus estilos. A estilos nuevos no se llega por ahí.
+      ...(!own && (artists === 'new' || labels === 'new') && style !== NEW_STYLES ? byStyle() : [])
+    ];
   }
+
+  // known: todo lo que hay en la lista y la colección. Lo que no se puede saber no se da por nuevo: "Various", un nombre
+  // con * (es la variante de otro), un disco sin sello o sin estilo.
+  const isNewArtist = (text, known) => !text.includes('*') && !NOT_AN_ARTIST.test(displayName(text)) && !artistsIn(text).some(k => known.artists.has(k));
+  const isNewLabel = (labels, known) => labels.length > 0 && !labels.some(l => NOT_A_LABEL.test(l) || known.labels.has(key(l)));
+  const isNewStyle = (styles, known) => styles.length > 0 && !styles.some(s => known.styles.has(key(s)));
 
   // El buscador devuelve "Artista - Título".
   function splitTitle(text) {
@@ -69,8 +98,11 @@
       (byTitle.get(plain(names.title)) || []).some(a => a && ` ${plain(names.artist)} `.includes(` ${a} `));
   }
 
-  function rank({ taste, items, have }) {
+  function rank({ taste, items, have, criteria = ANY }) {
     const alreadyHave = haveIndex(have);
+    const known = tasteOf(have);
+    const anyNew = criteria.artists === 'new' || criteria.labels === 'new';
+    const newStyles = criteria.style === NEW_STYLES;
     const groups = new Map(); // artista + título → la edición más buscada
     (items || []).forEach(item => {
       if (!item || !item.id || (item.type && item.type !== 'release')) return;
@@ -82,8 +114,14 @@
       const artists = [...new Set(artistsIn(names.artist))].map(k => taste.artists.get(k)).filter(Boolean);
       const labels = [...new Set((item.label || []).map(key))].map(k => taste.labels.get(k)).filter(Boolean);
       const styles = (item.style || []).map(s => taste.styles.get(key(s))).filter(Boolean);
+      if (criteria.artists === 'mine' && !artists.length) return;
+      if (criteria.artists === 'new' && !isNewArtist(names.artist, known)) return;
+      if (criteria.labels === 'mine' && !labels.length) return;
+      if (criteria.labels === 'new' && !isNewLabel(item.label || [], known)) return;
+      if (newStyles && !isNewStyle(item.style || [], known)) return;
+      if (criteria.style && !newStyles && !(item.style || []).some(s => key(s) === key(criteria.style))) return;
       // Un sello grande edita de todo: por el sello solo, además tiene que ser de un estilo de la lista.
-      if (!artists.length && !(labels.length && styles.length)) return;
+      if (!artists.length && !(labels.length && (styles.length || newStyles)) && !(anyNew && styles.length)) return;
 
       const best = (entries) => entries.reduce((a, b) => (a && weight(a) >= weight(b) ? a : b), null);
       const artist = best(artists), label = best(labels), style = best(styles);
@@ -93,7 +131,8 @@
         image: /spacer/.test(item.cover_image || '') ? '' : (item.cover_image || item.thumb || ''),
         label: (item.label || [])[0] || '', catno: item.catno || '', formats: (item.format || []).join(', '),
         styles: item.style || [], want, have: Number(item.community && item.community.have) || 0,
-        reasons: [artist && { kind: 'artist', name: displayName(artist.name), n: artist.n }, label && { kind: 'label', name: label.name, n: label.n }].filter(Boolean),
+        reasons: [artist && { kind: 'artist', name: displayName(artist.name), n: artist.n }, label && { kind: 'label', name: label.name, n: label.n },
+          !artist && !label && { kind: 'style', name: style.name, n: style.n }].filter(Boolean),
         score: (artist ? 3 * Math.log2(1 + weight(artist)) : 0) + (label ? 2 * Math.log2(1 + weight(label)) : 0) +
           (style ? 3 * style.n / taste.total : 0) + 0.5 * Math.log10(1 + want)
       };
@@ -109,7 +148,7 @@
       .slice(0, MAX_RESULTS);
   }
 
-  const Recommendations = { tasteOf, queriesFor, rank };
+  const Recommendations = { NEW_STYLES, tasteOf, stylesOf, queriesFor, rank };
   global.Recommendations = Recommendations;
   if (typeof module !== 'undefined' && module.exports) module.exports = Recommendations;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -4,6 +4,14 @@
 .recos__intro { max-width: 68ch; margin: 6px 0 20px; font-size: 15px; line-height: 1.5; color: var(--muted-graphite); }
 .recos__note { max-width: 68ch; margin: 0 0 16px; font-size: 14px; line-height: 1.5; color: var(--muted-graphite); }
 .recos__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; font-size: 14px; color: var(--muted-graphite); }
+/* Qué buscar (js/ui/recos-criteria.js) */
+.recos-mix { margin-bottom: 20px; padding: 20px; border-radius: var(--r-lg); background: var(--pure-white); }
+.recos-mix__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px 20px; }
+.recos-mix .budget-seg__btn { min-height: 40px; }
+.recos-mix #recos-style { width: 100%; height: 46px; padding: 0 36px 0 14px; border: 0; border-radius: var(--r); background-color: var(--surface-low); font-size: 15px; }
+.recos-mix__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-top: 16px; }
+.recos-mix__says { flex: 1 1 280px; margin: 0; font-size: 15px; line-height: 1.5; }
+.recos__stale { font-weight: 600; color: var(--pitch-black); }
 .recos__go { min-height: 48px; padding: 0 20px; border-radius: var(--r); font-size: 15px; font-weight: 700; background: var(--sun); color: var(--sun-ink); cursor: pointer; font-variant-numeric: tabular-nums; }
 .recos__go.is-quiet { min-height: 44px; padding: 0; background: none; color: var(--prada-red); font-size: 14px; }
 .recos__go.is-quiet:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }

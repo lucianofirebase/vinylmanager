@@ -2,7 +2,8 @@
  * Vinyl Stock Manager • Lista y colección en Discogs (js/infrastructure/discogs-library.js)
  * Pedidos a la API oficial con la cuenta conectada (fetchDirect los firma y respeta el límite de Discogs):
  *   wants(user) / collection(user) → todos los discos, tal como los da Discogs.
- *   search({ kind, name })         → los vinilos más buscados de ese artista o sello.
+ *   search({ kind, name, style, year }) → los vinilos más buscados de ese artista, sello o estilo (y, si van, de ese
+ *     estilo y ese año).
  *   addWant(user, id) → el disco agregado; removeWant(user, id). Si el servidor de conexión todavía no sabe firmar
  *     cambios, el error lleva code 'unsupported' (se agrega desde discogs.com).
  */
@@ -26,8 +27,8 @@
   const wants = (user) => allPages(`/users/${encodeURIComponent(user)}/wants`, 'wants');
   const collection = (user) => allPages(`/users/${encodeURIComponent(user)}/collection/folders/0/releases`, 'releases');
 
-  async function search({ kind, name }) {
-    const query = new URLSearchParams({ type: 'release', [kind]: name, format: 'Vinyl', sort: 'want', per_page: '100' });
+  async function search({ kind, name, style, year }) {
+    const query = new URLSearchParams({ type: 'release', [kind]: name, format: 'Vinyl', sort: 'want', per_page: '100', ...(style && { style }), ...(year && { year }) });
     return (await getJson(`/database/search?${query}`)).results || [];
   }
 

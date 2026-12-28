@@ -41,3 +41,64 @@ test('por el sello solo, tiene que ser de un estilo de la lista; y no más de 3 
   const many = Array.from({ length: 9 }, (_, i) => hit(30 + i, `Swayzak - N${i}`, 'S' + i));
   assert.strictEqual(R.rank({ taste, have: wants, items: many }).length, 3);
 });
+
+// ── Qué buscar: artistas y sellos de la lista, nuevos o cualquiera; y el estilo ──
+const kinds = (queries) => [...new Set(queries.map(q => q.kind))].join();
+const yearly = (id, artist, title, label, styles, year) => { const w = rec(id, artist, title, label, styles); w.basic_information.year = year; return w; };
+
+test('criterio: solo busca por lo que hace falta; sin nada de donde partir, no busca', () => {
+  const taste = R.tasteOf(wants);
+  const by = (artists, labels, style = '') => kinds(R.queriesFor(taste, { artists, labels, style }));
+  assert.deepStrictEqual(['mine', 'new', 'any'].map(a => ['mine', 'new', 'any'].map(l => by(a, l))), [
+    ['artist,label', 'artist', 'artist'],
+    ['label', 'style', 'label,style'],
+    ['label', 'artist,style', 'artist,label']]);
+  assert.strictEqual(by('new', 'any', R.NEW_STYLES), 'label', 'por estilos de la lista no se llega a estilos nuevos');
+  assert.strictEqual(by('new', 'new', R.NEW_STYLES), '');
+  assert.deepStrictEqual(R.queriesFor(taste), R.queriesFor(taste, { artists: 'any', labels: 'any', style: '' }), 'sin elegir nada, como siempre');
+});
+
+test('por estilo busca también los años que más se repiten; con un estilo elegido, todo es de ese', () => {
+  const list = [yearly(1, 'A', 'a', 'L', ['House'], 1997), yearly(2, 'B', 'b', 'L', ['House'], 1997), yearly(3, 'C', 'c', 'M', ['House', 'Dub'], 2001), yearly(4, 'D', 'd', 'M', ['Dub'], 0)];
+  const taste = R.tasteOf(list);
+  const both = R.queriesFor(taste, { artists: 'new', labels: 'new', style: '' });
+  assert.deepStrictEqual(both.slice(0, 2), [{ kind: 'style', name: 'House' }, { kind: 'style', name: 'Dub' }]);
+  assert.deepStrictEqual(both[2], { kind: 'style', name: 'House', year: 1997 });
+  assert.ok(both.every(q => q.year !== 0));
+  const dub = R.queriesFor(taste, { artists: 'new', labels: 'new', style: 'Dub' });
+  assert.deepStrictEqual(dub, [{ kind: 'style', name: 'Dub' }, { kind: 'style', name: 'Dub', year: 2001 }]);
+  assert.ok(R.queriesFor(taste, { artists: 'mine', labels: 'any', style: 'Dub' }).every(q => q.style === 'Dub'));
+});
+
+test('nuevos: que no estén en la lista ni en la colección; lo que no se puede saber no se da por nuevo', () => {
+  const have = [...wants, rec(50, 'Solo En Colección', 'X', 'Sello Colección', ['Ambient'])];
+  const ids = (criteria, items) => R.rank({ taste: R.tasteOf(wants), have, items, criteria: { artists: 'any', labels: 'any', style: '', ...criteria } }).map(r => r.id).sort((a, b) => a - b);
+  const items = [
+    hit(1000, 'Swayzak - Otro', 'Pagan'), hit(1001, 'Swayzak - Más', 'Desconocido'), hit(1002, 'Nadie - Del Sello', 'Pagan'), hit(1003, 'Nadie Dos - Suelto', 'Desconocido Dos'),
+    hit(1004, 'Solo En Colección - Otro', 'Desconocido Tres'), hit(1005, 'Nadie Tres - Y', 'Sello Colección'), hit(1006, 'Various - Otra Comp', 'Desconocido Cuatro'),
+    hit(1007, 'Alias* - Z', 'Desconocido Cinco'), hit(1008, 'Nadie Cuatro - W', 'Not On Label'), hit(1009, 'Swayzak & Nadie Cinco - V', 'Desconocido Seis')];
+  assert.deepStrictEqual(ids({}, items), [1000, 1001, 1002, 1009], 'como siempre');
+  assert.deepStrictEqual(ids({ artists: 'mine' }, items), [1000, 1001, 1009]);
+  assert.deepStrictEqual(ids({ artists: 'mine', labels: 'mine' }, items), [1000]);
+  assert.deepStrictEqual(ids({ artists: 'mine', labels: 'new' }, items), [1001, 1009]);
+  assert.deepStrictEqual(ids({ artists: 'new', labels: 'mine' }, items), [1002]);
+  assert.deepStrictEqual(ids({ labels: 'mine' }, items), [1000, 1002]);
+  assert.deepStrictEqual(ids({ artists: 'new', labels: 'new' }, items), [1003], 'ni de la colección, ni "Various", ni un alias sin resolver, ni sin sello');
+  assert.deepStrictEqual(ids({ artists: 'new' }, items), [1002, 1003, 1005, 1008]);
+  assert.deepStrictEqual(ids({ labels: 'new' }, items), [1001, 1003, 1004, 1006, 1007, 1009]);
+});
+
+test('estilo elegido, estilos nuevos, y el motivo cuando es solo por el estilo', () => {
+  const have = [...wants, rec(50, 'Otro', 'X', 'Y', ['Ambient'])];
+  const out = (criteria, items) => R.rank({ taste: R.tasteOf(wants), have, items, criteria: { artists: 'any', labels: 'any', style: '', ...criteria } });
+  const items = [hit(1, 'Swayzak - Tech', 'S1', { style: ['Tech House'] }), hit(2, 'Swayzak - House', 'S2', { style: ['House', 'Dub'] }), hit(3, 'Swayzak - Ambient', 'S3', { style: ['Ambient'] }), hit(4, 'Swayzak - Nada', 'S4', { style: [] })].map(i => ({ ...i, id: i.id + 2000 }));
+  assert.deepStrictEqual(out({ style: 'House' }, items).map(r => r.id), [2002], '"Tech House" no es "House"');
+  assert.deepStrictEqual(out({ style: R.NEW_STYLES }, items).map(r => r.id), [2001], 'Ambient está en la colección; sin estilo no se sabe');
+  assert.deepStrictEqual(out({ artists: 'new', labels: 'mine', style: R.NEW_STYLES }, [hit(2010, 'Nadie - Polka', 'Pagan', { style: ['Polka'] })]).map(r => r.id), [2010]);
+  const [reco] = out({ artists: 'new', labels: 'new' }, [hit(2020, 'Nadie - A', 'Nuevo')]);
+  assert.deepStrictEqual(reco.reasons, [{ kind: 'style', name: 'House', n: 4 }]);
+});
+
+test('estilos de la lista para elegir, del más repetido al menos', () => {
+  assert.deepStrictEqual(R.stylesOf([{ styles: ['Dub'] }, { styles: ['House', 'Dub'], labels: 'texto' }, {}]), [{ name: 'Dub', n: 2 }, { name: 'House', n: 1 }]);
+});
