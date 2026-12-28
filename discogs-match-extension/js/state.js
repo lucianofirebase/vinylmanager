@@ -17,7 +17,7 @@ let state = {
   isScanning: false,
   previousSnapshot: null, // foto del escaneo anterior: contra qué se compara "Qué cambió" (js/ui/scan-changes-ui.js)
   readingReport: null, // qué datos no se pudieron leer en el último análisis completo (js/domain/reading-report.js).
-                       // Reanalizar unos discos o actualizar la lista no lo cambia. No se guarda.
+                       // Al releer discos o cambiar la lista se borra. No se guarda.
   resultsOnHold: false, // con el panel de escaneo a la vista no se dibujan resultados: serían parciales (renderResults)
   cancelRequested: false,
   proxyTabId: null,

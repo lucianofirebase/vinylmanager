@@ -1037,6 +1037,7 @@ async function refreshWantlistIncremental() {
     const { added: newlyAddedWants, removed: removedWants } = WantlistSync.diff(previousWants, newWants);
     WantlistSync.fillDatesAdded(state.wants, newWants);
     persistWantsCache(); // las fechas y formatos completados quedan guardados
+    if (newlyAddedWants.length || removedWants.length) state.readingReport = null; // medía la lista de antes
     
     log(t('refresh.diff', { added: newlyAddedWants.length, removed: removedWants.length }), 'info');
     
@@ -1155,6 +1156,7 @@ async function rescanReleases(items, onProgress = null) {
   try {
     log(t('rescan.liveLog', { n: items.length }), 'action');
     state.allListings = state.allListings.filter(l => !ids.has(String(l.releaseId)));
+    state.readingReport = null; // medía las ofertas de antes
     for (let i = 0; i < items.length && !state.cancelRequested; i += batchSize) {
       const batchItems = items.slice(i, i + batchSize);
       const results = await Promise.all(

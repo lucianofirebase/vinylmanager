@@ -637,6 +637,7 @@ async function restoreCompletedScanIfAvailable(savedUser, savedData = null) {
     // Paso 1: cargar los datos guardados en el estado.
     await advanceRestoreStep(0, () => {
       state.allListings = data.allListings || [];
+      state.readingReport = null; // la cuenta era de otro análisis; la de este no se guarda
       state.scanCountry = data.scanCountry || null;
       if (data.buyerCountry) {
         state.buyerCountry = data.buyerCountry;

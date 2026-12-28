@@ -77,3 +77,43 @@ describe('ReadingReport: sumar páginas y discos', () => {
     assert.ok(long.fields.currency.samples.unknown[0].startsWith('x y z'));
   });
 });
+
+describe('ReadingReport.summary: lo que se cuenta al terminar el análisis', () => {
+  const reportWith = (totals, fields = {}) => {
+    const report = Object.assign(ReadingReport.newReport(), totals);
+    Object.entries(fields).forEach(([field, counts]) => Object.assign(report.fields[field], counts));
+    return report;
+  };
+
+  test('suma lo que no estaba y lo que no se entendió; lo que Discogs dice que no tiene queda aparte', () => {
+    const report = reportWith({ offers: 5400 }, { media: { empty: 30, unknown: 2 }, price: { empty: 4 }, sleeve: { none: 9 } });
+    assert.deepStrictEqual(ReadingReport.summary(report, 0),
+      { offers: 5400, missing: [{ field: 'media', n: 32 }, { field: 'price', n: 4 }], failed: 0, unread: 0, incomplete: 0, cached: 0, others: 0 });
+  });
+
+  test('sin ninguna medición no hay resumen', () => {
+    assert.strictEqual(ReadingReport.summary(null), null);
+    assert.strictEqual(ReadingReport.summary(ReadingReport.newReport()), null);
+    assert.strictEqual(ReadingReport.summary(reportWith({ cached: 880 })), null);
+  });
+
+  test('si no se pudo leer nada, se dice', () => {
+    const { offers, unread } = ReadingReport.summary(reportWith({ unread: 3 }), 3);
+    assert.deepStrictEqual({ offers, unread }, { offers: 0, unread: 3 });
+    assert.strictEqual(ReadingReport.summary(reportWith({ noShop: 40, failed: 2 }), 1).failed, 42, 'una fila sin tienda es una oferta que no se pudo leer');
+  });
+
+  test('others: los discos de la lista que la medición no vio (cancelado, o retomado al reabrir la app)', () => {
+    const report = reportWith({ records: 300, unread: 5, cached: 20, offers: 900 });
+    assert.strictEqual(ReadingReport.summary(report, 880).others, 555);
+    assert.strictEqual(ReadingReport.summary(report, 325).others, 0);
+    assert.strictEqual(ReadingReport.summary(report, 100).others, 0, 'nunca negativo');
+  });
+
+  test('un disco del que faltaron páginas cuenta como leído en parte', () => {
+    const report = ReadingReport.newReport();
+    ReadingReport.addRecord(report, { reading: ReadingReport.newPage(0), partial: true });
+    ReadingReport.addRecord(report, { reading: ReadingReport.newPage(0), partial: false });
+    assert.deepStrictEqual([report.records, report.incomplete], [2, 1]);
+  });
+});

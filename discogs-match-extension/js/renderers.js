@@ -915,6 +915,7 @@ function renderResults() {
   filtered = FilterEngine.sortSellers(filtered, sortCriteria, CURRENCY_MAP);
   state.visibleSellers = filtered;
   renderLotNotice(hiddenByLot, minMatches);
+  renderReadingSummary();
   
   // UI Display
   if (filtered.length === 0) {

@@ -65,10 +65,11 @@
     return all;
   }
 
-  /** Conteo vacío de un análisis. records: discos medidos; cached: reutilizados, sin medir; unread: no se pudieron leer. */
+  /** Conteo vacío de un análisis. records: discos medidos; cached: reutilizados, sin medir; unread: no se pudieron leer;
+   *  incomplete: de los medidos, los que quedaron con ofertas sin leer. */
   function newReport() {
     const fields = Object.fromEntries(FIELDS.map(f => [f, { none: 0, empty: 0, unknown: 0, samples: { none: [], unknown: [] } }]));
-    return { records: 0, cached: 0, unread: 0, rows: 0, offers: 0, repeated: 0, unshippable: 0, noShop: 0, failed: 0, fields };
+    return { records: 0, cached: 0, unread: 0, incomplete: 0, rows: 0, offers: 0, repeated: 0, unshippable: 0, noShop: 0, failed: 0, fields };
   }
 
   /** Suma al conteo el resultado de un disco (scanSingleRelease). */
@@ -77,6 +78,7 @@
     if (result.scanFailed || !result.reading) { report.unread++; return report; }
     const { offers, ...counts } = result.reading;
     report.records++;
+    if (result.partial) report.incomplete++;
     report.offers += offers.length;
     Object.keys(counts).forEach(k => { report[k] += counts[k]; });
     offers.forEach(({ issues }) => Object.entries(issues).forEach(([field, { status, text }]) => {
@@ -89,7 +91,23 @@
     return report;
   }
 
-  const ReadingReport = { FIELDS, statusOf, readOffer, textWithout, newPage, joinPages, newReport, addRecord };
+  /**
+   * Lo que se cuenta al terminar, o null si no se midió nada. listSize: cuántos discos tiene la lista.
+   * → { offers, missing: [{ field, n }], failed, unread, incomplete, cached, others }
+   *   missing: lo que no estaba y lo que no se entendió (lo que Discogs dice que no tiene no es un dato que faltó leer)
+   *   failed:  ofertas que no se pudieron leer; una fila sin tienda es una de ellas
+   *   others:  discos de la lista que esta medición no vio (análisis cancelado, o retomado al reabrir la app)
+   */
+  function summary(report, listSize) {
+    if (!report) return null;
+    const { records, offers, unread, incomplete, cached } = report;
+    const failed = report.failed + report.noShop;
+    if (!offers && !failed && !unread) return null;
+    const missing = FIELDS.map(field => ({ field, n: report.fields[field].empty + report.fields[field].unknown })).filter(({ n }) => n > 0);
+    return { offers, missing, failed, unread, incomplete, cached, others: Math.max(0, listSize - records - unread - cached) };
+  }
+
+  const ReadingReport = { FIELDS, statusOf, readOffer, textWithout, newPage, joinPages, newReport, addRecord, summary };
 
   global.ReadingReport = ReadingReport;
   if (typeof module !== 'undefined' && module.exports) module.exports = ReadingReport;
