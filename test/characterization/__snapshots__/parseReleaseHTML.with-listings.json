@@ -87,6 +87,31 @@
     "isBlockedByShipping": true,
     "hasShippingBlockNotice": true,
     "worldCountExact": false,
+    "reading": {
+      "rows": 4,
+      "unshippable": 1,
+      "noShop": 0,
+      "failed": 0,
+      "offers": [
+        {
+          "id": "900001",
+          "issues": {}
+        },
+        {
+          "id": "900002",
+          "issues": {}
+        },
+        {
+          "id": "900003",
+          "issues": {
+            "sleeve": {
+              "status": "empty",
+              "text": ""
+            }
+          }
+        }
+      ]
+    },
     "communityStats": {
       "haveCount": 1204,
       "wantCount": 2310,
@@ -186,6 +211,31 @@
     "isBlockedByShipping": true,
     "hasShippingBlockNotice": true,
     "worldCountExact": false,
+    "reading": {
+      "rows": 4,
+      "unshippable": 1,
+      "noShop": 0,
+      "failed": 0,
+      "offers": [
+        {
+          "id": "900001",
+          "issues": {}
+        },
+        {
+          "id": "900002",
+          "issues": {}
+        },
+        {
+          "id": "900003",
+          "issues": {
+            "sleeve": {
+              "status": "empty",
+              "text": ""
+            }
+          }
+        }
+      ]
+    },
     "communityStats": {
       "haveCount": 1204,
       "wantCount": 2310,

@@ -381,11 +381,13 @@ async function readRemainingReleasePages(item, firstResult, buyerCountryVal) {
   if (pages.length === 0) return firstResult;
   log(t('scan.morePages', { release: `${item.artist} - ${item.title}`, n: firstResult.totalWorldListings, pages: pages.length }));
   const rest = [];
+  const readings = [firstResult.reading];
   let pageFailed = false;
   for (const page of pages) {
     try {
       const html = await fetchReleasePage(item.id, page);
       const pageResult = parseReleaseHTML(html, item.id, buyerCountryVal, 0);
+      readings.push(pageResult.reading);
       if (!pageResult.listings.length && !pageResult.unshippableCount) break;
       rest.push(pageResult);
     } catch (e) {
@@ -399,6 +401,7 @@ async function readRemainingReleasePages(item, firstResult, buyerCountryVal) {
   const merged = ScanPlan.mergeReleasePages(firstResult, rest);
   // ¿Quedaron copias sin leer? (falló una página, vino vacía o el disco pasa el tope de páginas)
   merged.partial = rest.length < pages.length || firstResult.totalWorldListings > ScanPlan.RELEASE_PAGE_SIZE * ScanPlan.MAX_RELEASE_PAGES;
+  merged.reading = ReadingReport.joinPages(readings);
   merged.pageFailed = pageFailed; // se muestra lo leído, pero no se guarda: la próxima vez se vuelve a leer
   return merged;
 }
@@ -588,7 +591,8 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
       unshippableLocations: unshippableLocations,
       isBlockedByShipping: isBlocked,
       worldCountExact: worldCountExact,
-      partial: !!result.partial
+      partial: !!result.partial,
+      reading: result.reading
     };
   } catch (e) {
     // If Discogs session is expired or requires human verification, bubble up immediately
@@ -651,12 +655,14 @@ function announceScanStart(startIndex) {
   if (startIndex === 0) {
     // Si el usuario cancela este análisis, vuelven los resultados completos anteriores (ver restorePreviousScanIfCancelled).
     state.previousScanResults = state.groupedSellers && state.groupedSellers.length > 0
-      ? { allListings: state.allListings, groupedSellers: state.groupedSellers, scanCountry: state.scanCountry || null }
+      ? { allListings: state.allListings, groupedSellers: state.groupedSellers, scanCountry: state.scanCountry || null, readingReport: state.readingReport }
       : null;
     state.allListings = [];
     state.groupedSellers = [];
+    state.readingReport = ReadingReport.newReport();
     log(t('scan.starting'));
   } else {
+    state.readingReport = state.readingReport || ReadingReport.newReport(); // al reabrir la app: cuenta desde acá
     log(t('scan.resuming', { n: startIndex + 1 }), 'info');
   }
   
@@ -913,6 +919,7 @@ async function startMarketplaceScan(startIndex = 0) {
         }
         state.allListings.push(...result.listings);
         ScanPlan.applyScanResult(item, result);
+        ReadingReport.addRecord(state.readingReport, result);
       });
       
       updateLiveScanMetrics();
@@ -1182,6 +1189,7 @@ function restorePreviousScanIfCancelled() {
   state.allListings = previous.allListings;
   state.groupedSellers = previous.groupedSellers;
   state.scanCountry = previous.scanCountry;
+  state.readingReport = previous.readingReport;
   clearScanSession();
   if (typeof closeAllProxyTabs === 'function') closeAllProxyTabs();
   state.resultsOnHold = false;

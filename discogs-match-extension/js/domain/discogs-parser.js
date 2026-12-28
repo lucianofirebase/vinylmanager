@@ -45,6 +45,8 @@
   // "Sin gastos de envío adicionales" (la tienda ya tiene un pedido tuyo en el carrito), en los idiomas de Discogs.
   const NO_EXTRA_SHIPPING = /sin gastos de env[ií]o adicionales|no (?:additional|extra) shipping|keine zus[äa]tzlichen versandkosten|sans frais (?:de port|d['’]exp[ée]dition|de livraison) suppl[ée]mentaires/i;
 
+  const assumeConditions = ({ media, sleeve }) => ({ mediaCondition: media || 'VG+', sleeveCondition: sleeve || 'VG' });
+
   const DiscogsParser = {
     gradeFromText,
 
@@ -55,6 +57,11 @@
      * Sin dato de funda: 'VG' (valor por defecto histórico). Funda Generic / No Cover / Not Graded: 'Generic'.
      */
     parseConditionText(text, sleeveOverride = null) {
+      return assumeConditions(DiscogsParser.readConditionText(text, sleeveOverride));
+    },
+
+    /** Lo mismo, sin valores supuestos: null en lo que no se pudo leer, y el texto de cada parte. */
+    readConditionText(text, sleeveOverride = null) {
       const full = String(text || '').trim();
       let mediaText = full;
       let sleeveText = null;
@@ -70,12 +77,8 @@
       if (sleeveOverride != null && String(sleeveOverride).trim()) sleeveText = String(sleeveOverride);
       mediaText = mediaText.replace(/Media(?:\s+Condition)?\s*:/i, '');
 
-      const mediaCondition = gradeFromText(mediaText) || 'VG+';
-      let sleeveCondition = 'VG';
-      if (sleeveText != null) {
-        sleeveCondition = /Generic|No Cover|Not Graded/i.test(sleeveText) ? 'Generic' : (gradeFromText(sleeveText) || 'VG');
-      }
-      return { mediaCondition, sleeveCondition };
+      const sleeve = /Generic|No Cover|Not Graded/i.test(sleeveText || '') ? 'Generic' : gradeFromText(sleeveText || '');
+      return { media: gradeFromText(mediaText), mediaText, sleeve, sleeveText: sleeveText || '' };
     },
 
     upgradeDiscogsImageUrl,
@@ -405,6 +408,7 @@
       }
 
       const rawRowsCount = rows.length;
+      const reading = global.ReadingReport.newPage(rawRowsCount); // qué no se pudo leer; no cambia las ofertas
       const pageTotal = DiscogsParser.parsePaginationTotal(doc);
       let unshippableCount = 0;
       const unshippableLocations = [];
@@ -421,6 +425,7 @@
             rowTextLower.includes('no envía a')
           ) {
             unshippableCount++;
+            reading.unshippable++;
             const sellerInfoText = row.querySelector('.seller_info')?.textContent || '';
             let shipsFrom = '';
             if (sellerInfoText.toLowerCase().includes('ships from:') || sellerInfoText.toLowerCase().includes('desde:')) {
@@ -442,7 +447,7 @@
           }
 
           const sellerLink = row.querySelector('.seller_info a, a[href^="/user/"], [class*="seller"] a');
-          if (!sellerLink) return;
+          if (!sellerLink) { reading.noShop++; return; }
 
           let sellerName = '';
           const href = sellerLink.getAttribute('href') || '';
@@ -457,7 +462,7 @@
             sellerName = sellerLink.textContent.trim();
           }
 
-          if (!sellerName || sellerName.toLowerCase() === 'view seller profile' || sellerName.toLowerCase() === 'vendedor') return;
+          if (!sellerName || sellerName.toLowerCase() === 'view seller profile' || sellerName.toLowerCase() === 'vendedor') { reading.noShop++; return; }
 
           const sellerIdAttr = row.querySelector('[data-seller-id], .show-shipping-methods, [data-seller-uid]')?.getAttribute('data-seller-id') ||
                                row.querySelector('[data-seller-uid]')?.getAttribute('data-seller-uid') ||
@@ -519,6 +524,7 @@
 
           let priceVal = 0;
           let currency = 'USD';
+          let currencyRead = true;
           const upperPrice = priceText.toUpperCase();
           if (upperPrice.includes('R$') || upperPrice.includes('BRL')) currency = 'BRL';
           else if (upperPrice.includes('€') || upperPrice.includes('EUR')) currency = 'EUR';
@@ -538,6 +544,7 @@
           else if (upperPrice.includes('CHF')) currency = 'CHF';
           else if (upperPrice.includes('ZAR')) currency = 'ZAR';
           else if (upperPrice.includes('USD') || upperPrice.includes('$')) currency = 'USD';
+          else currencyRead = false;
 
           const priceValAttr = priceEl?.getAttribute('data-pricevalue');
           if (priceValAttr) {
@@ -563,6 +570,7 @@
           }
 
           let shippingVal = 0;
+          let shippingRead = false;
           let isShippingEstimated = false;
           let isDirectFree = false;
           // Con discos de esa tienda en el carrito, Discogs muestra "+sin gastos de envío adicionales" en vez del
@@ -572,6 +580,7 @@
 
           if (shipsWithCartOrder) {
             shippingVal = 0;
+            shippingRead = true;
           } else if (shippingText) {
             const upperShipping = shippingText.toUpperCase();
             const hasDigits = /\d/.test(shippingText);
@@ -580,12 +589,15 @@
 
             if (isDirectFree) {
               shippingVal = 0;
+              shippingRead = true;
               isShippingEstimated = false;
             } else if (!hasDigits) {
               isShippingEstimated = true;
               shippingVal = 0;
             } else {
               const cleanText = shippingText.split(/\(|(?:\+tax|\+envío|\+shipping|envío|shipping|Es posible)/i)[0].trim();
+              // "Gratis en pedidos de más de €50": tiene un número, pero no es el costo del envío.
+              shippingRead = !hasCondition && /\d/.test(cleanText);
               if (currency === 'JPY' || upperShipping.includes('JPY') || upperShipping.includes('¥')) {
                 const digitsOnly = cleanText.replace(/[^\d]/g, '');
                 shippingVal = parseInt(digitsOnly, 10) || 0;
@@ -616,10 +628,11 @@
 
           const conditionEl = row.querySelector('.item_condition, .condition');
           const sleeveEl = row.querySelector('.item_sleeve_condition');
-          const { mediaCondition, sleeveCondition } = DiscogsParser.parseConditionText(
+          const condition = DiscogsParser.readConditionText(
             conditionEl ? conditionEl.textContent : '',
             sleeveEl ? sleeveEl.textContent : null
           );
+          const { mediaCondition, sleeveCondition } = assumeConditions(condition);
 
           let mediaCondClass = mediaCondition;
           if (mediaCondClass === 'VG+') mediaCondClass = 'VGplus';
@@ -652,7 +665,23 @@
             listingUrl,
             listingId
           });
-        } catch (e) {}
+
+          // "99,5%" se lee como "5%": solo vale si se leyó el porcentaje entero.
+          const country = shipsFrom === 'Unknown' ? '' : shipsFrom;
+          const aboutSeller = global.ReadingReport.textWithout(sellerInfoText, [sellerLink.textContent.trim(), country]);
+          const percent = (aboutSeller.match(/\d+(?:[.,]\d+)?\s*%/) || [''])[0];
+          reading.offers.push(global.ReadingReport.readOffer(listingId, {
+            media: { value: condition.media, text: condition.mediaText },
+            sleeve: { value: condition.sleeve, text: condition.sleeveText },
+            rating: { value: ratingMatch && ratingMatch[0] === percent ? rating : null, text: percent || aboutSeller },
+            price: { value: priceVal > 0 ? priceVal : null, text: priceText },
+            currency: { value: currencyRead ? currency : null, text: priceText },
+            shipping: { value: shippingRead ? shippingVal : null, text: shippingText },
+            country: { value: country && !/[\d%]/.test(country) ? country : null, text: country }
+          }));
+        } catch (e) {
+          reading.failed++;
+        }
       });
 
       const bodyText = doc.body ? doc.body.textContent : html;
@@ -791,6 +820,7 @@
         isBlockedByShipping: isBlocked,
         hasShippingBlockNotice: hasShippingBlockNotice,
         worldCountExact: pageTotal !== null,
+        reading,
         communityStats: {
           haveCount,
           wantCount,

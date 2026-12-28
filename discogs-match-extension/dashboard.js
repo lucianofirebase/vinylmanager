@@ -15,6 +15,7 @@
  *  - js/domain/currency-service.js  • Exchange rates, conversions, formatPrice
  *  - js/domain/filter-engine.js     • Filter predicates, Goldmine rank, sorting
  *  - js/domain/shipping-engine.js   • ASP banner parser, shipping tiers, weight rules
+ *  - js/domain/reading-report.js    • Qué datos de cada oferta no se pudieron leer (solo cuenta)
  *  - js/domain/discogs-parser.js    • Wantlist & Release HTML parser, seller grouping
  *  - js/domain/optimizer-service.js • Multi-vendor smart purchase candidates solver
  *  - js/domain/local-matcher.js     • Google Sheets / Excel fuzzy catalog matcher
