@@ -118,26 +118,15 @@
      * @param {Object} rawData - Response from /v3/marketplace/shipping/policies
      * @param {number|string} sellerId - Seller identifier
      * @param {string} targetCountry - User-selected country name
-     * @returns {Object} Normalized shipping model
+     * @returns {Object} Normalized shipping model. Lanza un error si la respuesta no trae las políticas.
      */
     normalizeResponse(rawData, sellerId, targetCountry) {
       const normCountry = String(targetCountry || '').trim();
       const targetLower = normCountry.toLowerCase();
       const numSellerId = Number(sellerId) || sellerId;
 
-      if (!rawData || !Array.isArray(rawData.policies)) {
-        return {
-          sellerId: numSellerId,
-          country: normCountry,
-          currency: rawData?.currency || 'USD',
-          shipsToCountry: false,
-          freeShipping: false,
-          freeShippingMinimum: null,
-          formattedFreeShippingMinimum: null,
-          methods: [],
-          status: 'not_shippable'
-        };
-      }
+      // Sin la lista de políticas no se leyó nada: es un error, no una tienda que no envía.
+      if (!rawData || !Array.isArray(rawData.policies)) throw new Error('Respuesta sin políticas de envío');
 
       // Determine applicable policy: policy whose countries array includes the target country
       const applicablePolicy = rawData.policies.find(p => {

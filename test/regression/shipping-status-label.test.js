@@ -1,7 +1,7 @@
 /**
  * Etiqueta de envío al país elegido en la tarjeta del vendedor. Mientras se consulta la política dice
- * "Consultando envío"; al terminar tiene que decir claramente si envía (con costo), si no envía o si queda
- * a consultar. Antes, al refrescar un vendedor (↻) mientras corría la consulta, la tarjeta nueva se quedaba
+ * "Consultando envío"; al terminar tiene que decir claramente si envía (con costo), si no envía o si no se pudo
+ * consultar. Antes, al refrescar un vendedor (↻) mientras corría la consulta, la tarjeta nueva se quedaba
  * en "Consultando envío..." para siempre, y el resultado no nombraba el país ni el costo.
  */
 const { test, describe, before, after } = require('node:test');
@@ -62,7 +62,7 @@ describe('etiqueta de envío al país elegido', () => {
     assert.strictEqual(r.done.noenvia.state, 'no-ships');
     assert.match(r.done.noenvia.text, /No envía a Uruguay/);
     assert.strictEqual(r.done.roto.state, 'unknown');
-    assert.match(r.done.roto.text, /Envío a Uruguay: a consultar/);
+    assert.match(r.done.roto.text, /Envío a Uruguay: no se pudo consultar/);
     assert.strictEqual(r.done.sinid.state, 'unknown');
   });
 

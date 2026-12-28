@@ -192,6 +192,7 @@ async function loadWantlist() {
           console.log(`[WantlistAPI] Solicitando API vía tab proxy...`);
           jsonText = await fetchThroughTab(`https://api.discogs.com/users/${state.username}/wants?page=${page}&per_page=100`);
         } catch (eProxy) {
+          if (eProxy.retriesExhausted) throw eProxy; // ya se reintentó: sigue por la web
           console.log(`[WantlistAPI] Tab proxy devolvió error, intentando fetchDirect...`, eProxy.message);
           jsonText = await fetchDirect(`https://api.discogs.com/users/${state.username}/wants?page=${page}&per_page=100`);
         }
@@ -366,6 +367,12 @@ async function loadWantlist() {
   }
 }
 
+async function fetchReleasePage(releaseId, page) {
+  const html = await fetchThroughTab(ScanPlan.releasePageUrl(releaseId, page));
+  if (!html) throw new Error('Respuesta vacía'); // no es una página sin ofertas: no se leyó
+  return html;
+}
+
 // Si un disco tiene más copias en venta de las que entran en una página, lee las páginas siguientes
 // y las junta con la primera (ScanPlan decide cuántas y cómo se combinan). Si una página falla, se
 // queda con lo leído hasta ahí; una sesión vencida corta el escaneo como en la primera página.
@@ -374,15 +381,17 @@ async function readRemainingReleasePages(item, firstResult, buyerCountryVal) {
   if (pages.length === 0) return firstResult;
   log(t('scan.morePages', { release: `${item.artist} - ${item.title}`, n: firstResult.totalWorldListings, pages: pages.length }));
   const rest = [];
+  let pageFailed = false;
   for (const page of pages) {
     try {
-      const html = await fetchThroughTab(ScanPlan.releasePageUrl(item.id, page));
+      const html = await fetchReleasePage(item.id, page);
       const pageResult = parseReleaseHTML(html, item.id, buyerCountryVal, 0);
       if (!pageResult.listings.length && !pageResult.unshippableCount) break;
       rest.push(pageResult);
     } catch (e) {
       if (e && (e.isSessionExpired || (e.message && (e.message.includes('401') || e.message.toLowerCase().includes('session expired'))))) throw e;
       if (e && (e.isRateLimited || (e.message && e.message.includes('429')))) state.rateLimitTriggered = true;
+      pageFailed = true;
       log(t('scan.pageError', { page, release: `${item.artist} - ${item.title}`, msg: e.message }), 'warning');
       break;
     }
@@ -390,6 +399,7 @@ async function readRemainingReleasePages(item, firstResult, buyerCountryVal) {
   const merged = ScanPlan.mergeReleasePages(firstResult, rest);
   // ¿Quedaron copias sin leer? (falló una página, vino vacía o el disco pasa el tope de páginas)
   merged.partial = rest.length < pages.length || firstResult.totalWorldListings > ScanPlan.RELEASE_PAGE_SIZE * ScanPlan.MAX_RELEASE_PAGES;
+  merged.pageFailed = pageFailed; // se muestra lo leído, pero no se guarda: la próxima vez se vuelve a leer
   return merged;
 }
 
@@ -533,7 +543,7 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
   log(t('scan.live', { n: index + 1, total: totalWants, eta: timeEstText, release: `${item.artist} - ${item.title}` }));
   
   try {
-    const html = await fetchThroughTab(ScanPlan.releasePageUrl(item.id));
+    const html = await fetchReleasePage(item.id);
     DiscogsAccountCountry.remember(html);
     const result = await readRemainingReleasePages(item, parseReleaseHTML(html, item.id, buyerCountryVal, item.forSaleCount), buyerCountryVal);
     parsedListings = result.listings;
@@ -559,7 +569,9 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
       partial: !!result.partial
     };
     const cacheKey = `release_${item.id}_${buyerCountryVal}`;
-    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+    if (result.pageFailed) {
+      // Faltó una página: no se guarda.
+    } else if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
       chrome.storage.local.set({ [cacheKey]: cacheObj });
     } else {
       try {

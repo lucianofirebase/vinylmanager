@@ -43,7 +43,7 @@ function policyFreeShippingThreshold(policy) {
   };
 }
 
-// Estado que ve el usuario: consultando | envía | no envía | a consultar (la política no lo dice o falló).
+// Estado que ve el usuario: consultando | envía | no envía | a consultar (la política no lo dice, o no se pudo leer).
 function shippingPolicyState(policy, country) {
   if (!policy || policy.status === 'loading') return 'loading';
   const target = String(country || '').trim();
@@ -83,10 +83,13 @@ function buildShippingPolicyBadgeHtml(policy, buyerCountryVal) {
       t('ship.noShipsTip'));
   }
 
+  if (policy.status === 'error') {
+    return shippingStatusChip('unknown', `<span aria-hidden="true">?</span><span>${t('ship.failed', { country })}</span>`,
+      t(policy.httpStatus === 401 ? 'ship.unknown401' : 'ship.failedTip'));
+  }
+
   if (state === 'unknown') {
-    const reason = policy.httpStatus === 401
-      ? t('ship.unknown401')
-      : t('ship.unknownTip', { error: policy.error ? ` (${policy.error})` : '' });
+    const reason = t('ship.unknownTip');
     return shippingStatusChip('unknown', `<span aria-hidden="true">?</span><span>${t('ship.unknown', { country })}</span>`, reason);
   }
 

@@ -60,7 +60,8 @@
   function applyScanResult(item, result) {
     const listings = result.listings;
     const effectiveWorld = effectiveWorldCount(item, result);
-    const noneShippable = effectiveWorld > 0 && (!listings || listings.length === 0);
+    // Una lectura fallida no dice nada de los envíos: sin verificar, no "no envía".
+    const noneShippable = !result.scanFailed && effectiveWorld > 0 && (!listings || listings.length === 0);
 
     item.totalWorldListings = effectiveWorld;
     item.unshippableCount = result.unshippableCount || (noneShippable ? effectiveWorld : 0);
