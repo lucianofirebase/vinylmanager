@@ -255,6 +255,7 @@ function disconnectUserSession(showNotification = true) {
   state.groupedSellers = [];
   state.previousSnapshot = null;
   PreviewPlayer.stop(); // el nombre del tema llevaba a tiendas de esa cuenta
+  budgetPicks.seller = null;
   
   const repo = typeof cacheRepository !== 'undefined' ? cacheRepository : (window.cacheRepository || null);
   if (repo && typeof repo.clearCompletedScan === 'function') {

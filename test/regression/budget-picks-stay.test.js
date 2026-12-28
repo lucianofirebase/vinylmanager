@@ -13,6 +13,9 @@ describe('los discos de tu presupuesto siguen marcados', () => {
     await ctx.page.evaluate(() => {
       const el = document.getElementById('display-currency'); el.value = 'USD'; el.dispatchEvent(new Event('change', { bubbles: true }));
       window.syncCartOnce = () => {};
+      window.said = [];
+      const toast = window.showToast;
+      window.showToast = (msg, ...rest) => { said.push(msg); toast(msg, ...rest); };
       state.wants = Array.from({ length: 24 }, (_, i) => ({ id: i + 1, title: 'Disco ' + (i + 1), artist: 'A' }));
       const L = (releaseId, sellerName, priceVal) => ({ releaseId, sellerName, listingId: (sellerName === 'una' ? '1' : '2') + releaseId, priceVal, shippingVal: 0, shipsFrom: 'Germany',
         currency: 'USD', mediaCondition: 'Mint (M)', sleeveCondition: 'Mint (M)', rating: 100, ratingCount: 10, thresholds: {} });
@@ -94,5 +97,42 @@ describe('los discos de tu presupuesto siguen marcados', () => {
     });
     assert.strictEqual(r.now.planned, '');
     assert.strictEqual(r.now.marked, r.before);
+  });
+
+  // Con otra tienda como única opción, la marca sigue por su cuenta (budget-picks.js: followBudgetPicks).
+  const withoutUna = (fn) => ctx.page.evaluate(`(() => {
+    const plan = BudgetPlanner.plan;
+    BudgetPlanner.plan = (args) => plan(args).filter(p => !p.stores.some(s => s.seller.name === 'una'));
+    try { return (${fn})(); } finally { BudgetPlanner.plan = plan; renderResults(); }
+  })()`);
+  const goneToasts = () => run(() => said.filter(m => m.includes('ya no entran')).length);
+
+  test('un disco que desmarcás pierde la marca; si los sacás todos, no se avisa nada', async () => {
+    const toasts = await goneToasts();
+    await run(() => { budget(); see(); });
+    const r = await withoutUna(() => {
+      const box = () => document.querySelector('#seller-card-una .is-budget-pick [data-include-record]:checked');
+      renderResults(); // ya no es ninguna de las opciones
+      const before = look().marked.split(',').length;
+      box().click(); renderResults();
+      const one = look().marked.split(',').length;
+      while (box()) { box().click(); renderResults(); }
+      return { less: before - one, all: look().marked };
+    });
+    assert.deepStrictEqual(r, { less: 1, all: '' });
+    assert.strictEqual(await goneToasts(), toasts);
+    await run(() => { excludedRecords.clear(); renderResults(); });
+  });
+
+  test('si cambiaste el presupuesto y después dejan de entrar, también se avisa', async () => {
+    const toasts = await goneToasts();
+    await run(() => { budget(); see(); budget({ amount: 80 }); window.shipping = 300; renderResults(); });
+    assert.strictEqual(await goneToasts(), toasts + 1);
+    await run(() => { window.shipping = 5; budget(); });
+  });
+
+  test('al desconectar la cuenta se olvida', async () => {
+    const r = await run(() => { see(); const before = budgetPicks.seller; disconnectUserSession(false); return [before, budgetPicks.seller]; });
+    assert.deepStrictEqual(r, ['una', null]);
   });
 });

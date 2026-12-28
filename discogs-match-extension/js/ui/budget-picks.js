@@ -7,7 +7,7 @@
  */
 
 // keys: publicaciones marcadas. estimated: la compra tiene envíos estimados, así que "entra" tampoco es seguro.
-// first: van primero (hasta que ordenás una columna). settings: con qué presupuesto se eligieron.
+// first: van primero (hasta que ordenás una columna). settings: el último presupuesto con el que entraban.
 const budgetPicks = { seller: null, keys: new Set(), estimated: false, first: true, settings: '' };
 
 const budgetPickKey = (listingId, releaseId) => String(listingId || 'r' + releaseId);
@@ -17,6 +17,7 @@ const budgetPickLabel = () => t(budgetPicks.estimated ? 'budget.pickTagEst' : 'b
 function setBudgetPicks(store, plan) {
   budgetPicks.keys = new Set(store.listings.map(l => budgetPickKey(l.listingId, l.releaseId)));
   budgetPicks.estimated = isBudgetPlanEstimated(plan);
+  budgetPicks.settings = swapPinKey(budgetSettings());
 }
 
 function budgetPicksFirst(sellerName, listings) {
@@ -48,7 +49,7 @@ function paintBudgetPicks() {
 function showBudgetPicks(sellerName, planIndex) {
   const plan = budgetUI.plans[planIndex];
   budgetSwap.viewing = planIndex;
-  Object.assign(budgetPicks, { seller: sellerName, first: true, settings: swapPinKey(budgetSettings()) });
+  Object.assign(budgetPicks, { seller: sellerName, first: true });
   setBudgetPicks(plan.stores.find(s => s.seller.name === sellerName), plan);
   expandSellerCard(sellerName);
   const picks = paintBudgetPicks();
@@ -75,21 +76,21 @@ function followBudgetPicks(plans = [], args = null) {
     budgetSwap.viewing = index;
     setBudgetPicks(storeIn(plans[index]), plans[index]);
   } else if (args) {
-    const sellers = args.sellers.filter(s => s.name === seller);
-    if (!sellers.length) return; // tus filtros la esconden: no hay filas que marcar
+    if (!isShopListed(seller)) return; // tus filtros la esconden: no hay filas que marcar
     budgetSwap.viewing = -1; // no es ninguna de las opciones: desmarcar un disco no busca reemplazo
-    const keep = sellers[0].listings.filter(l => isBudgetPick(seller, l)).map(l => ({ seller, releaseId: String(l.releaseId) }));
-    const alone = keep.length ? BudgetPlanner.refill({ ...args, sellers, keep }) : null;
-    if (alone) budgetPicks.estimated = isBudgetPlanEstimated(alone);
-    else forgetBudgetPicks();
+    const sellers = args.sellers.filter(s => s.name === seller);
+    const listings = sellers.flatMap(s => s.listings).filter(l => isBudgetPick(seller, l)); // sin los que sacaste vos
+    const alone = listings.length ? BudgetPlanner.refill({ ...args, sellers, keep: listings.map(l => ({ seller, releaseId: l.releaseId })) }) : null;
+    if (alone) setBudgetPicks({ listings }, alone);
+    else forgetBudgetPicks(listings.length > 0);
   } else {
-    forgetBudgetPicks();
+    forgetBudgetPicks(true);
   }
   paintBudgetPicks();
 }
 
-// Si el presupuesto es el mismo, lo que cambió fue el envío, la cotización o el carrito: se avisa.
-function forgetBudgetPicks() {
-  if (budgetPicks.settings === swapPinKey(budgetSettings())) showToast(t('budget.picksGone', { seller: budgetPicks.seller }), 'info', 7000);
+// Si el presupuesto es el mismo y no los sacaste vos, cambió el envío, la cotización o el carrito: se avisa.
+function forgetBudgetPicks(notChosen) {
+  if (notChosen && budgetPicks.settings === swapPinKey(budgetSettings())) showToast(t('budget.picksGone', { seller: budgetPicks.seller }), 'info', 7000);
   budgetPicks.seller = null;
 }
