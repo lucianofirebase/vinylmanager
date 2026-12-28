@@ -50,9 +50,11 @@ describe('movimiento sutil', () => {
   test('ordenar la lista de deseos desliza las tarjetas que siguen en pantalla', async () => {
     const r = await ctx.page.evaluate(async () => {
       navigateToView('wantlist', false);
-      await new Promise(res => setTimeout(res, 700));
+      // Con la animación de entrada terminada: si no, su resto se confunde con un deslizamiento.
+      const entering = () => [...document.querySelectorAll('#wants-list-grid .record-card')].some(c => c.getAnimations().some(a => a.playState === 'running'));
+      for (const end = Date.now() + 5000; entering() && Date.now() < end;) await new Promise(res => setTimeout(res, 20));
       const sort = document.getElementById('wants-sort');
-      sort.value = 'added-desc';
+      sort.value = 'added-asc'; // 'added-desc' es el orden inicial: no movería nada
       sort.dispatchEvent(new Event('change', { bubbles: true }));
       const cards = [...document.querySelectorAll('#wants-list-grid .record-card')];
       return { sliding: cards.filter(c => c.getAnimations().some(a => a instanceof CSSAnimation === false)).length, replayedEntrance: cards.filter(c => c.classList.contains('record-card-animated')).length, total: cards.length };

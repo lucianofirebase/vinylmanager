@@ -90,7 +90,8 @@ describe('respuesta de la interfaz', () => {
       const initial = text();
       btn.click();
       const out = [text(), modal.style.display];
-      await wait(900);
+      const until = async (ok) => { for (const end = Date.now() + 5000; !ok() && Date.now() < end;) await wait(20); };
+      await until(() => getComputedStyle(modal).display === 'none');
       out.push(modal.style.display, getComputedStyle(modal).display);
       openSettingsModal();
       out.push(text() === initial, btn.classList.contains('is-saved'));
@@ -98,6 +99,7 @@ describe('respuesta de la interfaz', () => {
       document.getElementById('btn-close-settings-modal').click();
       openSettingsModal();
       await wait(500);
+      await until(() => getComputedStyle(modal).opacity === '1');
       out.push(getComputedStyle(modal).display, getComputedStyle(modal).opacity);
       closeSettingsModal();
       return out;
