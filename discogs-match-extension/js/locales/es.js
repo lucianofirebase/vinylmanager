@@ -527,6 +527,8 @@ I18n.add('es', {
   "player.seek": "Posición",
   "player.queue": "Ver temas del disco",
   "player.close": "Cerrar reproductor",
+  "player.goToRecord": "Ir a este disco en {seller}",
+  "shop.recordGone": "Ese disco de {seller} ya no está en el listado: se vendió o no pasa tus filtros.",
   "player.tracks": "Temas",
   "player.collapse": "Plegar la lista de temas",
   "player.yt.invalid": "video no válido",

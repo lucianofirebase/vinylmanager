@@ -254,6 +254,7 @@ function disconnectUserSession(showNotification = true) {
   state.allListings = [];
   state.groupedSellers = [];
   state.previousSnapshot = null;
+  PreviewPlayer.stop(); // el nombre del tema llevaba a tiendas de esa cuenta
   
   const repo = typeof cacheRepository !== 'undefined' ? cacheRepository : (window.cacheRepository || null);
   if (repo && typeof repo.clearCompletedScan === 'function') {

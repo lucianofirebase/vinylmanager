@@ -527,6 +527,8 @@ I18n.add('en', {
   "player.seek": "Position",
   "player.queue": "Show the record's tracks",
   "player.close": "Close player",
+  "player.goToRecord": "Go to this record at {seller}",
+  "shop.recordGone": "That record from {seller} is no longer in the list: it was sold or doesn't pass your filters.",
   "player.tracks": "Tracks",
   "player.collapse": "Collapse the track list",
   "player.yt.invalid": "invalid video",

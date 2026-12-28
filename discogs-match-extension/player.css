@@ -30,6 +30,10 @@ body.has-preview-player .main-content { padding-bottom: 72px; }
   height: 32px; min-width: 32px; padding: 0 6px; font: inherit;
 }
 .preview-player button:hover { border-color: var(--hairline-dark, #1A1A1A); }
+/* El nombre del tema lleva al disco en su tienda: se ve como texto, no como un botón más. */
+.preview-player button.preview-player__title { display: block; max-width: 100%; height: auto; min-width: 0; padding: 0; border: 0; font-weight: 700; line-height: 1.4; text-align: left; }
+.preview-player button.preview-player__title:not(:disabled):hover { color: var(--prada-red); text-decoration: underline; text-underline-offset: 3px; }
+.preview-player button.preview-player__title:disabled { cursor: default; }
 .preview-player button:focus-visible { outline: 2px solid var(--prada-red); outline-offset: 2px; }
 .preview-player .material-symbols-outlined { font-size: 20px; }
 .preview-player__controls { display: flex; align-items: center; gap: 4px; }

@@ -812,15 +812,6 @@ function bindResultsGridEvents(root = document) {
     }
   });
 
-  // Restore pagination pages for any re-rendered seller cards that were on page > 1
-  if (state.sellerCurrentPages) {
-    state.sellerCurrentPages.forEach((page, sName) => {
-      if (page > 1) {
-        goToSellerPage(sName, page);
-      }
-    });
-  }
-
   // Attach in-card column sort event listeners
   root.querySelectorAll('.btn-sort-col').forEach(btn => {
     btn.addEventListener('click', (e) => {
@@ -998,7 +989,7 @@ function buildSellerPageButtonsHtml(sellerName, currentPage, totalPages) {
 }
 
 // Navigate to specific page inside a seller card
-function goToSellerPage(sellerName, newPage) {
+function goToSellerPage(sellerName, newPage, scroll = true) {
   const card = document.getElementById(`seller-card-${sellerName}`);
   if (!card) return;
   const paginationEl = card.querySelector(`.seller-pagination[data-seller="${CSS.escape(sellerName)}"]`);
@@ -1043,6 +1034,7 @@ function goToSellerPage(sellerName, newPage) {
     btnGroup.innerHTML = buildSellerPageButtonsHtml(sellerName, targetPage, totalPages);
   }
 
+  if (!scroll) return;
   // Smooth scroll up to header strip if user scrolled down
   const headerStrip = document.getElementById(`header-strip-${sellerName}`);
   if (headerStrip) {

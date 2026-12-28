@@ -48,7 +48,7 @@ function budgetSwapListHTML(store, plan) {
     const want = swapWant(l.releaseId);
     const title = escapeHTML(want.title || l.title || t('trim.other'));
     return `<li${isFresh(l) ? ' class="is-fresh"' : ''}>
-        <button type="button" class="preview-btn" data-preview-release="${id}" data-preview-title="${title}" data-preview-artist="${escapeHTML(want.artist || '')}" data-preview-cover="${escapeHTML(want.image || want.thumb || '')}" aria-label="${escapeHTML(t('row.listenAria', { title: want.title || '' }))}"><span class="material-symbols-outlined" aria-hidden="true">play_arrow</span></button>
+        <button type="button" class="preview-btn" data-preview-release="${id}" data-preview-listing="${escapeHTML(String(l.listingId || ''))}" data-preview-title="${title}" data-preview-artist="${escapeHTML(want.artist || '')}" data-preview-cover="${escapeHTML(want.image || want.thumb || '')}" aria-label="${escapeHTML(t('row.listenAria', { title: want.title || '' }))}"><span class="material-symbols-outlined" aria-hidden="true">play_arrow</span></button>
         <span class="budget-swap__what"><b>${want.isPriority ? '★ ' : ''}${title}</b><span>${escapeHTML(want.artist || '')}</span>${isFresh(l) || inCart.has(DiscogsCart.listingIdOf(l)) ? `<em>${t(inCart.has(DiscogsCart.listingIdOf(l)) ? 'swap.have' : 'swap.fresh')}</em>` : ''}</span>
         <span>${formatPrice(l.priceVal, l.currency || store.seller.currency)}</span>
         ${want.id == null ? '' : `<button type="button" class="budget-swap__no" data-swap-out="${id}" data-swap-seller="${escapeHTML(seller)}" aria-label="${escapeHTML(t('swap.outAria', { title: want.title || '' }))}">${t('swap.out')}</button>`}</li>`;

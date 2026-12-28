@@ -4,7 +4,8 @@
  * los temas del disco que suena; al terminar el último tema se detiene (no pasa a otro disco).
  *
  * Botones que la usan (delegación, sin listeners por botón):
- *   [data-preview-release="id"] (+ data-preview-title / -artist / -cover): escuchar ese disco.
+ *   [data-preview-release="id"] (+ data-preview-title / -artist / -cover): escuchar ese disco. Recuerda la tienda donde
+ *   estaba el botón ([data-seller]): tocar el nombre del tema lleva a ese disco en esa tienda (js/ui/go-to-shop.js).
  * Se escucha en fase de captura para que el click no abra además el inspector de la fila.
  * Mientras hay un escaneo no se usa: se cierra al empezar y ▶ avisa en vez de abrirla (evita pedidos
  * a Discogs en paralelo al escaneo y errores; ver 'vsm:scanning-change' en state.js).
@@ -17,7 +18,7 @@
  * con un <audio> (js/ui/preview-audio.js) en el lugar que les toca en el disco.
  */
 (function () {
-  let disc = null;         // { releaseId, title, artist, cover, tracks: null | [{ id, title, failed? }], missing: [{ title }], track: 0 }
+  let disc = null;         // { releaseId, title, artist, cover, seller, listingId, tracks: null | [{ id, title, failed? }], missing: [{ title }], track: 0 }
   let playing = false;
   // El inspector pidió pausa mientras la barra cargaba: cuando empiece a sonar, se pausa. Lo suelta el usuario
   // al tocar la barra o un botón de escuchar.
@@ -51,8 +52,12 @@
   function itemFromButton(btn) {
     const id = btn.getAttribute('data-preview-release');
     const w = wantInfo(id);
+    const shop = btn.closest('[data-seller]');
+    const copy = btn.closest('.seller-listing-row')?.querySelector('[data-listing-id]');
     return {
       releaseId: id,
+      seller: shop ? shop.dataset.seller : '',
+      listingId: btn.dataset.previewListing || (copy ? copy.dataset.listingId : ''),
       title: btn.getAttribute('data-preview-title') || w.title || 'Disco',
       artist: btn.getAttribute('data-preview-artist') || w.artist || '',
       cover: btn.getAttribute('data-preview-cover') || w.image || w.thumb || w.cover_image || ''
@@ -69,7 +74,7 @@
     bar.innerHTML = `
       <div class="preview-player__video">${empty.iconMarkup}<iframe title="${t('player.label')}" data-i18n-title="player.label" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
       <div class="preview-player__info">
-        <div class="preview-player__title"></div>
+        <button type="button" data-pp="record" class="preview-player__title"></button>
         <div class="preview-player__meta"></div>
       </div>
       <div class="preview-player__controls">
@@ -248,11 +253,19 @@
     paintInfo();
   }
 
+  // A qué tienda lleva el nombre del tema.
+  function paintShop() {
+    const title = $('.preview-player__title');
+    title.disabled = !disc.seller;
+    title.setAttribute('data-tooltip', disc.seller ? t('player.goToRecord', { seller: disc.seller }) : '');
+  }
+
   function paintInfo(status) {
     const item = disc;
     if (!item || !bar) return;
     const track = item.tracks && item.tracks[item.track];
     const isEmpty = Boolean(empty.reasonOf(bar));
+    paintShop();
     $('.preview-player__title').textContent = !isEmpty && track && track.title ? track.title : [item.artist, item.title].filter(Boolean).join(' — ');
     $('.preview-player__meta').textContent = status ||
       [`${item.artist ? item.artist + ' — ' : ''}${item.title}`, item.tracks ? t('player.trackOf', { i: item.track + 1, n: item.tracks.length }) : '',
@@ -334,6 +347,7 @@
     if (action === 'prev') prev();
     if (action === 'close') stop();
     if (action === 'queue') toggleTracks();
+    if (action === 'record') goToShopRecord(disc.seller, disc.releaseId, disc.listingId);
     if (action === 'retry') { errorsInARow = 0; playCurrent(); }
     if (action === 'seek') {
       const r = el.getBoundingClientRect();
@@ -356,7 +370,11 @@
       return;
     }
     heldByInspector = false;
-    if (disc && disc.releaseId === item.releaseId) return togglePlay();
+    if (disc && disc.releaseId === item.releaseId) {
+      Object.assign(disc, { seller: item.seller, listingId: item.listingId }); // puede ser el mismo disco en otra tienda
+      paintShop();
+      return togglePlay();
+    }
     build();
     document.body.classList.add('has-preview-player');
     errorsInARow = 0;

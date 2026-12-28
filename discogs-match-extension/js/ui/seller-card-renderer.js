@@ -258,6 +258,12 @@ function appendSellerCardsBatch(job, count) {
   bindResultsGridEvents(fragment);
   const cards = [...fragment.children];
   job.grid.insertBefore(fragment, job.sentinel && job.sentinel.parentNode === job.grid ? job.sentinel : null);
+  // Cada tienda sigue en la página donde estaba. Buscando no: lo que coincide va en la primera.
+  if (!job.ctx.searchQuery) cards.forEach(card => {
+    const name = card.id.replace('seller-card-', '');
+    const page = state.sellerCurrentPages.get(name);
+    if (page > 1) goToSellerPage(name, page, false);
+  });
   // Las tarjetas que quedan en "Consultando envío" piden su política al aparecer en pantalla.
   if (typeof watchShippingPolicyBadges === 'function') watchShippingPolicyBadges(cards);
   if (job.next >= job.sellers.length) cancelSellerCardsJob();

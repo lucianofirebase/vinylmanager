@@ -55,9 +55,6 @@ document.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-inspector-shop]');
   if (!btn) return;
   const name = btn.dataset.inspectorShop;
-  if (!(state.visibleSellers || []).some(s => s.name === name)) { showToast(t('inspector.shopHidden', { seller: name }), 'info', 5000); return; }
-  closeQuickInspector();
-  if (currentAppView !== 'results-sellers') navigateToView('results-sellers');
-  switchTab('sellers', true);
-  scrollToSellerCard(name);
+  if (isShopListed(name)) closeQuickInspector();
+  goToShop(name);
 });

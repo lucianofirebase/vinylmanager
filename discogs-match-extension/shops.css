@@ -118,6 +118,8 @@ html:not([data-theme="noir"]) .wants-bar i.is-fav { box-shadow: inset 0 0 0 1px 
 /* El disco es lo que se busca: el título ocupa hasta dos renglones en vez de cortarse. */
 .seller-listing-row .shop-row__title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; }
 .seller-listing-row .bg-bone { border: 0; border-radius: 4px; }
+/* El disco al que te llevó el reproductor (js/ui/go-to-shop.js) */
+.seller-listing-row.is-here { outline: 3px solid var(--prada-red); outline-offset: -3px; }
 .seller-listing-row.is-out > :not(:first-child), .seller-listing-row.is-out > :first-child > :not(input) { opacity: .45; }
 .shop-split .shop-excluded { color: var(--pitch-black); font-weight: 600; }
 .seller-pagination { background: none; }
