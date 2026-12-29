@@ -1221,9 +1221,6 @@ async function clearScanCache() {
   } catch (e) {}
 
   // Clear in-memory caches
-  if (typeof shopApiClient !== 'undefined' && shopApiClient._shippingCache) {
-    shopApiClient._shippingCache.clear();
-  }
   if (typeof state !== 'undefined' && state) {
     state.verifiedShipping = {};
   }
@@ -1264,85 +1261,5 @@ async function clearScanCache() {
 }
 window.clearScanCache = clearScanCache;
 
-async function verifyOfficialSellerShipping(sellerName) {
-  if (!sellerName) return null;
-  const clean = sellerName.trim();
-  const seller = (state.groupedSellers || []).find(s => s && s.name && s.name.toLowerCase() === clean.toLowerCase());
-  if (!seller) return null;
-  
-  if (typeof log === 'function') {
-    log(t('rate.checkingLog', { seller: seller.name }), 'action');
-  }
-
-  if (typeof shopApiClient !== 'undefined' && typeof shopApiClient.fetchSellerShipping === 'function') {
-    try {
-      const official = await shopApiClient.fetchSellerShipping(seller.name, seller.sellerId);
-      if (official && official.isOfficial) {
-        seller.isShippingOfficial = true;
-        seller.officialShippingPrice = official.shippingPrice;
-        seller.officialShippingCurrency = official.currency;
-        seller.isShippingEstimated = false;
-        if (!state.verifiedShipping) state.verifiedShipping = {};
-        state.verifiedShipping[clean.toLowerCase()] = official;
-        if (typeof showToast === 'function') {
-          showToast(t('rate.official', { seller: seller.name, price: `${official.shippingPrice} ${official.currency}` }), 'success', 4000);
-        }
-        if (typeof groupListingsBySeller === 'function') groupListingsBySeller();
-        if (typeof renderResults === 'function') renderResults();
-        return official;
-      } else {
-        if (typeof showToast === 'function') {
-          showToast(t('rate.none', { seller: seller.name }), 'info', 4000);
-        }
-      }
-    } catch (e) {
-      console.warn(`[verifyOfficialSellerShipping] Error para ${seller.name}:`, e.message);
-    }
-  }
-  return null;
-}
-
-async function checkManualSellerShipping(sellerName, sellerId = null, shipsFrom = '') {
-  if (!sellerName) return;
-  const clean = sellerName.trim();
-  const seller = (state.groupedSellers || []).find(s => s && s.name && s.name.toLowerCase() === clean.toLowerCase());
-  if (!seller) return;
-
-  if (typeof showToast === 'function') {
-    showToast(t('rate.checking', { seller: clean }), 'info', 2500);
-  }
-
-  let official = null;
-  if (typeof shopApiClient !== 'undefined' && typeof shopApiClient.fetchSellerShipping === 'function') {
-    try {
-      official = await shopApiClient.fetchSellerShipping(clean, sellerId || seller.sellerId);
-    } catch (e) {
-      console.warn(`[checkManualSellerShipping] Error consultando shipping:`, e);
-    }
-  }
-
-  if (official && official.isOfficial) {
-    seller.isShippingOfficial = true;
-    seller.officialShippingPrice = official.shippingPrice;
-    seller.officialShippingCurrency = official.currency;
-    seller.isShippingEstimated = false;
-    if (!state.verifiedShipping) state.verifiedShipping = {};
-    state.verifiedShipping[clean.toLowerCase()] = official;
-    if (typeof showToast === 'function') {
-      showToast(t('rate.confirmed', { seller: clean, price: `${official.shippingPrice} ${official.currency}` }), 'success', 5000);
-    }
-    if (typeof groupListingsBySeller === 'function') groupListingsBySeller();
-    if (typeof renderResults === 'function') renderResults();
-  } else {
-    const origin = shipsFrom || seller.shipsFrom || t('rate.abroad');
-    const destination = shippingCountryLabel(state.buyerCountry || buyerCountry.value);
-    const estimate = formatPrice(seller.estimatedShipping || 0, seller.currency);
-    showToast(t('rate.noFixed', { seller: clean, country: destination, estimate, origin }), 'warning', 7500);
-    console.info(`[Shipping Verification] ${clean} no tiene política ASP automatizada hacia ${destination} en Discogs.`);
-  }
-}
-
-window.checkManualSellerShipping = checkManualSellerShipping;
-window.verifyOfficialSellerShipping = verifyOfficialSellerShipping;
 window.startMarketplaceScan = startMarketplaceScan;
 window.loadWantlist = loadWantlist;

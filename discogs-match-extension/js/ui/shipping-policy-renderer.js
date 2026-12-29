@@ -120,6 +120,17 @@ function updateSellerShippingBadgeInDOM(sellerName, policy, country) {
   }
 }
 
+// El número de la tienda en Discogs: sin él no se puede preguntar su política. Se anota también en sus ofertas, porque
+// las tiendas se vuelven a armar a partir de ellas (parser.js).
+async function ensureSellerId(seller) {
+  if (seller.sellerId) return seller.sellerId;
+  const id = await resolveSellerId(seller.name).catch(() => null);
+  if (!id) return null;
+  seller.sellerId = id;
+  (seller.allCopies || seller.listings || []).forEach(l => { if (!l.sellerId) l.sellerId = id; });
+  return id;
+}
+
 let isPolicyBatchLoading = false;
 // Último pedido que llegó con un lote en curso (al refrescar un vendedor o al cambiar de país): se atiende al
 // terminar; si no, las tarjetas nuevas quedan en "Consultando envío" para siempre.
@@ -173,13 +184,7 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
 
     for (const seller of batch) {
       if (countryChanged()) break;
-      let sId = seller.sellerId;
-      if (!sId && typeof resolveSellerId === 'function') {
-        try {
-          sId = await resolveSellerId(seller.name);
-          if (sId) seller.sellerId = sId;
-        } catch (e) {}
-      }
+      const sId = await ensureSellerId(seller);
 
       if (!sId) {
         seller.shippingPolicy = {
@@ -255,6 +260,17 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
       loadSellerShippingPolicies(next.sellers, next.country);
     }
   }
+}
+
+// Se conectó la cuenta: se vuelve a preguntar por las tiendas cuya política no se había podido leer.
+function retryFailedShippingPolicies() {
+  getShippingPolicyService().resetAuthorization();
+  const failed = (state.groupedSellers || []).filter(s => s.shippingPolicy && s.shippingPolicy.status === 'error');
+  if (!failed.length) return;
+  const country = resolveBuyerCountry();
+  failed.forEach(s => { s.shippingPolicy = null; updateSellerShippingBadgeInDOM(s.name, null, country); });
+  loadSellerShippingPolicies(failed, country);
+  watchShippingPolicyBadges(document.querySelectorAll('.seller-card')); // las que no entran en el lote, al verse
 }
 
 // Llegaron tablas de envío nuevas: se recalculan los totales y se redibuja UNA vez, cuando dejan de llegar

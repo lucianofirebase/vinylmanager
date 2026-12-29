@@ -15,6 +15,7 @@
 
   const DEFAULT_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
   const CACHE_PREFIX = 'shippingPolicy:';
+  const NOT_FOUND_MS = 10 * 60 * 1000; // cuánto se espera para repetir solo un pedido que dio 404
 
   class DiscogsShippingService {
     constructor(options = {}) {
@@ -23,6 +24,12 @@
       this.fetchFn = options.fetchFn || null; // Injected fetcher for tests / custom network
       this._inMemoryCache = new Map();
       this._inFlightRequests = new Map();
+      this._notFound = new Map(); // 404 recientes, solo en memoria: no son un dato de la tienda
+      this._unauthorized = false;
+    }
+
+    /** La cuenta está conectada (de nuevo): deja de contestar 401 sin preguntar. */
+    resetAuthorization() {
       this._unauthorized = false;
     }
 
@@ -57,9 +64,11 @@
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && typeof parsed.timestamp === 'number') {
-              // Las guardadas antes de leer los rangos de la tabla (sin "ranges") se vuelven a pedir.
-            const stale = parsed && parsed.data && Array.isArray(parsed.data.methods) && parsed.data.methods.some(m => !('ranges' in m));
-            if (Date.now() - parsed.timestamp < this.ttlMs && !stale) {
+              // Se vuelven a pedir las guardadas antes de leer los rangos de la tabla (sin "ranges") y los errores,
+              // que antes se guardaban: un error no dice nada de la tienda.
+              const stale = !parsed.data || parsed.data.status === 'error' ||
+                (Array.isArray(parsed.data.methods) && parsed.data.methods.some(m => !('ranges' in m)));
+              if (Date.now() - parsed.timestamp < this.ttlMs && !stale) {
                 this._inMemoryCache.set(key, parsed);
                 return parsed.data;
               }
@@ -100,6 +109,7 @@
      */
     clearCache() {
       this._inMemoryCache.clear();
+      this._notFound.clear();
       try {
         if (typeof localStorage !== 'undefined') {
           for (let i = localStorage.length - 1; i >= 0; i--) {
@@ -249,9 +259,10 @@
      *
      * @param {number|string} sellerId - Numeric seller UID
      * @param {string} country - Target country name (e.g. "Uruguay", "United States")
+     * @param {{fresh?: boolean}} [options] - fresh: pregunta aunque haya dado 404 hace poco (lo pidió el usuario)
      * @returns {Promise<Object>} Normalized shipping policy object
      */
-    async getSellerShippingPolicy(sellerId, country) {
+    async getSellerShippingPolicy(sellerId, country, { fresh = false } = {}) {
       if (!sellerId || !country) {
         return {
           sellerId: sellerId || null,
@@ -275,6 +286,8 @@
       if (cached) {
         return cached;
       }
+      const notFound = this._notFound.get(this.getCacheKey(numSellerId, cleanCountry));
+      if (notFound && !fresh && Date.now() - notFound.timestamp < NOT_FOUND_MS) return notFound.data;
 
       // If user lacks a valid Discogs token, abort immediately without flooding 20+ 401 requests
       if (this._unauthorized) {
@@ -337,12 +350,8 @@
             error: err.message
           };
 
-          // Cache 404 and 401 briefly to prevent immediate retry storms
-          if (status === 404 || status === 401) {
-            this.saveToCache(numSellerId, cleanCountry, errorResult);
-          }
-
-          return errorResult;
+          if (status === 404) this._notFound.set(flightKey, { timestamp: Date.now(), data: errorResult });
+          return errorResult; // no se guarda como dato: se vuelve a preguntar
         } finally {
           this._inFlightRequests.delete(flightKey);
         }

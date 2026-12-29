@@ -181,6 +181,46 @@ describe('DiscogsShippingService Unit Tests', () => {
     assert.ok(result.error);
   });
 
+  test('un error no se guarda como dato: se pregunta de nuevo', async () => {
+    let calls = 0;
+    const failWith = (status) => { service.fetchFn = async () => { calls++; throw Object.assign(new Error('HTTP Error ' + status), { status }); }; };
+    failWith(500);
+    await service.getSellerShippingPolicy(778, 'Uruguay');
+    await service.getSellerShippingPolicy(778, 'Uruguay');
+    assert.strictEqual(calls, 2);
+    // Un 404 no se repite por unos minutos (las tarjetas se redibujan seguido), salvo que se pida a mano.
+    calls = 0; failWith(404);
+    await service.getSellerShippingPolicy(778, 'Uruguay');
+    assert.strictEqual((await service.getSellerShippingPolicy(778, 'Uruguay')).status, 'error');
+    assert.strictEqual(calls, 1);
+    assert.strictEqual(service.getFromCache(778, 'Uruguay'), null);
+    await service.getSellerShippingPolicy(778, 'Uruguay', { fresh: true });
+    assert.strictEqual(calls, 2);
+  });
+
+  test('sin cuenta deja de preguntar hasta que se conecta', async () => {
+    let calls = 0;
+    service.fetchFn = async () => { calls++; throw Object.assign(new Error('HTTP Error 401'), { status: 401 }); };
+    await service.getSellerShippingPolicy(779, 'Uruguay');
+    assert.strictEqual((await service.getSellerShippingPolicy(780, 'Uruguay')).httpStatus, 401);
+    assert.strictEqual(calls, 1);
+    service.resetAuthorization();
+    service.fetchFn = async () => { calls++; return haveABreakFixture; };
+    assert.strictEqual((await service.getSellerShippingPolicy(779, 'Uruguay')).status, 'success');
+    assert.strictEqual(calls, 2);
+  });
+
+  test('un error guardado por una versión anterior se descarta', () => {
+    const key = service.getCacheKey(781, 'Uruguay');
+    const saved = { [key]: JSON.stringify({ timestamp: Date.now(), data: { status: 'error', httpStatus: 401, methods: [] } }) };
+    const before = global.localStorage;
+    global.localStorage = { getItem: (k) => saved[k] || null, setItem: () => {}, removeItem: (k) => { delete saved[k]; } };
+    try {
+      assert.strictEqual(service.getFromCache(781, 'Uruguay'), null);
+      assert.deepStrictEqual(saved, {});
+    } finally { global.localStorage = before; }
+  });
+
   // Test 7: Respuesta con múltiples policies (debe seleccionar la correspondiente)
   test('7. Respuesta con múltiples policies determina la correcta por país', () => {
     const norm = service.normalizeResponse(haveABreakFixture, 1547313, 'Germany');

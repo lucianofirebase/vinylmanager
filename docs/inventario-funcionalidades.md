@@ -98,7 +98,7 @@ flowchart TD
 | 3.14 | Política de envío de la tienda | Tarjeta | "Envía a Uruguay · desde €X", envío gratis desde X; tabla oficial por API | `ui/shipping-policy-renderer.js`, `infrastructure/discogs-shipping.js` | ✅ hhv, Juno, decks.de |
 | 3.15 | Cálculo del envío | Tarjetas, presupuesto, compra inteligente | Exacto del carrito si coincide; si no, tabla de la tienda por peso o cantidad (230 g LP, 85 g CD, 60 g 7"); si no hay tabla, fórmula | `facade.js`, `domain/shipping-table.js`, `domain/shipping-engine.js`, `infrastructure/cart-exact.js` | ✅ (cinco arreglos) |
 | 3.16 | Notas "≈ estimado" / "exacto, de tu carrito" / "En tu carrito" | Junto al envío | Marca qué es estimado y qué es real | `ui/shipping-notes.js` | ✅ |
-| 3.17 | Verificar tarifa oficial (⚠️) | Botón en tarjetas con envío estimado | Consulta la tarifa de esa tienda | `scanner.js:checkManualSellerShipping` | ⚪ |
+| 3.17 | Verificar tarifa oficial (⚠️) | Botón en tarjetas con envío estimado | Consulta la política de envío de esa tienda y dice qué encontró | `ui/shipping-check.js:checkManualSellerShipping` | ⚪ |
 | 3.18 | Exportar CSV de resultados | "Exportar CSV" | Descarga las tiendas y discos | `modals.js` | ⚪ |
 
 ## 4. Dónde te conviene comprar
