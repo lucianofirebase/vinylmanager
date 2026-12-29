@@ -45,7 +45,9 @@ function pickButtonHTML(sellerName) {
 function purchaseFilterNoteHTML(line) {
   const { outside, extra, hidden } = line.seller.picks;
   if (!outside && !extra && !hidden) return '';
-  const text = hidden ? t('buy.shopOutside') : outside ? t('buy.outside', { n: outside }) : t('buy.extra', { n: extra });
+  const country = resolveBuyerCountry();
+  const noShips = hidden && shippingPolicyState(resolveSellerShippingPolicy(line.seller, country), country) === 'no_ships';
+  const text = noShips ? escapeHTML(t('ship.noShips', { country: shippingCountryLabel(country) })) + '.' : hidden ? t('buy.shopOutside') : outside ? t('buy.outside', { n: outside }) : t('buy.extra', { n: extra });
   return `<span class="buy-line__note">${text}${hidden ? '' : ` <button type="button" data-buy-refilter="${escapeHTML(line.seller.name)}">${t('buy.refilter')}</button>`}</span>`;
 }
 

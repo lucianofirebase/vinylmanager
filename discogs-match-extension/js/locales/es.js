@@ -148,6 +148,7 @@ I18n.add('es', {
   "ship.noShips": "No envía a {country}",
   "ship.noShipsTip": "Según su política de envío en Discogs, este vendedor no envía a tu país",
   "ship.unknown401": "Conectá tu cuenta de Discogs para ver la política de envío del vendedor.",
+  "ship.pickCountry": "Elegí tu país en Ajustes para saber si esta tienda te envía.",
   "ship.unknownTip": "La política de envío no dice si envía a tu país. Consultalo con el vendedor en Discogs.",
   "ship.unknown": "Envío a {country}: a consultar",
   "ship.failed": "Envío a {country}: no se pudo consultar",

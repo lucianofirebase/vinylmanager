@@ -27,6 +27,7 @@ async function checkManualSellerShipping(sellerName, sellerId = null) {
   const country = resolveBuyerCountry();
   let seller = find();
   if (!seller || !country) return;
+  if (country === 'Other') return showToast(t('ship.pickCountry'), 'warning', 7500);
   showToast(t('rate.checking', { seller: seller.name }), 'info', 2500);
 
   const service = getShippingPolicyService();

@@ -33,6 +33,14 @@ describe('FilterEngine.applyFilters (lógica de la grilla de resultados)', () =>
     assert.strictEqual(plain.freeShippingThreshold.amount, 99);
     assert.strictEqual(official.freeShippingThreshold, undefined);
   });
+
+  test('"Envía a mi país" saca las de envío estimado y las que no envían; no saber no las saca', () => {
+    const sellers = ['ships', 'no_ships', 'unknown', 'loading'].map(n => S(n, 'Spain', [L(1)])).concat(S('estimada', 'Spain', [L(1)], { isShippingEstimated: true }));
+    const shippingStateOf = (s) => (s.name === 'estimada' ? 'ships' : s.name);
+    assert.deepStrictEqual(names(FilterEngine.applyFilters(sellers, { ...BASE, hasShipping: true, shippingStateOf })), ['ships', 'unknown', 'loading']);
+    assert.strictEqual(FilterEngine.applyFilters(sellers, { ...BASE, hasShipping: false, shippingStateOf }).length, 5);
+    assert.strictEqual(FilterEngine.applyFilters(sellers, { ...BASE, hasShipping: true }).length, 4);
+  });
 });
 
 describe('FilterEngine.sortSellers', () => {

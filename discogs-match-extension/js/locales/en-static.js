@@ -201,7 +201,7 @@ I18n.add('en', {
   "h.exportar_csv": "Export CSV",
   "h.resultados_filtros": "Results / filters",
   "h.no_se_encontraron_vendedores_con": "No sellers match these filters",
-  "h.prueba_reduciendo_la_cantidad_de": "Try lowering the minimum number of records, removing the country filter or clearing the search.",
+  "h.prueba_reduciendo_la_cantidad_de": "Try lowering the minimum number of records, removing the country filter, unticking “Ships to me” or clearing the search.",
   "h.quitar_todos_los_filtros_activos": "Remove all active filters to see every seller found",
   "h.mostrar_todos_los_vendedores": "Show all sellers",
   "h.regresar_a_tu_lista_de": "Back to your wantlist to adjust favorites",

@@ -148,6 +148,7 @@ I18n.add('en', {
   "ship.noShips": "Doesn't ship to {country}",
   "ship.noShipsTip": "According to its Discogs shipping policy, this seller doesn't ship to your country",
   "ship.unknown401": "Connect your Discogs account to see the seller's shipping policy.",
+  "ship.pickCountry": "Pick your country in Settings to know if this store ships to you.",
   "ship.unknownTip": "The shipping policy doesn't say whether it ships to your country. Ask the seller on Discogs.",
   "ship.unknown": "Shipping to {country}: ask seller",
   "ship.failed": "Shipping to {country}: couldn't check",

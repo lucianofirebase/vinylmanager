@@ -201,7 +201,7 @@ I18n.add('es', {
   "h.exportar_csv": "Exportar CSV",
   "h.resultados_filtros": "Resultados / filtros",
   "h.no_se_encontraron_vendedores_con": "No se encontraron vendedores con estos filtros",
-  "h.prueba_reduciendo_la_cantidad_de": "Probá reduciendo la cantidad de discos mínimos, eliminando el filtro de país o limpiando la búsqueda.",
+  "h.prueba_reduciendo_la_cantidad_de": "Probá bajando la cantidad mínima de discos, sacando el filtro de país, destildando «Envía a mi país» o limpiando la búsqueda.",
   "h.quitar_todos_los_filtros_activos": "Quitar todos los filtros activos para ver la totalidad de vendedores encontrados",
   "h.mostrar_todos_los_vendedores": "Mostrar todos los vendedores",
   "h.regresar_a_tu_lista_de": "Regresar a tu lista de deseos para ajustar favoritos",

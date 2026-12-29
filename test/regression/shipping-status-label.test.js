@@ -31,6 +31,7 @@ const SETUP = () => {
   document.getElementById('buyer-country').value = 'Uruguay';
   groupListingsBySeller();
   document.getElementById('filter-min-matches').value = '1';
+  document.getElementById('filter-has-shipping').checked = false; // tildado, la que no envía sale de la lista
   navigateToView('results-sellers', false);
   switchTab('sellers');
 };

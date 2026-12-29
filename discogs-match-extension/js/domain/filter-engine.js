@@ -146,7 +146,7 @@ class FilterEngine {
       minMatches, minRating, country = 'all', minCondRank = 0,
       priorityOnly = false, priorityIds = [], searchQuery = '', wants = [],
       hasShipping = false, freeShippingOnly = false,
-      countryConfig = null, buyerCountry = '', aspCacheResolver = null, shippingOf = null, isExcluded = null
+      countryConfig = null, buyerCountry = '', aspCacheResolver = null, shippingStateOf = null, shippingOf = null, isExcluded = null
     } = options;
 
     return sellers.filter(seller => {
@@ -182,8 +182,9 @@ class FilterEngine {
           this.listingMatchesSearch(l, wants.find(w => String(w.id) === String(l.releaseId)), searchQuery));
         if (!matchesSearch) return false;
       }
-      // 6. Has shipping configured filter
-      if (hasShipping && seller.isShippingEstimated) {
+      // 6. Envía a mi país: con envío publicado y sin una política que diga que no envía. Si la política no se pudo
+      // leer, se queda: no saber no es lo mismo que no enviar.
+      if (hasShipping && (seller.isShippingEstimated || (shippingStateOf && shippingStateOf(seller) === 'no_ships'))) {
         return false;
       }
       // Sync cached ASP banner if available, but never overwrite a confirmed official v3 shippingPolicy

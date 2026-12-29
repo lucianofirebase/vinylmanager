@@ -900,7 +900,8 @@ function renderResults() {
     freeShippingOnly: Boolean(filterFreeShipping && filterFreeShipping.checked),
     countryConfig: COUNTRY_CONFIG,
     buyerCountry: resultsBuyerCountry,
-    aspCacheResolver: getCachedAspBanner
+    aspCacheResolver: getCachedAspBanner,
+    shippingStateOf: (seller) => shippingPolicyState(resolveSellerShippingPolicy(seller, resultsBuyerCountry), resultsBuyerCountry)
   };
   // Tiendas que tienen lo buscado pero quedan afuera solo por "Lote" (aviso arriba del listado).
   const hiddenByLot = searchQuery && minMatches > 1

@@ -181,6 +181,18 @@ describe('botón ⚠ del envío estimado', () => {
     assert.deepStrictEqual(r.filter(m => /Una/.test(m)), []);
   });
 
+  test('con "Otro (Internacional)" pide elegir el país y no consulta nada', async () => {
+    const r = await run(async () => {
+      setup(() => policy(['Uruguay'], airmail(12.5)));
+      pick('buyer-country', 'Other'); toasts.length = 0; asked.length = 0;
+      const out = (await press()).msg;
+      pick('buyer-country', 'Uruguay');
+      return { out, asked, n: toasts.filter(x => /Consultando/.test(x.msg)).length };
+    });
+    assert.match(r.out, /^Elegí tu país en Ajustes/);
+    assert.deepStrictEqual([r.asked, r.n], [[], 0]);
+  });
+
   test('el clic en ⚠ de la tarjeta hace la consulta', async () => {
     await run(() => setup(() => policy(['Uruguay'], airmail(12.5))));
     await ctx.page.click('.shipping-estimate-warning');

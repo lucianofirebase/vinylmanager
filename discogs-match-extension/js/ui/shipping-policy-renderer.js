@@ -49,6 +49,7 @@ function shippingPolicyState(policy, country) {
   const target = String(country || '').trim();
   if (policy.country && target && policy.country !== target) return 'loading';
   if (policy.status === 'error') return 'unknown';
+  if (target === 'Other') return 'unknown'; // "Otro (Internacional)" no es un país: no hay con qué comparar la política
   if (policy.status === 'not_shippable' || (policy.status === 'success' && policy.shipsToCountry === false)) return 'no_ships';
   if (policy.shipsToCountry === true) return 'ships';
   return 'unknown';
@@ -89,7 +90,7 @@ function buildShippingPolicyBadgeHtml(policy, buyerCountryVal) {
   }
 
   if (state === 'unknown') {
-    const reason = t('ship.unknownTip');
+    const reason = t(buyerCountryVal === 'Other' ? 'ship.pickCountry' : 'ship.unknownTip');
     return shippingStatusChip('unknown', `<span aria-hidden="true">?</span><span>${t('ship.unknown', { country })}</span>`, reason);
   }
 
@@ -169,6 +170,7 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
 
   isPolicyBatchLoading = true;
   let updatedFreeShipping = false;
+  let foundNoShips = false; // con "Envía a mi país" tildado, la tienda que no envía sale de la lista
   let gotShippingTable = false; // una tabla de envío nueva cambia los envíos estimados (js/domain/shipping-table.js)
   // Si el país cambia a mitad del lote, se corta: sus respuestas ya no corresponden a las tarjetas.
   const countryChanged = () => { const now = activePolicyCountry(); return Boolean(now) && now !== targetCountry; };
@@ -184,6 +186,7 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
 
     for (const seller of batch) {
       if (countryChanged()) break;
+      const stateBefore = shippingPolicyState(resolveSellerShippingPolicy(seller, targetCountry), targetCountry);
       const sId = await ensureSellerId(seller);
 
       if (!sId) {
@@ -205,6 +208,7 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
         if (countryChanged()) break;
         seller.shippingPolicy = policy;
         if (!fromCache && policy && Array.isArray(policy.methods) && policy.methods.some(m => m.ranges && m.ranges.length)) gotShippingTable = true;
+        if (stateBefore !== 'no_ships' && shippingPolicyState(policy, targetCountry) === 'no_ships') foundNoShips = true;
 
         // If free shipping is officially confirmed, link to seller properties for threshold math
         if (policy && policy.freeShipping && policy.freeShippingMinimum != null) {
@@ -247,9 +251,9 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
     }
   } finally {
     isPolicyBatchLoading = false;
-    // Con tablas nuevas se recalculan los totales de cada tienda y se vuelve a dibujar (las que ya estaban en
-    // caché se usan desde el primer dibujo, así que esto no se repite en bucle).
-    if (gotShippingTable && !countryChanged() && typeof renderResults === 'function') {
+    // Con tablas nuevas se recalculan los totales de cada tienda y se vuelve a dibujar; también si apareció una que
+    // no envía. Lo que ya estaba en caché se usa desde el primer dibujo, así que esto no se repite en bucle.
+    if ((gotShippingTable || (foundNoShips && filterHasShipping.checked)) && !countryChanged() && typeof renderResults === 'function') {
       scheduleTableRedraw();
     } else if (updatedFreeShipping && typeof filterFreeShipping !== 'undefined' && filterFreeShipping && filterFreeShipping.checked && typeof renderResults === 'function') {
       renderResults();
@@ -280,7 +284,9 @@ function scheduleTableRedraw() {
   clearTimeout(tableRedrawTimer);
   tableRedrawTimer = setTimeout(() => {
     tableRedrawTimer = null;
-    if (isPolicyBatchLoading) return scheduleTableRedraw();
+    if (!(state.groupedSellers || []).length) return;
+    // Con un lote en curso, o fuera de los resultados (dibujarlos te sacaría de la lista de deseos), espera.
+    if (isPolicyBatchLoading || !currentAppView.startsWith('results')) return scheduleTableRedraw();
     if (state.resultsOnHold) return; // hay un escaneo en curso: al terminar recalcula y dibuja todo
     if (typeof groupListingsBySeller === 'function') groupListingsBySeller();
     renderResults();
