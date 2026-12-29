@@ -54,11 +54,105 @@ describe('recomendaciones de gente con tu gusto', () => {
   const until = (fn, arg) => page.waitForFunction(fn, arg, { timeout: 5000 });
   const search = async () => { await page.evaluate(() => press('[data-recos-go]')); await until(() => !recos.busy); };
 
-  test('sin la página abierta explica qué hacer y no deja buscar', async () => {
+  const picks = () => page.evaluate(() => [...document.querySelectorAll('[data-recos-pick]')].map(a => `${text(`[data-recos-pick="${a.dataset.recosPick}"] .recos-pick__text`)} ${new URL(a.href).pathname}`));
+  const type = (value) => page.evaluate((value) => { const i = document.querySelector('#recos-pick-search'); i.focus(); i.value = value; i.dispatchEvent(new Event('input', { bubbles: true })); }, value);
+  const pickNote = () => page.evaluate(() => text('.recos-pick__note'));
+
+  test('para empezar elegís un disco tuyo, de tu lista o de tu colección', async () => {
     await page.evaluate(() => press('[data-recos-from="people"]'));
-    assert.deepStrictEqual(await page.evaluate(() => look()), { start: 'Abrí en Discogs un disco que te guste, tocá el número de "Lo tienen" y volvé acá.', go: 'Buscar en sus colecciones', off: true });
-    assert.strictEqual(await page.evaluate(() => text('.recos-start__what')), '');
     assert.strictEqual(await page.evaluate(() => document.activeElement.dataset.recosFrom), 'people');
+    await until(() => document.querySelector('[data-recos-pick]'));
+    assert.deepStrictEqual(await picks(), ['Disco 1 Mío 1 De tu lista /release/stats/1', 'Disco 2 Mío 2 De tu lista /release/stats/2', 'Disco 3 Mío 3 De tu lista /release/stats/3', 'Disco 4 Mío 4 De tu colección /release/stats/4']);
+    assert.strictEqual(await page.evaluate(() => document.querySelector('[data-recos-go]')), null, 'todavía no hay qué buscar');
+    assert.strictEqual(await pickNote(), '');
+    await type('mio 4');
+    assert.deepStrictEqual(await picks(), ['Disco 4 Mío 4 De tu colección /release/stats/4']);
+    await page.evaluate(() => { document.querySelector('#recos-pick-search').setSelectionRange(2, 2); renderRecos(); });
+    assert.deepStrictEqual(await page.evaluate(() => { const i = document.activeElement; return [i.id, i.value, i.selectionStart]; }), ['recos-pick-search', 'mio 4', 2], 'al redibujar se sigue escribiendo en el mismo lugar');
+    await type('zzz');
+    assert.deepStrictEqual([await picks(), await pickNote()], [[], 'Ninguno de tus discos coincide.']);
+    await type('');
+  });
+
+  test('con muchos discos muestra algunos y dice cuántos faltan; si no pudo leer algo, lo dice', async () => {
+    const reload = (change) => page.evaluate(async (change) => {
+      const real = { ...DiscogsLibrary };
+      const many = Array.from({ length: 9 }, (_, i) => ({ id: 50 + i, basic_information: { id: 50 + i, title: 'T' + i, artists: [{ name: 'A' }] } }));
+      if (change === 'many') DiscogsLibrary.wants = async () => many;
+      if (change === 'private') DiscogsLibrary.collection = async () => { throw new Error('HTTP Error 403'); };
+      if (change === 'down') DiscogsLibrary.wants = async () => { throw new Error('HTTP Error 500'); };
+      recos.own = null;
+      renderRecos();
+      const reading = text('.recos-pick__note');
+      while (recos.own.loading) await new Promise(go => setTimeout(go, 10));
+      Object.assign(DiscogsLibrary, real);
+      return { reading, rows: document.querySelectorAll('[data-recos-pick]').length, note: text('.recos-pick__note') };
+    }, change);
+    assert.deepStrictEqual(await reload('many'), { reading: 'Leyendo tu lista y tu colección…', rows: 6, note: 'Hay 4 más: escribí para encontrarlos.' });
+    assert.deepStrictEqual(await reload('private'), { reading: 'Leyendo tu lista y tu colección…', rows: 3, note: 'No pudimos leer tu colección: acá están solo los de tu lista.' });
+    assert.deepStrictEqual(await reload('down'), { reading: 'Leyendo tu lista y tu colección…', rows: 0, note: 'No pudimos leer tus discos de Discogs. Probá de nuevo en un rato.' });
+    await reload('');
+  });
+
+  test('no quedan a la vista los discos de otra cuenta, y si falló la colección la vuelve a leer', async () => {
+    const r = await page.evaluate(async () => {
+      const real = DiscogsLibrary.collection, me = DiscogsOAuth.getUsername, rows = () => document.querySelectorAll('[data-recos-pick]').length;
+      const ready = async () => { while (recos.own.loading) await new Promise(go => setTimeout(go, 10)); };
+      const out = [rows()];
+      recos.query = 'mio'; recos.picked = { kind: 'release', id: 4, at: Date.now() };
+      DiscogsOAuth.getUsername = () => 'zz_ana';
+      renderRecos(); out.push(rows(), recos.query, recos.picked); await ready();
+      DiscogsOAuth.getUsername = me;
+      DiscogsLibrary.collection = async () => { throw new Error('HTTP Error 500'); };
+      renderRecos(); await ready(); out.push(rows());
+      DiscogsLibrary.collection = real;
+      renderRecos(); out.push(Boolean(recos.own.loading)); // recién falló: espera
+      recos.own.failedAt -= 61000;
+      renderRecos(); out.push(rows()); await ready(); out.push(rows());
+      return out;
+    });
+    assert.deepStrictEqual(r, [4, 0, '', null, 3, false, 3, 4]);
+  });
+
+  test('se leen también durante un análisis', async () => {
+    const r = await page.evaluate(async () => {
+      state.isScanning = true; recos.own = null; renderRecos();
+      while (recos.own.loading) await new Promise(go => setTimeout(go, 10));
+      state.isScanning = false;
+      return document.querySelectorAll('[data-recos-pick]').length;
+    });
+    assert.strictEqual(r, 4);
+  });
+
+  test('lo elegís, se abre Discogs y al volver la búsqueda empieza sola; si cerraste esa página, lo dice', async () => {
+    const tap = () => page.evaluate(() => {
+      const link = document.querySelector('[data-recos-pick="4"]');
+      link.addEventListener('click', (e) => e.preventDefault()); // en el test no se abre la pestaña
+      link.click();
+      return [link.target, link.rel];
+    });
+    const back = () => page.evaluate(() => { window.realSearch = window.realSearch || searchRecos; window.started = 0; searchRecos = async () => { started++; }; window.dispatchEvent(new Event('focus')); });
+    await back();
+    assert.strictEqual(await page.evaluate(() => started), 0, 'no elegiste nada');
+    assert.deepStrictEqual(await tap(), ['_blank', 'noopener']);
+    await back();
+    await page.evaluate(() => { tabs = [{ id: 7, url: 'https://www.discogs.com/es/release/stats/4', title: 'www.discogs.com/es/release/stats/4', lastAccessed: 9 }]; }); // recién empieza a cargar
+    await page.waitForTimeout(200);
+    assert.strictEqual(await page.evaluate(() => started), 0);
+    await page.evaluate(() => { tabs = [{ ...tabs[0], title: 'Estadísticas de Mío 4 - Disco 4' }]; });
+    await until(() => started === 1);
+    // Una elección de hace rato ya no vale; con el botón del medio también se elige.
+    await page.evaluate(() => { recos.picked = { kind: 'release', id: 4, at: Date.now() - 11 * 60000 }; window.dispatchEvent(new Event('focus')); });
+    await page.waitForTimeout(100);
+    assert.strictEqual(await page.evaluate(() => started), 1);
+    assert.strictEqual(await page.evaluate(() => { recos.picked = null; document.querySelector('[data-recos-pick="4"]').dispatchEvent(new MouseEvent('auxclick', { button: 1, bubbles: true, cancelable: true })); return recos.picked && recos.picked.id; }), 4);
+    await page.evaluate(() => { tabs = []; window.dispatchEvent(new Event('focus')); });
+    await until(() => document.querySelector('[data-recos-pick="4"]'));
+    await tap();
+    await page.evaluate(() => { START_WAIT.every = 10; window.dispatchEvent(new Event('focus')); });
+    await until(() => /No encontramos abierta la página/.test(document.querySelector('.toast-item:last-child')?.textContent || ''));
+    assert.strictEqual(await page.evaluate(() => { searchRecos = realSearch; return started; }), 1);
+    assert.deepStrictEqual(ctx.errors, []);
   });
 
   test('al volver encuentra la página abierta: la última que miraste', async () => {
@@ -67,12 +161,15 @@ describe('recomendaciones de gente con tu gusto', () => {
         { id: 7, url: 'https://www.discogs.com/es/release/stats/30', title: 'Estadísticas de Partida - Cero', lastAccessed: 5 }];
       window.dispatchEvent(new Event('focus'));
     });
-    await until(() => !look().off);
+    await until(() => document.querySelector('[data-recos-go]'));
     assert.deepStrictEqual(await page.evaluate(() => look()), { start: 'Partida - Cero', go: 'Buscar en sus colecciones', off: false });
-    assert.strictEqual(await page.evaluate(() => text('.recos-start__what')), 'Vamos a mirar qué más tiene la gente que tiene este disco. Para usar otro, abrí su página en Discogs y tocá el número de "Lo tienen".');
+    assert.strictEqual(await page.evaluate(() => text('.recos-start__what')), 'Vamos a mirar qué más tiene la gente que tiene este disco.');
+    assert.strictEqual((await picks()).length, 4, 'para elegir otro');
+    assert.match(await page.evaluate(() => text('.recos-mix__start')), /Partida - Cero.*O elegí otro disco tuyo/);
   });
 
   test('busca en las colecciones y muestra lo que se repite, con el motivo; lo que pasa del límite se dice', async () => {
+    await page.evaluate(() => { asked.length = 0; });
     await search();
     const r = await page.evaluate(() => ({ cards: cards(), why: text('.reco__why'), title: text('.reco__title'), community: text('.reco__meta:nth-of-type(2)'), count: text('.recos__bar'), notes: notes(), go: look().go, asked }));
     assert.deepStrictEqual(r.cards, ['20']);
@@ -81,6 +178,18 @@ describe('recomendaciones de gente con tu gusto', () => {
     assert.strictEqual(r.count, '1 disco, a partir de Partida - Cero');
     assert.deepStrictEqual(r.notes, ['2 de 3 personas comparten 3 discos o más con vos. Hay 1 disco más que pasa de 1.000 personas. De 1 disco no sabemos cuánta gente lo tiene: aparece con "Cualquiera". No pudimos leer una colección: puede ser privada.']);
     assert.strictEqual(r.go, 'Buscar de nuevo');
+    // Con la página cerrada se sigue viendo de qué disco salieron, y el buscador no tapa los resultados.
+    const closed = await page.evaluate(async () => {
+      const open = recos.page, panel = () => text('.recos-mix__start');
+      const out = [panel()];
+      const keep = tabs, again = () => { const a = document.querySelector('.recos-mix__foot a'); return a && `${a.textContent} ${a.getAttribute('href')} ${a.dataset.kind} ${a.dataset.page}`; };
+      out.push(again());
+      recos.page = null; tabs = []; renderRecos(); out.push(panel(), Boolean(document.querySelector('[data-recos-go]')), again());
+      press('[data-recos-pick-other]'); out.push(document.querySelectorAll('.recos-pick [data-recos-pick]').length, document.activeElement.id);
+      tabs = keep; recos.page = open; recos.choosing = false; renderRecos();
+      return out;
+    });
+    assert.deepStrictEqual(closed, ['Disco elegido Partida - Cero Elegir otro disco', null, 'Disco elegido Partida - Cero Elegir otro disco', false, 'Abrir en Discogs y buscar de nuevo https://www.discogs.com/release/stats/30 release 30', 4, 'recos-pick-search']);
     assert.ok(!r.asked.some(u => /zoe/.test(u)), 'solo quienes lo tienen');
     assert.strictEqual(r.asked.filter(u => /\/users\/yo\/collection/i.test(u)).length, 1, 'no se compara con vos');
     assert.ok(r.asked.includes('/users/zz_ana/collection/folders/0/releases?sort=added&sort_order=desc&per_page=100&page=1'));

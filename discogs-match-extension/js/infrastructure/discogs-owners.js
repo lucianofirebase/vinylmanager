@@ -14,13 +14,14 @@
   const API = 'https://api.discogs.com';
   const STATS = /^https:\/\/www\.discogs\.com\/(?:[a-z]{2}(?:_[A-Z]{2})?\/)?(master|release)\/stats\/(\d+)/;
   const TITLE_START = /^(Stats for|Estadísticas de|Statistiken für|Statistiques pour|Statistiche per|Estatísticas de|のために制御する) /;
+  const LOADING = /^(https:\/\/)?(www\.)?discogs\.com\//; // mientras carga no trae url, o el título es la dirección
   const RECENT = 300, PER_PAGE = 100;
   const getJson = async (path) => JSON.parse(await global.fetchDirect(API + path));
 
   async function openPage() {
     if (!global.IS_EXTENSION) return null;
     const tabs = await chrome.tabs.query({ url: 'https://www.discogs.com/*' }).catch(() => []);
-    const pages = tabs.map(tab => ({ tab, at: STATS.exec(tab.url || '') })).filter(p => p.at); // la que está cargando no trae url
+    const pages = tabs.map(tab => ({ tab, at: STATS.exec(tab.url || '') })).filter(p => p.at && p.tab.title && !LOADING.test(p.tab.title));
     if (!pages.length) return null;
     const { tab, at } = pages.reduce((a, b) => ((b.tab.lastAccessed || 0) > (a.tab.lastAccessed || 0) ? b : a));
     return { tabId: tab.id, kind: at[1], id: Number(at[2]), title: String(tab.title || '').replace(TITLE_START, '') };

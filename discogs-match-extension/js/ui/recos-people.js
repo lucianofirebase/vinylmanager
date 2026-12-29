@@ -1,7 +1,8 @@
 /**
  * Vinyl Stock Manager • "Para vos": gente con tu gusto (js/ui/recos-people.js)
  * La otra forma de buscar en la pestaña: en vez de partir de tu lista, parte de quiénes tienen un disco que te gusta.
- * Abrís en Discogs la página de quiénes lo tienen (js/infrastructure/discogs-owners.js), se miran sus colecciones públicas
+ * Lo elegís entre los tuyos (js/ui/recos-start.js) y se abre en Discogs la página de quiénes lo tienen
+ * (js/infrastructure/discogs-owners.js); se miran sus colecciones públicas
  * y se muestra lo que se repite entre quienes comparten discos con vos (js/domain/shared-taste.js). Tarda minutos: Discogs
  * deja hacer 60 pedidos por minuto. De esas personas no se guarda nada, solo los discos y cuántas los tienen.
  *   recosFrom() → 'list' | 'people'. recosFromHTML() → el selector. recosPeopleHTML(data) → el panel.
@@ -27,19 +28,16 @@ function recosFromHTML() {
   return `<div class="budget-seg__btns recos-from" role="group" aria-label="${t('recos.from')}">${button('list')}${button('people')}</div>`;
 }
 
-const sameStart = (a, b) => Boolean(a && b) && a.kind === b.kind && a.id === b.id;
-
 function recosPeopleHTML(data) {
   const page = recos.page;
   const again = data && sameStart(data.from, page);
   const reach = recosSegHTML(t('recos.reach'), 'data-people-reach', RECOS_REACH.map(n => ({ value: n, text: recosReachText(n), on: n === peopleReach() })));
   return `<section class="recos-mix" aria-label="${t('recos.criteria')}">
       <div class="recos-mix__fields">
-        <div class="budget-seg"><span class="budget-seg__title">${t('recos.start')}</span>
-          <p class="recos-start${page ? ' is-found' : ''}" aria-live="polite">${page ? escapeHTML(page.title) : t('recos.startNone')}</p>${page ? `<p class="recos-start__what">${t('recos.startWhat')}</p>` : ''}</div>
+        ${recosStartHTML(data)}
         ${reach}
       </div>
-      <div class="recos-mix__foot"><p class="recos-mix__says">${t('recos.says.people', { people: 50, records: DiscogsOwners.RECENT })}</p>${recosGoHTML(t(again ? 'recos.again' : 'recos.peopleGo'), { quiet: again, off: !page })}</div>
+      <div class="recos-mix__foot"><p class="recos-mix__says">${t('recos.says.people', { people: 50, records: DiscogsOwners.RECENT })}</p>${page ? recosGoHTML(t(again ? 'recos.again' : 'recos.peopleGo'), { quiet: again }) : data ? recosReopenHTML(data.from) : ''}</div>
     </section>`;
 }
 
@@ -65,6 +63,7 @@ function peopleResults(data, items) {
 
 // Se leen al apretar el botón, antes que nada: la página puede cambiar mientras se busca.
 async function ownersToSearch(user) {
+  recos.choosing = false;
   const { tabId, ...from } = (recos.page = await DiscogsOwners.openPage()) || {};
   const names = (tabId === undefined ? [] : await DiscogsOwners.names(tabId).catch(() => [])).filter(n => n.toLowerCase() !== user.toLowerCase());
   if (!names.length) throw Object.assign(new Error('sin nombres'), { notice: 'recos.noNames' });

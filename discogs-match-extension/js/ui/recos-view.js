@@ -8,7 +8,8 @@
  */
 const RECOS_KEYS = { list: 'vsm_recos', people: 'vsm_recos_people' }, RECOS_NO_KEY = 'vsm_recos_no', RECOS_ADDED_KEY = 'vsm_recos_added';
 const RECOS_PAGE = 24;
-const recos = { busy: false, progress: '', done: 0, shown: RECOS_PAGE, saving: new Set(), added: null, from: null, page: null, data: null, checkedAt: 0, checking: false, waiting: new Map() };
+const recos = { busy: false, progress: '', done: 0, shown: RECOS_PAGE, saving: new Set(), added: null, from: null, page: null, data: null, checkedAt: 0, checking: false, waiting: new Map(),
+  own: null, query: '', choosing: false, picked: null }; // js/ui/recos-start.js
 
 function recosRead(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; }
@@ -151,10 +152,15 @@ function renderRecos() {
   const view = document.getElementById('recos-view'), at = document.activeElement;
   const control = at !== view && view.contains(at) && [...at.attributes].filter(a => a.name === 'id' || a.name.startsWith('data-')).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
   view.innerHTML = `<div class="recos__head"><h1 class="recos__title">${t('recos.title')}</h1>${recosHelpHTML()}</div><p class="recos__intro">${t(recosFrom() === 'people' ? 'recos.introPeople' : 'recos.intro')}</p>${recosBodyHTML()}`;
-  if (control) view.querySelector(control)?.focus({ preventScroll: true });
+  const next = control && view.querySelector(control);
+  if (next) {
+    next.focus({ preventScroll: true });
+    if (at.id === 'recos-pick-search') next.setSelectionRange(at.selectionStart, at.selectionEnd); // se sigue escribiendo donde estaba
+  }
   paintInspectorReco();
   lookForOwnersPage();
   markAddedInDiscogs();
+  if (recosFrom() === 'people' && DiscogsOAuth.isConnected()) loadOwnRecords();
 }
 
 // El amarillo del botón llega hasta lo que ya se buscó (recos.css).
@@ -197,6 +203,7 @@ async function searchRecos() {
     const wants = await DiscogsLibrary.wants(user);
     const owned = await DiscogsLibrary.collection(user).catch(() => null); // puede ser privada o fallar: se avisa
     if (!wants.length && (from === 'list' || !(owned || []).length)) { showToast(t('recos.noWants'), 'warning', 6000); return; }
+    keepOwnRecords(user, wants, owned);
     syncRecosAdded(wants, marked);
     const data = { user, at: Date.now(), ...await find({ wants, owned, start }), noCollection: !owned };
     recosWrite(RECOS_KEYS[from], data);
@@ -273,6 +280,7 @@ function backToRecos() {
   if (document.hidden || state.currentTab !== 'recos') return;
   lookForOwnersPage();
   markAddedInDiscogs(true);
+  searchPickedStart();
 }
 document.addEventListener('visibilitychange', backToRecos);
 window.addEventListener('focus', backToRecos);
