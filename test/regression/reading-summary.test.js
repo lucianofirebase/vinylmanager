@@ -11,7 +11,7 @@ describe('resumen de lectura del último análisis', () => {
   before(async () => {
     ctx = await openDashboard({ mode: 'extension' });
     await ctx.page.evaluate(() => {
-      window.readingLine = () => { const el = document.getElementById('reading-summary'); return el.offsetParent ? el.textContent.trim() : null; };
+      window.readingLine = () => { const el = [...document.querySelectorAll('.reading-summary')].find(x => x.offsetParent); return el ? el.textContent.trim() : null; };
     });
   });
   after(async () => { if (ctx) await ctx.close(); });
@@ -59,6 +59,18 @@ describe('resumen de lectura del último análisis', () => {
       'Último análisis: 60 ofertas leídas. Se leyeron todos sus datos. 120 discos ya estaban guardados y no están en estos números.');
     assert.strictEqual(await show({ records: 50, offers: 300 }, 880),
       'Último análisis: 300 ofertas leídas. Se leyeron todos sus datos. Otros 830 discos de tu lista no están en estos números.');
+  });
+
+  test('si ninguna tienda pasa los filtros también se ve: puede ser por lo que no se leyó', async () => {
+    await show({ records: 2, offers: 60, fields: { media: { empty: 60 } } });
+    const r = await ctx.page.evaluate(() => {
+      state.allListings.forEach(l => { l.mediaCondition = null; });
+      groupListingsBySeller();
+      filterMinCondition.value = 'VG+';
+      renderResults();
+      return { empty: !!document.getElementById('no-results-state').offsetParent, line: window.readingLine() };
+    });
+    assert.deepStrictEqual(r, { empty: true, line: 'Último análisis: 60 ofertas leídas. 60 sin estado.' });
   });
 
   test('sin nada medido no aparece', async () => {

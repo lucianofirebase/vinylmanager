@@ -142,15 +142,17 @@ function renderGoldmineTag(cond, isSleeve) {
     bg = 'border-prada-ochre/50 bg-prada-ochre-bg text-amber-950 font-bold';
   }
   let displayCond = c;
-  if (c.includes('GENERIC')) {
+  const plain = !c ? 'common.noData' : c.includes('GENERIC') ? 'grade.genericShort'
+    : c.includes('NO COVER') ? 'grade.noCoverShort' : c.includes('NOT GRADED') ? 'grade.notGradedShort' : null;
+  if (plain) {
     bg = 'border-hairline-light bg-stone-100 text-muted-graphite';
-    displayCond = t('grade.genericShort');
+    displayCond = t(plain);
   }
   // Discogs manda "Near Mint (NM or M-)": en la fila va la sigla; el nombre completo queda en la ayuda.
   const short = /\(([^)\s]+)/.exec(displayCond);
-  const val = displayCond || (isSleeve ? t('grade.genericShort') : 'VG+');
-  const tooltipText = t(isSleeve ? 'grade.tipSleeve' : 'grade.tipMedia', { val });
-  return `<span class="border ${bg} px-2 py-0.5 text-[9px] font-mono uppercase shadow-2xs cursor-help" data-tooltip="${escapeHTML(tooltipText)}" data-tooltip-pos="top">${escapeHTML(short ? short[1] : val)}</span>`;
+  const tooltipText = !c ? t(isSleeve ? 'grade.noDataSleeve' : 'grade.noDataMedia')
+    : t(isSleeve ? 'grade.tipSleeve' : 'grade.tipMedia', { val: displayCond });
+  return `<span class="border ${bg} px-2 py-0.5 text-[9px] font-mono uppercase shadow-2xs cursor-help" data-tooltip="${escapeHTML(tooltipText)}" data-tooltip-pos="top">${escapeHTML(short ? short[1] : displayCond)}</span>`;
 }
 
 // Expose on global window for clean cross-module access

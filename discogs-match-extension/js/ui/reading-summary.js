@@ -1,6 +1,6 @@
 /**
  * Vinyl Stock Manager • Resumen de lectura (js/ui/reading-summary.js)
- * Línea arriba del listado: cuántas ofertas leyó el último análisis y qué dato faltó en cuántas. Los números salen de
+ * Línea arriba del listado, y también si ninguna tienda pasa los filtros: cuántas ofertas leyó el último análisis y qué dato faltó en cuántas. Los números salen de
  * ReadingReport.summary (js/domain/reading-report.js); sin nada medido, no aparece. Tampoco si después
  * se releyeron discos o cambió la lista (scanner.js borra la medición): esos números ya no serían los de lo que se ve.
  */
@@ -18,8 +18,9 @@ function readingSummaryText({ offers, missing, failed, unread, incomplete, cache
 }
 
 function renderReadingSummary() {
-  const root = document.getElementById('reading-summary');
   const summary = ReadingReport.summary(state.readingReport, state.wants.length);
-  root.hidden = !summary;
-  root.textContent = summary ? readingSummaryText(summary) : '';
+  document.querySelectorAll('.reading-summary').forEach(root => {
+    root.hidden = !summary;
+    root.textContent = summary ? readingSummaryText(summary) : '';
+  });
 }

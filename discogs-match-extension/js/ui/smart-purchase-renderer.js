@@ -25,8 +25,8 @@ function buildSmartPurchaseGalleryHtml(seller, theme, maxCovers = 6) {
     const wantInfo = state.wants.find(w => String(w.id) === String(l.releaseId)) || {};
     const coverRaw = wantInfo.image || wantInfo.cover || wantInfo.thumb || wantInfo.coverImage || wantInfo.cover_image || l.image || '';
     const coverImg = upgradeDiscogsImageUrl(coverRaw);
-    const condTag = (l.mediaCondition || 'VG+').toUpperCase();
-    const condColor = condTag.includes('M') && !condTag.includes('NM') 
+    const condTag = (l.mediaCondition || t('common.noData')).toUpperCase();
+    const condColor = !l.mediaCondition ? 'bg-stone-600' : condTag.includes('M') && !condTag.includes('NM') 
       ? 'bg-emerald-600' 
       : (condTag.includes('NM') ? 'bg-blue-600' : 'bg-amber-600');
     

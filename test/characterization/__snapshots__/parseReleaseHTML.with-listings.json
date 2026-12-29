@@ -74,7 +74,7 @@
         "thresholds": {},
         "mediaCondition": "M",
         "mediaCondClass": "M",
-        "sleeveCondition": "VG",
+        "sleeveCondition": null,
         "listingUrl": "https://www.discogs.com/sell/item/900003",
         "listingId": "900003"
       }
@@ -198,7 +198,7 @@
         "thresholds": {},
         "mediaCondition": "M",
         "mediaCondClass": "M",
-        "sleeveCondition": "VG",
+        "sleeveCondition": null,
         "listingUrl": "https://www.discogs.com/sell/item/900003",
         "listingId": "900003"
       }

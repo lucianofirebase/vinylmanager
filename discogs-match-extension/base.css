@@ -1655,6 +1655,11 @@ video {
   background-color: color-mix(in srgb, var(--plain-line) calc(var(--tw-bg-opacity, 1) * 100%), transparent);
 }
 
+.bg-stone-600 {
+  --tw-bg-opacity: 1;
+  background-color: color-mix(in srgb, var(--plain-mid) calc(var(--tw-bg-opacity, 1) * 100%), transparent);
+}
+
 .bg-surface-container {
   --tw-bg-opacity: 1;
   background-color: color-mix(in srgb, var(--surface-container) calc(var(--tw-bg-opacity, 1) * 100%), transparent);

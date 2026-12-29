@@ -97,7 +97,7 @@ function scanChangeItemHTML({ listing, before, want }, kind) {
     <span class="scan-change__cover">${cover ? `<img src="${escapeHTML(cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</span>
     <span class="scan-change__text">
       <strong>${want.isPriority ? '<span class="scan-change__star">★</span> ' : ''}${escapeHTML([names.artist, names.title].filter(Boolean).join(' — ') || t('wants.recordN', { id: listing.releaseId }))}</strong>
-      <span>${escapeHTML([listing.sellerName, listing.mediaCondition].filter(Boolean).join(' · '))}</span>
+      <span>${escapeHTML([listing.sellerName, listing.mediaCondition || t('grade.noDataShort')].filter(Boolean).join(' · '))}</span>
     </span>
     <span class="scan-change__price">${before ? `<s>${formatPrice(before, listing.currency)}</s>` : ''}<b>${price}</b></span>`;
   return kind === 'gone'

@@ -47,7 +47,14 @@
   // "Gratis" junto a un número: el número es la compra mínima, no lo que cuesta el envío.
   const FREE_WORD = /free|gr[aá]tis|gratuit|kostenlos|frei\b/i;
 
-  const assumeConditions = ({ media, sleeve }) => ({ mediaCondition: media || 'VG+', sleeveCondition: sleeve || 'VG' });
+  // Funda: además de los grados, Discogs admite "Generic", "No Cover" y "Not Graded". Cada uno es un dato distinto.
+  function sleeveFromText(text) {
+    if (GRADE_CODE.test(text)) return gradeFromText(text);
+    if (/Generic/i.test(text)) return 'Generic';
+    if (/No Cover|Sin funda/i.test(text)) return 'No Cover';
+    if (/Not Graded|(?:no|sin) calific/i.test(text)) return 'Not Graded';
+    return gradeFromText(text);
+  }
 
   const DiscogsParser = {
     gradeFromText,
@@ -56,13 +63,8 @@
      * Condición del disco y de la funda desde el texto de la oferta. Formatos:
      * "Media: Near Mint (NM or M-) Sleeve: Very Good Plus (VG+)" o "Very Good (VG) / Good Plus (G+)".
      * sleeveOverride: texto del elemento de funda si la página lo trae aparte.
-     * Sin dato de funda: 'VG' (valor por defecto histórico). Funda Generic / No Cover / Not Graded: 'Generic'.
+     * Devuelve también el texto de cada parte. Lo que no se pudo leer queda en null: no se supone ningún estado.
      */
-    parseConditionText(text, sleeveOverride = null) {
-      return assumeConditions(DiscogsParser.readConditionText(text, sleeveOverride));
-    },
-
-    /** Lo mismo, sin valores supuestos: null en lo que no se pudo leer, y el texto de cada parte. */
     readConditionText(text, sleeveOverride = null) {
       const full = String(text || '').trim();
       let mediaText = full;
@@ -79,8 +81,8 @@
       if (sleeveOverride != null && String(sleeveOverride).trim()) sleeveText = String(sleeveOverride);
       mediaText = mediaText.replace(/Media(?:\s+Condition)?\s*:/i, '');
 
-      const sleeve = /Generic|No Cover|Not Graded/i.test(sleeveText || '') ? 'Generic' : gradeFromText(sleeveText || '');
-      return { media: gradeFromText(mediaText), mediaText, sleeve, sleeveText: sleeveText || '' };
+      sleeveText = sleeveText || '';
+      return { media: gradeFromText(mediaText), mediaText, sleeve: sleeveFromText(sleeveText), sleeveText };
     },
 
     upgradeDiscogsImageUrl,
@@ -627,7 +629,7 @@
             conditionEl ? conditionEl.textContent : '',
             sleeveEl ? sleeveEl.textContent : null
           );
-          const { mediaCondition, sleeveCondition } = assumeConditions(condition);
+          const { media: mediaCondition, sleeve: sleeveCondition } = condition;
 
           let mediaCondClass = mediaCondition;
           if (mediaCondClass === 'VG+') mediaCondClass = 'VGplus';

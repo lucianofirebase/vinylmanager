@@ -24,11 +24,10 @@
   /** 'read' (leído) | 'none' (Discogs dice que no tiene) | 'empty' (no está) | 'unknown' (hay un texto que no se entiende). */
   function statusOf(field, { value = null, text = '' } = {}) {
     const says = clean(text);
-    // El parser junta "Generic", "No Cover" y "Not Graded" en 'Generic'; solo el primero es una funda.
-    const grouped = field === 'sleeve' && value === 'Generic';
-    if (value != null && !grouped) return 'read';
-    if (SAYS_NONE[field] && SAYS_NONE[field].test(says)) return 'none';
-    if (value != null) return 'read';
+    // "Sin funda" y "No calificada" son respuestas de Discogs, no un estado.
+    const noGrade = field === 'sleeve' && (value === 'No Cover' || value === 'Not Graded');
+    if (value != null && !noGrade) return 'read';
+    if (noGrade || (SAYS_NONE[field] && SAYS_NONE[field].test(says))) return 'none';
     return says ? 'unknown' : 'empty';
   }
 

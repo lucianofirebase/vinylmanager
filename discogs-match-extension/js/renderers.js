@@ -476,8 +476,10 @@ function sortSellerListings(listings, col, dir = 'asc') {
       return dir === 'asc' ? pA - pB : pB - pA;
     }
     if (col === 'condition') {
-      const rA = typeof getConditionRank === 'function' ? getConditionRank(a.mediaCondition) : 0;
-      const rB = typeof getConditionRank === 'function' ? getConditionRank(b.mediaCondition) : 0;
+      const rA = getConditionRank(a.mediaCondition);
+      const rB = getConditionRank(b.mediaCondition);
+      // Las copias sin dato de estado van al final en ambos sentidos.
+      if (rA === null || rB === null) return (rA === null) - (rB === null);
       // asc = best condition first (Mint down to Poor), desc = worst first
       return dir === 'asc' ? rB - rA : rA - rB;
     }
@@ -555,7 +557,7 @@ function buildSellerListingRowsHtml(activeListings, seller, priorityIds, searchQ
         </div>
         <div class="col-span-2 flex justify-center items-center gap-1.5 font-mono text-[10px]">
           ${renderGoldmineTag(list.mediaCondition, false)}
-          ${renderGoldmineTag(list.sleeveCondition || 'Generic', true)}
+          ${renderGoldmineTag(list.sleeveCondition, true)}
         </div>
         <div class="col-span-2 text-right font-mono">
           ${priceHighlightHtml}

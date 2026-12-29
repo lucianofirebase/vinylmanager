@@ -12,7 +12,7 @@ describe('ReadingReport.statusOf: leído, "Discogs dice que no tiene" y no leíd
   });
 
   test('la página dice que no tiene: es un dato, no una falla', () => {
-    for (const text of ['Not Graded', 'No Cover', 'No calificada', 'Sin funda']) assert.strictEqual(status('sleeve', 'Generic', text), 'none', text);
+    for (const [value, text] of [['Not Graded', 'Not Graded'], ['No Cover', 'No Cover'], ['Not Graded', 'No calificada'], ['No Cover', 'Sin funda']]) assert.strictEqual(status('sleeve', value, text), 'none', text);
     assert.strictEqual(status('sleeve', 'Generic', 'Generic'), 'read');
     for (const text of ['New Seller', 'Sin calificaciones', '0 ratings', 'No feedback']) assert.strictEqual(status('rating', null, text), 'none', text);
     for (const text of ['+ shipping', 'Envío a consultar']) assert.strictEqual(status('shipping', null, text), 'none', text);

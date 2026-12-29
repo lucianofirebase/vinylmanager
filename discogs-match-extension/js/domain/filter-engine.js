@@ -101,22 +101,23 @@ class FilterEngine {
     return parts;
   }
 
+  /** Rango Goldmine, o null si no hay estado o no se reconoce: no vale lo mismo que ningún grado. */
   getConditionRank(condition) {
-    if (!condition) return 0;
+    if (!condition) return null;
     const clean = condition.trim();
     if (this.conditionRanks[clean] !== undefined) return this.conditionRanks[clean];
     const upper = clean.toUpperCase();
     for (const [k, v] of Object.entries(this.conditionRanks)) {
       if (k.toUpperCase() === upper) return v;
     }
-    return 0;
+    return null;
   }
 
   isConditionAccepted(itemCondition, minCondition) {
     if (!minCondition || minCondition === 'any') return true;
     const itemRank = this.getConditionRank(itemCondition);
     const minRank = this.getConditionRank(minCondition);
-    return itemRank >= minRank;
+    return itemRank !== null && itemRank >= minRank;
   }
 
   /**
@@ -127,7 +128,9 @@ class FilterEngine {
     const pool = Array.isArray(seller.allCopies) ? seller.allCopies : (seller.listings || []);
     const best = new Map();
     pool.forEach(l => {
-      if (!l || this.getConditionRank(l.mediaCondition) < minCondRank) return;
+      if (!l) return;
+      const rank = this.getConditionRank(l.mediaCondition);
+      if (rank === null ? minCondRank > 0 : rank < minCondRank) return; // sin dato: solo si no se pide un mínimo
       const key = String(l.releaseId);
       const prev = best.get(key);
       if (!prev || (Number(l.priceVal) || 0) < (Number(prev.priceVal) || 0)) best.set(key, l);

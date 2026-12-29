@@ -127,3 +127,21 @@ describe('filtros: origen, favoritos, búsqueda y orden', () => {
     assert.deepStrictEqual(names(FilterEngine.sortSellers([eur, uyu], 'matches-desc', map)), ['uyu', 'eur']);
   });
 });
+
+describe('estado sin dato', () => {
+  test('no tiene rango: no vale lo mismo que Fair ni que VG+', () => {
+    assert.deepStrictEqual([null, undefined, '', 'raro'].map(c => FilterEngine.getConditionRank(c)), [null, null, null, null]);
+    assert.ok(FilterEngine.getConditionRank('F') > FilterEngine.getConditionRank('P'));
+    assert.deepStrictEqual(['any', 'VG+', 'F'].map(min => FilterEngine.isConditionAccepted(null, min)), [true, false, false]);
+  });
+
+  test('una copia sin estado no pasa un mínimo, aunque sea la más barata; con "Cualquiera" sí', () => {
+    const unread = { releaseId: 1, mediaCondition: null, priceVal: 5 };
+    const vgPlus = { releaseId: 1, mediaCondition: 'VG+', priceVal: 9 };
+    const shown = (copies, min) => FilterEngine.applyFilters([{ name: 't', rating: 100, listings: [copies[0]], allCopies: copies }],
+      { minMatches: 1, minRating: 0, minCondRank: min === 'any' ? 0 : FilterEngine.getConditionRank(min) }).map(x => x.displayListings.map(l => l.priceVal));
+    assert.deepStrictEqual(shown([unread, vgPlus], 'VG+'), [[9]]);
+    assert.deepStrictEqual(shown([unread], 'VG+'), []);
+    assert.deepStrictEqual(shown([unread], 'any'), [[5]]);
+  });
+});

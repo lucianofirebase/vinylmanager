@@ -34,8 +34,8 @@ function showInspectorCopy(releaseId, listing) {
   }
 
   const showGrade = (part, condition, isSleeve) => {
-    $(`inspector-${part}-grade`).innerHTML = condition ? renderGoldmineTag(condition.toUpperCase(), isSleeve) : '';
-    $(`inspector-${part}-desc`).textContent = condition ? goldmineDescription(condition) : t('inspector.noGrade');
+    $(`inspector-${part}-grade`).innerHTML = renderGoldmineTag(condition, isSleeve);
+    $(`inspector-${part}-desc`).textContent = condition ? goldmineDescription(condition) : t(isSleeve ? 'grade.noDataSleeve' : 'grade.noDataMedia');
   };
   showGrade('media', listing.mediaCondition, false);
   showGrade('sleeve', listing.sleeveCondition, true);

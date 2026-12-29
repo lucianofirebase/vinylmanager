@@ -43,7 +43,7 @@ describe('detalle de un disco sin copias', () => {
     assert.strictEqual(r.copy, true);
     assert.match(r.text, /barata/);
     assert.match(r.text, /Todavía no tiene calificaciones/);
-    assert.match(r.text, /La tienda no informó el estado/);
+    assert.match(r.text, /no pudimos leer el estado de la funda/);
     assert.strictEqual(r.price, await ctx.page.evaluate(() => formatPrice(20, 'USD')));
   });
 

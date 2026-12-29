@@ -87,8 +87,9 @@ function renderStatsInsights({ stats, classification, buyerCountryVal, minGrade 
     const graded = stats.conditions.reduce((s, c) => s + c.count, 0);
     const maxC = Math.max(0, ...stats.conditions.map(c => c.count));
     charts.push(card('conditions', t('stats.conditions.title'),
-      t('stats.conditions.sub', { good: I18n.formatNumber(stats.goodCopies), n: graded, pct: pct(stats.goodCopies, graded) }),
-      `<ul class="st-bars">${bars(stats.conditions.map(c => ({ label: c.grade, n: c.count, tone: ['M', 'NM', 'VG+'].includes(c.grade) ? 'ok' : 'warn' })), maxC)}</ul>`));
+      graded > 0 ? t('stats.conditions.sub', { good: I18n.formatNumber(stats.goodCopies), n: graded, pct: pct(stats.goodCopies, graded) }) : '',
+      `<ul class="st-bars">${bars(stats.conditions.map(c => ({ label: c.grade, n: c.count, tone: ['M', 'NM', 'VG+'].includes(c.grade) ? 'ok' : 'warn' })), maxC)}</ul>
+       ${stats.ungraded > 0 ? `<p class="st-chart__foot">${t('stats.conditions.noData', { n: stats.ungraded })}</p>` : ''}`));
   }
 
   const lists = [];
