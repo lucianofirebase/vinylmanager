@@ -279,6 +279,16 @@
       return m ? m[1].trim() || null : null;
     },
 
+    // El texto de un elemento sin el de los que se dejan afuera.
+    textOutside(root, excluded) {
+      const out = new Set(excluded);
+      const nodes = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+        node => (out.has(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
+      let text = '';
+      while (nodes.nextNode()) text += nodes.currentNode.nodeType === Node.TEXT_NODE ? nodes.currentNode.data : '';
+      return text;
+    },
+
     parseReleaseHTML(html, releaseId, buyerCountryVal = '', cacheRepo = null) {
       if (!html) return { listings: [], totalWorldListings: 0, unshippableCount: 0, unshippableLocations: [], communityStats: {} };
 
@@ -681,32 +691,33 @@
       });
 
       const bodyText = doc.body ? doc.body.textContent : html;
-      const bodyTextLower = bodyText.toLowerCase();
+      // El aviso es de la página: sin las filas, porque un vendedor puede escribir lo mismo en la nota de su oferta.
+      const noticeText = (doc.body ? DiscogsParser.textOutside(doc.body, rows) : html).toLowerCase();
 
       // Si la página dice exactamente 0 copias ("0 – 0 de 0"), no hay nada bloqueado: el aviso
       // genérico "no hay artículos que se envíen a..." no debe inventar una copia.
       const exactZero = pageTotal === 0 && rawRowsCount === 0;
       const hasShippingBlockNotice = !exactZero && (
-        bodyTextLower.includes('no hay artículos disponibles a la venta que se envíen a') ||
-        bodyTextLower.includes('no hay articulos disponibles a la venta que se envien a') ||
-        bodyTextLower.includes('no hay copias disponibles a la venta que se envíen a') ||
-        bodyTextLower.includes('no hay copias disponibles a la venta que se envien a') ||
-        bodyTextLower.includes('no hay artículos disponibles para enviar a') ||
-        bodyTextLower.includes('no hay articulos disponibles para enviar a') ||
-        bodyTextLower.includes('no se encontraron artículos que se envíen a') ||
-        bodyTextLower.includes('no se encontraron articulos que se envien a') ||
-        bodyTextLower.includes('no items found that ship to') ||
-        bodyTextLower.includes('no items currently available for sale that ship to') ||
-        bodyTextLower.includes('no items for sale that ship to') ||
-        bodyTextLower.includes('no copies available that ship to') ||
-        bodyTextLower.includes('no sellers currently ship to') ||
-        bodyTextLower.includes('does not ship to your location') ||
-        bodyTextLower.includes('does not ship to your country') ||
-        bodyTextLower.includes('items available from other countries') ||
-        bodyTextLower.includes('copias disponibles de otros países') ||
-        bodyTextLower.includes('copias disponibles de otros paises') ||
-        bodyTextLower.includes('artículos disponibles de otros países') ||
-        bodyTextLower.includes('articulos disponibles de otros paises'));
+        noticeText.includes('no hay artículos disponibles a la venta que se envíen a') ||
+        noticeText.includes('no hay articulos disponibles a la venta que se envien a') ||
+        noticeText.includes('no hay copias disponibles a la venta que se envíen a') ||
+        noticeText.includes('no hay copias disponibles a la venta que se envien a') ||
+        noticeText.includes('no hay artículos disponibles para enviar a') ||
+        noticeText.includes('no hay articulos disponibles para enviar a') ||
+        noticeText.includes('no se encontraron artículos que se envíen a') ||
+        noticeText.includes('no se encontraron articulos que se envien a') ||
+        noticeText.includes('no items found that ship to') ||
+        noticeText.includes('no items currently available for sale that ship to') ||
+        noticeText.includes('no items for sale that ship to') ||
+        noticeText.includes('no copies available that ship to') ||
+        noticeText.includes('no sellers currently ship to') ||
+        noticeText.includes('does not ship to your location') ||
+        noticeText.includes('does not ship to your country') ||
+        noticeText.includes('items available from other countries') ||
+        noticeText.includes('copias disponibles de otros países') ||
+        noticeText.includes('copias disponibles de otros paises') ||
+        noticeText.includes('artículos disponibles de otros países') ||
+        noticeText.includes('articulos disponibles de otros paises'));
 
       let textOffersCount = 0;
       const textMatches = [

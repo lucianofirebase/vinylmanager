@@ -84,8 +84,8 @@
     "unshippableLocations": [
       "United Kingdom"
     ],
-    "isBlockedByShipping": true,
-    "hasShippingBlockNotice": true,
+    "isBlockedByShipping": false,
+    "hasShippingBlockNotice": false,
     "worldCountExact": false,
     "reading": {
       "rows": 4,
@@ -208,8 +208,8 @@
     "unshippableLocations": [
       "United Kingdom"
     ],
-    "isBlockedByShipping": true,
-    "hasShippingBlockNotice": true,
+    "isBlockedByShipping": false,
+    "hasShippingBlockNotice": false,
     "worldCountExact": false,
     "reading": {
       "rows": 4,
