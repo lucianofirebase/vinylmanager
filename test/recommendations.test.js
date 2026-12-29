@@ -122,6 +122,11 @@ test('dos discos distintos con el mismo título no se confunden; sin saberlo, se
   assert.deepStrictEqual(ids(untitled(1306, 900), untitled(1307, 30)), []);
 });
 
+test('por la lista, no más de 3 compilados', () => {
+  const comps = [1, 2, 3, 4, 5].map(n => hit(1400 + n, `Various - Comp ${n}`, n % 2 ? 'Pagan' : 'Medicine'));
+  assert.strictEqual(R.rank({ taste: R.tasteOf(wants), have: wants, items: comps }).length, 3);
+});
+
 test('que lo quiera mucha gente no suma: primero el que más se parece a tu lista', () => {
   const items = [hit(1200, 'Nadie - Popular', 'Medicine', { community: { want: 20000, have: 9000 } }), hit(1201, 'Nadie Dos - Raro', 'Pagan', { community: { want: 20, have: 10 } })];
   const list = [...wants, rec(5, 'Otro', 'Cinco', 'Pagan')];

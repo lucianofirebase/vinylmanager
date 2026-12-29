@@ -4,6 +4,11 @@
 .recos__intro { max-width: 68ch; margin: 6px 0 20px; font-size: 15px; line-height: 1.5; color: var(--muted-graphite); }
 .recos__note { max-width: 68ch; margin: 0 0 16px; font-size: 14px; line-height: 1.5; color: var(--muted-graphite); }
 .recos__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; font-size: 14px; color: var(--muted-graphite); }
+/* De dónde partir y gente con tu gusto (js/ui/recos-people.js) */
+.recos-from { width: fit-content; margin-bottom: 16px; background: var(--pure-white); }
+.recos-from .budget-seg__btn { min-height: 40px; padding: 0 16px; }
+.recos-start { max-width: 60ch; margin: 0; padding: 8px 0; font-size: 15px; line-height: 1.5; }
+.recos-start.is-found { font-weight: 700; overflow-wrap: anywhere; }
 /* Qué buscar (js/ui/recos-criteria.js) */
 .recos-mix { margin-bottom: 20px; padding: 20px; border-radius: var(--r-lg); background: var(--pure-white); }
 .recos-mix__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px 20px; }

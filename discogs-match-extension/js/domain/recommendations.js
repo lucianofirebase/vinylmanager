@@ -10,6 +10,7 @@
  * criteria: { artists, labels: 'any' | 'mine' (de la lista) | 'new' (ni en la lista ni en have), style: '' | uno | NEW_STYLES,
  *             reach: cuánta gente, como mucho, lo tiene o lo quiere; 0 sin límite }.
  * wants y have son discos como los da Discogs (basic_information); items, resultados de su buscador.
+ * También da lo que comparte con js/domain/shared-taste.js: haveIndex, albumOf, groupOf, splitTitle, displayName, cardOf y spread.
  */
 (function (global) {
   'use strict';
@@ -106,11 +107,11 @@
   const community = (item) => ({ want: Number(item.community && item.community.want) || 0, have: Number(item.community && item.community.have) || 0 });
   const groupOf = (names) => `${plain(names.artist)}|${plain(names.title)}`;
   // Las ediciones de un mismo disco comparten master_id; con 0, es la única. Si no vino, por artista y título.
-  const albumOf = (item) => (item.master_id ? 'm' + item.master_id : item.master_id === 0 ? 'r' + item.id : groupOf(splitTitle(item.title)));
+  const albumOf = (item, names) => (item.master_id ? 'm' + item.master_id : item.master_id === 0 ? 'r' + item.id : groupOf(names || splitTitle(item.title)));
 
   function rank({ taste, items, have, criteria = ANY }) {
     // Los que pasan el límite en alguna edición: Discogs cuenta cada una por separado.
-    const wellKnown = new Set((items || []).filter(item => item && criteria.reach && Math.max(...Object.values(community(item))) > criteria.reach).map(albumOf));
+    const wellKnown = new Set((items || []).filter(item => item && criteria.reach && Math.max(...Object.values(community(item))) > criteria.reach).map(item => albumOf(item)));
     const alreadyHave = haveIndex(have);
     const known = tasteOf(have);
     const anyNew = criteria.artists === 'new' || criteria.labels === 'new';
@@ -139,10 +140,7 @@
       const best = (entries) => entries.reduce((a, b) => (a && weight(a) >= weight(b) ? a : b), null);
       const artist = best(artists), label = best(labels), style = best(styles);
       const reco = {
-        id: item.id, title: names.title, artist: displayName(names.artist), year: item.year || '', country: item.country || '',
-        image: /spacer/.test(item.cover_image || '') ? '' : (item.cover_image || item.thumb || ''),
-        label: (item.label || [])[0] || '', catno: item.catno || '', formats: (item.format || []).join(', '),
-        styles: item.style || [], ...community(item),
+        ...cardOf(item, names), ...community(item),
         reasons: [artist && { kind: 'artist', name: displayName(artist.name), n: artist.n }, label && { kind: 'label', name: label.name, n: label.n },
           !artist && !label && { kind: 'style', name: style.name, n: style.n }].filter(Boolean),
         score: (artist ? 3 * Math.log2(1 + weight(artist)) : 0) + (label ? 2 * Math.log2(1 + weight(label)) : 0) +
@@ -153,14 +151,25 @@
       if (!prev || reco.want > prev.want) groups.set(group, reco);
     });
 
-    const used = new Map();
-    const room = (name, max) => { const n = used.get(name) || 0; used.set(name, n + 1); return n < max; };
-    return [...groups.values()].sort((a, b) => b.score - a.score || b.want - a.want)
-      .filter(r => room('a:' + key(r.artist), PER_ARTIST) && room('l:' + key(r.label), PER_LABEL))
-      .slice(0, MAX_RESULTS);
+    return spread([...groups.values()].sort((a, b) => b.score - a.score || b.want - a.want)).slice(0, MAX_RESULTS);
   }
 
-  const Recommendations = { NEW_STYLES, tasteOf, stylesOf, queriesFor, rank };
+  // Lo que muestra la tarjeta de un disco.
+  const cardOf = (item, names) => ({
+    id: item.id, title: names.title, artist: displayName(names.artist), year: item.year || '', country: item.country || '',
+    image: /spacer/.test(item.cover_image || '') ? '' : (item.cover_image || item.thumb || ''),
+    label: (item.label || [])[0] || '', catno: item.catno || '', formats: (item.format || []).join(', '), styles: item.style || []
+  });
+
+  // Que no sea todo del mismo artista ni del mismo sello. Con various: "Various" y "Not On Label" no cuentan como uno.
+  function spread(recos, { various = false } = {}) {
+    const used = new Map();
+    const room = (name, max) => { const n = used.get(name) || 0; used.set(name, n + 1); return n < max; };
+    return recos.filter(r => ((various && NOT_AN_ARTIST.test(r.artist)) || room('a:' + key(r.artist), PER_ARTIST)) &&
+      ((various && NOT_A_LABEL.test(r.label)) || room('l:' + key(r.label), PER_LABEL)));
+  }
+
+  const Recommendations = { NEW_STYLES, tasteOf, stylesOf, queriesFor, rank, haveIndex, albumOf, groupOf, splitTitle, displayName, cardOf, spread };
   global.Recommendations = Recommendations;
   if (typeof module !== 'undefined' && module.exports) module.exports = Recommendations;
 })(typeof window !== 'undefined' ? window : globalThis);

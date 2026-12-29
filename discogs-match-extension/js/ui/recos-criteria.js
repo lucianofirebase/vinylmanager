@@ -3,6 +3,7 @@
  * Artistas y sellos: cualquiera, de tu lista o nuevos; cuánta gente lo tiene o lo quiere; y el estilo. Se guarda en este
  * navegador y vale desde la próxima búsqueda. Qué significa cada opción lo decide js/domain/recommendations.js.
  *   recosCriteria() → lo elegido. recosCriteriaHTML(botón) → el control. sameRecosCriteria(a) → si es lo elegido ahora.
+ *   recosSegHTML(título, atributo, opciones) y recosReachText(n) los usa también js/ui/recos-people.js.
  * Lo dibuja js/ui/recos-view.js. Estilos: recos.css y, para los botones, .budget-seg (budget.css).
  */
 const RECOS_CRITERIA_KEY = 'vsm_recos_criteria';
@@ -33,19 +34,26 @@ function recosCriteriaText(criteria) {
   return escapeHTML([says, only, reach].filter(Boolean).join(' '));
 }
 
+const recosReachText = (n) => (n ? t('recos.upTo', { n: I18n.formatNumber(n) }) : t('recos.choice.any'));
+
+// Un grupo de botones donde se elige uno: options = [{ value, text, on }].
+function recosSegHTML(title, attributes, options) {
+  return `<div class="budget-seg" role="group" aria-label="${title}">
+        <span class="budget-seg__title">${title}</span>
+        <div class="budget-seg__btns">${options.map(o => `<button type="button" class="budget-seg__btn" ${attributes}="${o.value}" aria-pressed="${o.on}">${o.text}</button>`).join('')}</div>
+      </div>`;
+}
+
 function recosCriteriaHTML(button) {
   const criteria = recosCriteria();
-  const reachText = (n) => (n ? t('recos.upTo', { n: I18n.formatNumber(n) }) : t('recos.choice.any'));
-  const axis = (name, choices = RECOS_CHOICES, textOf = (value) => t('recos.choice.' + value)) => `<div class="budget-seg" role="group" aria-label="${t('recos.' + name)}">
-        <span class="budget-seg__title">${t('recos.' + name)}</span>
-        <div class="budget-seg__btns">${choices.map(value => `<button type="button" class="budget-seg__btn" data-recos-axis="${name}" data-value="${value}" aria-pressed="${criteria[name] === value}">${textOf(value)}</button>`).join('')}</div>
-      </div>`;
+  const axis = (name, choices = RECOS_CHOICES, textOf = (value) => t('recos.choice.' + value)) => recosSegHTML(t('recos.' + name), `data-recos-axis="${name}" data-value`,
+    choices.map(value => ({ value, text: textOf(value), on: criteria[name] === value })));
   const styles = Recommendations.stylesOf(state.wants);
   // El elegido sigue en la lista aunque ya no quede ningún disco de ese estilo.
   if (criteria.style && criteria.style !== Recommendations.NEW_STYLES && !styles.some(s => s.name === criteria.style)) styles.push({ name: criteria.style, n: 0 });
   const option = (value, text) => `<option value="${escapeHTML(value)}"${criteria.style === value ? ' selected' : ''}>${escapeHTML(text)}</option>`;
   return `<section class="recos-mix" aria-label="${t('recos.criteria')}">
-      <div class="recos-mix__fields">${axis('artists')}${axis('labels')}${axis('reach', RECOS_REACH, reachText)}
+      <div class="recos-mix__fields">${axis('artists')}${axis('labels')}${axis('reach', RECOS_REACH, recosReachText)}
         <label class="budget-seg"><span class="budget-seg__title">${t('recos.style')}</span>
           <select id="recos-style">${option('', t('recos.choice.any'))}${option(Recommendations.NEW_STYLES, t('recos.choice.new'))}${styles.map(s => option(s.name, `${s.name} (${I18n.formatNumber(s.n)})`)).join('')}</select></label>
       </div>

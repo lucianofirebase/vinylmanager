@@ -119,10 +119,10 @@ describe('pestaña de recomendaciones', () => {
     assert.deepStrictEqual(ctx.errors, []);
   });
 
-  test('lo buscado con la versión anterior se marca según la lista', async () => {
+  test('si todavía no se guardó qué está en tu lista, se marca según la lista cargada', async () => {
     const seen = await page.evaluate(() => {
       const wants = state.wants;
-      delete recos.data.added; state.wants = [...wants, { id: 20, title: 'Nuevo', artist: 'Swayzak' }]; renderRecos();
+      recos.added = null; localStorage.removeItem('vsm_recos_added'); state.wants = [...wants, { id: 20, title: 'Nuevo', artist: 'Swayzak' }]; renderRecos();
       const out = document.querySelector('[data-reco-add="20"]')?.className;
       state.wants = wants; renderRecos();
       return out;
@@ -134,7 +134,7 @@ describe('pestaña de recomendaciones', () => {
     await page.evaluate(() => press('[data-reco-add="20"]'));
     await until(() => document.querySelector('[data-reco-add="20"].is-added'));
     const mark = (id) => page.evaluate((id) => { const b = document.querySelector(`[data-reco-add="${id}"]`); return b && b.textContent + (b.disabled ? '' : ' (se puede tocar)'); }, id);
-    await page.evaluate(() => { recos.data = null; recos.added?.clear(); state.wants = state.wants.filter(w => w.id !== 20); renderRecos(); });
+    await page.evaluate(() => { recos.data = null; recos.added = null; state.wants = state.wants.filter(w => w.id !== 20); renderRecos(); });
     assert.strictEqual(await mark(20), 'En tu lista');
   });
 
