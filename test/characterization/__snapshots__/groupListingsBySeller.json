@@ -100,45 +100,6 @@
     "hasFreeShippingUnlocked": true
   },
   {
-    "name": "tokyo_jazz",
-    "sellerId": null,
-    "rating": 100,
-    "ratingCount": 0,
-    "shipsFrom": "Japan",
-    "currency": "USD",
-    "aspBannerThreshold": null,
-    "freeShippingThreshold": null,
-    "isShippingOfficial": false,
-    "officialShippingPrice": null,
-    "officialShippingCurrency": null,
-    "listings": [
-      {
-        "releaseId": 4,
-        "sellerName": "tokyo_jazz",
-        "shipsFrom": "Japan",
-        "priceVal": 50,
-        "currency": "USD"
-      }
-    ],
-    "allCopies": [
-      {
-        "releaseId": 4,
-        "sellerName": "tokyo_jazz",
-        "shipsFrom": "Japan",
-        "priceVal": 50,
-        "currency": "USD"
-      }
-    ],
-    "isDomestic": false,
-    "isEUToEU": false,
-    "matchCount": 1,
-    "subtotal": 50,
-    "estimatedShipping": 22,
-    "totalPrice": 72,
-    "isShippingEstimated": false,
-    "hasFreeShippingUnlocked": false
-  },
-  {
     "name": "montevideo_discos",
     "sellerId": null,
     "rating": 100,
@@ -176,6 +137,45 @@
     "subtotal": 1250,
     "estimatedShipping": 0,
     "totalPrice": 1250,
+    "isShippingEstimated": false,
+    "hasFreeShippingUnlocked": false
+  },
+  {
+    "name": "tokyo_jazz",
+    "sellerId": null,
+    "rating": 100,
+    "ratingCount": 0,
+    "shipsFrom": "Japan",
+    "currency": "JPY",
+    "aspBannerThreshold": null,
+    "freeShippingThreshold": null,
+    "isShippingOfficial": false,
+    "officialShippingPrice": null,
+    "officialShippingCurrency": null,
+    "listings": [
+      {
+        "releaseId": 4,
+        "sellerName": "tokyo_jazz",
+        "shipsFrom": "Japan",
+        "priceVal": 50,
+        "currency": "JPY"
+      }
+    ],
+    "allCopies": [
+      {
+        "releaseId": 4,
+        "sellerName": "tokyo_jazz",
+        "shipsFrom": "Japan",
+        "priceVal": 50,
+        "currency": "JPY"
+      }
+    ],
+    "isDomestic": false,
+    "isEUToEU": false,
+    "matchCount": 1,
+    "subtotal": 50,
+    "estimatedShipping": 3410.85,
+    "totalPrice": 3460.85,
     "isShippingEstimated": false,
     "hasFreeShippingUnlocked": false
   }

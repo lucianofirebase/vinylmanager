@@ -532,16 +532,15 @@
           }
 
           let priceVal = null; // sin precio leído: nunca 0
-          let currency = 'USD';
-          let currencyRead = true;
+          let currency = null; // sin moneda reconocida: no se supone ninguna
           const upperPrice = priceText.toUpperCase();
-          if (upperPrice.includes('R$') || upperPrice.includes('BRL')) currency = 'BRL';
+          if (/(?:^|[^A-Z])R\$/.test(upperPrice) || upperPrice.includes('BRL')) currency = 'BRL';
           else if (upperPrice.includes('€') || upperPrice.includes('EUR')) currency = 'EUR';
           else if (upperPrice.includes('£') || upperPrice.includes('GBP')) currency = 'GBP';
           else if (upperPrice.includes('¥') || upperPrice.includes('JPY')) currency = 'JPY';
           else if (upperPrice.includes('MEX$') || upperPrice.includes('MX$') || upperPrice.includes('MXN')) currency = 'MXN';
           else if (upperPrice.includes('CA$') || upperPrice.includes('C$') || upperPrice.includes('CAD')) currency = 'CAD';
-          else if (upperPrice.includes('A$') || upperPrice.includes('AUD')) currency = 'AUD';
+          else if (upperPrice.includes('A$') || upperPrice.includes('AU$') || upperPrice.includes('AUD')) currency = 'AUD';
           else if (upperPrice.includes('NZ$') || upperPrice.includes('NZD')) currency = 'NZD';
           else if (upperPrice.includes('CLP')) currency = 'CLP';
           else if (upperPrice.includes('COP')) currency = 'COP';
@@ -552,8 +551,8 @@
           else if (upperPrice.includes('DKK')) currency = 'DKK';
           else if (upperPrice.includes('CHF')) currency = 'CHF';
           else if (upperPrice.includes('ZAR')) currency = 'ZAR';
-          else if (upperPrice.includes('USD') || upperPrice.includes('$')) currency = 'USD';
-          else currencyRead = false;
+          // "$" solo o "US$" es dólar estadounidense; con otras letras adelante ("HK$") es una moneda que no conocemos.
+          else if (upperPrice.includes('USD') || /(?:^|[^A-Z])(?:US)?\$/.test(upperPrice)) currency = 'USD';
 
           const priceValAttr = priceEl?.getAttribute('data-pricevalue');
           if (priceValAttr) {
@@ -684,7 +683,7 @@
             sleeve: { value: condition.sleeve, text: condition.sleeveText },
             rating: { value: ratingMatch && ratingMatch[0] === percent ? rating : null, text: percent || aboutSeller },
             price: { value: priceVal > 0 ? priceVal : null, text: priceText },
-            currency: { value: currencyRead ? currency : null, text: priceText },
+            currency: { value: currency, text: priceText },
             shipping: { value: shippingRead ? shippingVal : null, text: shippingText },
             country: { value: country && !/[\d%]/.test(country) ? country : null, text: country }
           }));

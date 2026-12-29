@@ -71,7 +71,7 @@ describe('ofertas cuyo precio no se pudo leer', () => {
       return { text, hidden, sellers: document.querySelectorAll('#inspector-sellers .sellers-box__row').length,
         count: document.querySelector('#inspector-sellers .sellers-box__count').textContent };
     });
-    assert.deepStrictEqual(r, { text: 'Hay copias a la venta, pero no se pudo leer su precio. Miralas en Discogs.', hidden: false, sellers: 1, count: '1 copia, más 1 sin precio leído' });
+    assert.deepStrictEqual(r, { text: 'Hay copias a la venta, pero no se pudo saber su precio. Miralas en Discogs.', hidden: false, sellers: 1, count: '1 copia, más 1 de precio desconocido' });
   });
 
   test('si no se leyó el precio de ninguna oferta, lo dice al terminar en vez de "no hay copias"', async () => {
@@ -87,7 +87,7 @@ describe('ofertas cuyo precio no se pudo leer', () => {
       Object.assign(window, { showToast: toast, scanSingleRelease: scanSingle });
       return { toasts, shops: state.groupedSellers.length, view: currentAppView };
     });
-    assert.deepStrictEqual(r, { toasts: ['Encontramos copias a la venta, pero no pudimos leer sus precios. Miralas en Discogs.'], shops: 0, view: 'wantlist' });
+    assert.deepStrictEqual(r, { toasts: ['Encontramos copias a la venta, pero no pudimos saber sus precios. Miralas en Discogs.'], shops: 0, view: 'wantlist' });
   });
 
   test('en la planilla exportada la celda del precio queda vacía, no en 0.00', async () => {

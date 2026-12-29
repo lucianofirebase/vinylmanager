@@ -20,8 +20,8 @@ describe('Wantlist Availability & Destination Shipping Verification', () => {
     ];
 
     const listings = [
-      { releaseId: 101, priceVal: 25.0, sellerName: 'JazzShop' },
-      { releaseId: 102, priceVal: 30.0, sellerName: 'VinylHeaven' }
+      { releaseId: 101, priceVal: 25.0, currency: 'USD', sellerName: 'JazzShop' },
+      { releaseId: 102, priceVal: 30.0, currency: 'USD', sellerName: 'VinylHeaven' }
     ];
 
     const result = classifyWantlistAvailability(wants, listings, 'Uruguay');
@@ -118,7 +118,7 @@ describe('Wantlist Availability & Destination Shipping Verification', () => {
     ];
 
     const listings = [
-      { releaseId: 401, priceVal: 15.0 }
+      { releaseId: 401, priceVal: 15.0, currency: 'USD' }
     ];
 
     const result = classifyWantlistAvailability(wants, listings, 'Spain');
@@ -146,7 +146,7 @@ describe('Wantlist Availability & Destination Shipping Verification', () => {
     assert.strictEqual(resUruguay.wantsBlockedByShipping.length, 1);
 
     // If buyer is in Spain and seller ships to Spain
-    const listingsInSpain = [{ releaseId: 501, priceVal: 20.0, sellerName: 'MadridVinyl' }];
+    const listingsInSpain = [{ releaseId: 501, priceVal: 20.0, currency: 'USD', sellerName: 'MadridVinyl' }];
     const resSpain = classifyWantlistAvailability(wants, listingsInSpain, 'Spain');
     assert.strictEqual(resSpain.buyerCountryVal, 'Spain');
     assert.strictEqual(resSpain.wantsForSale.length, 1);

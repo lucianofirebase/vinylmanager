@@ -174,13 +174,7 @@ function calculateAndRenderStats() {
       `;
     };
     
-    // Números del resumen (función pura, js/domain/wantlist-stats.js). Mismo criterio de precio que antes:
-    // las copias en JPY con valores chicos vienen de un caché viejo que ya estaba en USD.
-    const listingToUSD = (l) => {
-      const priceVal = typeof l.priceVal === 'number' ? l.priceVal : (parseFloat(l.priceVal) || 0);
-      const rate = (l.currency === 'JPY' && priceVal < 100) ? 1.0 : (CURRENCY_MAP[l.currency]?.rate || 1.0);
-      return priceVal * rate;
-    };
+    // Números del resumen (función pura, js/domain/wantlist-stats.js).
     // Precios con el filtro de estado (como el ranking de tiendas): sin él, la copia más barata podía ser una
     // Poor o "solo la funda" a US$0,50. La tienda con más discos cuenta las mismas copias y recalcula su envío.
     const minCondVal = typeof filterMinCondition !== 'undefined' && filterMinCondition ? filterMinCondition.value : 'any';
@@ -192,7 +186,7 @@ function calculateAndRenderStats() {
       const subtotal = listings.reduce((sum, l) => sum + (Number(l.priceVal) || 0), 0);
       return { ...s, listings, subtotal, estimatedShipping: listings.length ? calculateSellerShipping(s, listings) : 0 };
     });
-    const stats = WantlistStats.compute({ wants: allWants, listings: allListings, sellers: statsSellers, toUSD: listingToUSD, acceptsCopy });
+    const stats = WantlistStats.compute({ wants: allWants, listings: allListings, sellers: statsSellers, toUSD: listingPriceUSD, acceptsCopy });
 
     // Todos los discos con copias, de la copia más barata a la más cara (lista "Más accesibles").
     const allCheapestReleases = stats.releases;

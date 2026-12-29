@@ -69,4 +69,5 @@ test('sin precio leído no hay novedad, y si ya no está no se dice que valía 0
   assert.deepStrictEqual([lost.drops.length, lost.added.length, lost.gone.length], [0, 0, 0]);
   assert.deepStrictEqual(diff([], [L(3, '30', null)], [W(3)]).appeared, []);
   assert.deepStrictEqual(diff([L(1, '1', null), L(1, '2', 9)], [L(1, '2', 9)]).gone.map(g => g.priceVal), [null]);
+  assert.deepStrictEqual(diff([L(1, '1', 20, { currency: null }), L(1, '2', 9)], [L(1, '2', 9)]).gone.map(g => g.priceVal), [null], 'sin moneda tampoco');
 });

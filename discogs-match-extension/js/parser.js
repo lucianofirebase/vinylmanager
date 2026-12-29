@@ -123,14 +123,9 @@ function groupListingsBySeller() {
     // Normalize and sanitize price value
     const rawPrice = typeof listing.priceVal === 'number' ? listing.priceVal : parseFloat(listing.priceVal);
     listing.priceVal = (!isNaN(rawPrice) && isFinite(rawPrice) && rawPrice > 0) ? rawPrice : null;
-    // Sin precio leído no entra en ninguna tienda ni en ninguna cuenta (queda en state.allListings).
+    // Sin precio leído o sin moneda reconocida no entra en ninguna tienda ni cuenta (queda en state.allListings).
     if (!ListingPrice.isUsable(listing)) return;
 
-    // Preserve the detected listing currency
-    if (listing.currency === 'JPY' && listing.priceVal < 100) {
-      listing.currency = 'USD';
-    }
-    
     if (!sellersMap[sName]) {
       const rawRating = typeof listing.rating === 'number' ? listing.rating : parseFloat(listing.rating);
       const rawRatingCount = typeof listing.ratingCount === 'number' ? listing.ratingCount : parseInt(listing.ratingCount, 10);
@@ -144,7 +139,7 @@ function groupListingsBySeller() {
         rating: (!isNaN(rawRating) && isFinite(rawRating)) ? rawRating : 100,
         ratingCount: (!isNaN(rawRatingCount) && isFinite(rawRatingCount)) ? rawRatingCount : 0,
         shipsFrom: (listing.shipsFrom || 'Internacional').trim(),
-        currency: listing.currency || 'USD',
+        currency: listing.currency,
         aspBannerThreshold: cachedThresh,
         freeShippingThreshold: cachedThresh,
         isShippingOfficial: Boolean(cachedOfficial?.isOfficial),

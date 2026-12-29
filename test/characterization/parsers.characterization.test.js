@@ -8,6 +8,7 @@
  * Historial de cambios intencionales:
  *  - C2 (etapa 1.2): "0 listados + bloqueado por envío" con knownForSaleCount=7 pasó de 1 a 7
  *    en viaWindow (la versión que llama scanner.js). viaDomain sigue en 1: el dominio no conoce ese dato.
+ *  - Datos exactos 2.1 y 2.2: en groupListingsBySeller desaparece la tienda sin precio leído ('abc'), y ¥50 sigue en yenes.
  */
 const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert');
@@ -105,7 +106,7 @@ describe('caracterización: parsers y envío (salida actual)', () => {
         { releaseId: 3, sellerName: 'vinylhaus', shipsFrom: 'Germany', priceVal: 15, currency: 'EUR',
           thresholds: { aspBannerThreshold: { amount: 80, currency: 'EUR', raw: 'free shipping on orders over €80' } } },
         { releaseId: 1, sellerName: 'montevideo_discos', shipsFrom: 'Uruguay', priceVal: 1250, currency: 'UYU', isDirectFree: true },
-        { releaseId: 4, sellerName: 'tokyo_jazz', shipsFrom: 'Japan', priceVal: 50, currency: 'JPY' },       // JPY<100 → USD
+        { releaseId: 4, sellerName: 'tokyo_jazz', shipsFrom: 'Japan', priceVal: 50, currency: 'JPY' },       // menos de ¥100: sigue en yenes
         { releaseId: 5, sellerName: '  ', shipsFrom: '', priceVal: 'abc', currency: 'USD' }                    // datos sucios
       ];
       groupListingsBySeller();

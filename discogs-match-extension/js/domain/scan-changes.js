@@ -46,7 +46,7 @@
     return copies.every(l => l.listingId) ? copies : null;
   }
 
-  // En lo guardado, 0 = precio sin leer.
+  // En lo guardado, precio 0 o moneda '' = sin leer.
   const toRow = (l) => [String(l.listingId), Number(l.priceVal) || 0, l.currency || '', l.sellerName || '', l.mediaCondition || '', l.sleeveCondition || ''];
 
   function snapshot({ listings, wants, country, at }) {
@@ -74,7 +74,7 @@
       if (relisted) old.delete(relisted[0]);
       else if (global.ListingPrice.isUsable(l)) out.added.push(l);
     });
-    old.forEach(row => out.gone.push({ releaseId, sellerName: row[3], priceVal: row[1] || null, currency: row[2], mediaCondition: row[4] }));
+    old.forEach(row => out.gone.push({ releaseId, sellerName: row[3], priceVal: (row[2] && row[1]) || null, currency: row[2], mediaCondition: row[4] }));
     if (!before.length && copies.some(l => global.ListingPrice.isUsable(l))) out.appeared.push(releaseId);
   }
 
