@@ -141,8 +141,35 @@ function restoreSessionAndResume(session) {
 function startScanCrate() { ScanCrate.reset(); }
 function stopScanCrate() { ScanCrate.reset(); }
 
+// Descarga la lista entera (js/infrastructure/wantlist-reader.js). Mientras tanto no se puede analizar.
+// Si en el medio se desconecta o cambia la cuenta, lo leído se descarta: error.wantlist = 'stale'.
+async function downloadWantlist(hooks) {
+  const user = state.username;
+  const checkAccount = () => { if (state.username !== user) throw Object.assign(new Error('account changed'), { wantlist: 'stale' }); };
+  state.wantsLoading = user;
+  try {
+    const wants = await WantlistReader.read(user, { ...hooks, onPage: (...args) => { checkAccount(); hooks.onPage(...args); } });
+    checkAccount();
+    return wants;
+  } catch (e) {
+    checkAccount();
+    throw e;
+  } finally {
+    if (state.wantsLoading === user) state.wantsLoading = null;
+  }
+}
+
+// Avisa, además de contestar, si se está descargando la lista de la cuenta actual.
+function isWantlistLoading() {
+  const loading = Boolean(state.username) && state.wantsLoading === state.username;
+  if (loading) showToast(t('wants.stillLoading'), 'info', 3500);
+  return loading;
+}
+
 // Step 1: Load Wants List from Discogs API
 async function loadWantlist() {
+  if (isWantlistLoading()) return;
+  if (state.isScanning) { showToast(t('rescan.busy'), 'info', 3000); return; }
   if (!state.username) {
     loadWantsBtn.disabled = false;
     loadWantsBtn.innerHTML = loadWantsBtnHtml();
@@ -169,131 +196,28 @@ async function loadWantlist() {
   log(t('wants.loadingFor', { user: state.username }));
   
   try {
-    // Clear previous runs
-    state.wants = [];
-    state.allListings = [];
-    state.groupedSellers = [];
-    
-    let loadedWants = [];
-    
-    // Method A: JSON API through tab proxy with pagination
-    try {
-      console.log(`[WantlistAPI] Iniciando carga de Wantlist de '${state.username}' a través de la API de Discogs...`);
-      let page = 1;
-      let totalPages = 1;
-      
-      do {
-        console.log(`[WantlistAPI] Solicitando página ${page} de ${totalPages}...`);
-        log(t('wants.loadingApiPage', { page }));
-        if (wizardSyncText) wizardSyncText.textContent = t('wants.loadingPageApi', { page });
-        
-        let jsonText = '';
+    const loadedWants = await downloadWantlist({
+      fetchPage: async (url) => {
         try {
-          console.log(`[WantlistAPI] Solicitando API vía tab proxy...`);
-          jsonText = await fetchThroughTab(`https://api.discogs.com/users/${state.username}/wants?page=${page}&per_page=100`);
+          return await fetchThroughTab(url);
         } catch (eProxy) {
           if (eProxy.retriesExhausted) throw eProxy; // ya se reintentó: sigue por la web
-          console.log(`[WantlistAPI] Tab proxy devolvió error, intentando fetchDirect...`, eProxy.message);
-          jsonText = await fetchDirect(`https://api.discogs.com/users/${state.username}/wants?page=${page}&per_page=100`);
+          return fetchDirect(url);
         }
-        
-        console.log(`[WantlistAPI] Respuesta recibida para página ${page}. Parseando JSON...`);
-        const data = JSON.parse(jsonText);
-        
-        if (data && data.wants && data.wants.length > 0) {
-          console.log(`[WantlistAPI] Página ${page} parseada con éxito. Encontrados ${data.wants.length} vinilos deseados.`);
-          const pageWants = data.wants.map(WantlistSync.fromApiItem);
-          
-          loadedWants.push(...pageWants);
-          totalPages = data.pagination ? data.pagination.pages : 1;
-          loadWantsBtn.textContent = WantlistSync.progressText(loadedWants.length, data.pagination ? data.pagination.items : 0);
-          page++;
-          
-          // Polite delay to avoid rate limits
-          if (page <= totalPages) {
-            console.log(`[WantlistAPI] Esperando 1.2s antes de solicitar la página ${page}...`);
-            await new Promise(r => setTimeout(r, 1200));
-          }
-        } else {
-          break;
-        }
-      } while (page <= totalPages);
-      
-      log(t('wants.loadedApi', { n: loadedWants.length }), 'success');
-    } catch (apiError) {
-      log(t('wants.apiFallback', { msg: apiError.message }), 'warning');
-      
-      let page = 1;
-      let hasMore = true;
-      loadedWants = []; // Reset to ensure no partial API items mixed
-      const seenIds = new Set();
-      
-      do {
-        log(t('wants.loadingWebPage', { page, n: loadedWants.length }));
-        if (wizardSyncText) wizardSyncText.textContent = t('wants.loadingPageWeb', { page, n: loadedWants.length });
-        
-        let html = '';
-        const limitParam = 'limit=100';
-        const userTrimmed = encodeURIComponent(state.username.trim());
-        const candidateUrls = [
-          `https://www.discogs.com/wantlist?user=${userTrimmed}&${limitParam}&page=${page}`,
-          `https://www.discogs.com/users/${userTrimmed}/wants?${limitParam}&page=${page}`,
-          `https://www.discogs.com/user/${userTrimmed}/wants?${limitParam}&page=${page}`
-        ];
+      },
+      onPage: (source, page, n) => {
+        const web = source === 'web';
+        log(web ? t('wants.loadingWebPage', { page, n }) : t('wants.loadingApiPage', { page }));
+        if (wizardSyncText) wizardSyncText.textContent = web ? t('wants.loadingPageWeb', { page, n }) : t('wants.loadingPageApi', { page });
+      },
+      onLoaded: (n, total) => { loadWantsBtn.textContent = WantlistSync.progressText(n, total); },
+      onFallback: (e) => log(t('wants.apiFallback', { msg: e.message }), 'warning')
+    });
+    log(t('wants.loadedApi', { n: loadedWants.length }), 'success');
 
-        for (const candidateUrl of candidateUrls) {
-          try {
-            html = await fetchThroughTab(candidateUrl);
-            if (html && html.length > 500 && !html.includes('HTTP Error 404') && !html.includes('Page Not Found')) {
-              break;
-            }
-          } catch (tabErr) {
-            console.warn(`[WantlistScrape] Falló URL ${candidateUrl}:`, tabErr.message);
-          }
-        }
-
-        if (html && (html.includes('is private') || html.includes('es privada') || html.includes('private wantlist'))) {
-          log(t('wants.privateLog', { user: state.username }), 'error');
-          const privateModal = document.getElementById('private-wantlist-modal');
-          if (privateModal) privateModal.style.display = 'flex';
-          break;
-        }
-        
-        const pageWants = parseWantlistHTML(html);
-        let newItemsAdded = 0;
-        
-        if (pageWants.length > 0) {
-          pageWants.forEach(item => {
-            if (!seenIds.has(item.id)) {
-              seenIds.add(item.id);
-              loadedWants.push(item);
-              newItemsAdded++;
-            }
-          });
-          
-          log(t('wants.pageAdded', { page, added: newItemsAdded, n: loadedWants.length }));
-          metricWantsCount.textContent = loadedWants.length;
-          loadWantsBtn.textContent = WantlistSync.progressText(loadedWants.length, 0);
-          
-          if (newItemsAdded === 0) {
-            hasMore = false;
-          } else {
-            page++;
-            // Pequeña pausa cortés entre páginas
-            await new Promise(r => setTimeout(r, 600));
-          }
-        } else {
-          hasMore = false;
-        }
-      } while (hasMore && page <= 100);
-      
-      if (loadedWants.length > 0) {
-        log(t('wants.loadedAll', { n: loadedWants.length }), 'success');
-      } else {
-        throw new Error(t('wants.noneFound'));
-      }
-    }
-    
+    // Recién con la lista completa se dejan los resultados de antes.
+    state.allListings = [];
+    state.groupedSellers = [];
     state.wants = cacheRepository.restorePriorityFlags(state.username, loadedWants);
     metricWantsCount.textContent = state.wants.length;
 
@@ -349,11 +273,14 @@ async function loadWantlist() {
     
   } catch (error) {
     log(t('wants.loadError', { msg: error.message }), 'error');
-    const privateModal = document.getElementById('private-wantlist-modal');
-    if (privateModal) {
-      privateModal.style.display = 'flex';
+    if (error.wantlist === 'stale') {
+      if (state.wantsLoading) return; // los botones ya son de la descarga de la otra cuenta
+    } else if (error.wantlist === 'private') {
+      log(t('wants.privateLog', { user: state.username }), 'error');
+      document.getElementById('private-wantlist-modal').style.display = 'flex';
     } else {
-      alert(t('wants.loadFailedAlert'));
+      const kept = state.wants.length > 0;
+      showToast(t(kept ? 'wants.keptPrevious' : 'wants.readFailed'), kept ? 'warning' : 'error', 8000);
     }
     loadWantsBtn.innerHTML = loadWantsBtnHtml();
     loadWantsBtn.disabled = false;
@@ -859,7 +786,7 @@ async function startMarketplaceScan(startIndex = 0) {
   if (typeof startIndex !== 'number') {
     startIndex = 0;
   }
-  if (state.wants.length === 0) return;
+  if (state.wants.length === 0 || isWantlistLoading()) return;
 
   // El análisis se hace con el país de la cuenta de Discogs, que es el que Discogs usa para decidir qué te envían.
   if (DiscogsOAuth.isConnected()) await adoptDiscogsAccountCountry();
@@ -975,7 +902,7 @@ async function fillMissingWantMedia() {
 }
 
 async function refreshWantlistIncremental() {
-  if (state.isScanning) return;
+  if (state.isScanning || isWantlistLoading()) return;
   
   const refreshWantsBtn = document.getElementById('refresh-wants-btn');
   if (!refreshWantsBtn) return;
@@ -985,47 +912,12 @@ async function refreshWantlistIncremental() {
   log(t('refresh.starting'), 'info');
   
   try {
-    let newWants = [];
-    let page = 1;
-    let totalPages = 1;
-    
-    try {
-      do {
-        log(t('refresh.loadingPage', { page }));
-        const jsonText = await fetchDirect(`https://api.discogs.com/users/${state.username}/wants?page=${page}&per_page=100`);
-        const data = JSON.parse(jsonText);
-        
-        if (data && data.wants && data.wants.length > 0) {
-          const pageWants = data.wants.map(WantlistSync.fromApiItem);
-          newWants.push(...pageWants);
-          totalPages = data.pagination.pages;
-          page++;
-          
-          if (page <= totalPages) {
-            await new Promise(r => setTimeout(r, 1200));
-          }
-        } else {
-          break;
-        }
-      } while (page <= totalPages);
-      
-    } catch (apiError) {
-      log(t('refresh.apiFallback', { msg: apiError.message }), 'warning');
-      let page = 1;
-      newWants = [];
-      let hasMore = true;
-      do {
-        const html = await fetchThroughTab(`https://www.discogs.com/wantlist?user=${state.username}&limit=250&page=${page}`);
-        const pageWants = parseWantlistHTML(html);
-        if (pageWants && pageWants.length > 0) {
-          newWants.push(...pageWants);
-          page++;
-          await new Promise(r => setTimeout(r, 1200));
-        } else {
-          hasMore = false;
-        }
-      } while (hasMore);
-    }
+    const newWants = await downloadWantlist({
+      fetchPage: (url) => fetchDirect(url),
+      onPage: (source, page) => log(t('refresh.loadingPage', { page })),
+      onLoaded: () => {},
+      onFallback: (e) => log(t('refresh.apiFallback', { msg: e.message }), 'warning')
+    });
     
     if (newWants.length === 0) {
       log(t('refresh.empty'), 'error');
@@ -1132,7 +1024,9 @@ async function refreshWantlistIncremental() {
     
   } catch (error) {
     log(t('refresh.errorLog', { msg: error.message }), 'error');
-    alert(t('refresh.errorAlert', { msg: error.message }));
+    if (error.wantlist) {
+      if (error.wantlist !== 'stale') showToast(t('wants.keptPrevious'), 'warning', 8000);
+    } else alert(t('refresh.errorAlert', { msg: error.message }));
   } finally {
     state.isScanning = false;
     state.resultsOnHold = false;

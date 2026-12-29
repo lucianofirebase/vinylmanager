@@ -257,6 +257,15 @@
       return Number.isNaN(n) ? null : n;
     },
 
+    /** ¿Es la última página de un listado? "801 – 884 de 884" → true, "1 – 100 de 884" → false, null si no lo dice. */
+    paginationAtEnd(html) {
+      const el = new DOMParser().parseFromString(String(html || ''), 'text/html').querySelector('.pagination_total');
+      const m = el && el.textContent.replace(/\s+/g, ' ').match(/([\d.,]+) ?(?:de|of) ([\d.,]+) ?$/i);
+      if (!m) return null;
+      const [to, total] = [m[1], m[2]].map(n => parseInt(n.replace(/\D/g, ''), 10));
+      return to >= total;
+    },
+
     /**
      * País de envío de la cuenta con la que se pidió la página: Discogs lo pone en la configuración que
      * acompaña cada página ("buyer_shipping_country":"Uruguay"). null si no está (sin sesión).

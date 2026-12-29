@@ -171,6 +171,7 @@ async function addSellerToCart(btn, { more = false } = {}) {
   const releases = (btn.dataset.cartReleases || '').split(',').filter(Boolean);
   if (releases.length === 0) return null;
   if (state.isScanning) { showToast(t('rescan.busy'), 'info', 3000); return null; }
+  if (isWantlistLoading()) return null; // puede tener que releer discos, y la lista nueva reemplaza las ofertas
   const sellerName = btn.dataset.seller;
   const copies = () => cartCopies((state.groupedSellers || []).find(s => s.name === sellerName) || {}, btn, releases);
   let outcome = { status: 'error', added: 0, failed: releases.length };

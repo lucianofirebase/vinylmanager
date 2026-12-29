@@ -24,7 +24,7 @@ async function runRescanFromButton(btn, items, doneMessage, targets = []) {
     showToast(t('rescan.busy'), 'info', 3000);
     return;
   }
-  if (items.length === 0) return;
+  if (items.length === 0 || isWantlistLoading()) return;
   // Un botón con [data-progress-label] muestra el avance en ese texto; si no, el avance reemplaza el ícono.
   const labelEl = btn.querySelector('[data-progress-label]');
   const original = labelEl ? labelEl.textContent : btn.innerHTML;

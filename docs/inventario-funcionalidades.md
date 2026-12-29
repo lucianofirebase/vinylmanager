@@ -60,7 +60,7 @@ flowchart TD
 |---|---|---|---|---|---|
 | 1.1 | Conectar con Discogs (OAuth) | Inicio / menú de cuenta | Autorizás en discogs.com; el Worker de Cloudflare solo firma, los pedidos salen de la extensión. Es la única forma de conectar. | `infrastructure/discogs-oauth.js`, `ui/discogs-connect.js`, `oauth-worker/` | 🟡 se usa todos los días, sin revisión dedicada |
 | 1.2 | Desconectar / estado de la cuenta | Menú de cuenta, popup | ACTIVO / SIN CONECTAR / DESCONECTADO | `ui/discogs-connect.js`, `popup.js` | ⚪ |
-| 1.3 | Cargar la lista de deseos | Inicio | Por la API (con OAuth); si falla, lee la página web. Avisa si la lista es privada. | `scanner.js` (loadWantlist), `domain/wantlist-sync.js` | 🟡 884 discos cargan bien |
+| 1.3 | Cargar la lista de deseos | Inicio | Por la API (con OAuth); si falla, lee la página web. Si no se pudo leer entera, queda la que había y se avisa (`infrastructure/wantlist-reader.js`). Avisa si la lista es privada. | `scanner.js` (loadWantlist), `domain/wantlist-sync.js` | 🟡 884 discos cargan bien |
 | 1.4 | Actualizar lista (incremental) | Botón "Actualizar lista" | Compara con la guardada: +nuevos / −quitados, y escanea solo los nuevos | `scanner.js:refreshWantlistIncremental` | 🟡 |
 | 1.5 | Formatos de cada disco (para el peso del envío) | Automático | Completa los formatos que faltan una vez por sesión | `scanner.js:fillMissingWantMedia` | ✅ (arreglado 20/12) |
 | 1.6 | País de la cuenta | Automático | Lee el país de tu cuenta para saber si el envío del carrito es "exacto" | `infrastructure/discogs-account-country.js` | 🟡 |
