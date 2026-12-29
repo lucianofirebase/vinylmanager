@@ -84,6 +84,72 @@ describe('pestaña de recomendaciones', () => {
     assert.deepStrictEqual(await page.evaluate(() => ({ opened, wants: state.wants.length })), { opened: ['https://www.discogs.com/release/20'], wants: 2 });
   });
 
+  // Discogs con un disco más en la lista, primero el último agregado. asked: cuántas veces se le preguntó por la lista.
+  const discogsList = (ids) => page.evaluate((ids) => {
+    window.realFetch = window.realFetch || fetchDirect;
+    window.asked = 0;
+    window.fetchDirect = async (url) => {
+      const u = new URL(url);
+      if (!u.pathname.endsWith('/wants')) return realFetch(url);
+      asked++;
+      return JSON.stringify({ wants: ids.map((id, i) => ({ id, date_added: `2026-12-${28 - i}T10:00:00-08:00`, basic_information: { id, title: 'Disco ' + id, artists: [{ name: 'A' }] } })), pagination: { pages: 9 } });
+    };
+  }, ids);
+  const back = () => page.evaluate(() => { window.dispatchEvent(new Event('focus')); });
+  const mark = () => page.evaluate(() => document.querySelector('[data-reco-add="20"]').className);
+
+  test('lo que agregás en la página de Discogs queda marcado al volver', async () => {
+    await discogsList([2, 1]);
+    await back(); // todavía no lo agregaste
+    await until(() => asked === 1 && !recos.checking);
+    assert.strictEqual(await mark(), 'reco__add');
+    await discogsList([20, 2, 1]);
+    await back();
+    await until(() => document.querySelector('[data-reco-add="20"].is-added'));
+    assert.deepStrictEqual(await page.evaluate(() => ({ asked, wants: state.wants.map(w => w.id), saved: recosRead('vsm_recos_added', {}).ids.includes('20') })), { asked: 1, wants: [1, 2, 20], saved: true });
+    await back(); // ya no espera nada: no pregunta de nuevo
+    assert.strictEqual(await page.evaluate(() => asked), 1);
+  });
+
+  test('al entrar a la pestaña también se marca lo que agregaste antes en Discogs', async () => {
+    await page.evaluate(() => { saveRecosAdded(new Set(['1', '2'])); state.wants = state.wants.filter(w => w.id !== 20); renderRecos(); });
+    assert.strictEqual(await mark(), 'reco__add');
+    await page.evaluate(() => { recos.checkedAt = 0; switchTab('stats'); switchTab('recos'); });
+    await until(() => document.querySelector('[data-reco-add="20"].is-added'));
+    await page.evaluate(() => { window.fetchDirect = realFetch; saveRecosAdded(new Set(['1', '2'])); state.wants = state.wants.filter(w => w.id !== 20); renderRecos(); });
+    assert.deepStrictEqual(ctx.errors, []);
+  });
+
+  test('al volver pregunta solo mientras espera ese disco: no si lo descartaste, si pasó un rato o si la lista se está bajando', async () => {
+    await discogsList([2, 1]);
+    const asksOnBack = async (setUp = '') => {
+      const n = await page.evaluate((setUp) => {
+        const now = Date.now;
+        if (setUp === 'later') Date.now = () => now() + 11 * 60000;
+        state.wantsLoading = setUp === 'loading' ? 'yo' : null;
+        recos.checkedAt = Date.now();
+        asked = 0;
+        window.dispatchEvent(new Event('focus'));
+        Date.now = now;
+        state.wantsLoading = null;
+        return asked;
+      }, setUp);
+      await until(() => !recos.checking);
+      return n;
+    };
+    await page.evaluate(() => { opened.length = 0; fail = 'old'; press('[data-reco-add="20"]'); });
+    await until(() => opened.length && document.querySelector('[data-reco-add="20"]:not(:disabled)'));
+    assert.strictEqual(await asksOnBack(), 1);
+    assert.strictEqual(await asksOnBack(), 1, 'todavía no lo agregaste: sigue esperando');
+    assert.strictEqual(await asksOnBack('loading'), 0, 'la lista se está bajando');
+    assert.strictEqual(await asksOnBack('later'), 0, 'pasó un rato');
+    await page.evaluate(() => press('[data-reco-no="20"]'));
+    assert.strictEqual(await asksOnBack(), 0, 'lo descartaste');
+    await page.evaluate(() => { press('.toast-item:last-child .toast-item__action'); window.fetchDirect = realFetch; recos.checkedAt = Date.now(); });
+    await until(() => document.querySelector('[data-reco-add="20"]'));
+    assert.deepStrictEqual(ctx.errors, []);
+  });
+
   test('"No me interesa" lo saca, también en la próxima búsqueda; sin colección avisa', async () => {
     await page.evaluate(() => { fail = 'collection'; press('[data-reco-no="21"]'); press('[data-recos-go]'); });
     await until(() => !recos.busy && cards().includes('7'));

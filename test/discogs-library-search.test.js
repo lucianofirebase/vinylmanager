@@ -62,3 +62,27 @@ test('si ni la última página que da Discogs llega, no se queda buscando; sin r
   assert.deepStrictEqual(await none.search(200), []);
   assert.deepStrictEqual(none.asked, [1]);
 });
+
+// La lista de deseos: qué da Discogs si se le pide primero lo último agregado.
+function wantlist(dates) {
+  const asked = [];
+  global.window = { fetchDirect: async (url) => {
+    const q = new URL(url).searchParams;
+    asked.push(`${q.get('page')}${q.get('sort') ? ' por fecha' : ''}`);
+    return JSON.stringify({ pagination: { pages: 3 }, wants: dates.map((date_added, i) => ({ id: Number(q.get('page')) * 10 + i, date_added })) });
+  } };
+  delete require.cache[require.resolve('../discogs-match-extension/js/infrastructure/discogs-library.js')];
+  require('../discogs-match-extension/js/infrastructure/discogs-library.js');
+  return { latest: () => global.window.DiscogsLibrary.latestWants('yo'), asked };
+}
+
+test('lo último agregado a la lista: un solo pedido; si Discogs no lo ordenó, la lista entera', async () => {
+  const sorted = wantlist(['2026-12-29T10:00:00-08:00', '2026-12-01T10:00:00-08:00']);
+  assert.deepStrictEqual((await sorted.latest()).map(w => w.id), [10, 11]);
+  assert.deepStrictEqual(sorted.asked, ['1 por fecha']);
+  for (const dates of [['2026-12-01T10:00:00-08:00', '2026-12-29T10:00:00-08:00'], [undefined, undefined]]) {
+    const other = wantlist(dates);
+    assert.strictEqual((await other.latest()).length, 6);
+    assert.deepStrictEqual(other.asked, ['1 por fecha', '1', '2', '3']);
+  }
+});

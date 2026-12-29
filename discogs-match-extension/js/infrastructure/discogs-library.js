@@ -2,6 +2,7 @@
  * Vinyl Stock Manager • Lista y colección en Discogs (js/infrastructure/discogs-library.js)
  * Pedidos a la API oficial con la cuenta conectada (fetchDirect los firma y respeta el límite de Discogs):
  *   wants(user) / collection(user) → todos los discos, tal como los da Discogs.
+ *   latestWants(user) → lo último que se agregó a la lista (hasta 100).
  *   search({ kind, name, style, year }, reach) → vinilos de ese artista, sello o estilo (y, si van, de ese estilo y ese
  *     año): los más buscados o, con reach, los que tiene o quiere hasta esa cantidad de gente. Trae también algunos de
  *     más. Si un pedido falla en el camino, el error lleva en items lo que ya se leyó.
@@ -26,6 +27,13 @@
   }
 
   const wants = (user) => allPages(`/users/${encodeURIComponent(user)}/wants`, 'wants');
+  // Discogs no documenta este orden para la lista: si las fechas no vienen de la más nueva a la más vieja, se lee entera.
+  async function latestWants(user) {
+    const { wants: items = [], pagination = {} } = await getJson(`/users/${encodeURIComponent(user)}/wants?sort=added&sort_order=desc&page=1&per_page=100`);
+    const dates = items.map(w => Date.parse(w.date_added));
+    const newestFirst = dates.every((date, i) => date <= (i ? dates[i - 1] : Infinity));
+    return newestFirst || (pagination.pages || 1) === 1 ? items : wants(user);
+  }
   const collection = (user) => allPages(`/users/${encodeURIComponent(user)}/collection/folders/0/releases`, 'releases');
 
   const LAST_PAGE = 100;  // Discogs no muestra más de 10.000 resultados
@@ -75,5 +83,5 @@
   const addWant = async (user, id) => (await change('PUT', user, id)).json();
   const removeWant = async (user, id) => { await change('DELETE', user, id); };
 
-  global.DiscogsLibrary = { wants, collection, search, addWant, removeWant };
+  global.DiscogsLibrary = { wants, latestWants, collection, search, addWant, removeWant };
 })(window);

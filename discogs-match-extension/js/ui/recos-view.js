@@ -8,7 +8,7 @@
  */
 const RECOS_KEYS = { list: 'vsm_recos', people: 'vsm_recos_people' }, RECOS_NO_KEY = 'vsm_recos_no', RECOS_ADDED_KEY = 'vsm_recos_added';
 const RECOS_PAGE = 24;
-const recos = { busy: false, progress: '', done: 0, shown: RECOS_PAGE, saving: new Set(), added: null, from: null, page: null, data: null };
+const recos = { busy: false, progress: '', done: 0, shown: RECOS_PAGE, saving: new Set(), added: null, from: null, page: null, data: null, checkedAt: 0, checking: false, waiting: new Map() };
 
 function recosRead(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; }
@@ -45,10 +45,31 @@ function saveRecosAdded(ids) {
 // before: recosAdded() al empezar a leer. Lo agregado o deshecho acá desde entonces puede no estar en lo leído.
 function syncRecosAdded(wants, before) {
   const ids = new Set(wants.map(w => String(w.id))), now = recosAdded();
+  recos.checkedAt = Date.now();
   now.forEach(id => { if (!before.has(id)) ids.add(id); });
   before.forEach(id => { if (!now.has(id)) ids.delete(id); });
   saveRecosAdded(ids);
   if (state.currentTab === 'recos') renderRecos();
+}
+
+// Lo que agregás en discogs.com no pasa por la app: se mira la lista al entrar a la pestaña (una vez por minuto, como
+// mucho) y al volver, si la app te mandó a agregarlo allá.
+async function markAddedInDiscogs(cameBack) {
+  const waiting = [...recos.waiting].some(([id, since]) => Date.now() - since < 10 * 60000 && !recosAdded().has(id));
+  const due = (cameBack && waiting) || Date.now() - recos.checkedAt > 60000;
+  if (!due || recos.checking || recos.busy || state.isScanning || state.wantsLoading || !DiscogsOAuth.isConnected() || !recosData()) return;
+  const user = DiscogsOAuth.getUsername(), before = recosAdded(), offered = new Set(recosData().items.map(r => String(r.id)));
+  recos.checking = true;
+  recos.checkedAt = Date.now();
+  try {
+    const found = (await DiscogsLibrary.latestWants(user)).filter(w => offered.has(String(w.id)) && !before.has(String(w.id)));
+    if (found.length && DiscogsOAuth.getUsername() === user) {
+      if (state.wants.length) state.wants.push(...found.map(WantlistSync.fromApiItem).filter(f => !state.wants.some(w => String(w.id) === String(f.id))));
+      saveRecosAdded(new Set([...recosAdded(), ...found.map(w => String(w.id))]));
+      wantsChanged();
+    }
+  } catch (e) { /* se mira la próxima vez */ }
+  recos.checking = false;
 }
 
 function visibleRecos() {
@@ -129,6 +150,7 @@ function renderRecos() {
   if (control) view.querySelector(control)?.focus({ preventScroll: true });
   paintInspectorReco();
   lookForOwnersPage();
+  markAddedInDiscogs();
 }
 
 // El amarillo del botón llega hasta lo que ya se buscó (recos.css).
@@ -202,6 +224,7 @@ async function addReco(id) {
   } catch (e) {
     if (e.code === 'unsupported') {
       window.open(`https://www.discogs.com/release/${id}`, '_blank', 'noopener');
+      recos.waiting.set(id, Date.now());
       showToast(t('recos.unsupported'), 'info', 9000);
     } else showToast(t('recos.addFailed'), 'error', 7000);
   }
@@ -223,6 +246,7 @@ async function removeReco(id) {
 
 function dismissReco(id) {
   recosWrite(RECOS_NO_KEY, [...new Set([...recosRead(RECOS_NO_KEY, []), id])]);
+  recos.waiting.delete(id);
   renderRecos();
   showToast(t('recos.dismissed'), 'info', 7000, { label: t('trim.undo'), run: () => {
     recosWrite(RECOS_NO_KEY, recosRead(RECOS_NO_KEY, []).filter(x => x !== id));
@@ -240,4 +264,12 @@ document.addEventListener('click', (e) => {
     dismissReco(at('data-reco-no').dataset.recoNo);
   }
 });
+// Al volver a la app desde una página de Discogs.
+function backToRecos() {
+  if (document.hidden || state.currentTab !== 'recos') return;
+  lookForOwnersPage();
+  markAddedInDiscogs(true);
+}
+document.addEventListener('visibilitychange', backToRecos);
+window.addEventListener('focus', backToRecos);
 document.addEventListener('vsm:language-change', () => { if (state.currentTab === 'recos') renderRecos(); });

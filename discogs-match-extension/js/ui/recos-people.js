@@ -36,7 +36,7 @@ function recosPeopleHTML(data) {
   return `<section class="recos-mix" aria-label="${t('recos.criteria')}">
       <div class="recos-mix__fields">
         <div class="budget-seg"><span class="budget-seg__title">${t('recos.start')}</span>
-          <p class="recos-start${page ? ' is-found' : ''}" aria-live="polite">${page ? escapeHTML(page.title) : t('recos.startNone')}</p></div>
+          <p class="recos-start${page ? ' is-found' : ''}" aria-live="polite">${page ? escapeHTML(page.title) : t('recos.startNone')}</p>${page ? `<p class="recos-start__what">${t('recos.startWhat')}</p>` : ''}</div>
         ${reach}
       </div>
       <div class="recos-mix__foot"><p class="recos-mix__says">${t('recos.says.people', { people: 50, records: DiscogsOwners.RECENT })}</p>${recosGoHTML(t(again ? 'recos.again' : 'recos.peopleGo'), { quiet: again, off: !page })}</div>
@@ -95,7 +95,7 @@ async function findByPeople({ wants, owned, start: { from, names } }) {
   return { from, reach, people: people.length, mates: close.length, unread, items };
 }
 
-// La página de quiénes lo tienen se abre en otra pestaña: se mira al entrar y al volver a esta.
+// La página de quiénes lo tienen se abre en otra pestaña: se mira al entrar y al volver a esta (backToRecos).
 async function lookForOwnersPage() {
   if (recosFrom() !== 'people' || state.currentTab !== 'recos' || recos.busy || !DiscogsOAuth.isConnected()) return;
   const page = await DiscogsOwners.openPage();
@@ -118,5 +118,3 @@ document.addEventListener('click', (e) => {
   if (from) chooseRecosFrom({ from: from.dataset.recosFrom }, `[data-recos-from="${from.dataset.recosFrom}"]`);
   if (reach) chooseRecosFrom({ reach: Number(reach.dataset.peopleReach) }, `[data-people-reach="${reach.dataset.peopleReach}"]`);
 });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) lookForOwnersPage(); });
-window.addEventListener('focus', () => lookForOwnersPage());

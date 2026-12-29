@@ -57,17 +57,19 @@ describe('recomendaciones de gente con tu gusto', () => {
   test('sin la página abierta explica qué hacer y no deja buscar', async () => {
     await page.evaluate(() => press('[data-recos-from="people"]'));
     assert.deepStrictEqual(await page.evaluate(() => look()), { start: 'Abrí en Discogs un disco que te guste, tocá el número de "Lo tienen" y volvé acá.', go: 'Buscar en sus colecciones', off: true });
+    assert.strictEqual(await page.evaluate(() => text('.recos-start__what')), '');
     assert.strictEqual(await page.evaluate(() => document.activeElement.dataset.recosFrom), 'people');
   });
 
   test('al volver encuentra la página abierta: la última que miraste', async () => {
     await page.evaluate(() => {
-      tabs = [{ id: 5, url: 'https://www.discogs.com/es/master/stats/99', title: 'Estadísticas de Otro - Disco', lastAccessed: 1 }, { id: 6, url: 'https://www.discogs.com/es/release/30-Partida', title: 'Partida', lastAccessed: 9 },
+      tabs = [{ id: 3, title: 'Cargando' }, { id: 4, url: '', title: '' }, { id: 5, url: 'https://www.discogs.com/es/master/stats/99', title: 'Estadísticas de Otro - Disco', lastAccessed: 1 }, { id: 6, url: 'https://www.discogs.com/es/release/30-Partida', title: 'Partida', lastAccessed: 9 },
         { id: 7, url: 'https://www.discogs.com/es/release/stats/30', title: 'Estadísticas de Partida - Cero', lastAccessed: 5 }];
       window.dispatchEvent(new Event('focus'));
     });
     await until(() => !look().off);
     assert.deepStrictEqual(await page.evaluate(() => look()), { start: 'Partida - Cero', go: 'Buscar en sus colecciones', off: false });
+    assert.strictEqual(await page.evaluate(() => text('.recos-start__what')), 'Vamos a mirar qué más tiene la gente que tiene este disco. Para usar otro, abrí su página en Discogs y tocá el número de "Lo tienen".');
   });
 
   test('busca en las colecciones y muestra lo que se repite, con el motivo; lo que pasa del límite se dice', async () => {
@@ -110,7 +112,7 @@ describe('recomendaciones de gente con tu gusto', () => {
   test('usa la página que está abierta al buscar, y la lee antes que tu lista', async () => {
     const r = await page.evaluate(async () => {
       const real = { fetchDirect, tabs, html }, order = [];
-      tabs = [{ ...tabs[2], url: 'https://www.discogs.com/es/release/stats/31', title: 'Estadísticas de Nueva - Partida' }];
+      tabs = [{ ...tabs[4], url: 'https://www.discogs.com/es/release/stats/31', title: 'Estadísticas de Nueva - Partida' }];
       const script = chrome.scripting.executeScript;
       chrome.scripting.executeScript = (o) => { order.push('nombres'); return script(o); };
       window.fetchDirect = (url) => { if (/\/wants/.test(url)) { order.push('lista'); html = '<h1>Otra</h1>'; } return real.fetchDirect(url); };
