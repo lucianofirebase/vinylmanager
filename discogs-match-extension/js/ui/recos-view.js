@@ -125,7 +125,7 @@ function recosBodyHTML() {
 function renderRecos() {
   const view = document.getElementById('recos-view'), at = document.activeElement;
   const control = at !== view && view.contains(at) && [...at.attributes].filter(a => a.name === 'id' || a.name.startsWith('data-')).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
-  view.innerHTML = `<h1 class="recos__title">${t('recos.title')}</h1><p class="recos__intro">${t(recosFrom() === 'people' ? 'recos.introPeople' : 'recos.intro')}</p>${recosBodyHTML()}`;
+  view.innerHTML = `<div class="recos__head"><h1 class="recos__title">${t('recos.title')}</h1>${recosHelpHTML()}</div><p class="recos__intro">${t(recosFrom() === 'people' ? 'recos.introPeople' : 'recos.intro')}</p>${recosBodyHTML()}`;
   if (control) view.querySelector(control)?.focus({ preventScroll: true });
   paintInspectorReco();
   lookForOwnersPage();

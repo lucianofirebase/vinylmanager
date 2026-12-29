@@ -169,7 +169,7 @@
       ((various && NOT_A_LABEL.test(r.label)) || room('l:' + key(r.label), PER_LABEL)));
   }
 
-  const Recommendations = { NEW_STYLES, tasteOf, stylesOf, queriesFor, rank, haveIndex, albumOf, groupOf, splitTitle, displayName, cardOf, spread };
+  const Recommendations = { NEW_STYLES, PER_ARTIST, PER_LABEL, tasteOf, stylesOf, queriesFor, rank, haveIndex, albumOf, groupOf, splitTitle, displayName, cardOf, spread };
   global.Recommendations = Recommendations;
   if (typeof module !== 'undefined' && module.exports) module.exports = Recommendations;
 })(typeof window !== 'undefined' ? window : globalThis);

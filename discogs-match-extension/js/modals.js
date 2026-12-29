@@ -25,6 +25,9 @@ function closeAllModals() {
     }
   });
 
+  const help = document.querySelector('dialog[open]'); // js/ui/recos-help.js
+  if (help) { help.close(); closedAny = true; }
+
   InspectorPlayer.close();
 
   return closedAny;

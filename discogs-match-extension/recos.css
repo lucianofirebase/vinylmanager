@@ -1,6 +1,19 @@
 /* recos.css — Pestaña "Para vos" (js/ui/recos-view.js): discos recomendados a partir de la lista de deseos. */
 .recos { width: 100%; }
 .recos__title { margin: 0; font-size: 24px; line-height: 1.25; font-weight: 800; }
+/* Ayuda (js/ui/recos-help.js): el "?" de arriba a la derecha y lo que abre */
+.recos__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.recos-help__open { flex: none; width: 44px; height: 44px; border-radius: var(--r); background: var(--pure-white); color: var(--pitch-black); font-size: 20px; font-weight: 800; cursor: pointer; }
+.recos-help__open:hover { background: var(--prada-emerald); color: var(--pure-white); }
+.recos-help { width: min(600px, calc(100vw - 32px)); max-height: min(760px, calc(100vh - 48px)); margin: auto; padding: 0; overflow: auto; border: 0; border-radius: var(--r-lg); background: var(--pure-white); color: var(--pitch-black); }
+.recos-help::backdrop { background: rgba(0, 0, 0, 0.5); }
+.recos-help__box { padding: 0 24px 24px; }
+.recos-help__head { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0 8px; background: var(--pure-white); }
+.recos-help h2 { margin: 0; font-size: 20px; line-height: 1.3; font-weight: 800; }
+.recos-help h3 { margin: 16px 0 4px; font-size: 16px; line-height: 1.4; font-weight: 700; }
+.recos-help p { margin: 0; font-size: 15px; line-height: 1.55; }
+.recos-help__close { display: grid; flex: none; place-items: center; width: 44px; height: 44px; margin-right: -12px; border-radius: var(--r); cursor: pointer; }
+.recos-help__close:hover { background: var(--surface-low); }
 .recos__intro { max-width: 68ch; margin: 6px 0 20px; font-size: 15px; line-height: 1.5; color: var(--muted-graphite); }
 .recos__note { max-width: 68ch; margin: 0 0 16px; font-size: 14px; line-height: 1.5; color: var(--muted-graphite); }
 .recos__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; font-size: 14px; color: var(--muted-graphite); }
@@ -8,6 +21,7 @@
 .recos-from { width: fit-content; margin-bottom: 16px; background: var(--pure-white); }
 .recos-from .budget-seg__btn { min-height: 40px; padding: 0 16px; }
 .recos-start { max-width: 60ch; margin: 0; padding: 8px 0; font-size: 15px; line-height: 1.5; }
+.recos-start__what { max-width: 60ch; margin: -4px 0 0; font-size: 14px; line-height: 1.5; color: var(--muted-graphite); }
 .recos-start.is-found { font-weight: 700; overflow-wrap: anywhere; }
 /* Qué buscar (js/ui/recos-criteria.js) */
 .recos-mix { margin-bottom: 20px; padding: 20px; border-radius: var(--r-lg); background: var(--pure-white); }
