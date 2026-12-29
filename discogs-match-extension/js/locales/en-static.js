@@ -321,7 +321,6 @@ I18n.add('en', {
   "h.portada_funda": "Cover / sleeve",
   "h.descripcion_de_la_gradacion_de": "Description of the cover's grading.",
   "h.notas_comentarios_del_vendedor": "Seller notes / comments",
-  "h.sin_comentarios_adicionales_del_vendedor": "No extra comments from the seller.",
   "h.oferta_de_la_tienda": "Shop listing",
   "h.nombre_tienda": "Shop name",
   "h.envios_desde_espana_100_positivo": "Ships from Spain • 100% positive",

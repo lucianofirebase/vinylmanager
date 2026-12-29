@@ -321,7 +321,6 @@ I18n.add('es', {
   "h.portada_funda": "Portada / funda",
   "h.descripcion_de_la_gradacion_de": "Descripción de la gradación de la portada.",
   "h.notas_comentarios_del_vendedor": "Notas / comentarios del vendedor",
-  "h.sin_comentarios_adicionales_del_vendedor": "Sin comentarios adicionales del vendedor.",
   "h.oferta_de_la_tienda": "Oferta de la tienda",
   "h.nombre_tienda": "Nombre tienda",
   "h.envios_desde_espana_100_positivo": "Envíos desde España • 100% positivo",

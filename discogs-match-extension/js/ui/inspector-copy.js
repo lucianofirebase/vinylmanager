@@ -40,7 +40,9 @@ function showInspectorCopy(releaseId, listing) {
 
   const comments = (listing.comments || '').trim();
   const box = $('inspector-comments-box');
-  box.innerHTML = comments ? `“${escapeHTML(comments)}”` : `<em>${t('inspector.noNotes')}</em>`;
+  // La app todavía no lee las notas: no puede decir que no hay.
+  const link = `<a class="underline" href="${escapeHTML(discogsOfferUrl(listing))}" target="_blank" rel="noreferrer">${t('inspector.notesLink')}</a>`;
+  box.innerHTML = comments ? `“${escapeHTML(comments)}”` : `<em>${t('inspector.notesUnread', { link })}</em>`;
   box.classList.toggle('text-pitch-black', Boolean(comments));
   box.classList.toggle('text-muted-graphite', !comments);
   box.classList.toggle('italic', !comments);
