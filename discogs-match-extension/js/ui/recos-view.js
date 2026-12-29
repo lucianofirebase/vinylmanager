@@ -9,7 +9,7 @@
 const RECOS_KEYS = { list: 'vsm_recos', people: 'vsm_recos_people' }, RECOS_NO_KEY = 'vsm_recos_no', RECOS_ADDED_KEY = 'vsm_recos_added';
 const RECOS_PAGE = 24;
 const recos = { busy: false, progress: '', done: 0, shown: RECOS_PAGE, saving: new Set(), added: null, from: null, page: null, data: null, checkedAt: 0, checking: false, waiting: new Map(),
-  own: null, query: '', choosing: false, picked: null }; // js/ui/recos-start.js
+  own: null, query: '', choosing: false, starting: null, startedAt: 0, picked: null }; // js/ui/recos-start.js
 
 function recosRead(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; }
@@ -189,17 +189,21 @@ async function findByTaste({ wants, owned }) {
   return { criteria, items: Recommendations.rank({ taste, items, have: [...wants, ...(owned || [])], criteria }), failed };
 }
 
-async function searchRecos() {
+// picked: el disco del que partir, en "Gente con mi gusto" (js/ui/recos-start.js).
+async function searchRecos(picked = null) {
   if (recos.busy) return;
   if (state.isScanning) { showToast(t('recos.scanning'), 'info'); return; }
   const user = DiscogsOAuth.getUsername(), from = recosFrom(), marked = recosAdded();
   const find = from === 'people' ? findByPeople : findByTaste;
+  if (picked) Object.assign(recos, { starting: picked, startedAt: Date.now(), page: null, query: '' });
+  recos.choosing = false;
   recos.busy = true;
-  recos.progress = t('recos.reading');
+  recos.progress = t(from === 'people' ? 'recos.opening' : 'recos.reading');
   recos.done = 0;
   renderRecos();
   try {
-    const start = from === 'people' ? await ownersToSearch(user) : null;
+    const start = from === 'people' ? await ownersToSearch(user, picked) : null;
+    paintRecosProgress(t('recos.reading'), 0);
     const wants = await DiscogsLibrary.wants(user);
     const owned = await DiscogsLibrary.collection(user).catch(() => null); // puede ser privada o fallar: se avisa
     if (!wants.length && (from === 'list' || !(owned || []).length)) { showToast(t('recos.noWants'), 'warning', 6000); return; }
@@ -209,9 +213,10 @@ async function searchRecos() {
     recosWrite(RECOS_KEYS[from], data);
     if (recosFrom() === from) { recos.data = data; recos.shown = RECOS_PAGE; }
   } catch (e) {
-    showToast(t(e.notice || 'recos.failed'), 'error', 7000);
+    showToast(t(e.notice || 'recos.failed'), 'error', e.action ? 15000 : 7000, e.action);
   } finally {
     recos.busy = false;
+    recos.starting = null;
     renderRecos();
   }
 }

@@ -30,7 +30,7 @@
 .recos-start ~ .budget-seg__title { margin-top: 16px; }
 .recos-pick__search { width: min(480px, 100%); height: 46px; margin: 12px 0; padding: 0 14px; border: 0; border-radius: var(--r); background: var(--surface-low); color: var(--pitch-black); font-size: 16px; }
 .recos-pick__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 8px; margin: 0 -6px; padding: 0; list-style: none; }
-.recos-pick__row { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 6px; border-radius: var(--r); color: var(--pitch-black); }
+.recos-pick__row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 6px; border-radius: var(--r); color: var(--pitch-black); text-align: left; cursor: pointer; }
 .recos-pick__row:hover { background: var(--surface-low); }
 .recos-pick__cover { display: grid; flex: none; place-items: center; width: 52px; height: 52px; overflow: hidden; border-radius: var(--r-sm); background: var(--surface-low); color: var(--muted-graphite); }
 .recos-pick__cover img { width: 100%; height: 100%; object-fit: cover; }
@@ -41,6 +41,7 @@
 .recos-pick__note:empty { display: none; }
 /* Qué buscar (js/ui/recos-criteria.js) */
 .recos-mix { margin-bottom: 20px; padding: 20px; border-radius: var(--r-lg); background: var(--pure-white); }
+.recos-mix:focus:not(:focus-visible) { outline: none; }
 .recos-mix__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px 20px; }
 .recos-mix .budget-seg__btn { min-height: 40px; }
 /* La barra de cuánta gente, como la del volumen y con alto de sobra para agarrarla. --at: hasta dónde está llena */
@@ -56,7 +57,6 @@
 .recos__stale { font-weight: 600; color: var(--pitch-black); }
 .recos__go { min-height: 48px; padding: 0 20px; border-radius: var(--r); font-size: 15px; font-weight: 700; background: var(--sun); color: var(--sun-ink); cursor: pointer; font-variant-numeric: tabular-nums; }
 .recos__go.is-quiet { min-height: 44px; padding: 0; background: none; color: var(--prada-red); font-size: 14px; }
-a.recos__go { display: inline-flex; align-items: center; }
 .recos__go.is-quiet:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
 .recos__go:disabled { opacity: 0.7; cursor: default; }
 /* Mientras busca es la barra de avance: el amarillo se llena de izquierda a derecha (--done: recos-view.js). */

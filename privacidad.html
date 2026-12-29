@@ -50,8 +50,8 @@
         lo pedís en Estadísticas. Discogs solo lo muestra con tu sesión de discogs.com iniciada: la extensión lee esa
         página desde una pestaña de discogs.com, como si la abrieras vos, y no ve ni guarda tus datos de sesión.</li>
       <li><strong>Colecciones públicas de otras personas</strong>, solo cuando lo pedís en "Para vos", "Gente con mi gusto":
-        la extensión lee, en la página de Discogs que abriste vos, los nombres de usuario de quienes tienen ese disco, y con
-        ellos sus colecciones públicas, para ver qué discos se repiten entre quienes comparten discos con vos. Los nombres y
+        la extensión lee, en la página de Discogs del disco que elegiste (la abre un momento en otra pestaña y la cierra, o
+        usa la que tengas abierta), los nombres de usuario de quienes lo tienen, y con ellos sus colecciones públicas, para ver qué discos se repiten entre quienes comparten discos con vos. Los nombres y
         las colecciones se usan en el momento y no se guardan ni se comparten: solo quedan los discos recomendados y cuántas
         personas los tienen.</li>
       <li><strong>Tu carrito de Discogs</strong>, solo cuando tocás "Al carrito": la extensión agrega esas ofertas a tu
@@ -107,7 +107,7 @@
       <li><code>identity</code>: abrir la ventana de autorización de Discogs.</li>
       <li><code>scripting</code> y acceso a discogs.com (hasta la versión 1.1.0, también <code>tabs</code>): leer las
         páginas del marketplace de Discogs desde una pestaña de discogs.com, que es donde está esa información, y la de
-        quiénes tienen un disco, si la abriste y pedís buscar con ella.</li>
+        quiénes tienen un disco, cuando lo elegís para buscar a partir de él.</li>
       <li><code>declarativeNetRequestWithHostAccess</code> (hasta la 1.1.0, <code>declarativeNetRequest</code>): enviar a Discogs el encabezado <code>Referer</code> de discogs.com en esos
         pedidos.</li>
     </ul>
@@ -122,7 +122,7 @@
       <p>Discogs Wishlist Matcher reads your Discogs wantlist and the public Discogs marketplace to find sellers who have
         the most records from your list. When you open a record (or ask for it in Stats), it also reads that record's
         Discogs sales history, which Discogs only shows while you are signed in to discogs.com; it is kept for 3 weeks in
-        your browser. It also reads your Discogs account's shipping country, to scan for that country. When you press "To cart", it adds those listings to your Discogs cart with your discogs.com session; it never places an order. Results, your wantlist copy and your settings stay in your browser. To connect
+        your browser. In "For you", only when you choose a record to start from, it reads who has it on Discogs and their public collections; names and collections are used on the spot and never saved or shared. It also reads your Discogs account's shipping country, to scan for that country. When you press "To cart", it adds those listings to your Discogs cart with your discogs.com session; it never places an order. Results, your wantlist copy and your settings stay in your browser. To connect
         your Discogs account (OAuth 1.0a), the project's Cloudflare Worker keeps your Discogs access token encrypted and
         only signs the requests that the extension sends to Discogs (reading, and adding or removing wantlist records when you ask for it); it never sees your password, wantlist or
         results. Data is shared only with Discogs, Cloudflare (hosting), YouTube (optional previews), open.er-api.com (daily exchange rates; nothing about you is sent) and Apple (iTunes search and Apple Music previews: only the artist and title of a record with tracks without a video, when you play it or open its details).

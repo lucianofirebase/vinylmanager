@@ -56,7 +56,7 @@ describe('recomendaciones de gente con tu gusto', () => {
   const until = (fn, arg) => page.waitForFunction(fn, arg, { timeout: 5000 });
   const search = async () => { await page.evaluate(() => press('[data-recos-go]')); await until(() => !recos.busy); };
 
-  const picks = () => page.evaluate(() => [...document.querySelectorAll('[data-recos-pick]')].map(a => `${text(`[data-recos-pick="${a.dataset.recosPick}"] .recos-pick__text`)} ${new URL(a.href).pathname}`));
+  const picks = () => page.evaluate(() => [...document.querySelectorAll('[data-recos-pick]')].map(a => `${text(`[data-recos-pick="${a.dataset.recosPick}"] .recos-pick__text`)} /${a.dataset.kind}/stats/${a.dataset.page}`));
   const type = (value) => page.evaluate((value) => { const i = document.querySelector('#recos-pick-search'); i.focus(); i.value = value; i.dispatchEvent(new Event('input', { bubbles: true })); }, value);
   const pickNote = () => page.evaluate(() => text('.recos-pick__note'));
 
@@ -126,35 +126,119 @@ describe('recomendaciones de gente con tu gusto', () => {
     assert.strictEqual(r, 4);
   });
 
-  test('lo elegís, se abre Discogs y al volver la búsqueda empieza sola; si cerraste esa página, lo dice', async () => {
-    const tap = () => page.evaluate(() => {
-      const link = document.querySelector('[data-recos-pick="4"]');
-      link.addEventListener('click', (e) => e.preventDefault()); // en el test no se abre la pestaña
-      link.click();
-      return [link.target, link.rel];
-    });
-    const back = () => page.evaluate(() => { window.realSearch = window.realSearch || searchRecos; window.started = 0; searchRecos = async () => { started++; }; window.dispatchEvent(new Event('focus')); });
+  // Discogs con una pestaña que abre la app: steps es lo que muestra cada vez que la mira (null: todavía no cargó).
+  const pick = (id, steps) => page.evaluate(async ({ id, steps }) => {
+    const real = { get: chrome.tabs.get, create: chrome.tabs.create, remove: chrome.tabs.remove, script: chrome.scripting.executeScript, html };
+    const done = { created: [], closed: [], progress: [] }, left = [...steps];
+    chrome.tabs.create = async (o) => { done.created.push(o); return { id: 77 }; };
+    chrome.tabs.get = async () => { if (left[0] === 'closed') throw new Error('No tab with id: 77'); return { id: 77, active: left[0] === 'mine' }; };
+    chrome.tabs.remove = async (tab) => { done.closed.push(tab); };
+    chrome.scripting.executeScript = async (o) => {
+      if (o.target.tabId !== 77) return window.asleep ? new Promise(() => {}) : real.script(o);
+      const step = left.length > 1 ? left.shift() : left[0];
+      if (step === null || step === 'mine') throw new Error('Cannot access contents of the page');
+      if (step === 'hangs') return new Promise(() => {});
+      html = step;
+      const out = await real.script({ ...o, target: { tabId: 7 } });
+      html = real.html;
+      return out;
+    };
+    Object.assign(DiscogsOwners.WAIT, { every: 5, answer: 100, most: 300 });
+    press(`[data-recos-pick="${id}"]`);
+    done.focus = document.activeElement.className; done.start = text('.recos-start'); done.opening = text('[data-recos-go]');
+    const began = Date.now(), paint = paintRecosProgress;
+    paintRecosProgress = (...a) => { done.progress.push(a[0]); paint(...a); };
+    while (recos.busy) await new Promise(go => setTimeout(go, 5));
+    paintRecosProgress = paint;
+    done.took = Date.now() - began;
+    done.toast = document.querySelector('.toast-item:last-child')?.textContent.replace(/\s+/g, ' ').trim() || '';
+    Object.assign(chrome.tabs, { get: real.get, create: real.create, remove: real.remove }); chrome.scripting.executeScript = real.script;
+    return done;
+  }, { id, steps });
+  const forget = () => page.evaluate(() => { document.querySelectorAll('.toast-item').forEach(x => x.remove()); delete localStorage.vsm_recos_people; Object.assign(recos, { data: null, page: null, choosing: false, startedAt: 0 }); renderRecos(); });
+
+  test('al elegir uno, la app abre esa página por detrás, la lee, la cierra y busca; no hay que ir a Discogs', async () => {
+    const r = await pick(4, [null, '<h1>Un momento…</h1>', await page.evaluate(() => html)]);
+    assert.deepStrictEqual(r.created, [{ url: 'https://www.discogs.com/release/stats/4', active: false }], 'una sola, sin sacarte de la app');
+    assert.deepStrictEqual(r.closed, [77]);
+    assert.deepStrictEqual([r.start, r.opening, r.focus], ['Mío 4 - Disco 4', 'Mirando quiénes lo tienen…', 'recos-mix'], 'el foco no se pierde');
+    assert.deepStrictEqual(r.progress.slice(0, 2), ['Leyendo tu lista y tu colección…', 'Mirando colecciones: 1 de 4']);
+    assert.deepStrictEqual(await page.evaluate(() => [recos.data.from, recos.data.people, text('.recos-start'), text('.recos-mix__foot [data-page]')]),
+      [{ kind: 'release', id: 4, title: 'Mío 4 - Disco 4' }, 3, 'Mío 4 - Disco 4', 'Buscar de nuevo']);
+    await forget();
+  });
+
+  test('si esa página ya está abierta, lee esa y no la cierra; y una vieja de otro disco no tapa lo que elegiste', async () => {
+    await page.evaluate(() => { tabs = [{ id: 7, url: 'https://www.discogs.com/es/release/stats/4', title: 'Estadísticas de Mío 4 - Disco 4', lastAccessed: 5 }]; });
+    const same = await pick(4, [null]);
+    assert.deepStrictEqual([same.created, same.closed], [[], []]);
+    assert.strictEqual(await page.evaluate(() => recos.data.from.id), 4);
+    await forget();
+    // Si esa pestaña está dormida o no contesta, no se queda esperándola.
+    await page.evaluate(() => { asleep = true; });
+    const slow = await pick(4, [await page.evaluate(() => { asleep = false; const out = html; asleep = true; return out; })]);
+    assert.deepStrictEqual([slow.created.length, slow.closed], [1, [77]]);
+    assert.strictEqual(await page.evaluate(() => { asleep = false; return recos.data.from.id; }), 4);
+    await forget();
+    const other = await pick(3, [await page.evaluate(() => html)]);
+    assert.strictEqual(other.created.length, 1);
+    await page.waitForTimeout(50);
+    assert.strictEqual(await page.evaluate(() => text('.recos-start')), 'Mío 3 - Disco 3');
+    await page.evaluate(() => { tabs = []; });
+    await forget();
+  });
+
+  test('si no la puede leer, la cierra, lo dice y ofrece abrirla; al volver con la página abierta, la búsqueda empieza sola', async () => {
+    const failed = /^No pudimos leer quiénes tienen ese disco\. Abrilo en Discogs, esperá a que cargue y volvé: la búsqueda empieza sola\. Abrir en Discogs$/;
+    for (const steps of [[null], ['<h1>Un momento…</h1>'], ['hangs']]) {
+      const r = await pick(4, steps);
+      assert.match(r.toast, failed);
+      assert.deepStrictEqual(r.closed, [77]);
+      assert.ok(r.took < 2000);
+      assert.strictEqual(await page.evaluate(() => document.querySelectorAll('[data-recos-pick]').length), 4, 'se puede elegir de nuevo');
+    }
+    const mine = await pick(4, ['mine']);
+    assert.match(mine.toast, failed);
+    assert.deepStrictEqual(mine.closed, [], 'si entraste en ella, es tuya: no se cierra');
+    const gone = await pick(4, ['closed']);
+    assert.match(gone.toast, failed);
+    assert.ok(gone.took < 250, 'si la cerraste vos, no espera');
+    const back = () => page.evaluate(() => { window.realSearch = window.realSearch || searchRecos; window.started = 0; searchRecos = async (picked) => { started++; window.startedWith = picked.title; }; window.dispatchEvent(new Event('focus')); });
     await back();
-    assert.strictEqual(await page.evaluate(() => started), 0, 'no elegiste nada');
-    assert.deepStrictEqual(await tap(), ['_blank', 'noopener']);
+    assert.strictEqual(await page.evaluate(() => started), 0, 'no la abriste');
+    const opened = await page.evaluate(() => { const real = window.open, out = []; window.open = (...a) => { out.push(a); }; press('.toast-item:last-child .toast-item__action'); window.open = real; return out; });
+    assert.deepStrictEqual(opened, [['https://www.discogs.com/release/stats/4', '_blank', 'noopener']]);
     await back();
-    await page.evaluate(() => { tabs = [{ id: 7, url: 'https://www.discogs.com/es/release/stats/4', title: 'www.discogs.com/es/release/stats/4', lastAccessed: 9 }]; }); // recién empieza a cargar
+    await page.evaluate(() => { tabs = [{ id: 7, url: 'https://www.discogs.com/es/release/stats/4', title: 'www.discogs.com/es/release/stats/4', lastAccessed: Date.now() }]; }); // recién empieza a cargar
     await page.waitForTimeout(200);
     assert.strictEqual(await page.evaluate(() => started), 0);
     await page.evaluate(() => { tabs = [{ ...tabs[0], title: 'Estadísticas de Mío 4 - Disco 4' }]; });
     await until(() => started === 1);
-    // Una elección de hace rato ya no vale; con el botón del medio también se elige.
+    assert.strictEqual(await page.evaluate(() => startedWith), 'Mío 4 - Disco 4', 'el que elegiste, diga lo que diga la página');
+    // Una elección de hace rato ya no vale.
     await page.evaluate(() => { recos.picked = { kind: 'release', id: 4, at: Date.now() - 11 * 60000 }; window.dispatchEvent(new Event('focus')); });
     await page.waitForTimeout(100);
     assert.strictEqual(await page.evaluate(() => started), 1);
-    assert.strictEqual(await page.evaluate(() => { recos.picked = null; document.querySelector('[data-recos-pick="4"]').dispatchEvent(new MouseEvent('auxclick', { button: 1, bubbles: true, cancelable: true })); return recos.picked && recos.picked.id; }), 4);
-    await page.evaluate(() => { tabs = []; window.dispatchEvent(new Event('focus')); });
-    await until(() => document.querySelector('[data-recos-pick="4"]'));
-    await tap();
-    await page.evaluate(() => { START_WAIT.every = 10; window.dispatchEvent(new Event('focus')); });
+    await page.evaluate(() => { tabs = []; START_WAIT.every = 10; recos.picked = { kind: 'release', id: 4, at: Date.now() }; window.dispatchEvent(new Event('focus')); });
     await until(() => /No encontramos abierta la página/.test(document.querySelector('.toast-item:last-child')?.textContent || ''));
     assert.strictEqual(await page.evaluate(() => { searchRecos = realSearch; return started; }), 1);
+    await forget();
     assert.deepStrictEqual(ctx.errors, []);
+  });
+
+  test('si desconectás la cuenta mientras la lee, no sigue', async () => {
+    await page.evaluate(() => { window.realConnected = DiscogsOAuth.isConnected; let n = 0; asked.length = 0; const wait = setInterval(() => { if (recos.busy && ++n) { DiscogsOAuth.isConnected = () => false; clearInterval(wait); } }, 1); });
+    const r = await pick(4, [null, null, null, await page.evaluate(() => html)]);
+    assert.deepStrictEqual(r.closed, [77]);
+    assert.deepStrictEqual(await page.evaluate(() => { DiscogsOAuth.isConnected = realConnected; return asked.filter(u => /\/wants/.test(u)); }), []);
+    await forget();
+  });
+
+  test('si en esa página no figura nadie más, lo dice', async () => {
+    const r = await pick(4, ['<div class="release_stats_group"><h2>1 miembros tienen esto</h2><a href="/es/user/Yo">Yo</a></div>']);
+    assert.match(r.toast, /^En Discogs no figura nadie más que tenga ese disco\. Probá con otro\.$/);
+    assert.deepStrictEqual(r.closed, [77]);
+    await forget();
   });
 
   test('al volver encuentra la página abierta: la última que miraste', async () => {
@@ -185,14 +269,14 @@ describe('recomendaciones de gente con tu gusto', () => {
     const closed = await page.evaluate(async () => {
       const open = recos.page, panel = () => text('.recos-mix__start');
       const out = [panel()];
-      const keep = tabs, again = () => { const a = document.querySelector('.recos-mix__foot a'); return a && `${a.textContent} ${a.getAttribute('href')} ${a.dataset.kind} ${a.dataset.page}`; };
+      const keep = tabs, again = () => { const a = document.querySelector('.recos-mix__foot [data-page]'); return a && `${a.textContent} ${a.dataset.kind} ${a.dataset.page} ${a.dataset.title}`; };
       out.push(again());
       recos.page = null; tabs = []; renderRecos(); out.push(panel(), Boolean(document.querySelector('[data-recos-go]')), again());
       press('[data-recos-pick-other]'); out.push(document.querySelectorAll('.recos-pick [data-recos-pick]').length, document.activeElement.id);
       tabs = keep; recos.page = open; recos.choosing = false; renderRecos();
       return out;
     });
-    assert.deepStrictEqual(closed, ['Disco elegido Partida - Cero Elegir otro disco', null, 'Disco elegido Partida - Cero Elegir otro disco', false, 'Abrir en Discogs y buscar de nuevo https://www.discogs.com/release/stats/30 release 30', 4, 'recos-pick-search']);
+    assert.deepStrictEqual(closed, ['Disco elegido Partida - Cero Elegir otro disco', null, 'Disco elegido Partida - Cero Elegir otro disco', false, 'Buscar de nuevo release 30 Partida - Cero', 4, 'recos-pick-search']);
     assert.ok(!r.asked.some(u => /zoe/.test(u)), 'solo quienes lo tienen');
     assert.strictEqual(r.asked.filter(u => /\/users\/yo\/collection/i.test(u)).length, 1, 'no se compara con vos');
     assert.ok(r.asked.includes('/users/zz_ana/collection/folders/0/releases?sort=added&sort_order=desc&per_page=100&page=1'));

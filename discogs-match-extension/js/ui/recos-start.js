@@ -1,7 +1,8 @@
 /**
  * Vinyl Stock Manager • "Para vos": de qué disco partir (js/ui/recos-start.js)
- * En "Gente con mi gusto" elegís uno de tus discos (js/domain/own-records.js). Es un enlace a la página de Discogs que
- * dice quiénes lo tienen: la abrís vos, y al volver con esa página abierta la búsqueda empieza sola.
+ * En "Gente con mi gusto" elegís uno de tus discos (js/domain/own-records.js) y la búsqueda empieza: la app abre por
+ * detrás la página de Discogs que dice quiénes lo tienen, la lee y la cierra (js/infrastructure/discogs-owners.js). Si
+ * no pudo, ofrece abrirla: al volver con esa página abierta, la búsqueda empieza sola.
  *   recosStartHTML(data) → el disco elegido o el buscador. searchPickedStart() → al volver (backToRecos, js/ui/recos-view.js).
  *   keepOwnRecords(user, wants, owned) → lo que leyó una búsqueda. recos.own: { user, wants, owned, loading, failedAt };
  *   se lee una vez por sesión y, si algo falló, de nuevo al minuto. Estilos: recos.css.
@@ -28,14 +29,13 @@ async function loadOwnRecords() {
   paintStartList();
 }
 
-// Se abre en otra pestaña y, al volver, la búsqueda empieza sola.
-const startLink = ({ kind, id }) => `href="https://www.discogs.com/${kind}/stats/${Number(id)}" target="_blank" rel="noopener" data-kind="${kind}" data-page="${Number(id)}"`;
+const startData = ({ kind, id }, title) => `data-kind="${kind}" data-page="${Number(id)}" data-title="${escapeHTML(title)}"`;
 
 function startRowHTML({ id, title, artist, image, where, page }) {
-  return `<li><a class="recos-pick__row" data-recos-pick="${escapeHTML(id)}" ${startLink(page)}>
+  return `<li><button type="button" class="recos-pick__row" data-recos-pick="${escapeHTML(id)}" ${startData(page, `${artist} - ${title}`)}>
       <span class="recos-pick__cover">${image ? `<img src="${escapeHTML(image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="material-symbols-outlined" aria-hidden="true">album</span>'}</span>
       <span class="recos-pick__text"><b>${escapeHTML(title)}</b> <span>${escapeHTML(artist)}</span> <span>${t('recos.pickFrom.' + where)}</span></span>
-    </a></li>`;
+    </button></li>`;
 }
 
 function startListHTML() {
@@ -56,8 +56,8 @@ function paintStartList() {
 
 // data: lo último que se encontró. Con resultados, el buscador espera a que lo pidas para no taparlos.
 function recosStartHTML(data) {
-  const chosen = recos.page || (data && data.from), choosing = !recos.busy && (recos.choosing || !data);
-  const what = recos.page && !(data && sameStart(data.from, recos.page)) ? `<p class="recos-start__what">${t('recos.startWhat')}</p>` : '';
+  const next = recos.starting || recos.page, chosen = next || (data && data.from), choosing = !recos.busy && (recos.choosing || !data);
+  const what = next && !(data && sameStart(data.from, next)) ? `<p class="recos-start__what">${t('recos.startWhat')}</p>` : '';
   const title = (key) => `<span class="budget-seg__title">${t(key)}</span>`;
   return `<div class="budget-seg recos-mix__start">
       ${chosen ? `${title('recos.start')} <p class="recos-start" aria-live="polite">${escapeHTML(chosen.title)}</p>${what}` : ''}
@@ -68,8 +68,14 @@ function recosStartHTML(data) {
     </div>`;
 }
 
-// Para repetir la búsqueda si ya cerraste la página.
-const recosReopenHTML = (from) => `<a class="recos__go is-quiet" ${startLink(from)}>${t('recos.reopen')}</a>`;
+// Para repetir la búsqueda con el mismo disco.
+const recosAgainHTML = (from) => `<button type="button" class="recos__go is-quiet" ${startData(from, from.title)}>${t('recos.again')}</button>`;
+
+// Si la app no pudo leer la página: la abrís vos y, al volver, la búsqueda empieza sola.
+const openStart = (picked) => ({ label: t('recos.openPage'), run: () => {
+  recos.picked = { ...picked, at: Date.now() };
+  window.open(DiscogsOwners.pageUrl(picked), '_blank', 'noopener');
+} });
 
 async function searchPickedStart() {
   const picked = recos.picked;
@@ -78,7 +84,7 @@ async function searchPickedStart() {
   for (let i = 0; i < START_WAIT.tries; i++) {
     if (sameStart(await DiscogsOwners.openPage(), picked)) {
       Object.assign(recos, { choosing: false, query: '' });
-      if (recosFrom() === 'people') searchRecos();
+      if (recosFrom() === 'people') searchRecos(picked);
       return;
     }
     await new Promise(go => setTimeout(go, START_WAIT.every));
@@ -86,14 +92,12 @@ async function searchPickedStart() {
   showToast(t('recos.noPage'), 'warning', 9000);
 }
 
-// Con el botón del medio también se abre.
-function pickStart(e) {
-  const link = e.target.closest('#recos-view a[data-page]');
-  if (link && e.button < 2) recos.picked = { kind: link.dataset.kind, id: Number(link.dataset.page), at: Date.now() };
-}
-document.addEventListener('auxclick', pickStart);
 document.addEventListener('click', (e) => {
-  pickStart(e);
+  const picked = e.target.closest('#recos-view [data-page]');
+  if (picked) {
+    searchRecos({ kind: picked.dataset.kind, id: Number(picked.dataset.page), title: picked.dataset.title });
+    if (recos.busy) document.querySelector('[data-recos-panel]').focus({ preventScroll: true }); // lo que tocaste ya no está
+  }
   if (!e.target.closest('[data-recos-pick-other]')) return;
   recos.choosing = true;
   renderRecos();
