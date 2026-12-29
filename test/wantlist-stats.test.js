@@ -6,6 +6,7 @@ require('./helpers/i18n.js');
 const { test, describe } = require('node:test');
 const assert = require('node:assert');
 require('../discogs-match-extension/js/domain/discogs-parser.js');
+require('../discogs-match-extension/js/domain/listing-price.js');
 const WantlistStats = require('../discogs-match-extension/js/domain/wantlist-stats.js');
 
 const toUSD = (l) => l.priceVal * ({ USD: 1, EUR: 2 }[l.currency] || 1);
@@ -34,7 +35,7 @@ describe('WantlistStats.compute', () => {
 
   test('copia más barata por disco, total y mediana', () => {
     assert.strictEqual(s.copies, 4);
-    assert.deepStrictEqual(s.releases.map(r => [r.want.id, r.priceUSD, r.copies]), [[2, 8, 1], [1, 20, 2], [4, 70, 1]]);
+    assert.deepStrictEqual(s.releases.map(r => [r.want.id, r.priceUSD, r.copies]), [[2, 8, 2], [1, 20, 2], [4, 70, 1]], 'del 2 hay dos copias, aunque una no tenga precio');
     assert.deepStrictEqual(s.price, { releases: 3, totalUSD: 98, minUSD: 8, medianUSD: 20, maxUSD: 70 });
   });
 
@@ -59,7 +60,7 @@ describe('WantlistStats.compute', () => {
   test('favoritos disponibles, copia única y tienda con más discos', () => {
     assert.strictEqual(s.favorites.total, 2);
     assert.deepStrictEqual(s.favorites.available.map(r => r.want.id), [1]);
-    assert.deepStrictEqual(s.singleCopy.map(r => r.want.id), [2, 4]);
+    assert.deepStrictEqual(s.singleCopy.map(r => r.want.id), [4]);
     assert.deepStrictEqual(s.topSeller, { name: 's1', shipsFrom: 'Germany', count: 3, currency: 'USD', subtotal: 108, shipping: 12 });
   });
 

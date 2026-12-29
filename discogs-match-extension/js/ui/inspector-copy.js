@@ -26,7 +26,9 @@ function showInspectorCopy(releaseId, listing) {
   $('inspector-copy').hidden = !listing;
   $('inspector-no-copy').hidden = Boolean(listing);
   if (!listing) {
-    $('inspector-no-copy-text').textContent = t((state.allListings || []).length ? 'inspector.noSellers' : 'inspector.notScanned');
+    const offers = state.allListings || [];
+    const priceUnread = offers.some(l => l && String(l.releaseId) === String(releaseId));
+    $('inspector-no-copy-text').textContent = t(priceUnread ? 'inspector.priceUnread' : offers.length ? 'inspector.noSellers' : 'inspector.notScanned');
     $('inspector-no-copy-link').href = discogsOfferUrl({ releaseId });
     return;
   }

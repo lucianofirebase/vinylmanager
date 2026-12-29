@@ -1,6 +1,7 @@
 /** Qué cambió entre dos escaneos: solo cambios reales, nunca por discos que no se leyeron bien. */
 const { test } = require('node:test');
 const assert = require('node:assert');
+require('../discogs-match-extension/js/domain/listing-price.js');
 const ScanChanges = require('../discogs-match-extension/js/domain/scan-changes.js');
 
 const L = (releaseId, listingId, priceVal, extra = {}) => ({ releaseId, listingId, priceVal, currency: 'EUR', sellerName: 'a', mediaCondition: 'VG+', sleeveCondition: 'VG', ...extra });
@@ -61,4 +62,11 @@ test('sin escaneo anterior, con otro país o sin nada comparable: no hay compara
   assert.strictEqual(ScanChanges.compare(snap([], [W(1)], 'Spain'), now), null);
   assert.strictEqual(ScanChanges.compare(snap([], [W(1)], null), now), null);
   assert.strictEqual(ScanChanges.compare(snap([], [W(2)]), now), null);
+});
+
+test('sin precio leído no hay novedad, y si ya no está no se dice que valía 0', () => {
+  const lost = diff([L(1, '1', 10), L(2, '9', 8)], [L(1, '1', null), L(1, '2', null), L(2, '9', 8)], [W(1), W(2), W(3)]);
+  assert.deepStrictEqual([lost.drops.length, lost.added.length, lost.gone.length], [0, 0, 0]);
+  assert.deepStrictEqual(diff([], [L(3, '30', null)], [W(3)]).appeared, []);
+  assert.deepStrictEqual(diff([L(1, '1', null), L(1, '2', 9)], [L(1, '2', 9)]).gone.map(g => g.priceVal), [null]);
 });

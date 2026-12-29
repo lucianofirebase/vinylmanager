@@ -1,5 +1,5 @@
 /**
- * Quién vende este disco (js/ui/inspector-sellers.js): sección del detalle con todas las copias del último análisis,
+ * Quién vende este disco (js/ui/inspector-sellers.js): sección del detalle con las copias con precio del último análisis,
  * de la más barata a la más cara contando el envío de ese disco solo. Las tiendas que no envían a tu país van al final.
  * Cada copia se puede agregar al carrito, abrir en Discogs o ver con el resto de los discos de su tienda.
  */
@@ -8,7 +8,7 @@ const INSPECTOR_SELLERS_SHOWN = 5;
 function inspectorCopies(releaseId) {
   const byName = new Map((state.groupedSellers || []).map(s => [s.name, s]));
   const country = resolveBuyerCountry();
-  return (state.allListings || []).filter(l => l && l.sellerName && String(l.releaseId) === String(releaseId)).map(listing => {
+  return (state.allListings || []).filter(l => l && l.sellerName && ListingPrice.isUsable(l) && String(l.releaseId) === String(releaseId)).map(listing => {
     const seller = byName.get(listing.sellerName) || { name: listing.sellerName, currency: listing.currency, shipsFrom: listing.shipsFrom, listings: [listing] };
     const shipping = calculateSellerShipping(seller, [listing]);
     const policy = resolveSellerShippingPolicy(seller, country);
@@ -45,7 +45,9 @@ function showInspectorSellers(releaseId, listing) {
   const copies = inspectorCopies(releaseId);
   const rows = copies.map(c => inspectorSellerRowHTML(c, listing && listing.listingId));
   const rest = rows.length - INSPECTOR_SELLERS_SHOWN;
-  box.querySelector('.sellers-box__count').textContent = t('inspector.sellersCount', { n: copies.length, shops: I18n.formatNumber(new Set(copies.map(c => c.seller.name)).size) });
+  const unread = state.allListings.filter(l => l && String(l.releaseId) === String(releaseId) && !ListingPrice.isUsable(l)).length;
+  box.querySelector('.sellers-box__count').textContent = t('inspector.sellersCount', { n: copies.length, shops: I18n.formatNumber(new Set(copies.map(c => c.seller.name)).size) })
+    + (unread ? t('inspector.sellersUnread', { n: unread }) : '');
   box.querySelector('.sellers-box__body').innerHTML = `<ul>${rows.slice(0, INSPECTOR_SELLERS_SHOWN).join('')}</ul>${rest > 0
       ? `<details><summary>${t('inspector.moreSellers', { n: rest })}</summary><ul>${rows.slice(INSPECTOR_SELLERS_SHOWN).join('')}</ul></details>` : ''}`;
 }

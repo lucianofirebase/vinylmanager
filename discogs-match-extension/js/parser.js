@@ -122,7 +122,9 @@ function groupListingsBySeller() {
     
     // Normalize and sanitize price value
     const rawPrice = typeof listing.priceVal === 'number' ? listing.priceVal : parseFloat(listing.priceVal);
-    listing.priceVal = (!isNaN(rawPrice) && isFinite(rawPrice) && rawPrice > 0) ? rawPrice : 0;
+    listing.priceVal = (!isNaN(rawPrice) && isFinite(rawPrice) && rawPrice > 0) ? rawPrice : null;
+    // Sin precio leído no entra en ninguna tienda ni en ninguna cuenta (queda en state.allListings).
+    if (!ListingPrice.isUsable(listing)) return;
 
     // Preserve the detected listing currency
     if (listing.currency === 'JPY' && listing.priceVal < 100) {

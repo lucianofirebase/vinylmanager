@@ -531,7 +531,7 @@
             priceText = priceClone.textContent.trim();
           }
 
-          let priceVal = 0;
+          let priceVal = null; // sin precio leído: nunca 0
           let currency = 'USD';
           let currencyRead = true;
           const upperPrice = priceText.toUpperCase();
@@ -557,17 +557,17 @@
 
           const priceValAttr = priceEl?.getAttribute('data-pricevalue');
           if (priceValAttr) {
-            priceVal = parseFloat(priceValAttr) || 0;
+            priceVal = parseFloat(priceValAttr) || null;
           } else if (priceText) {
             const cleanText = priceText.split(/(?:\+tax|\+envío|\+shipping|envío|shipping|Es posible|sobre|about|\()/i)[0].trim();
             const cleanPrice = cleanText.replace(/[^\d.,]/g, '');
-            priceVal = DiscogsParser.parseLocalePrice(cleanPrice, currency);
+            priceVal = DiscogsParser.parseLocalePrice(cleanPrice, currency) || null;
           }
 
           if (currency === 'JPY' && priceText) {
             const cleanText = priceText.split(/(?:\+tax|\+envío|\+shipping|envío|shipping|Es posible|sobre|about|\()/i)[0].trim();
             const digitsOnly = cleanText.replace(/[^\d]/g, '');
-            if (digitsOnly) priceVal = parseInt(digitsOnly, 10) || 0;
+            if (digitsOnly) priceVal = parseInt(digitsOnly, 10) || null;
           }
 
           const shippingEl = row.querySelector('.item_shipping, .shipping');

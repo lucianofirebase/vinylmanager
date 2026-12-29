@@ -725,7 +725,9 @@ function finishScanUI(interrupted = false) {
     }
 
     if (typeof showToast === 'function' && !state.cancelRequested && !interrupted) {
-      if (!IS_EXTENSION) {
+      if (state.allListings.length > 0) { // hay ofertas, pero ninguna con precio
+        showToast(t('scan.pricesUnread'), 'warning', 8000);
+      } else if (!IS_EXTENSION) {
         showToast(t('scan.webCors'), 'info', 6000);
       } else {
         showToast(t('scan.noneFound'), 'info', 4000);

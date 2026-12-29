@@ -84,7 +84,7 @@ function scanChangesItems(changes, kind) {
     items = [...cheapest.values()].map(listing => ({ listing }));
   } else if (kind === 'drops') items = changes.drops;
   else items = changes[kind].map(listing => ({ listing }));
-  const order = kind === 'drops' ? (x) => x.listing.priceVal / x.before : (x) => usd(x.listing);
+  const order = kind === 'drops' ? (x) => x.listing.priceVal / x.before : (x) => (ListingPrice.isUsable(x.listing) ? usd(x.listing) : Number.MAX_VALUE); // sin precio leído, al final
   return items.map(x => ({ ...x, want: wants.get(String(x.listing.releaseId)) || {}, order: order(x) }))
     .sort((a, b) => (b.want.isPriority ? 1 : 0) - (a.want.isPriority ? 1 : 0) || a.order - b.order);
 }

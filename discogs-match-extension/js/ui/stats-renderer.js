@@ -23,7 +23,7 @@ async function enrichWantlistStats() {
 // 1) wantsForSale (at least 1 copy shipping to destination)
 // 2) wantsBlockedByShipping (copies exist worldwide, but none ship to destination)
 // 3) wantsTrulyUnavailable (scanned: 0 copies worldwide in all Discogs)
-// 4) wantsUnverified (not scanned yet, or the scan failed: unknown, never shown as sold out)
+// 4) wantsUnverified (not scanned yet, the scan failed, or no price could be read: unknown, never shown as sold out)
 function classifyWantlistAvailability(allWants = [], allListings = [], buyerCountryVal = '') {
   const wants = (allWants || []).filter(w => w && w.id != null);
   const listings = (allListings || []).filter(l => l && l.releaseId != null);
@@ -31,7 +31,7 @@ function classifyWantlistAvailability(allWants = [], allListings = [], buyerCoun
   // Fast lookup set of release IDs that have at least one valid listing
   const releasesWithListings = new Set(
     listings
-      .filter(l => (typeof l.priceVal === 'number' ? l.priceVal : parseFloat(l.priceVal) || 0) > 0)
+      .filter(l => ListingPrice.isUsable(l))
       .map(l => String(l.releaseId))
   );
   
@@ -71,8 +71,9 @@ function classifyWantlistAvailability(allWants = [], allListings = [], buyerCoun
     return isBlocked(w) ? 1 : 0;
   };
 
-  // Sin datos de escaneo (o escaneo fallido): no se sabe si hay copias, así que no es "agotado".
-  const isUnverified = (w) => !!w.scanFailed || (typeof w.totalWorldListings !== 'number' && !isBlocked(w));
+  // Sin datos de escaneo, con el escaneo fallido, o con copias cuyo precio no se leyó: no es "agotado" ni "no envía".
+  const releasesSeen = new Set(listings.map(l => String(l.releaseId)));
+  const isUnverified = (w) => !!w.scanFailed || releasesSeen.has(String(w.id)) || (typeof w.totalWorldListings !== 'number' && !isBlocked(w));
 
   const wantsUnverified = wantsNotForSale.filter(w => isUnverified(w));
   const wantsBlockedByShipping = wantsNotForSale.filter(w => !isUnverified(w) && isBlocked(w));

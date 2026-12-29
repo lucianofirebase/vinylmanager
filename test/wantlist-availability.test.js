@@ -7,6 +7,7 @@ if (typeof window === 'undefined') {
 }
 
 // Load renderers or availability logic
+require('../discogs-match-extension/js/domain/listing-price.js');
 const renderersModule = require('../discogs-match-extension/js/renderers.js');
 const classifyWantlistAvailability = renderersModule.classifyWantlistAvailability || global.classifyWantlistAvailability;
 

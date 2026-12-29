@@ -46,6 +46,7 @@
     return copies.every(l => l.listingId) ? copies : null;
   }
 
+  // En lo guardado, 0 = precio sin leer.
   const toRow = (l) => [String(l.listingId), Number(l.priceVal) || 0, l.currency || '', l.sellerName || '', l.mediaCondition || '', l.sleeveCondition || ''];
 
   function snapshot({ listings, wants, country, at }) {
@@ -65,17 +66,16 @@
       const row = old.get(String(l.listingId));
       if (!row) { fresh.push(l); return; }
       old.delete(row[0]);
-      const price = Number(l.priceVal) || 0;
-      if (price > 0 && row[1] - price >= 0.005 && row[2] === (l.currency || '')) out.drops.push({ listing: l, before: row[1] });
+      if (global.ListingPrice.isUsable(l) && row[1] - Number(l.priceVal) >= 0.005 && row[2] === (l.currency || '')) out.drops.push({ listing: l, before: row[1] });
     });
     const sameCopy = (row, l) => { const now = toRow(l); return row.every((v, i) => i === 0 || v === now[i]); };
     fresh.forEach(l => {
       const relisted = [...old.values()].find(row => sameCopy(row, l));
       if (relisted) old.delete(relisted[0]);
-      else out.added.push(l);
+      else if (global.ListingPrice.isUsable(l)) out.added.push(l);
     });
-    old.forEach(row => out.gone.push({ releaseId, sellerName: row[3], priceVal: row[1], currency: row[2], mediaCondition: row[4] }));
-    if (!before.length && copies.length) out.appeared.push(releaseId);
+    old.forEach(row => out.gone.push({ releaseId, sellerName: row[3], priceVal: row[1] || null, currency: row[2], mediaCondition: row[4] }));
+    if (!before.length && copies.some(l => global.ListingPrice.isUsable(l))) out.appeared.push(releaseId);
   }
 
   function compare(prev, { listings, wants, country }) {

@@ -417,7 +417,7 @@ function offerExportRows(listings = (state.allListings || [])) {
     return [
       l.sellerName || '', l.shipsFrom || '', Number.isFinite(Number(l.rating)) && l.rating !== '' ? `${l.rating}%` : '',
       want.artist || '', want.title || l.title || '', l.mediaCondition || '', l.sleeveCondition || '',
-      money(l.priceVal), shipping, l.currency || '', discogsOfferUrl(l)
+      ListingPrice.isUsable(l) ? money(l.priceVal) : '', shipping, l.currency || '', discogsOfferUrl(l)
     ];
   });
   return { headers, rows };
