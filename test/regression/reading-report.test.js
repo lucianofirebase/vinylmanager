@@ -43,10 +43,10 @@ describe('contador de lectura de las páginas de Discogs', () => {
     const { report, listings } = await count([row(1, { condition: '', rating: '', from: '', price: '', shipping: '' })]);
     assert.deepStrictEqual(Object.fromEntries(Object.entries(report.fields).map(([k, f]) => [k, f.empty])),
       { media: 1, sleeve: 1, rating: 1, price: 1, currency: 1, shipping: 1, country: 1 });
-    // El precio y la moneda ya quedan sin dato; los demás siguen con un valor supuesto: se corrigen en las tareas siguientes.
+    // El precio, la moneda y el envío ya quedan sin dato; los demás siguen con un valor supuesto: se corrigen en las tareas siguientes.
     const { mediaCondition, sleeveCondition, rating, priceVal, currency, shippingVal } = listings[0];
     assert.deepStrictEqual({ mediaCondition, sleeveCondition, rating, priceVal, currency, shippingVal },
-      { mediaCondition: 'VG+', sleeveCondition: 'VG', rating: 100, priceVal: null, currency: null, shippingVal: 0 });
+      { mediaCondition: 'VG+', sleeveCondition: 'VG', rating: 100, priceVal: null, currency: null, shippingVal: null });
   });
 
   test('"Discogs dice que no tiene" va aparte de "no se pudo leer"', async () => {

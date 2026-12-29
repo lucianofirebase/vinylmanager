@@ -44,6 +44,8 @@
 
   // "Sin gastos de envío adicionales" (la tienda ya tiene un pedido tuyo en el carrito), en los idiomas de Discogs.
   const NO_EXTRA_SHIPPING = /sin gastos de env[ií]o adicionales|no (?:additional|extra) shipping|keine zus[äa]tzlichen versandkosten|sans frais (?:de port|d['’]exp[ée]dition|de livraison) suppl[ée]mentaires/i;
+  // "Gratis" junto a un número: el número es la compra mínima, no lo que cuesta el envío.
+  const FREE_WORD = /free|gr[aá]tis|gratuit|kostenlos|frei\b/i;
 
   const assumeConditions = ({ media, sleeve }) => ({ mediaCondition: media || 'VG+', sleeveCondition: sleeve || 'VG' });
 
@@ -577,9 +579,8 @@
             shippingText = shippingClone.textContent.trim();
           }
 
-          let shippingVal = 0;
-          let shippingRead = false;
-          let isShippingEstimated = false;
+          // null = sin dato. 0 solo si Discogs dice que es gratis o que va en el pedido que ya está en el carrito.
+          let shippingVal = null;
           let isDirectFree = false;
           // Con discos de esa tienda en el carrito, Discogs muestra "+sin gastos de envío adicionales" en vez del
           // envío: la tienda envía y el costo va en ese pedido. No es "envío desconocido" (antes la tienda entera
@@ -588,36 +589,22 @@
 
           if (shipsWithCartOrder) {
             shippingVal = 0;
-            shippingRead = true;
           } else if (shippingText) {
             const upperShipping = shippingText.toUpperCase();
-            const hasDigits = /\d/.test(shippingText);
             const hasCondition = /(?:pedidos|orders|over|ab\s+\d|desde|partir|compras|solo|nur|only|domestic|innerhalb)/i.test(shippingText);
             isDirectFree = !hasCondition && /^\s*(?:\+\s*)?(?:free\s+shipping|env[íi]o\s+(?:gratis|gratuito)|gratis|free|kostenloser\s+versand|livraison\s+gratuite)\s*$/i.test(shippingText.trim());
+            const cleanText = shippingText.split(/\(|(?:\+tax|\+envío|\+shipping|envío|shipping|Es posible)/i)[0].trim();
 
             if (isDirectFree) {
               shippingVal = 0;
-              shippingRead = true;
-              isShippingEstimated = false;
-            } else if (!hasDigits) {
-              isShippingEstimated = true;
-              shippingVal = 0;
-            } else {
-              const cleanText = shippingText.split(/\(|(?:\+tax|\+envío|\+shipping|envío|shipping|Es posible)/i)[0].trim();
-              // "Gratis en pedidos de más de €50": tiene un número, pero no es el costo del envío.
-              shippingRead = !hasCondition && /\d/.test(cleanText);
-              if (currency === 'JPY' || upperShipping.includes('JPY') || upperShipping.includes('¥')) {
-                const digitsOnly = cleanText.replace(/[^\d]/g, '');
-                shippingVal = parseInt(digitsOnly, 10) || 0;
-              } else {
-                const cleanShipping = cleanText.replace(/[^\d.,]/g, '');
-                shippingVal = DiscogsParser.parseLocalePrice(cleanShipping, currency);
-              }
+            } else if (!hasCondition && !FREE_WORD.test(cleanText) && /\d/.test(cleanText)) {
+              // "Gratis en pedidos de más de €50" tiene un número, pero no es el costo del envío: queda sin dato.
+              shippingVal = currency === 'JPY' || upperShipping.includes('JPY') || upperShipping.includes('¥')
+                ? parseInt(cleanText.replace(/[^\d]/g, ''), 10)
+                : DiscogsParser.parseLocalePrice(cleanText.replace(/[^\d.,]/g, ''), currency);
             }
-          } else {
-            isShippingEstimated = true;
-            shippingVal = 0;
           }
+          const isShippingEstimated = shippingVal === null;
 
           const parsedThresholds = {};
           if (sellerName && pageAspBanners[sellerName.toLowerCase()]) {
@@ -684,7 +671,7 @@
             rating: { value: ratingMatch && ratingMatch[0] === percent ? rating : null, text: percent || aboutSeller },
             price: { value: priceVal > 0 ? priceVal : null, text: priceText },
             currency: { value: currency, text: priceText },
-            shipping: { value: shippingRead ? shippingVal : null, text: shippingText },
+            shipping: { value: shippingVal, text: shippingText },
             country: { value: country && !/[\d%]/.test(country) ? country : null, text: country }
           }));
         } catch (e) {
