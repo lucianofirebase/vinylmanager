@@ -233,11 +233,13 @@ async function addReco(id) {
     saveRecosAdded(recosAdded().add(id));
     showToast(t('recos.addedToast', { title: want.title }), 'success', 8000, { label: t('trim.undo'), run: () => removeReco(id) });
   } catch (e) {
-    if (e.code === 'unsupported') {
+    // No se pudo desde acá: se agrega en la página del disco y, al volver, markAddedInDiscogs lo marca.
+    if (DiscogsOAuth.isConnected()) { // si venció la sesión, la app ya pide conectar de nuevo
       window.open(`https://www.discogs.com/release/${id}`, '_blank', 'noopener');
       recos.waiting.set(id, Date.now());
-      showToast(t('recos.unsupported'), 'info', 9000);
-    } else showToast(t('recos.addFailed'), 'error', 7000);
+      const old = e.code === 'unsupported';
+      showToast(t(old ? 'recos.unsupported' : 'recos.addFailed'), old ? 'info' : 'warning', 9000);
+    }
   }
   recos.saving.delete(id);
   wantsChanged();

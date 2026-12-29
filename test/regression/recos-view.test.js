@@ -28,6 +28,7 @@ describe('pestaña de recomendaciones', () => {
         return JSON.stringify({ results: [hit(1, 'Swayzak - Uno'), hit(7, 'Swayzak - Tengo'), hit(20, 'Swayzak - Nuevo <b>'), hit(21, 'Swayzak - Otro')] });
       };
       DiscogsOAuth.sendApi = async (method, url) => {
+        if (fail === 'down') throw new Error('Failed to fetch');
         if (fail === 'old') throw Object.assign(new Error('x'), { code: 'unsupported' });
         sent.push(method + ' ' + new URL(url).pathname);
         return new Response(method === 'PUT' ? JSON.stringify(info(20, 'Swayzak', 'Nuevo <b>', 'Pagan')) : null, { status: method === 'PUT' ? 201 : 204 });
@@ -82,6 +83,32 @@ describe('pestaña de recomendaciones', () => {
     await until(() => opened.length);
     await until(() => document.querySelector('[data-reco-add="20"]:not(:disabled)'));
     assert.deepStrictEqual(await page.evaluate(() => ({ opened, wants: state.wants.length })), { opened: ['https://www.discogs.com/release/20'], wants: 2 });
+  });
+
+  test('si falla por cualquier otro motivo, también abre Discogs y lo dice; no lo da por agregado', async () => {
+    await page.evaluate(() => { opened.length = 0; fail = 'down'; press('[data-reco-add="20"]'); });
+    await until(() => opened.length && document.querySelector('[data-reco-add="20"]:not(:disabled)'));
+    const r = await page.evaluate(() => ({ opened: [...opened], wants: state.wants.length, waiting: [...recos.waiting.keys()], toast: document.querySelector('.toast-item:last-child').textContent }));
+    assert.deepStrictEqual([r.opened, r.wants, r.waiting], [['https://www.discogs.com/release/20'], 2, ['20']]);
+    assert.match(r.toast, /No pudimos agregarlo desde acá: te abrimos la página del disco en Discogs\. Si lo agregás ahí, queda marcado al volver\./);
+  });
+
+  test('si la sesión venció, no manda a Discogs: hay que conectar de nuevo', async () => {
+    const r = await page.evaluate(async () => {
+      const waiting = [...recos.waiting];
+      recos.waiting.clear(); opened.length = 0;
+      const { sendApi, isConnected } = DiscogsOAuth;
+      let alive = true;
+      DiscogsOAuth.isConnected = () => alive;
+      DiscogsOAuth.sendApi = async () => { alive = false; throw new Error('Sesión vencida'); };
+      await addReco('20');
+      const out = [opened.length, recos.waiting.size, document.getElementById('recos-view').textContent.includes(t('recos.connect'))];
+      Object.assign(DiscogsOAuth, { sendApi, isConnected });
+      waiting.forEach(([id, at]) => recos.waiting.set(id, at)); // lo que esperaban los tests siguientes
+      renderRecos();
+      return out;
+    });
+    assert.deepStrictEqual(r, [0, 0, true]);
   });
 
   // Discogs con un disco más en la lista, primero el último agregado. asked: cuántas veces se le preguntó por la lista.

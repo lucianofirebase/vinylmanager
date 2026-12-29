@@ -665,7 +665,7 @@ I18n.add('es', {
   "recos.addedToast": "{title} ya está en tu lista de Discogs. Para ver quién lo vende, analizá de nuevo.",
   "recos.removed": "Lo sacamos de tu lista.",
   "recos.removeFailed": "No pudimos sacarlo de tu lista. Sigue en Discogs.",
-  "recos.addFailed": "No pudimos agregarlo a tu lista. Probá de nuevo en un rato.",
+  "recos.addFailed": "No pudimos agregarlo desde acá: te abrimos la página del disco en Discogs. Si lo agregás ahí, queda marcado al volver.",
   "recos.unsupported": "Por ahora se agrega desde Discogs: te abrimos la página del disco. Cuando vuelvas, queda marcado.",
   "recos.failed": "No pudimos buscar recomendaciones. Probá de nuevo en un rato.",
   "recos.noWants": "Tu lista de deseos en Discogs está vacía: agregá algunos discos y buscá de nuevo.",

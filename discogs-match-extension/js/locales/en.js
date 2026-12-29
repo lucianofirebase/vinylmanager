@@ -665,7 +665,7 @@ I18n.add('en', {
   "recos.addedToast": "{title} is now on your Discogs wantlist. To see who sells it, run the scan again.",
   "recos.removed": "Removed from your list.",
   "recos.removeFailed": "We couldn't remove it from your list. It's still on Discogs.",
-  "recos.addFailed": "We couldn't add it to your list. Try again in a while.",
+  "recos.addFailed": "We couldn't add it from here: we opened the record's page on Discogs. If you add it there, it will be marked when you come back.",
   "recos.unsupported": "For now you add it on Discogs: we opened the record's page for you. When you come back, it will be marked.",
   "recos.failed": "We couldn't find recommendations. Try again in a while.",
   "recos.noWants": "Your Discogs wantlist is empty: add some records and search again.",
