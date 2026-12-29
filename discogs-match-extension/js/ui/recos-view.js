@@ -7,7 +7,7 @@
  */
 const RECOS_KEY = 'vsm_recos', RECOS_NO_KEY = 'vsm_recos_no';
 const RECOS_PAGE = 24;
-const recos = { busy: false, progress: '', done: 0, shown: RECOS_PAGE, added: new Set(), saving: new Set(), data: null };
+const recos = { busy: false, progress: '', done: 0, shown: RECOS_PAGE, saving: new Set(), data: null };
 
 function recosRead(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; }
@@ -16,7 +16,7 @@ function recosWrite(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* sin lugar: vale para esta sesión */ }
 }
 
-// { user, at, criteria, items, noCollection, failed }; lo de otra cuenta no vale.
+// { user, at, criteria, items, added, noCollection, failed }; lo de otra cuenta no vale.
 function recosData() {
   if (!recos.data) recos.data = recosRead(RECOS_KEY, null);
   return recos.data && recos.data.user === DiscogsOAuth.getUsername() ? recos.data : null;
@@ -27,15 +27,35 @@ function recommendedRecord(releaseId) {
   return r && { title: r.title, artist: r.artist, image: r.image, year: r.year, formats: r.formats, labels: [r.label, r.catno].filter(Boolean).join(' - ') };
 }
 
-function visibleRecos() {
-  const wanted = new Set((state.wants || []).map(w => String(w.id)));
-  const dismissed = new Set(recosRead(RECOS_NO_KEY, []));
-  return (recosData()?.items || []).filter(r => recos.added.has(String(r.id)) || (!wanted.has(String(r.id)) && !dismissed.has(String(r.id))));
+// Lo que ya está en tu lista queda marcado. Se guarda acá y no se mira en state.wants, porque al restaurar un análisis
+// vuelve la lista de ese momento. Las búsquedas de antes no lo guardaban.
+function recosAdded() {
+  return new Set(recosData()?.added || (state.wants || []).map(w => String(w.id)));
+}
+function saveRecosAdded(ids) {
+  const data = recosData();
+  if (!data) return;
+  data.added = data.items.map(r => String(r.id)).filter(id => ids.has(id));
+  recosWrite(RECOS_KEY, data);
+}
+// La lista recién leída de Discogs manda: ahí se ve lo que agregaste o sacaste en su página (la llama js/scanner.js).
+// before: recosAdded() al empezar a leer. Lo agregado o deshecho acá desde entonces puede no estar en lo leído.
+function syncRecosAdded(wants, before) {
+  const ids = new Set(wants.map(w => String(w.id))), now = recosAdded();
+  now.forEach(id => { if (!before.has(id)) ids.add(id); });
+  before.forEach(id => { if (!now.has(id)) ids.delete(id); });
+  saveRecosAdded(ids);
+  if (state.currentTab === 'recos') renderRecos();
 }
 
-function recoCardHTML(r) {
+function visibleRecos() {
+  const added = recosAdded(), dismissed = new Set(recosRead(RECOS_NO_KEY, []));
+  return (recosData()?.items || []).filter(r => added.has(String(r.id)) || !dismissed.has(String(r.id)));
+}
+
+function recoCardHTML(r, inList) {
   const id = String(r.id);
-  const added = recos.added.has(id), saving = recos.saving.has(id);
+  const added = inList.has(id), saving = recos.saving.has(id);
   const why = r.reasons.map(x => t({ artist: 'recos.byArtist', label: 'recos.byLabel', style: 'recos.byStyle' }[x.kind], { n: x.n, name: escapeHTML(x.name) })).join(' ');
   const meta = [r.year, r.label].filter(Boolean).map(escapeHTML).join(', ');
   return `<li class="reco" data-reco="${id}">
@@ -60,11 +80,11 @@ function recosBodyHTML() {
   const same = data && sameRecosCriteria(data.criteria);
   const search = recosCriteriaHTML(`<button type="button" class="recos__go${recos.busy ? ' is-busy' : same ? ' is-quiet' : ''}" style="--done: ${recos.done}%" data-recos-go${recos.busy || !canSearchRecos(recosCriteria()) ? ' disabled' : ''}>${recos.busy ? recos.progress : t(!data ? 'recos.go' : same ? 'recos.again' : 'recos.goNew')}</button>`);
   if (!data) return search;
-  const items = visibleRecos();
+  const items = visibleRecos(), inList = recosAdded();
   const notes = [data.noCollection && t('recos.noCollection'), data.failed && t('recos.partial', { n: data.failed })].filter(Boolean).map(x => `<p class="recos__note">${x}</p>`).join('');
   const stale = same || recos.busy ? '' : `<span class="recos__stale">${t('recos.stale')}</span>`;
   return `${search}<div class="recos__bar"><span>${t('recos.count', { n: items.length })}</span>${stale}</div>${notes}
-    ${items.length ? `<ul class="recos__grid">${items.slice(0, recos.shown).map(recoCardHTML).join('')}</ul>` : `<p class="recos__note">${t('recos.empty')}</p>`}
+    ${items.length ? `<ul class="recos__grid">${items.slice(0, recos.shown).map(r => recoCardHTML(r, inList)).join('')}</ul>` : `<p class="recos__note">${t('recos.empty')}</p>`}
     ${items.length > recos.shown ? `<button type="button" class="recos__more" data-recos-more>${t('recos.more', { n: Math.min(RECOS_PAGE, items.length - recos.shown) })}</button>` : ''}`;
 }
 
@@ -87,6 +107,7 @@ async function searchRecos() {
   if (state.isScanning) { showToast(t('recos.scanning'), 'info'); return; }
   const user = DiscogsOAuth.getUsername();
   const criteria = recosCriteria();
+  const before = recosAdded();
   recos.busy = true;
   recos.progress = t('recos.reading');
   recos.done = 0;
@@ -106,9 +127,9 @@ async function searchRecos() {
       if (!DiscogsOAuth.isConnected()) throw new Error('sin cuenta');
     }
     if (queries.length && failed === queries.length) throw new Error('sin resultados');
-    recos.data = { user, at: Date.now(), criteria, items: Recommendations.rank({ taste, items, have: [...wants, ...(owned || [])], criteria }), noCollection: !owned, failed };
-    recosWrite(RECOS_KEY, recos.data);
-    recos.added.clear();
+    const meanwhile = new Set([...recosAdded()].filter(id => !before.has(id))); // lo agregado mientras buscaba
+    recos.data = { user, at: Date.now(), criteria, items: Recommendations.rank({ taste, items, have: [...wants, ...(owned || [])], criteria }), added: [], noCollection: !owned, failed };
+    saveRecosAdded(meanwhile);
     recos.shown = RECOS_PAGE;
   } catch (e) {
     showToast(t('recos.failed'), 'error', 7000);
@@ -126,13 +147,13 @@ function wantsChanged() {
 }
 
 async function addReco(id) {
-  if (recos.saving.has(id) || recos.added.has(id)) return;
+  if (recos.saving.has(id) || recosAdded().has(id)) return;
   recos.saving.add(id);
   renderRecos();
   try {
     const want = WantlistSync.fromApiItem(await DiscogsLibrary.addWant(DiscogsOAuth.getUsername(), id));
     if (!state.wants.some(w => String(w.id) === id)) state.wants.push(want);
-    recos.added.add(id);
+    saveRecosAdded(recosAdded().add(id));
     showToast(t('recos.addedToast', { title: want.title }), 'success', 8000, { label: t('trim.undo'), run: () => removeReco(id) });
   } catch (e) {
     if (e.code === 'unsupported') {
@@ -148,7 +169,9 @@ async function removeReco(id) {
   try {
     await DiscogsLibrary.removeWant(DiscogsOAuth.getUsername(), id);
     state.wants = state.wants.filter(w => String(w.id) !== id);
-    recos.added.delete(id);
+    const added = recosAdded();
+    added.delete(id);
+    saveRecosAdded(added);
     showToast(t('recos.removed'), 'success');
   } catch (e) { showToast(t('recos.removeFailed'), 'error', 7000); }
   wantsChanged();

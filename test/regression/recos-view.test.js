@@ -101,8 +101,8 @@ describe('pestaña de recomendaciones', () => {
     });
     await page.evaluate(() => {
       fail = null;
-      const real = fetchDirect; window.gates = [];
-      window.fetchDirect = async (url) => { if (url.includes('/database/search')) await new Promise(go => gates.push(go)); return real(url); };
+      window.realFetch = fetchDirect; window.gates = [];
+      window.fetchDirect = async (url) => { if (url.includes('/database/search')) await new Promise(go => gates.push(go)); return realFetch(url); };
       press('[data-recos-go]');
     });
     await until(() => gates.length === 1);
@@ -112,10 +112,79 @@ describe('pestaña de recomendaciones', () => {
     assert.deepStrictEqual(await button(), { text: 'Buscando discos: 2 de 2', filled: '50%', opacity: '1' });
     await page.evaluate(() => renderRecos());
     assert.strictEqual((await button()).filled, '50%');
-    await page.evaluate(() => gates[1]());
+    await page.evaluate(() => { window.fetchDirect = realFetch; gates[1](); });
     await until(() => !recos.busy);
     assert.strictEqual((await button()).text, 'Buscar de nuevo');
     assert.strictEqual(await page.evaluate(() => document.querySelector('[data-recos-go]').matches('.is-busy')), false);
+    assert.deepStrictEqual(ctx.errors, []);
+  });
+
+  test('lo buscado con la versión anterior se marca según la lista', async () => {
+    const seen = await page.evaluate(() => {
+      const wants = state.wants;
+      delete recos.data.added; state.wants = [...wants, { id: 20, title: 'Nuevo', artist: 'Swayzak' }]; renderRecos();
+      const out = document.querySelector('[data-reco-add="20"]')?.className;
+      state.wants = wants; renderRecos();
+      return out;
+    });
+    assert.strictEqual(seen, 'reco__add is-added');
+  });
+
+  test('lo agregado queda marcado al volver a abrir la app, aunque se restaure un análisis con la lista de antes', async () => {
+    await page.evaluate(() => press('[data-reco-add="20"]'));
+    await until(() => document.querySelector('[data-reco-add="20"].is-added'));
+    const mark = (id) => page.evaluate((id) => { const b = document.querySelector(`[data-reco-add="${id}"]`); return b && b.textContent + (b.disabled ? '' : ' (se puede tocar)'); }, id);
+    await page.evaluate(() => { recos.data = null; recos.added?.clear(); state.wants = state.wants.filter(w => w.id !== 20); renderRecos(); });
+    assert.strictEqual(await mark(20), 'En tu lista');
+  });
+
+  test('la lista recién leída de Discogs manda: si ya no está, se puede agregar; si lo agregaste allá, queda marcado', async () => {
+    const mark = () => page.evaluate(() => document.querySelector('[data-reco-add="20"]')?.className);
+    const read = (extra) => page.evaluate(async (extra) => {
+      state.username = 'yo';
+      const real = fetchDirect;
+      window.fetchDirect = async (url) => {
+        if (!extra || !new URL(url).pathname.endsWith('/wants')) return real(url);
+        const data = JSON.parse(await real(url));
+        return JSON.stringify({ ...data, wants: [...data.wants, { ...data.wants[0], id: 20 }] });
+      };
+      try { await downloadWantlist({ fetchPage: (url) => fetchDirect(url), onPage() {}, onLoaded() {}, onFallback() {} }); } finally { window.fetchDirect = real; }
+    }, extra);
+    await read(false);
+    assert.strictEqual(await mark(), 'reco__add');
+    await read(true);
+    assert.strictEqual(await mark(), 'reco__add is-added');
+    assert.deepStrictEqual(ctx.errors, []);
+  });
+
+  test('lo que agregás mientras busca de nuevo también queda marcado', async () => {
+    await page.evaluate(() => {
+      saveRecosAdded(new Set()); renderRecos();
+      window.realFetch = fetchDirect; window.gates = [];
+      window.fetchDirect = async (url) => { if (url.includes('/database/search')) await new Promise(go => gates.push(go)); return realFetch(url); };
+      press('[data-recos-go]');
+    });
+    await until(() => gates.length === 1);
+    await page.evaluate(() => press('[data-reco-add="20"]'));
+    await until(() => document.querySelector('[data-reco-add="20"].is-added'));
+    await page.evaluate(() => { window.fetchDirect = realFetch; gates[0](); });
+    await until(() => !recos.busy);
+    assert.strictEqual(await page.evaluate(() => document.querySelector('[data-reco-add="20"]')?.className), 'reco__add is-added');
+    assert.deepStrictEqual(ctx.errors, []);
+  });
+
+  test('lo que agregás o deshacés mientras se lee la lista no lo pisa esa lectura; una lista vacía desmarca todo', async () => {
+    const readWhile = (wants, then) => page.evaluate(async ([ids, then]) => {
+      const real = WantlistReader.read;
+      WantlistReader.read = async () => { saveRecosAdded(new Set(then)); return ids.map(id => ({ id })); };
+      try { await downloadWantlist({ onPage() {} }); } finally { WantlistReader.read = real; }
+      return document.querySelector('[data-reco-add="20"]').className;
+    }, [wants, then]);
+    await page.evaluate(() => { saveRecosAdded(new Set()); });
+    assert.strictEqual(await readWhile([1, 2], ['20']), 'reco__add is-added', 'agregado mientras leía');
+    assert.strictEqual(await readWhile([1, 2, 20], []), 'reco__add', 'deshecho mientras leía');
+    assert.strictEqual(await readWhile([1, 2, 20], []), 'reco__add is-added', 'sin cambios vale la lista');
+    assert.strictEqual(await readWhile([], ['20']), 'reco__add', 'lista vacía');
     assert.deepStrictEqual(ctx.errors, []);
   });
 });
