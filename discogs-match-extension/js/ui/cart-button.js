@@ -54,7 +54,7 @@ function cartButtonHTML(listings, sellerName, variant = 'full') {
           </button>`;
 }
 
-// Vuelve a dibujar los botones de carrito que hay en pantalla con lo que hoy está en el carrito.
+// Vuelve a dibujar los botones de carrito y la marca de los discos de la compra (budget-picks.js) con lo que hoy está en el carrito.
 function refreshCartButtons() {
   document.querySelectorAll('[data-action="add-to-cart"][data-cart-all]').forEach(btn => {
     if (btn.getAttribute('aria-busy') === 'true') return;
@@ -63,6 +63,7 @@ function refreshCartButtons() {
     const html = cartButtonHTML(cartCopies(seller, btn, btn.dataset.cartAll.split(',')), seller.name, btn.dataset.cartVariant || 'full');
     if (html) btn.outerHTML = html;
   });
+  paintBudgetPicks();
   updatePurchasePanel();
 }
 

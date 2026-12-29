@@ -1,9 +1,9 @@
 /**
  * Vinyl Stock Manager • Los discos de tu presupuesto en el listado (js/ui/budget-picks.js)
  * "Ver la tienda" (budget-planner-ui.js) abre la tienda y pone primero, marcados "En tu presupuesto", los discos de esa
- * compra. La marca sigue a la compra: queda al redibujar el listado (llegan envíos, cotización o carrito), cambia si la
- * compra cambia y se va cuando esos discos ya no entran. Las filas las dibuja renderers.js con budgetPicksFirst y
- * budgetPickMark. Estilos: budget.css.
+ * compra ("En tu carrito" el que ya agregaste). La marca sigue a la compra: queda al redibujar el listado (llegan envíos,
+ * cotización o carrito), cambia si la compra cambia y se va cuando esos discos ya no entran. Las filas las dibuja
+ * renderers.js con budgetPicksFirst y budgetPickMark. Estilos: budget.css.
  */
 
 // keys: publicaciones marcadas. estimated: la compra tiene envíos estimados, así que "entra" tampoco es seguro.
@@ -12,7 +12,8 @@ const budgetPicks = { seller: null, keys: new Set(), estimated: false, first: tr
 
 const budgetPickKey = (listingId, releaseId) => String(listingId || 'r' + releaseId);
 const isBudgetPick = (sellerName, listing) => budgetPicks.seller === sellerName && budgetPicks.keys.has(budgetPickKey(listing.listingId, listing.releaseId));
-const budgetPickLabel = () => t(budgetPicks.estimated ? 'budget.pickTagEst' : 'budget.pickTag');
+// Si esa copia ya está en tu carrito de Discogs, lo dice (inCart: DiscogsCart.addedIds()).
+const budgetPickLabel = (listing, inCart) => t(inCart.has(DiscogsCart.listingIdOf(listing)) ? 'budget.pickTagCart' : budgetPicks.estimated ? 'budget.pickTagEst' : 'budget.pickTag');
 
 function setBudgetPicks(store, plan) {
   budgetPicks.keys = new Set(store.listings.map(l => budgetPickKey(l.listingId, l.releaseId)));
@@ -28,7 +29,7 @@ function budgetPicksFirst(sellerName, listings) {
 
 // Clase y rótulo de la fila de un disco de la compra.
 const budgetPickMark = (sellerName, listing) => isBudgetPick(sellerName, listing)
-  ? { className: ' is-budget-pick', attrs: ` data-budget-label="${escapeHTML(budgetPickLabel())}"` } : { className: '', attrs: '' };
+  ? { className: ' is-budget-pick', attrs: ` data-budget-label="${escapeHTML(budgetPickLabel(listing, DiscogsCart.addedIds()))}"` } : { className: '', attrs: '' };
 
 const sellerRows = (sellerName) => [...document.querySelectorAll(`.seller-listing-row[data-seller="${CSS.escape(sellerName)}"]`)];
 
@@ -36,11 +37,12 @@ const sellerRows = (sellerName) => [...document.querySelectorAll(`.seller-listin
 function paintBudgetPicks() {
   document.querySelectorAll('.seller-listing-row.is-budget-pick').forEach(row => row.classList.remove('is-budget-pick'));
   if (!budgetPicks.seller) return [];
+  const inCart = DiscogsCart.addedIds();
   const rows = sellerRows(budgetPicks.seller).filter(row => {
     const ref = row.querySelector('[data-release-id]');
     return ref && budgetPicks.keys.has(budgetPickKey(ref.dataset.listingId, ref.dataset.releaseId));
   });
-  rows.forEach(row => { row.dataset.budgetLabel = budgetPickLabel(); row.classList.add('is-budget-pick'); });
+  rows.forEach(row => { row.dataset.budgetLabel = budgetPickLabel(row.querySelector('[data-release-id]').dataset, inCart); row.classList.add('is-budget-pick'); });
   return rows;
 }
 

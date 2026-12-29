@@ -50,6 +50,22 @@ describe('los discos de tu presupuesto siguen marcados', () => {
     assert.deepStrictEqual([r.later.visible, r.later.first], [true, true]);
   });
 
+  test('el que ya está en tu carrito dice "En tu carrito", al agregarlo, al sacarlo y al redibujar', async () => {
+    const r = await run(() => {
+      const labels = () => Object.fromEntries([...document.querySelectorAll('#seller-card-una .is-budget-pick')].map(row => [row.querySelector('[data-release-id]').dataset.listingId, getComputedStyle(row, '::before').content.replace(/"/g, '')]));
+      const [one, two] = Object.keys(labels()), of = () => { const all = labels(); return [all[one], all[two]]; };
+      const out = [of()];
+      DiscogsCart.rememberAdded([one]); refreshCartButtons(); out.push(of());
+      renderResults(); out.push(of());
+      DiscogsCart.replaceAdded([two]); refreshCartButtons(); out.push(of());
+      I18n.setLanguage('en'); renderResults(); out.push(of()); I18n.setLanguage('es');
+      DiscogsCart.replaceAdded([]); refreshCartButtons(); renderResults(); out.push(of());
+      return out;
+    });
+    const [budget, cart] = ['≈ En tu presupuesto', 'En tu carrito'];
+    assert.deepStrictEqual(r, [[budget, budget], [cart, budget], [cart, budget], [budget, cart], ['≈ In your budget', 'In your cart'], [budget, budget]]);
+  });
+
   test('la página 3 que miraste antes no vuelve sola', async () => {
     const r = await run(() => { goToSellerPage('una', 3); renderResults(); see(); renderResults(); return look(); });
     assert.strictEqual(r.visible, true);

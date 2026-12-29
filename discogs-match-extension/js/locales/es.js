@@ -523,6 +523,7 @@ I18n.add('es', {
   "trim.discarded": "lo descartaste",
   "budget.pickTag": "En tu presupuesto",
   "budget.pickTagEst": "≈ En tu presupuesto",
+  "budget.pickTagCart": "En tu carrito",
   "budget.picksGone": "Los discos marcados de {seller} ya no entran en tu presupuesto.",
   "smart.bLabel": "Opción 2: lote más económico",
   "smart.bHighlight": "Menor precio promedio ({n} discos)",
