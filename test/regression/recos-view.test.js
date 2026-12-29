@@ -92,4 +92,30 @@ describe('pestaña de recomendaciones', () => {
     assert.match(r.note, /No pudimos leer tu colección/);
     assert.deepStrictEqual(ctx.errors, []);
   });
+
+  test('el botón se va llenando con lo que ya buscó, aunque la pantalla se redibuje', async () => {
+    const button = () => page.evaluate(() => {
+      const go = document.querySelector('[data-recos-go]'), css = getComputedStyle(go);
+      go.getAnimations().forEach(a => a.finish());
+      return { text: go.textContent, filled: css.backgroundSize.split(',')[0].split(' ')[0], opacity: css.opacity };
+    });
+    await page.evaluate(() => {
+      fail = null;
+      const real = fetchDirect; window.gates = [];
+      window.fetchDirect = async (url) => { if (url.includes('/database/search')) await new Promise(go => gates.push(go)); return real(url); };
+      press('[data-recos-go]');
+    });
+    await until(() => gates.length === 1);
+    assert.deepStrictEqual(await button(), { text: 'Buscando discos: 1 de 2', filled: '0%', opacity: '1' });
+    await page.evaluate(() => gates[0]());
+    await until(() => gates.length === 2);
+    assert.deepStrictEqual(await button(), { text: 'Buscando discos: 2 de 2', filled: '50%', opacity: '1' });
+    await page.evaluate(() => renderRecos());
+    assert.strictEqual((await button()).filled, '50%');
+    await page.evaluate(() => gates[1]());
+    await until(() => !recos.busy);
+    assert.strictEqual((await button()).text, 'Buscar de nuevo');
+    assert.strictEqual(await page.evaluate(() => document.querySelector('[data-recos-go]').matches('.is-busy')), false);
+    assert.deepStrictEqual(ctx.errors, []);
+  });
 });

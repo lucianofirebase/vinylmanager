@@ -30,6 +30,7 @@
   /* Papeles que no existían antes */
   --sun: #ffdb4d;
   --sun-ink: #0d2b36;
+  --sun-empty: #fff1c2; /* lo que falta de una barra amarilla: clara en los dos temas, el texto va en --sun-ink */
   --top: #0d2b36;
   --top-raise: #1f4351;
   --top-line: #41606d;

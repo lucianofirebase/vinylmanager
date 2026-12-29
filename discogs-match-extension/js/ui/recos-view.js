@@ -7,7 +7,7 @@
  */
 const RECOS_KEY = 'vsm_recos', RECOS_NO_KEY = 'vsm_recos_no';
 const RECOS_PAGE = 24;
-const recos = { busy: false, progress: '', shown: RECOS_PAGE, added: new Set(), saving: new Set(), data: null };
+const recos = { busy: false, progress: '', done: 0, shown: RECOS_PAGE, added: new Set(), saving: new Set(), data: null };
 
 function recosRead(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; }
@@ -58,7 +58,7 @@ function recosBodyHTML() {
   if (!DiscogsOAuth.isConnected()) return `<p class="recos__note">${t('recos.connect')}</p>`;
   const data = recosData();
   const same = data && sameRecosCriteria(data.criteria);
-  const search = recosCriteriaHTML(`<button type="button" class="recos__go${same ? ' is-quiet' : ''}" data-recos-go${recos.busy || !canSearchRecos(recosCriteria()) ? ' disabled' : ''}>${recos.busy ? recos.progress : t(!data ? 'recos.go' : same ? 'recos.again' : 'recos.goNew')}</button>`);
+  const search = recosCriteriaHTML(`<button type="button" class="recos__go${recos.busy ? ' is-busy' : same ? ' is-quiet' : ''}" style="--done: ${recos.done}%" data-recos-go${recos.busy || !canSearchRecos(recosCriteria()) ? ' disabled' : ''}>${recos.busy ? recos.progress : t(!data ? 'recos.go' : same ? 'recos.again' : 'recos.goNew')}</button>`);
   if (!data) return search;
   const items = visibleRecos();
   const notes = [data.noCollection && t('recos.noCollection'), data.failed && t('recos.partial', { n: data.failed })].filter(Boolean).map(x => `<p class="recos__note">${x}</p>`).join('');
@@ -72,10 +72,14 @@ function renderRecos() {
   document.getElementById('recos-view').innerHTML = `<h1 class="recos__title">${t('recos.title')}</h1><p class="recos__intro">${t('recos.intro')}</p>${recosBodyHTML()}`;
 }
 
-function paintRecosProgress(text) {
-  recos.progress = text;
+// El amarillo del botón llega hasta lo que ya se buscó (recos.css).
+function paintRecosProgress(done, total) {
+  recos.progress = t('recos.progress', { i: Math.min(done + 1, total), n: total });
+  recos.done = Math.round(done / total * 100);
   const btn = document.querySelector('[data-recos-go]');
-  if (btn) btn.textContent = text;
+  if (!btn) return;
+  btn.textContent = recos.progress;
+  btn.style.setProperty('--done', `${recos.done}%`);
 }
 
 async function searchRecos() {
@@ -85,6 +89,7 @@ async function searchRecos() {
   const criteria = recosCriteria();
   recos.busy = true;
   recos.progress = t('recos.reading');
+  recos.done = 0;
   renderRecos();
   try {
     const wants = await DiscogsLibrary.wants(user);
@@ -96,7 +101,7 @@ async function searchRecos() {
     const items = [];
     let failed = 0;
     for (const [i, query] of queries.entries()) {
-      paintRecosProgress(t('recos.progress', { i: i + 1, n: queries.length }));
+      paintRecosProgress(i, queries.length);
       try { items.push(...await DiscogsLibrary.search(query, criteria.reach)); } catch (e) { failed++; items.push(...(e.items || [])); }
       if (!DiscogsOAuth.isConnected()) throw new Error('sin cuenta');
     }
