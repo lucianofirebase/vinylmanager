@@ -674,6 +674,7 @@ async function openQuickInspector(sellerName, releaseId, listingId = null) {
   showInspectorCopy(releaseId, listing);
   showInspectorSalesHistory(releaseId, listing);
   showInspectorSellers(releaseId, listing);
+  showInspectorReco(releaseId);
 
   // YouTube search button fallback
   const ytSearchBtn = document.getElementById('inspector-yt-search-btn');

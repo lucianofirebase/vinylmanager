@@ -3,7 +3,8 @@
  * Discos que no están en tu lista ni en tu colección, a partir de los artistas, sellos y estilos que más se repiten en tu
  * lista (js/domain/recommendations.js), con el criterio que elijas (js/ui/recos-criteria.js), o de la gente que comparte
  * discos con vos (js/ui/recos-people.js). Se buscan cuando lo pedís y quedan guardados hasta que los busques de nuevo.
- * renderRecos() → la llama switchTab. recommendedRecord(id) → datos para el detalle (js/modals.js). Estilos: recos.css.
+ * renderRecos() → la llama switchTab. Para el detalle de un disco (js/modals.js): recommendedRecord(id) → sus datos;
+ * showInspectorReco(id) → los botones para agregarlo o descartarlo mientras se escucha. Estilos: recos.css.
  */
 const RECOS_KEYS = { list: 'vsm_recos', people: 'vsm_recos_people' }, RECOS_NO_KEY = 'vsm_recos_no', RECOS_ADDED_KEY = 'vsm_recos_added';
 const RECOS_PAGE = 24;
@@ -55,9 +56,28 @@ function visibleRecos() {
   return (recosData()?.items || []).filter(r => added.has(String(r.id)) || !dismissed.has(String(r.id)));
 }
 
+function recoAddHTML(id, added) {
+  const saving = recos.saving.has(id);
+  return `<button type="button" class="reco__add${added ? ' is-added' : ''}" data-reco-add="${id}"${added || saving ? ' disabled' : ''}>${t(added ? 'recos.added' : saving ? 'recos.adding' : 'recos.add')}</button>`;
+}
+
+// Solo si el detalle se abrió desde esta pestaña. Los botones siguen aunque una búsqueda nueva cambie los resultados.
+function showInspectorReco(releaseId) {
+  const here = document.getElementById('recos-view').offsetParent; // la pestaña a la vista
+  document.getElementById('inspector-reco').dataset.reco = here && recommendedRecord(releaseId) ? releaseId : '';
+  paintInspectorReco();
+}
+function paintInspectorReco() {
+  const bar = document.getElementById('inspector-reco'), id = bar.dataset.reco, added = recosAdded().has(id);
+  const focused = bar.contains(document.activeElement);
+  bar.hidden = !id;
+  bar.innerHTML = !id ? '' : recoAddHTML(id, added) + (added ? '' : `<button type="button" class="reco__skip" data-reco-no="${id}"${recos.saving.has(id) ? ' disabled' : ''}>${t('recos.no')}</button>`);
+  if (focused) (bar.querySelector('.reco__add:enabled') || document.getElementById('btn-close-inspector-modal')).focus();
+}
+
 function recoCardHTML(r, inList) {
   const id = String(r.id);
-  const added = inList.has(id), saving = recos.saving.has(id);
+  const added = inList.has(id);
   const why = r.reasons.map(x => t({ artist: 'recos.byArtist', label: 'recos.byLabel', style: 'recos.byStyle', people: 'recos.byPeople' }[x.kind], { n: x.n, name: escapeHTML(x.name), shared: x.shared })).join(' ');
   const known = r.want !== null && r.have !== null;
   const meta = [r.year, r.label].filter(Boolean).map(escapeHTML).join(', ');
@@ -71,8 +91,8 @@ function recoCardHTML(r, inList) {
       <p class="reco__why">${why}</p>
       <span class="reco__meta">${known ? t('recos.community', { want: I18n.formatNumber(r.want), have: I18n.formatNumber(r.have) }) : t('recos.communityNone')}</span>
       <div class="reco__actions">
-        <button type="button" class="reco__add${added ? ' is-added' : ''}" data-reco-add="${id}"${added || saving ? ' disabled' : ''}>${t(added ? 'recos.added' : saving ? 'recos.adding' : 'recos.add')}</button>
-        ${added ? '' : `<button type="button" class="reco__no" data-reco-no="${id}" aria-label="${escapeHTML(t('recos.noFor', { title: r.title }))}" data-tooltip="${t('recos.no')}"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>`}
+        ${recoAddHTML(id, added)}
+        ${added ? '' : `<button type="button" class="reco__no" data-reco-no="${id}"${recos.saving.has(id) ? ' disabled' : ''} aria-label="${escapeHTML(t('recos.noFor', { title: r.title }))}" data-tooltip="${t('recos.no')}"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>`}
       </div>
     </li>`;
 }
@@ -107,6 +127,7 @@ function renderRecos() {
   const control = at !== view && view.contains(at) && [...at.attributes].filter(a => a.name === 'id' || a.name.startsWith('data-')).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
   view.innerHTML = `<h1 class="recos__title">${t('recos.title')}</h1><p class="recos__intro">${t(recosFrom() === 'people' ? 'recos.introPeople' : 'recos.intro')}</p>${recosBodyHTML()}`;
   if (control) view.querySelector(control)?.focus({ preventScroll: true });
+  paintInspectorReco();
   lookForOwnersPage();
 }
 
@@ -214,6 +235,9 @@ document.addEventListener('click', (e) => {
   if (at('data-recos-go')) searchRecos();
   else if (at('data-recos-more')) { recos.shown += RECOS_PAGE; renderRecos(); }
   else if (at('data-reco-add')) addReco(at('data-reco-add').dataset.recoAdd);
-  else if (at('data-reco-no')) dismissReco(at('data-reco-no').dataset.recoNo);
+  else if (at('data-reco-no')) {
+    if (at('data-reco-no').closest('#inspector-reco')) closeQuickInspector();
+    dismissReco(at('data-reco-no').dataset.recoNo);
+  }
 });
 document.addEventListener('vsm:language-change', () => { if (state.currentTab === 'recos') renderRecos(); });
