@@ -7,6 +7,7 @@
  */
 const { test, describe, before } = require('node:test');
 const assert = require('node:assert');
+const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { pathToFileURL } = require('url');
@@ -207,6 +208,34 @@ describe('firmador OAuth 1.0a de Discogs (Worker)', () => {
     assert.strictEqual((await call(env, '/oauth/sign', { session })).status, 405, 'solo POST');
   });
 
+  test('lecturas: solo las que usa la app; pedidos, mensajes, inventario y lo demás de la cuenta, no', async () => {
+    const env = makeEnv(); const discogs = makeDiscogs(oauth1);
+    const { session } = await connect(env, discogs);
+    const status = async (path) => (await post(env, '/oauth/sign', { url: 'https://api.discogs.com' + path }, { session })).status;
+    for (const path of ['/users/Lucho', '/users/con.punto-y_guion', '/users/Lucho/wants?page=1&per_page=100', '/users/Lucho/collection/folders/0/releases?page=1', '/database/search?type=release&artist=X',
+      '/releases/123', '/marketplace/stats/123?curr_abbr=USD', '/v3/marketplace/shipping/policies?seller_id=1&country=Uruguay']) assert.strictEqual(await status(path), 200, path);
+    for (const path of ['/marketplace/orders', '/marketplace/orders/1-1', '/marketplace/orders/1-1/messages', '/marketplace/listings/1', '/marketplace/fee/10', '/marketplace/price_suggestions/1', '/users/Lucho/inventory', '/users/Lucho/lists',
+      '/users/Lucho/contributions', '/users/Lucho/collection/value', '/users/Lucho/collection/fields', '/users/Lucho/collection/folders', '/users/Lucho/collection/folders/1/releases', '/users/Lucho/wants/1', '/inventory/export', '/lists/1',
+      '/releases/123/rating/Lucho', '/releases/abc', '/v3/marketplace/orders', '/', '/users', '/users/',
+      '/users/Lucho%2Finventory', '/users/Lucho%2finventory', '/users/..%2F..%2Fmarketplace%2Forders', '/users/Lucho%5Cinventory', '/users/Lucho%3Fx', '/users/Lucho%252Finventory']) assert.strictEqual(await status(path), 400, path);
+  });
+
+  // Si la app empieza a leer algo nuevo, hay que permitirlo en worker.js y publicarlo antes de que salga la app.
+  test('todo lo que la app le pide a la API está permitido', async () => {
+    const env = makeEnv(); const discogs = makeDiscogs(oauth1);
+    const { session } = await connect(env, discogs);
+    const root = path.join(__dirname, '../discogs-match-extension/js');
+    const paths = fs.readdirSync(root, { recursive: true }).filter(f => /\.js$/.test(f)).flatMap(f => {
+      const code = fs.readFileSync(path.join(root, f), 'utf8');
+      return [...code.matchAll(/`(?:https:\/\/api\.discogs\.com|\$\{API\}|\$\{this\.baseUrl\})?(\/(?:users|releases|masters|artists|labels|database|marketplace|inventory|lists|v3|oauth)\/(?:[^`$]|\$\{[^}]*\})*)`/g)].map(m => m[1].replace(/\$\{[^}]*\}/g, '1'));
+    });
+    assert.ok(paths.length >= 13, `encontró ${paths.length}`);
+    for (const p of new Set(paths)) {
+      const method = /\/wants\/1$/.test(p) ? 'PUT' : 'GET';
+      assert.strictEqual((await post(env, '/oauth/sign', { url: 'https://api.discogs.com' + p, method }, { session })).status, 200, p);
+    }
+  });
+
   test('cambios: solo agregar o sacar un disco de la lista de deseos, y dice qué método firmó', async () => {
     const env = makeEnv(); const discogs = makeDiscogs(oauth1);
     const { session } = await connect(env, discogs);
@@ -217,7 +246,7 @@ describe('firmador OAuth 1.0a de Discogs (Worker)', () => {
       const r = await sign(method, '/users/Lucho/wants/123');
       assert.strictEqual(r.status, 200);
       assert.strictEqual((await r.json()).method, method);
-      for (const bad of ['/users/Lucho', '/users/Lucho/wants', '/users/Lucho/wants/123/x', '/users/Lucho/wants/abc', '/users/Lucho/wants/123?notes=x', '/users/Lucho/collection/folders/1/releases/123', '/marketplace/listings/1']) {
+      for (const bad of ['/users/Lucho', '/users/Lucho/wants', '/users/Lucho/wants/123/x', '/users/Lucho/wants/abc', '/users/Lucho/wants/123?notes=x', '/users/Lucho%2Fcollection/wants/123', '/users/Lucho/collection/folders/1/releases/123', '/marketplace/listings/1']) {
         assert.strictEqual((await sign(method, bad)).status, 400, `${method} ${bad}`);
       }
     }
