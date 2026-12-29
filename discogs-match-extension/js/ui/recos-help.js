@@ -13,7 +13,7 @@ const recosHelpHTML = () => `<button type="button" class="recos-help__open" data
 
 function openRecosHelp() {
   const from = recosFrom();
-  const reach = from === 'people' ? peopleReach() || PEOPLE_REACH : recosCriteria().reach || RECOS_REACH[0]; // con "Cualquiera", el ejemplo es el de entrada
+  const reach = (from === 'people' ? peopleReach() : recosCriteria().reach) || RECOS_REACH_START; // con "Cualquiera", el ejemplo es el de entrada
   const numbers = { reach: I18n.formatNumber(reach), checks: PEOPLE_CHECKS, enough: PEOPLE_ENOUGH, records: DiscogsOwners.RECENT, min: SharedTaste.MIN_SHARED, artist: Recommendations.PER_ARTIST, label: Recommendations.PER_LABEL };
   const dialog = document.createElement('dialog');
   dialog.className = 'recos-help';

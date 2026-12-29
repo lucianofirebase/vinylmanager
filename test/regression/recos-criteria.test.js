@@ -30,6 +30,7 @@ describe('criterio de "Para vos"', () => {
       navigateToView('results-sellers', false);
       window.press = (sel) => document.querySelector(sel).click();
       window.pick = (axis, value) => press(`[data-recos-axis="${axis}"][data-value="${value}"]`);
+      window.slide = (value) => { const bar = document.querySelector('[data-recos-reach]'); bar.value = RECOS_REACH.indexOf(value); ['input', 'change'].forEach(type => bar.dispatchEvent(new Event(type, { bubbles: true }))); };
       window.style = (value) => { const el = document.getElementById('recos-style'); el.value = value; el.dispatchEvent(new Event('change', { bubbles: true })); };
       window.look = () => ({
         artists: document.querySelector('[data-recos-axis="artists"][aria-pressed="true"]').dataset.value,
@@ -72,19 +73,37 @@ describe('criterio de "Para vos"', () => {
     assert.deepStrictEqual(await run(() => [asked, look().cards]), [['artist=Swayzak&style=House'], ['20', '23']]);
   });
 
-  test('cuánta gente lo tiene o lo quiere: hasta 200, hasta 1.000 o cualquiera', async () => {
-    const names = await run(() => { pick('artists', 'mine'); pick('labels', 'any'); style(''); return [...document.querySelectorAll('[data-recos-axis="reach"]')].map(b => b.textContent); });
-    assert.deepStrictEqual(names, ['Hasta 200', 'Hasta 1.000', 'Cualquiera']);
-    await run(() => pick('reach', '1000'));
+  test('cuánta gente lo tiene o lo quiere: una barra que arranca en 200 y, pasando los 2.000, es cualquiera', async () => {
+    const bar = () => run(() => { const el = document.querySelector('[data-recos-reach]'); return [document.querySelector('.recos-reach__now').textContent, el.getAttribute('aria-valuetext'), recosCriteria().reach, document.activeElement === el]; });
+    await run(() => { pick('artists', 'mine'); pick('labels', 'any'); style(''); });
+    assert.deepStrictEqual(await bar(), ['Hasta 200', 'Hasta 200', 200, false]);
+    assert.strictEqual(await run(() => document.querySelector('[data-recos-reach]').getAttribute('aria-label')), 'Cuánta gente lo tiene o lo quiere');
+    // Con el teclado, de punta a punta; el foco sigue en la barra aunque la pestaña se redibuje.
+    await page.focus('[data-recos-reach]');
+    await page.keyboard.press('End');
+    assert.deepStrictEqual(await bar(), ['Cualquiera', 'Cualquiera', 0, true]);
+    await page.keyboard.press('ArrowLeft');
+    assert.deepStrictEqual(await bar(), ['Hasta 2.000', 'Hasta 2.000', 2000, true]);
+    await page.keyboard.press('Home');
+    assert.deepStrictEqual(await bar(), ['Hasta 50', 'Hasta 50', 50, true]);
+    // Mientras se arrastra se ve el número; se elige al soltar.
+    const { x, y, width, height } = await page.locator('[data-recos-reach]').boundingBox();
+    await page.mouse.move(x + 9, y + height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x + width - 2, y + height / 2, { steps: 4 });
+    assert.deepStrictEqual((await bar()).slice(0, 3), ['Cualquiera', 'Cualquiera', 50]);
+    await page.mouse.up();
+    assert.deepStrictEqual((await bar()).slice(0, 3), ['Cualquiera', 'Cualquiera', 0]);
+    await run(() => slide(1000));
     assert.match(await run(() => look().says), /Solo los que tienen o quieren hasta 1\.000 personas\.$/);
     await search();
     assert.deepStrictEqual(await run(() => look().cards), ['20', '23', '24']);
-    await run(() => pick('reach', '0'));
+    await run(() => slide(0));
     assert.strictEqual(await run(() => look().says), 'Discos de los artistas de tu lista, en cualquier sello.');
     assert.strictEqual(await run(() => look().go), 'Buscar con este criterio');
     await search();
     assert.strictEqual((await run(() => look().cards)).includes('25'), true);
-    await run(() => pick('reach', '200'));
+    await run(() => slide(200));
   });
 
   test('lo que se buscó antes de que hubiera límite queda como de una búsqueda anterior', async () => {

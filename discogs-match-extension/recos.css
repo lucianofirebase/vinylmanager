@@ -43,6 +43,13 @@
 .recos-mix { margin-bottom: 20px; padding: 20px; border-radius: var(--r-lg); background: var(--pure-white); }
 .recos-mix__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px 20px; }
 .recos-mix .budget-seg__btn { min-height: 40px; }
+/* La barra de cuánta gente, como la del volumen y con alto de sobra para agarrarla. --at: hasta dónde está llena */
+.recos-reach { display: flex; align-items: center; gap: 12px; }
+.recos-reach input { flex: 1; min-width: 0; height: 46px; margin: 0; appearance: none; background: none; cursor: pointer; }
+.recos-reach input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(var(--prada-red), var(--prada-red)) no-repeat 0 0 / var(--at) 100%, var(--surface-mid); }
+.recos-reach input::-webkit-slider-thumb { width: 18px; height: 18px; margin-top: -6px; appearance: none; border-radius: 50%; background: var(--prada-red); }
+.recos-reach input:focus-visible { outline: 2px solid var(--prada-red); outline-offset: 2px; border-radius: var(--r-sm); }
+.recos-reach__now { flex: none; min-width: 92px; font-size: 15px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 .recos-mix #recos-style { width: 100%; height: 46px; padding: 0 36px 0 14px; border: 0; border-radius: var(--r); background-color: var(--surface-low); font-size: 15px; }
 .recos-mix__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-top: 16px; }
 .recos-mix__says { flex: 1 1 280px; margin: 0; font-size: 15px; line-height: 1.5; }

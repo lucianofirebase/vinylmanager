@@ -45,7 +45,7 @@ describe('ayuda de "Para vos"', () => {
     assert.strictEqual(r.asks.length, 6);
     assert.match(r.text, /Quien comparte 3 discos o más con vos/);
     assert.match(r.text, /últimos 300 discos/);
-    assert.match(r.text, /Con "Hasta 1.000"/);
+    assert.match(r.text, /Con "Hasta 200"/);
     assert.match(r.text, /hasta 100 discos y paramos al juntar 40/);
   });
 

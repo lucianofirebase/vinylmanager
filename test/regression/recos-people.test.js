@@ -42,6 +42,8 @@ describe('recomendaciones de gente con tu gusto', () => {
         return [{ result: new Function('document', `return (${func})()`)(doc) }];
       };
       window.press = (sel) => document.querySelector(sel).click();
+      window.slide = (value) => { const bar = document.querySelector('[data-recos-reach]'); bar.value = RECOS_REACH.indexOf(value); ['input', 'change'].forEach(type => bar.dispatchEvent(new Event(type, { bubbles: true }))); };
+      localStorage.vsm_recos_from = JSON.stringify({ from: 'list', reach: 1000 }); // lo guardaba solo, sin que lo eligieras
       window.text = (sel) => (document.querySelector(sel)?.textContent || '').replace(/\s+/g, ' ').trim();
       window.look = () => ({ start: text('.recos-start'), go: text('[data-recos-go]'), off: document.querySelector('[data-recos-go]').disabled });
       window.notes = () => [...document.querySelectorAll('.recos__note')].map(n => n.textContent);
@@ -169,7 +171,8 @@ describe('recomendaciones de gente con tu gusto', () => {
   });
 
   test('busca en las colecciones y muestra lo que se repite, con el motivo; lo que pasa del límite se dice', async () => {
-    await page.evaluate(() => { asked.length = 0; });
+    assert.strictEqual(await page.evaluate(() => text('.recos-reach__now')), 'Hasta 200', 'arranca en 200');
+    await page.evaluate(() => { slide(1000); asked.length = 0; });
     await search();
     const r = await page.evaluate(() => ({ cards: cards(), why: text('.reco__why'), title: text('.reco__title'), community: text('.reco__meta:nth-of-type(2)'), count: text('.recos__bar'), notes: notes(), go: look().go, asked }));
     assert.deepStrictEqual(r.cards, ['20']);
@@ -203,18 +206,18 @@ describe('recomendaciones de gente con tu gusto', () => {
 
   test('cambiar el límite muestra el resto sin buscar de nuevo; lo que no se sabe no se da por 0', async () => {
     const before = await page.evaluate(() => asked.length);
-    await page.evaluate(() => press('[data-people-reach="0"]'));
+    await page.evaluate(() => slide(0));
     const r = await page.evaluate(() => ({ cards: cards().sort(), unknown: document.querySelector('[data-reco="22"]').textContent, asked: asked.length }));
     assert.deepStrictEqual(r.cards, ['20', '21', '22']);
     assert.match(r.unknown, /No sabemos cuánta gente lo tiene/);
     assert.strictEqual(r.asked, before);
-    await page.evaluate(() => press('[data-people-reach="1000"]'));
+    await page.evaluate(() => slide(1000));
   });
 
   test('con un límite más bajo que el de la búsqueda, avisa que se puede buscar mejor', async () => {
-    await page.evaluate(() => press('[data-people-reach="200"]'));
+    await page.evaluate(() => slide(200));
     assert.match(await page.evaluate(() => notes()[0]), /Buscaste con un límite más alto/);
-    await page.evaluate(() => press('[data-people-reach="1000"]'));
+    await page.evaluate(() => slide(1000));
     assert.doesNotMatch(await page.evaluate(() => notes()[0]), /Buscaste con un límite más alto/);
   });
 
@@ -255,12 +258,12 @@ describe('recomendaciones de gente con tu gusto', () => {
 
   test('otra pestaña de la app en la otra forma de buscar no la rompe; al redibujar, el foco sigue en su lugar', async () => {
     const r = await page.evaluate(() => {
-      localStorage.vsm_recos_from = JSON.stringify({ from: 'list', reach: 1000 });
-      document.querySelector('[data-people-reach="1000"]').focus();
+      localStorage.vsm_recos_from = JSON.stringify({ from: 'list', limit: 1000 });
+      document.querySelector('[data-recos-reach]').focus();
       renderRecos();
-      return { cards: cards(), focus: document.activeElement.dataset.peopleReach };
+      return { cards: cards(), focus: document.activeElement.getAttribute('aria-valuetext') };
     });
-    assert.deepStrictEqual(r, { cards: ['20'], focus: '1000' });
+    assert.deepStrictEqual(r, { cards: ['20'], focus: 'Hasta 1.000' });
   });
 
   test('cada forma de buscar guarda lo suyo, y lo que está en tu lista queda marcado en las dos', async () => {
@@ -270,7 +273,7 @@ describe('recomendaciones de gente con tu gusto', () => {
       press('[data-recos-from="people"]');
       return { list, cards: cards(), added: document.querySelector('[data-reco-add="20"]').className };
     });
-    assert.deepStrictEqual(r, { list: { cards: [], axis: 9 }, cards: ['20'], added: 'reco__add is-added' });
+    assert.deepStrictEqual(r, { list: { cards: [], axis: 6 }, cards: ['20'], added: 'reco__add is-added' });
   });
 
   test('en otros idiomas de Discogs también; una página que no se puede leer lo dice y deja lo que había', async () => {
