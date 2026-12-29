@@ -88,3 +88,30 @@ test('priceFor: ordena los rangos ("y más" al final) y no usa rangos sin máxim
 test('mediaOf: un 10" LP no se toma como 12"', () => {
   assert.deepStrictEqual(ShippingTable.mediaOf([{ name: 'Vinyl', qty: '1', descriptions: ['10"', 'LP'] }]), { grams: null, units: 1 });
 });
+
+test('isPickup: pasar a buscar a la tienda, no un envío a un punto de entrega', () => {
+  ['Local Pickup', 'Pick-up in store', 'Retiro en persona', 'Selbstabholung', 'Ophalen', 'Collection in person', 'Ritiro a mano']
+    .forEach(name => assert.strictEqual(ShippingTable.isPickup(name), true, name));
+  ['Retrait en point relais', 'DHL Pickup Point', 'DHL Abholstation', 'Ritiro in punto', 'Courier pickup', 'Recogida a domicilio', 'Economy', '']
+    .forEach(name => assert.strictEqual(ShippingTable.isPickup(name), false, name));
+});
+
+test('forBuyer: pasar a buscar el pedido a otro país no es un envío', () => {
+  const method = (name, price, extra = {}) => ({ name, price, ranges: [{ price, max: 0, overflowUnits: 0 }], ...extra });
+  const policyOf = (...methods) => ({ status: 'success', shipsToCountry: true, freeShipping: false, methods });
+  const names = (p, opts) => ShippingTable.forBuyer(p, opts).methods.map(m => m.name);
+  const both = policyOf(method('Local Pickup', 0), method('Standard', 30));
+  assert.deepStrictEqual(names(both), ['Standard']);
+  assert.strictEqual(ShippingTable.forBuyer(both, { domestic: true }), both, 'en tu país sí se puede pasar a buscar');
+  assert.deepStrictEqual(names(policyOf(method('Pick-up point', 5), method('Economy', 0))), ['Pick-up point', 'Economy'], 'un punto de retiro pago es un envío; un gratis sin nada que lo contradiga queda');
+  assert.deepStrictEqual(names(policyOf(method('Economy', 0), method('Standard', 30)), { publishesCost: true }), ['Standard'], 'la oferta publica un costo: ese 0 no es el envío');
+  assert.deepStrictEqual(names(policyOf(method('Economy', 0, { constraintType: 'gte', constraintPrice: 100 })), { publishesCost: true }), ['Economy'], 'gratis desde un monto');
+  assert.deepStrictEqual(names(policyOf(method('Free CDs', 0, { formatIds: [2] }), method('Standard', 10)), { publishesCost: true }), ['Free CDs', 'Standard'], 'gratis solo para un formato');
+  assert.deepStrictEqual(ShippingTable.forBuyer(both).pickups, ['Local Pickup'], 'qué métodos sacó');
+  const only = policyOf(method('Local Pickup', 0));
+  assert.deepStrictEqual([ShippingTable.forBuyer(only).shipsToCountry, ShippingTable.forBuyer(only).pickupOnly], [null, true]);
+  assert.strictEqual(ShippingTable.forBuyer(only, { publishesCost: true }).shipsToCountry, true);
+  assert.strictEqual(ShippingTable.forBuyer({ ...only, freeShipping: true }).shipsToCountry, true);
+  assert.strictEqual(ShippingTable.forBuyer(null), null);
+  assert.strictEqual(only.methods.length, 1, 'no cambia la política guardada');
+});

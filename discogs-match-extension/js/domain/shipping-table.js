@@ -18,6 +18,10 @@
  * estimate(policy, items, subtotal) → { amount, method } en la moneda de la política, o null.
  *                     items: [{ grams, units }] (uno por disco); subtotal: en la moneda de la política.
  *                     Elige el método más barato que aplica (en el carrito, el comprador elige el método).
+ * isPickup(name)    → el nombre del método es pasar a buscar el pedido ("Local Pickup"), no un envío.
+ * forBuyer(policy, { domestic, publishesCost }) → la política sin el retiro en persona, si la tienda está en otro
+ *                     país (domestic: está en el del comprador; publishesCost: sus ofertas publican un envío mayor que 0).
+ *                     pickups: los nombres de los métodos que sacó.
  */
 (function (global) {
   'use strict';
@@ -100,7 +104,30 @@
     return best;
   }
 
-  const ShippingTable = { GRAMS_PER_UNIT, mediaOf, estimate, priceFor };
+  // "Local Pickup" es una opción de la política de Discogs, aparte de los envíos; el nombre lo puede cambiar la tienda.
+  const PICKUP = /pick[\s-]?up|in person|en persona|retir(?:o|ar)\b|recog(?:er|ida)|abhol|retrait|ritiro|ophalen/i;
+  // Estos sí son envíos: a un punto de entrega o un correo que lo pasa a buscar por la tienda.
+  const DELIVERED = /point|punto|relais|station|locker|courier|partner|domicilio/i;
+  const isPickup = (name) => PICKUP.test(String(name || '')) && !DELIVERED.test(String(name));
+
+  // Cuesta 0 para cualquier pedido, sin una compra mínima ni un formato ("gratis los CD").
+  const alwaysFree = (m) => m.price === 0 && (m.ranges || []).every(r => r.price === 0) && !(m.constraintPrice > 0) &&
+    !(m.formatIds && m.formatIds.length);
+
+  // Un €0 para todo tampoco es el envío, se llame como se llame, si las ofertas publican un costo: la tienda de Estonia
+  // que mostró el error publica +€30 a Uruguay y tiene el retiro en €0. Un "pick-up point" pago sí es un envío.
+  function forBuyer(policy, { domestic = false, publishesCost = false } = {}) {
+    if (domestic || !policy || policy.status !== 'success' || !Array.isArray(policy.methods)) return policy;
+    const removed = policy.methods.filter(m => m && alwaysFree(m) && (publishesCost || isPickup(m.name)));
+    if (!removed.length) return policy;
+    const methods = policy.methods.filter(m => !removed.includes(m));
+    const pickups = [...(policy.pickups || []), ...removed.map(m => m.name)];
+    // Si solo se puede pasar a buscar, la política no dice que envíe; un costo publicado o un envío gratis desde un monto, sí.
+    const pickupOnly = !methods.length && !publishesCost && !policy.freeShipping;
+    return { ...policy, methods, pickups, pickupOnly, shipsToCountry: pickupOnly ? null : policy.shipsToCountry };
+  }
+
+  const ShippingTable = { GRAMS_PER_UNIT, mediaOf, estimate, priceFor, isPickup, forBuyer };
   global.ShippingTable = ShippingTable;
   if (typeof module !== 'undefined' && module.exports) module.exports = ShippingTable;
 })(typeof window !== 'undefined' ? window : globalThis);

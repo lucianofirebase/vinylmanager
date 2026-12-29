@@ -17,17 +17,27 @@ function shippingCountryLabel(country) {
   return (option && option.textContent.replace(/\s*\([A-Z]{2,3}\)\s*$/, '').trim()) || value;
 }
 
+// La política que le sirve al comprador: pasar a buscar el pedido a otro país no es un envío (js/domain/shipping-table.js).
+// El costo publicado en las ofertas es del país con el que se analizó: con otro país elegido no dice nada.
+function buyerShippingPolicy(policy, seller, country) {
+  const sameCountry = !state.scanCountry || state.scanCountry.trim().toLowerCase() === String(country || '').trim().toLowerCase();
+  return ShippingTable.forBuyer(policy, {
+    domestic: ShippingEngine.isDomesticSeller(seller.shipsFrom, country),
+    publishesCost: sameCountry && (seller.allCopies || seller.listings || []).some(l => l && l.shippingVal > 0)
+  });
+}
+
 // Política del vendedor para el país pedido: la que ya tiene o, si no, la guardada en caché
 // (al reagrupar o refrescar un vendedor se crean objetos nuevos y la tarjeta no debe volver a "Consultando").
 // No modifica al vendedor: loadSellerShippingPolicies aplica después la política (umbral de envío gratis).
 function resolveSellerShippingPolicy(seller, country) {
   if (!seller) return null;
   const target = String(country || '').trim();
-  if (seller.shippingPolicy && seller.shippingPolicy.country === target) return seller.shippingPolicy;
+  if (seller.shippingPolicy && seller.shippingPolicy.country === target) return buyerShippingPolicy(seller.shippingPolicy, seller, target);
   const service = getShippingPolicyService();
   if (target && seller.sellerId && service && typeof service.getFromCache === 'function') {
     const cached = service.getFromCache(Number(seller.sellerId) || seller.sellerId, target);
-    if (cached) return cached;
+    if (cached) return buyerShippingPolicy(cached, seller, target);
   }
   return seller.shippingPolicy || null;
 }
@@ -204,7 +214,7 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
 
       const fromCache = typeof policyService.getFromCache === 'function' && Boolean(policyService.getFromCache(Number(sId) || sId, targetCountry));
       try {
-        const policy = await policyService.getSellerShippingPolicy(sId, targetCountry);
+        const policy = buyerShippingPolicy(await policyService.getSellerShippingPolicy(sId, targetCountry), seller, targetCountry);
         if (countryChanged()) break;
         seller.shippingPolicy = policy;
         if (!fromCache && policy && Array.isArray(policy.methods) && policy.methods.some(m => m.ranges && m.ranges.length)) gotShippingTable = true;

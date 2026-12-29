@@ -35,7 +35,7 @@ function shippingNoteHTML(seller, listings, opts = {}) {
 
 function cartOrderLineHTML(seller, listings) {
   const order = seller && CartExact.cartOrderOf(seller.name);
-  if (!order || CartExact.orderFor(seller.name, listings || [])) return '';
+  if (!order || CartExact.orderFor(seller.name, listings || []) || CartExact.pickedUpAbroad(order, seller)) return '';
   const tip = t('ship.inCartTip', { method: order.method });
   // Lo que ya está en el carrito también puede estar cerca del envío gratis.
   const items = order.items.map(it => ({ priceVal: Number(it.price) || 0 }));

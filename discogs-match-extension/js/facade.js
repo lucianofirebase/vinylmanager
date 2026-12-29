@@ -47,6 +47,13 @@
         ? global.resolveSellerShippingPolicy(seller, appCountry()) : seller.shippingPolicy;
       return policy && policy.status === 'success' && String(policy.country || '') === String(appCountry()) ? policy : null;
     };
+    const pickupNames = (sellerName) => {
+      const name = String(sellerName || '').toLowerCase();
+      const seller = (state.groupedSellers || []).find(s => s.name && s.name.toLowerCase() === name);
+      const policy = seller ? countryPolicy(seller) : null;
+      return (policy && policy.pickups) || [];
+    };
+    if (global.CartExact) global.CartExact.configure({ pickupNames });
     const tableShipping = (seller, list) => {
       if (!global.ShippingTable || !seller || !list || list.length < 1) return null;
       const policy = countryPolicy(seller);

@@ -8,9 +8,11 @@
  *
  * Es exacto solo si: son exactamente las ofertas del pedido, cada una con el mismo precio que en el carrito
  * (misma moneda), y el país que analiza la app es el de la cuenta de Discogs (el carrito se calcula para la
- * dirección de la cuenta). Si no se sabe el país de la cuenta, no es exacto.
+ * dirección de la cuenta). Si no se sabe el país de la cuenta, no es exacto. Tampoco si el método elegido es pasar a
+ * buscar el pedido y la tienda está en otro país: ese €0 no es un envío.
  *
- * configure({ buyerCountry })       función que da el país que usa la app (la pone facade.js)
+ * configure({ buyerCountry, pickupNames })  funciones que pone facade.js: el país que usa la app, y cómo llama una tienda
+ *                                   al retiro en persona en su política (ShippingTable.forBuyer)
  * setOrders(orders, country)        guarda (memoria + localStorage, MAX_AGE_MS) y avisa 'vsm:cart-orders'
  * cartOrderOf(sellerName)           → el pedido de esa tienda en el carrito (cualquier disco), o null
  * orderFor(sellerName, listings)    → pedido del carrito con exactamente esas ofertas, o null
@@ -28,6 +30,7 @@
   let orders = null;
   let cartCountry = '';
   let buyerCountry = () => '';
+  let pickupNames = () => [];
 
   const storage = () => (typeof global.localStorage !== 'undefined' ? global.localStorage : null);
 
@@ -44,6 +47,7 @@
 
   function configure(opts = {}) {
     if (typeof opts.buyerCountry === 'function') buyerCountry = opts.buyerCountry;
+    if (typeof opts.pickupNames === 'function') pickupNames = opts.pickupNames;
   }
 
   function setOrders(list, country) {
@@ -78,8 +82,13 @@
       if (l.currency && order.currency && l.currency !== order.currency) return false;
       return Math.abs((Number(l.priceVal) || 0) - priceOf.get(global.DiscogsCart.listingIdOf(l))) < 0.005;
     });
-    return samePrices ? order : null;
+    return samePrices && !pickedUpAbroad(order, listings[0]) ? order : null;
   }
+
+  // shop: la tienda o una de sus ofertas (shipsFrom).
+  const pickedUpAbroad = (order, shop, method = order.method, amount = order.shipping) => !(amount > 0) &&
+    !global.ShippingEngine.isDomesticSeller(shop && shop.shipsFrom, buyerCountry()) &&
+    (global.ShippingTable.isPickup(method) || pickupNames(order.seller).includes(method));
 
   // En la moneda de la tienda. El carrito y la tienda usan la misma moneda (la de la oferta); si no, se convierte.
   function inSellerCurrency(order, seller) {
@@ -102,12 +111,12 @@
     const threshold = seller.freeShippingThreshold;
     if (seller.hasFreeShippingUnlocked || (threshold && Number(threshold.amount) > 0)) return null;
     if ((listings || []).some(l => l.currency && order.currency && l.currency !== order.currency)) return null;
-    const amounts = (order.methods || []).map(m => m.amount).filter(a => Number.isFinite(a));
+    const amounts = (order.methods || []).filter(m => !pickedUpAbroad(order, seller, m.label, m.amount)).map(m => m.amount).filter(a => Number.isFinite(a));
     if (!amounts.length) return null;
     return inSellerCurrency({ ...order, shipping: Math.min(...amounts) }, seller);
   }
 
-  const CartExact = { STORAGE_KEY, configure, setOrders, cartOrderOf, orderFor, shippingFor, floorFor, get orders() { return load(); } };
+  const CartExact = { STORAGE_KEY, configure, setOrders, cartOrderOf, orderFor, pickedUpAbroad, shippingFor, floorFor, get orders() { return load(); } };
   global.CartExact = CartExact;
   if (typeof module !== 'undefined' && module.exports) module.exports = CartExact;
 })(typeof window !== 'undefined' ? window : globalThis);

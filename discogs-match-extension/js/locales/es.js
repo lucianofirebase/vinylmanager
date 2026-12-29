@@ -831,6 +831,7 @@ I18n.add('es', {
   "rate.estimate": "Los {estimate} que ves son un estimado.",
   "rate.shipsNoCost": "{seller} envía a {country}, pero su política no dice cuánto cobra.{estimate}",
   "rate.notShips": "Según su política en Discogs, {seller} no envía a {country}.",
+  "rate.pickupOnly": "{seller} solo ofrece pasar a buscar el pedido. Preguntale en Discogs si te lo envía a {country}.{estimate}",
   "rate.failed": "No se pudo consultar el envío de {seller} a {country}. Probá más tarde o miralo en Discogs.{estimate}",
   "rate.needAccount": "Conectá tu cuenta de Discogs para consultar el envío de {seller}.",
 

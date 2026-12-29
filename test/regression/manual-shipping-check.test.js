@@ -28,7 +28,7 @@ describe('botón ⚠ del envío estimado', () => {
         window.asked = [];
         discogsShippingService.fetchFn = async (url) => { asked.push(new URL(url).searchParams.get('seller_id') + ' ' + new URL(url).searchParams.get('country')); return answer(); };
         state.wants = [1, 2].map(id => ({ id, title: 'D' + id, artist: 'A' }));
-        state.allListings = [1, 2].map(id => ({ releaseId: id, sellerName: 'Una', sellerId, listingId: '9' + id, priceVal: 10, shippingVal: 20, isShippingEstimated: true, shipsFrom: 'Germany', currency: 'EUR',
+        state.allListings = [1, 2].map(id => ({ releaseId: id, sellerName: 'Una', sellerId, listingId: '9' + id, priceVal: 10, shippingVal: null, isShippingEstimated: true, shipsFrom: 'Germany', currency: 'EUR',
           mediaCondition: 'Mint (M)', sleeveCondition: 'Mint (M)', rating: 100, ratingCount: 10, thresholds: {} }));
         filterMinMatches.value = '1'; filterRating.value = '0'; filterMinCondition.value = 'any'; filterHasShipping.checked = false;
         groupListingsBySeller(); navigateToView('results-sellers', false); renderResults();

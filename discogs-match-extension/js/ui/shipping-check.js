@@ -9,6 +9,7 @@
 function shippingCheckMessage(policy, country) {
   const shipState = shippingPolicyState(policy, country);
   if (shipState === 'no_ships') return { key: 'rate.notShips', type: 'warning' };
+  if (policy.pickupOnly) return { key: 'rate.pickupOnly', type: 'warning' };
   if (shipState !== 'ships') return { key: policy.httpStatus === 401 ? 'rate.needAccount' : 'rate.failed', type: 'warning' };
   const priced = (policy.methods || []).filter(m => m && Number.isFinite(m.price) && m.price >= 0);
   if (!priced.length) return { key: 'rate.shipsNoCost', type: 'info' };
@@ -33,11 +34,12 @@ async function checkManualSellerShipping(sellerName, sellerId = null) {
   const service = getShippingPolicyService();
   if (DiscogsOAuth.isConnected()) service.resetAuthorization(); // un clic es un solo pedido
   const id = sellerId || await ensureSellerId(seller);
-  const policy = id ? await service.getSellerShippingPolicy(id, country, { fresh: true }) : { sellerId: null, country, status: 'error', error: t('ship.noSellerId') };
+  let policy = id ? await service.getSellerShippingPolicy(id, country, { fresh: true }) : { sellerId: null, country, status: 'error', error: t('ship.noSellerId') };
   if (resolveBuyerCountry() !== country) return; // cambiaste de país: esta respuesta ya no va
   seller = find(); // las tiendas pudieron volver a armarse mientras tanto
   if (!seller) return;
 
+  policy = buyerShippingPolicy(policy, seller, country);
   seller.shippingPolicy = policy;
   if (policy.status === 'error' || state.isScanning || state.resultsOnHold) {
     updateSellerShippingBadgeInDOM(seller.name, policy, country);
