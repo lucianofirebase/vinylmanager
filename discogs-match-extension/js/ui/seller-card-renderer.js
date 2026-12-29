@@ -5,6 +5,12 @@
  * Depende de globales de renderers.js, state.js y ui/shipping-policy-renderer.js (se usan en tiempo de ejecución).
  */
 
+// Calificación de una tienda, en palabras. Nunca un porcentaje que no se leyó.
+function shopRatingText({ rating, ratingCount }) {
+  if (rating == null) return t(ratingCount === 0 ? 'shop.noRatings' : 'shop.ratingNoData');
+  return ratingCount > 0 ? t('shop.ratings', { n: ratingCount, pct: rating }) : `${rating}%`;
+}
+
 // Guarda qué tarjetas estaban expandidas y en qué página, para restaurarlas después de re-renderizar.
 function rememberExpandedSellers(grid) {
   if (!state.expandedSellers) state.expandedSellers = new Set();
@@ -128,7 +134,7 @@ function createSellerCard(seller, idx, ctx) {
         <h3 class="shop-name truncate">${sellerNameDisplay}</h3>
         <p class="shop-meta">
           <span data-tooltip="${t('card.originTip')}" data-tooltip-pos="top">${escapeHTML(I18n.countryName(seller.shipsFrom))}</span>
-          <span data-tooltip="${t('card.ratingTip')}" data-tooltip-pos="top">${seller.ratingCount > 0 ? t('shop.ratings', { n: seller.ratingCount, pct: seller.rating }) : seller.rating + '%'}</span>
+          <span data-tooltip="${t('card.ratingTip')}" data-tooltip-pos="top">${shopRatingText(seller)}</span>
         </p>
         <div class="shop-tags">
           <span class="seller-shipping-policy-badge-wrapper inline-flex items-center" id="shipping-policy-badge-${escapeHTML(seller.name)}" aria-live="polite">

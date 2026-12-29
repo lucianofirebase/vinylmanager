@@ -414,8 +414,9 @@ function offerExportRows(listings = (state.allListings || [])) {
   const rows = listings.map(l => {
     const want = wantsById.get(String(l.releaseId)) || {};
     const shipping = l.isShippingEstimated ? '' : money(l.shippingVal);
+    const { rating, ratingCount } = FilterEngine.shopRating(l);
     return [
-      l.sellerName || '', l.shipsFrom || '', Number.isFinite(Number(l.rating)) && l.rating !== '' ? `${l.rating}%` : '',
+      l.sellerName || '', l.shipsFrom || '', rating !== null ? `${rating}%` : ratingCount === 0 ? t('shop.noRatings') : '',
       want.artist || '', want.title || l.title || '', l.mediaCondition || '', l.sleeveCondition || '',
       ListingPrice.isUsable(l) ? money(l.priceVal) : '', shipping, l.currency || '', discogsOfferUrl(l)
     ];

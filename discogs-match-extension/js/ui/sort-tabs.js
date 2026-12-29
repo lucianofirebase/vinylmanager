@@ -14,7 +14,7 @@ function sortTabsHTML(sellers) {
       </button>`;
   return tab('matches-desc', t('sort.count'), t('sort.countBest', { n: countOf(count), amount: formatPrice(count.totalPrice, count.currency) }))
     + tab('price-asc', t('sort.cheap'), t('sort.cheapBest', { amount: formatPrice(cheap.totalPrice / Math.max(countOf(cheap), 1), cheap.currency) }))
-    + tab('rating-desc', t('sort.rating'), `${escapeHTML(String(rating.rating))}%`)
+    + tab('rating-desc', t('sort.rating'), rating.rating == null ? shopRatingText(rating) : `${rating.rating}%`)
     + (sortBy.querySelector('option[value="free-unlocked"]').hidden ? '' : tab('free-unlocked', t('sort.free'),
       t('sort.freeBest', { n: sellers.filter(s => FilterEngine.freeShippingGapUSD(s, CURRENCY_MAP) === 0).length })));
 }
@@ -26,6 +26,13 @@ function renderLotNotice(hidden, lot) {
   root.innerHTML = hidden ? `${t('results.lotHidden', { n: hidden, lot })} <button type="button" data-show-lot>${t('results.lotShow', { n: hidden })}</button>` : '';
 }
 
+// Tiendas que quedan afuera solo porque no se sabe su calificación: se dice cuántas y se ofrecen.
+function renderRatingNotice(hidden) {
+  const root = document.getElementById('rating-notice');
+  root.hidden = hidden === 0;
+  root.innerHTML = hidden ? `${t('results.ratingHidden', { n: hidden })} <button type="button" data-show-any-rating>${t('results.ratingShow')}</button>` : '';
+}
+
 function renderSortTabs(sellers) {
   const root = document.getElementById('sort-tabs');
   if (root) root.innerHTML = sellers.length ? sortTabsHTML(sellers) : '';
@@ -35,6 +42,11 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('[data-show-lot]')) {
     filterMinMatches.value = '1';
     filterMinMatches.dispatchEvent(new Event('change', { bubbles: true }));
+    return;
+  }
+  if (e.target.closest('[data-show-any-rating]')) {
+    filterRating.value = '0';
+    filterRating.dispatchEvent(new Event('change', { bubbles: true }));
     return;
   }
   const btn = e.target.closest('[data-sort-tab]');

@@ -12,7 +12,7 @@ describe('detalle de un disco sin copias', () => {
     ctx = await openDashboard({ mode: 'extension' });
     await ctx.page.evaluate(() => {
       const L = (over) => ({ releaseId: 1, sellerName: 'cara', shipsFrom: 'Germany', currency: 'USD', priceVal: 90, shippingVal: 5, mediaCondition: 'Mint (M)', sleeveCondition: 'Generic', rating: 97, ratingCount: 10, thresholds: {}, listingId: '11', ...over });
-      window.sample = [L(), L({ sellerName: 'barata', priceVal: 20, listingId: '12', mediaCondition: 'Good (G)', sleeveCondition: '', rating: 100, ratingCount: 0 })];
+      window.sample = [L(), L({ sellerName: 'barata', priceVal: 20, listingId: '12', mediaCondition: 'Good (G)', sleeveCondition: '', rating: null, ratingCount: 0 })];
       state.wants = [{ id: 1, title: 'Con copias', artist: 'A' }, { id: 2, title: 'Sin copias', artist: 'B' }];
       window.look = (listings, ...args) => {
         state.allListings = listings; groupListingsBySeller(); openQuickInspector(...args);
@@ -42,7 +42,7 @@ describe('detalle de un disco sin copias', () => {
     const r = await ctx.page.evaluate(() => look(sample, null, 1));
     assert.strictEqual(r.copy, true);
     assert.match(r.text, /barata/);
-    assert.match(r.text, /Todavía no tiene calificaciones/);
+    assert.match(r.text, /Sin calificaciones/);
     assert.match(r.text, /no pudimos leer el estado de la funda/);
     assert.strictEqual(r.price, await ctx.page.evaluate(() => formatPrice(20, 'USD')));
   });

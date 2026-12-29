@@ -908,10 +908,14 @@ function renderResults() {
   // Tiendas que tienen lo buscado pero quedan afuera solo por "Lote" (aviso arriba del listado).
   const hiddenByLot = searchQuery && minMatches > 1
     ? FilterEngine.applyFilters(state.groupedSellers, { ...filters, minMatches: 1 }).filter(s => s.displayListings.length < minMatches).length : 0;
+  // Las que quedan afuera solo porque no se sabe su calificación (otro aviso).
+  const hiddenByRating = minRating > 0 ? FilterEngine.applyFilters(
+    state.groupedSellers.filter(s => FilterEngine.knownRating(s.rating) === null), { ...filters, minRating: 0 }).length : 0;
   let filtered = FilterEngine.applyFilters(state.groupedSellers, { ...filters, ...sellerPricing() });
   filtered = FilterEngine.sortSellers(filtered, sortCriteria, CURRENCY_MAP);
   state.visibleSellers = filtered;
   renderLotNotice(hiddenByLot, minMatches);
+  renderRatingNotice(hiddenByRating);
   renderReadingSummary();
   
   // UI Display

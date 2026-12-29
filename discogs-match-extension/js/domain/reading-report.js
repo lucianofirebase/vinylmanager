@@ -1,7 +1,7 @@
 /**
  * Vinyl Stock Manager • Reading Report (js/domain/reading-report.js)
- * Cuenta, por cada oferta de Discogs, qué dato no se pudo leer. El parser informa cada dato ANTES de ponerle un
- * valor supuesto, como { value, text }: value es lo que leyó (null si nada) y text, lo que decía la página ahí.
+ * Cuenta, por cada oferta de Discogs, qué dato no se pudo leer. El parser informa cada dato como { value, text }:
+ * value es lo que leyó (null si nada) y text, lo que decía la página ahí.
  * Solo cuenta: no cambia ninguna oferta. Vive en memoria, no se guarda.
  */
 (function(global) {

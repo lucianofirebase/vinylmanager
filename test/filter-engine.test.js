@@ -145,3 +145,19 @@ describe('estado sin dato', () => {
     assert.deepStrictEqual(shown([unread], 'any'), [[5]]);
   });
 });
+
+test('calificación: se lee entera, con punto o coma; lo que no es una calificación es null', () => {
+  assert.deepStrictEqual([99.5, '99.5', '99,5', '99,5%', '99.5 %', 0, 100].map(v => FilterEngine.knownRating(v)), [99.5, 99.5, 99.5, 99.5, 99.5, 0, 100]);
+  assert.deepStrictEqual([undefined, null, NaN, '', 'abc', 101, -1, '5% de 9'].map(v => FilterEngine.knownRating(v)), Array(8).fill(null));
+  assert.deepStrictEqual(FilterEngine.shopRating({ rating: '99.6', ratingCount: '120' }), { rating: 99.6, ratingCount: 120 });
+  assert.deepStrictEqual(FilterEngine.shopRating({ rating: null, ratingCount: 0 }), { rating: null, ratingCount: 0 });
+  assert.deepStrictEqual(FilterEngine.shopRating({}), { rating: null, ratingCount: null });
+});
+
+test('una tienda sin calificación no pasa un mínimo ni gana el orden', () => {
+  const shops = [null, 98.5, undefined, 100, NaN, 0].map((rating, i) => ({ name: 's' + i, rating, listings: [{ releaseId: 1 }] }));
+  const names = (minRating) => FilterEngine.applyFilters(shops, { minMatches: 1, minRating }).map(s => s.name);
+  assert.deepStrictEqual(names(98), ['s1', 's3']);
+  assert.strictEqual(names(0).length, 6);
+  assert.deepStrictEqual(FilterEngine.sortSellers(shops.slice(), 'rating-desc', {}).slice(0, 3).map(s => s.name), ['s3', 's1', 's5']);
+});

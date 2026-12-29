@@ -113,6 +113,19 @@ class FilterEngine {
     return null;
   }
 
+  /** Calificación de 0 a 100, o null si no se leyó. Acepta 99.5, "99.5" y "99,5%". */
+  knownRating(value) {
+    const text = String(value ?? '').trim().replace(/\s*%$/, '').replace(',', '.');
+    const n = /^\d+(?:\.\d+)?$/.test(text) ? Number(text) : NaN;
+    return n <= 100 ? n : null;
+  }
+
+  /** Calificación de una oferta o tienda. rating null: con ratingCount 0, Discogs dice que no tiene; con null, no se leyó. */
+  shopRating({ rating, ratingCount } = {}) {
+    const count = parseInt(ratingCount, 10);
+    return { rating: this.knownRating(rating), ratingCount: count >= 0 ? count : null };
+  }
+
   isConditionAccepted(itemCondition, minCondition) {
     if (!minCondition || minCondition === 'any') return true;
     const itemRank = this.getConditionRank(itemCondition);
@@ -164,7 +177,7 @@ class FilterEngine {
       if (validListings.length < minMatches) return false;
 
       // 2. Rating limit
-      if (seller.rating < minRating) return false;
+      if (minRating > 0 && !(this.knownRating(seller.rating) >= minRating)) return false; // sin calificación no pasa un mínimo
 
       // 3. Country filter
       if (country !== 'all') {
@@ -281,16 +294,10 @@ class FilterEngine {
         if (countB !== countA) return countB - countA;
         return (a.totalPrice || 0) - (b.totalPrice || 0);
       } else if (sortCriteria === 'rating-desc') {
-        const ratingA = typeof a.rating === 'number' ? a.rating : parseFloat(a.rating) || 0;
-        const ratingB = typeof b.rating === 'number' ? b.rating : parseFloat(b.rating) || 0;
-        if (ratingB !== ratingA) {
-          return ratingB - ratingA; // Primary: mejor rating
-        }
-        const countRatingA = typeof a.ratingCount === 'number' ? a.ratingCount : parseInt(a.ratingCount, 10) || 0;
-        const countRatingB = typeof b.ratingCount === 'number' ? b.ratingCount : parseInt(b.ratingCount, 10) || 0;
-        if (countRatingB !== countRatingA) {
-          return countRatingB - countRatingA;
-        }
+        const ra = this.shopRating(a), rb = this.shopRating(b);
+        if ((ra.rating === null) !== (rb.rating === null)) return ra.rating === null ? 1 : -1; // sin calificación, al final
+        if (ra.rating !== rb.rating) return rb.rating - ra.rating;
+        if ((ra.ratingCount || 0) !== (rb.ratingCount || 0)) return (rb.ratingCount || 0) - (ra.ratingCount || 0);
         return countB - countA;
       }
       return countB - countA;
@@ -302,6 +309,8 @@ const filterEngine = new FilterEngine();
 
 // Static helpers on class
 FilterEngine.getConditionRank = (cond) => filterEngine.getConditionRank(cond);
+FilterEngine.knownRating = (value) => filterEngine.knownRating(value);
+FilterEngine.shopRating = (shop) => filterEngine.shopRating(shop);
 FilterEngine.isConditionAccepted = (itemCond, minCond) => filterEngine.isConditionAccepted(itemCond, minCond);
 FilterEngine.matchesConditionFilter = (itemCond, minCond) => filterEngine.isConditionAccepted(itemCond, minCond);
 FilterEngine.applyFilters = (sellers, options) => filterEngine.applyFilters(sellers, options);

@@ -39,14 +39,13 @@ describe('contador de lectura de las páginas de Discogs', () => {
     assert.deepStrictEqual(await statusesOf({}), {});
   });
 
-  test('cada dato que falta se cuenta, aunque la app muestre un valor supuesto', async () => {
+  test('cada dato que falta se cuenta, y la oferta queda sin ese dato', async () => {
     const { report, listings } = await count([row(1, { condition: '', rating: '', from: '', price: '', shipping: '' })]);
     assert.deepStrictEqual(Object.fromEntries(Object.entries(report.fields).map(([k, f]) => [k, f.empty])),
       { media: 1, sleeve: 1, rating: 1, price: 1, currency: 1, shipping: 1, country: 1 });
-    // Todo queda sin dato, menos la calificación, que sigue con un valor supuesto: se corrige en la tarea siguiente.
     const { mediaCondition, sleeveCondition, rating, priceVal, currency, shippingVal } = listings[0];
     assert.deepStrictEqual({ mediaCondition, sleeveCondition, rating, priceVal, currency, shippingVal },
-      { mediaCondition: null, sleeveCondition: null, rating: 100, priceVal: null, currency: null, shippingVal: null });
+      { mediaCondition: null, sleeveCondition: null, rating: null, priceVal: null, currency: null, shippingVal: null });
   });
 
   test('"Discogs dice que no tiene" va aparte de "no se pudo leer"', async () => {
@@ -57,7 +56,8 @@ describe('contador de lectura de las páginas de Discogs', () => {
   });
 
   test('un texto que la app lee mal cuenta como no leído y deja una muestra, sin el nombre de la tienda', async () => {
-    assert.deepStrictEqual(await statusesOf({ rating: '99,5%, 120 ratings' }), { rating: 'unknown' }); // hoy se lee "5%"
+    assert.deepStrictEqual(await statusesOf({ rating: '99,5%, 120 ratings' }), {});
+    assert.deepStrictEqual(await statusesOf({ rating: '150%' }), { rating: 'unknown' });
     assert.deepStrictEqual(await statusesOf({ price: '<span class="price">20.00</span>' }), { currency: 'unknown' });
     assert.deepStrictEqual(await statusesOf({ price: '<span class="price">€ --</span>' }), { price: 'unknown' });
     assert.deepStrictEqual(await statusesOf({ shipping: 'Envío gratis en pedidos de más de €50' }), { shipping: 'unknown' });
@@ -67,7 +67,7 @@ describe('contador de lectura de las páginas de Discogs', () => {
 
   test('un "%" en el nombre de la tienda no es su calificación', async () => {
     assert.deepStrictEqual(await statusesOf({ shop: '100%25vinilo', rating: '' }), { rating: 'empty' });
-    assert.deepStrictEqual(await statusesOf({ shop: '100%25vinilo' }), { rating: 'unknown' }); // hoy se lee "100%"
+    assert.deepStrictEqual(await statusesOf({ shop: '100%25vinilo' }), {});
     assert.deepStrictEqual(await statusesOf({ shop: '9' }), {}); // un nombre corto no borra parte del número
   });
 

@@ -13,11 +13,10 @@ function inspectorCopy(sellerName, releaseId, listingId) {
 
 function inspectorShopMeta(listing, seller) {
   const from = seller.shipsFrom || listing.shipsFrom;
-  const rating = seller.rating ?? listing.rating;
-  const votes = Number(seller.ratingCount || listing.ratingCount) || 0;
+  const { rating, ratingCount } = FilterEngine.shopRating(seller.name ? seller : listing);
   return [
     from ? t('inspector.shipsFrom', { from: I18n.countryName(from) }) : '',
-    votes && rating != null ? t('inspector.shopRating', { rating, votes: I18n.formatNumber(votes) }) : t('inspector.noRatings')
+    rating !== null && ratingCount > 0 ? t('inspector.shopRating', { rating, votes: I18n.formatNumber(ratingCount) }) : shopRatingText({ rating, ratingCount })
   ].filter(Boolean).join('. ');
 }
 

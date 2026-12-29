@@ -101,7 +101,7 @@ function buildSmartPurchaseOptionCard({ theme, label, data }) {
         </div>
         <p class="shop-meta">
           <span>${escapeHTML(I18n.countryName(seller.shipsFrom))}</span>
-          <span>${seller.ratingCount > 0 ? t('shop.ratings', { n: seller.ratingCount, pct: seller.rating }) : seller.rating + '% ' + t('smart.positive')}</span>
+          <span>${shopRatingText(seller)}</span>
           ${buildSmartPurchaseShippingTag(seller, data.shippingCost)}
         </p>
         ${wantsBarHTML(seller.listings)}

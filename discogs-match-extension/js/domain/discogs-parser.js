@@ -484,36 +484,6 @@
 
           const sellerInfoEl = row.querySelector('.seller_info, [class*="seller_info"], [class*="seller-info"]');
           const sellerInfoText = sellerInfoEl?.textContent || row.textContent || '';
-          let rating = 100;
-          let ratingCount = 0;
-
-          const ratingMatch = sellerInfoText.match(/(\d+(?:\.\d+)?)\%/);
-          if (ratingMatch) rating = parseFloat(ratingMatch[1]);
-
-          const reviewLink = row.querySelector('a[href*="/history"], a[href*="/reviews"], a[href*="/feedback"]');
-          if (reviewLink) {
-            const matchNum = reviewLink.textContent.match(/([\d.,]+)/);
-            if (matchNum) {
-              const cleanNum = matchNum[1].replace(/[.,]/g, '');
-              if (cleanNum && !isNaN(cleanNum)) ratingCount = parseInt(cleanNum, 10);
-            }
-          }
-
-          if (!ratingCount) {
-            const countMatch = sellerInfoText.match(/\(([\d.,]+)\s*(?:ratings?|valoraciones|calificaciones|evaluaciones|bewertungen)?\)/i);
-            if (countMatch) {
-              const cleanNum = countMatch[1].replace(/[.,]/g, '');
-              if (cleanNum && !isNaN(cleanNum)) ratingCount = parseInt(cleanNum, 10);
-            } else {
-              const altCount = sellerInfoText.match(/(?:%[,\s]+|ratings?|valoraciones|calificaciones|evaluaciones)[:\s]*([\d.,]+)/i) ||
-                               sellerInfoText.match(/([\d.,]+)\s*(?:ratings?|valoraciones|calificaciones|evaluaciones|bewertungen)/i);
-              if (altCount) {
-                const cleanNum = altCount[1].replace(/[.,]/g, '');
-                if (cleanNum && !isNaN(cleanNum)) ratingCount = parseInt(cleanNum, 10);
-              }
-            }
-          }
-
           let shipsFrom = 'Unknown';
           const shipsFromText = sellerInfoText.toLowerCase();
           if (shipsFromText.includes('ships from:') || shipsFromText.includes('desde:')) {
@@ -526,6 +496,39 @@
             if (locationEl) shipsFrom = locationEl.textContent.trim();
           }
           shipsFrom = shipsFrom.replace(/[\n\r]/g, '').trim();
+
+          // Del texto de la tienda, sin su nombre ni su país: "100%vinilo" es un nombre, no una calificación.
+          const country = shipsFrom === 'Unknown' ? '' : shipsFrom;
+          const place = /[\d%]/.test(country) ? '' : country; // sin el país escrito, la tercera celda puede ser la calificación
+          const aboutSeller = global.ReadingReport.textWithout(sellerInfoText, [sellerLink.textContent.trim(), place]);
+          let rating = global.FilterEngine.knownRating((aboutSeller.match(/\d+(?:[.,]\d+)?\s*%/) || [])[0]);
+          let ratingCount = null;
+
+          const reviewLink = row.querySelector('a[href*="/history"], a[href*="/reviews"], a[href*="/feedback"]');
+          if (reviewLink) {
+            const matchNum = reviewLink.textContent.match(/([\d.,]+)/);
+            if (matchNum) {
+              const cleanNum = matchNum[1].replace(/[.,]/g, '');
+              if (cleanNum && !isNaN(cleanNum)) ratingCount = parseInt(cleanNum, 10);
+            }
+          }
+
+          if (!ratingCount) {
+            const countMatch = aboutSeller.match(/\(([\d.,]+)\s*(?:ratings?|valoraciones|calificaciones|evaluaciones|bewertungen)?\)/i);
+            if (countMatch) {
+              const cleanNum = countMatch[1].replace(/[.,]/g, '');
+              if (cleanNum && !isNaN(cleanNum)) ratingCount = parseInt(cleanNum, 10);
+            } else {
+              const altCount = aboutSeller.match(/(?:%[,\s]+|ratings?|valoraciones|calificaciones|evaluaciones)[:\s]*([\d.,]+)/i) ||
+                               aboutSeller.match(/([\d.,]+)\s*(?:ratings?|valoraciones|calificaciones|evaluaciones|bewertungen)/i);
+              if (altCount) {
+                const cleanNum = altCount[1].replace(/[.,]/g, '');
+                if (cleanNum && !isNaN(cleanNum)) ratingCount = parseInt(cleanNum, 10);
+              }
+            }
+          }
+          // Cero calificaciones, aunque Discogs ponga un porcentaje al lado: no tiene.
+          if (ratingCount === 0 || (!ratingCount && global.ReadingReport.statusOf('rating', { text: aboutSeller }) === 'none')) { rating = null; ratingCount = 0; }
 
           const priceEl = row.querySelector('.price, .item_price, .price_value');
           let priceText = '';
@@ -663,18 +666,14 @@
             listingId
           });
 
-          // "99,5%" se lee como "5%": solo vale si se leyó el porcentaje entero.
-          const country = shipsFrom === 'Unknown' ? '' : shipsFrom;
-          const aboutSeller = global.ReadingReport.textWithout(sellerInfoText, [sellerLink.textContent.trim(), country]);
-          const percent = (aboutSeller.match(/\d+(?:[.,]\d+)?\s*%/) || [''])[0];
           reading.offers.push(global.ReadingReport.readOffer(listingId, {
             media: { value: condition.media, text: condition.mediaText },
             sleeve: { value: condition.sleeve, text: condition.sleeveText },
-            rating: { value: ratingMatch && ratingMatch[0] === percent ? rating : null, text: percent || aboutSeller },
+            rating: { value: rating, text: aboutSeller },
             price: { value: priceVal > 0 ? priceVal : null, text: priceText },
             currency: { value: currency, text: priceText },
             shipping: { value: shippingVal, text: shippingText },
-            country: { value: country && !/[\d%]/.test(country) ? country : null, text: country }
+            country: { value: place || null, text: country }
           }));
         } catch (e) {
           reading.failed++;

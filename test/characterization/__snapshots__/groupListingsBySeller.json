@@ -102,8 +102,8 @@
   {
     "name": "montevideo_discos",
     "sellerId": null,
-    "rating": 100,
-    "ratingCount": 0,
+    "rating": null,
+    "ratingCount": null,
     "shipsFrom": "Uruguay",
     "currency": "UYU",
     "aspBannerThreshold": null,
@@ -143,8 +143,8 @@
   {
     "name": "tokyo_jazz",
     "sellerId": null,
-    "rating": 100,
-    "ratingCount": 0,
+    "rating": null,
+    "ratingCount": null,
     "shipsFrom": "Japan",
     "currency": "JPY",
     "aspBannerThreshold": null,
