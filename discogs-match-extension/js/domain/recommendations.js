@@ -1,12 +1,14 @@
 /**
  * Vinyl Stock Manager • Recomendaciones a partir de la lista de deseos (js/domain/recommendations.js)
  * Reglas puras, sin red ni DOM. Solo se recomienda por algo que se puede decir: el mismo artista, el mismo sello o, si se
- * piden artistas o sellos nuevos, el mismo estilo que otros discos de la lista. Cuánta gente lo quiere solo ordena.
+ * piden artistas o sellos nuevos, el mismo estilo que otros discos de la lista. Que lo quiera mucha gente no suma: solo
+ * desempata entre los que se parecen igual a la lista.
  *   tasteOf(wants, favorites)   → { artists, labels, styles, years, total }: cuántos discos hay de cada uno.
  *   stylesOf(wants)             → [{ name, n }], los estilos de la lista, el más repetido primero.
  *   queriesFor(taste, criteria) → qué buscar en Discogs: [{ kind: 'artist'|'label'|'style', name, style?, year? }].
  *   rank({ taste, items, have, criteria }) → [{ id, title, artist, …, reasons: [{ kind, name, n }] }], lo mejor primero.
- * criteria: { artists, labels: 'any' | 'mine' (de la lista) | 'new' (ni en la lista ni en have), style: '' | uno | NEW_STYLES }.
+ * criteria: { artists, labels: 'any' | 'mine' (de la lista) | 'new' (ni en la lista ni en have), style: '' | uno | NEW_STYLES,
+ *             reach: cuánta gente, como mucho, lo tiene o lo quiere; 0 sin límite }.
  * wants y have son discos como los da Discogs (basic_information); items, resultados de su buscador.
  */
 (function (global) {
@@ -15,7 +17,7 @@
   const MAX_QUERIES = 14;  // de cada tipo
   const MAX_RESULTS = 120;
   const NEW_STYLES = '*new';
-  const ANY = { artists: 'any', labels: 'any', style: '' };
+  const ANY = { artists: 'any', labels: 'any', style: '', reach: 0 };
   const PER_ARTIST = 3, PER_LABEL = 4; // que no sea todo del mismo
   const NOT_AN_ARTIST = /^(various|unknown artist|no artist)( artists)?$/i;
   const NOT_A_LABEL = /^(not on label|white label|none)\b/i;
@@ -53,14 +55,17 @@
   const heaviest = (entries) => [...entries].sort((a, b) => weight(b) - weight(a));
   const stylesOf = (wants) => heaviest(tasteOf((wants || []).map(w => ({ styles: infoOf(w).styles }))).styles.values()).map(({ name, n }) => ({ name, n }));
 
-  function queriesFor(taste, { artists, labels, style } = ANY) {
+  function queriesFor(taste, { artists, labels, style, reach } = ANY) {
     const chosen = style && style !== NEW_STYLES ? style : '';
     const top = (map, kind) => heaviest(map.values()).slice(0, MAX_QUERIES).map(e => ({ kind, name: e.name, ...(chosen && { style: chosen }) }));
     const byStyle = () => {
       const ours = (name) => !chosen || key(name) === key(chosen);
       const years = heaviest(taste.years.values()).map(e => { const at = e.name.lastIndexOf('|'); return { kind: 'style', name: e.name.slice(0, at), year: Number(e.name.slice(at + 1)) }; });
-      return [...heaviest(taste.styles.values()).filter(e => ours(e.name)).slice(0, MAX_QUERIES).map(e => ({ kind: 'style', name: e.name })),
-        ...years.filter(q => ours(q.name)).slice(0, MAX_QUERIES)];
+      const byYear = years.filter(q => ours(q.name));
+      // Un estilo entero tiene más discos de los que Discogs muestra: no llega a los poco conocidos. Con el año, sí.
+      const whole = (name) => !reach || !byYear.some(q => key(q.name) === key(name));
+      return [...heaviest(taste.styles.values()).filter(e => ours(e.name) && whole(e.name)).slice(0, MAX_QUERIES).map(e => ({ kind: 'style', name: e.name })),
+        ...byYear.slice(0, MAX_QUERIES)];
     };
     const own = artists === 'mine' || labels === 'mine';
     return [
@@ -98,7 +103,14 @@
       (byTitle.get(plain(names.title)) || []).some(a => a && ` ${plain(names.artist)} `.includes(` ${a} `));
   }
 
+  const community = (item) => ({ want: Number(item.community && item.community.want) || 0, have: Number(item.community && item.community.have) || 0 });
+  const groupOf = (names) => `${plain(names.artist)}|${plain(names.title)}`;
+  // Las ediciones de un mismo disco comparten master_id; con 0, es la única. Si no vino, por artista y título.
+  const albumOf = (item) => (item.master_id ? 'm' + item.master_id : item.master_id === 0 ? 'r' + item.id : groupOf(splitTitle(item.title)));
+
   function rank({ taste, items, have, criteria = ANY }) {
+    // Los que pasan el límite en alguna edición: Discogs cuenta cada una por separado.
+    const wellKnown = new Set((items || []).filter(item => item && criteria.reach && Math.max(...Object.values(community(item))) > criteria.reach).map(albumOf));
     const alreadyHave = haveIndex(have);
     const known = tasteOf(have);
     const anyNew = criteria.artists === 'new' || criteria.labels === 'new';
@@ -108,6 +120,7 @@
       if (!item || !item.id || (item.type && item.type !== 'release')) return;
       const names = splitTitle(item.title);
       if (!names.artist || !names.title || alreadyHave(item, names)) return;
+      if (wellKnown.has(albumOf(item))) return;
       const mine = item.user_data || {};
       if (mine.in_wantlist || mine.in_collection) return;
 
@@ -125,18 +138,17 @@
 
       const best = (entries) => entries.reduce((a, b) => (a && weight(a) >= weight(b) ? a : b), null);
       const artist = best(artists), label = best(labels), style = best(styles);
-      const want = Number(item.community && item.community.want) || 0;
       const reco = {
         id: item.id, title: names.title, artist: displayName(names.artist), year: item.year || '', country: item.country || '',
         image: /spacer/.test(item.cover_image || '') ? '' : (item.cover_image || item.thumb || ''),
         label: (item.label || [])[0] || '', catno: item.catno || '', formats: (item.format || []).join(', '),
-        styles: item.style || [], want, have: Number(item.community && item.community.have) || 0,
+        styles: item.style || [], ...community(item),
         reasons: [artist && { kind: 'artist', name: displayName(artist.name), n: artist.n }, label && { kind: 'label', name: label.name, n: label.n },
           !artist && !label && { kind: 'style', name: style.name, n: style.n }].filter(Boolean),
         score: (artist ? 3 * Math.log2(1 + weight(artist)) : 0) + (label ? 2 * Math.log2(1 + weight(label)) : 0) +
-          (style ? 3 * style.n / taste.total : 0) + 0.5 * Math.log10(1 + want)
+          (style ? 3 * style.n / taste.total : 0)
       };
-      const group = `${plain(names.artist)}|${plain(names.title)}`;
+      const group = groupOf(names);
       const prev = groups.get(group);
       if (!prev || reco.want > prev.want) groups.set(group, reco);
     });

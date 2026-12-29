@@ -102,3 +102,38 @@ test('estilo elegido, estilos nuevos, y el motivo cuando es solo por el estilo',
 test('estilos de la lista para elegir, del más repetido al menos', () => {
   assert.deepStrictEqual(R.stylesOf([{ styles: ['Dub'] }, { styles: ['House', 'Dub'], labels: 'texto' }, {}]), [{ name: 'Dub', n: 2 }, { name: 'House', n: 1 }]);
 });
+
+// ── Cuánta gente lo tiene o lo quiere ──
+test('con límite, saca lo que tiene o quiere más gente, y el disco entero si otra edición es más conocida', () => {
+  const crowd = (id, title, want, have) => hit(id, title, 'Pagan', { community: { want, have } });
+  const items = [crowd(1100, 'Swayzak - Justo', 200, 200), crowd(1101, 'Nadie - Muy buscado', 1366, 112), hit(1102, 'Nadie Dos - Muy vendido', 'Medicine', { community: { want: 90, have: 5000 } }),
+    crowd(1103, 'Nadie Tres - Clásico', 40, 30), crowd(1104, 'Nadie Tres - Clásico', 20000, 9000), crowd(1105, 'Nadie Cuatro - Raro', 141, 124)];
+  const ids = (reach) => R.rank({ taste: R.tasteOf(wants), have: wants, items, criteria: { artists: 'any', labels: 'any', style: '', reach } }).map(r => r.id).sort((a, b) => a - b);
+  assert.deepStrictEqual(ids(200), [1100, 1105]);
+  assert.deepStrictEqual(ids(0), [1100, 1101, 1102, 1104, 1105], 'sin límite, como siempre');
+});
+
+test('dos discos distintos con el mismo título no se confunden; sin saberlo, se toman como el mismo', () => {
+  const untitled = (id, want, master_id) => hit(id, 'Nadie - Untitled', 'Pagan', { master_id, community: { want, have: 10 } });
+  const ids = (...items) => R.rank({ taste: R.tasteOf(wants), have: wants, items, criteria: { artists: 'any', labels: 'any', style: '', reach: 200 } }).map(r => r.id);
+  assert.deepStrictEqual(ids(untitled(1300, 900, 7), untitled(1301, 30, 8)), [1301]);
+  assert.deepStrictEqual(ids(untitled(1302, 900, 0), untitled(1303, 30, 0)), [1303], '0: es la única edición');
+  assert.deepStrictEqual(ids(untitled(1304, 900, 7), untitled(1305, 30, 7)), []);
+  assert.deepStrictEqual(ids(untitled(1306, 900), untitled(1307, 30)), []);
+});
+
+test('que lo quiera mucha gente no suma: primero el que más se parece a tu lista', () => {
+  const items = [hit(1200, 'Nadie - Popular', 'Medicine', { community: { want: 20000, have: 9000 } }), hit(1201, 'Nadie Dos - Raro', 'Pagan', { community: { want: 20, have: 10 } })];
+  const list = [...wants, rec(5, 'Otro', 'Cinco', 'Pagan')];
+  assert.deepStrictEqual(R.rank({ taste: R.tasteOf(list), have: list, items }).map(r => r.id), [1201, 1200]);
+});
+
+test('con límite, por estilo busca solo con año: el estilo entero no llega a los poco conocidos', () => {
+  const taste = R.tasteOf([yearly(1, 'A', 'a', 'L', ['House'], 1997), yearly(2, 'B', 'b', 'M', ['Dub'], 2001)]);
+  const noYear = R.tasteOf([yearly(1, 'A', 'a', 'L', ['House'], 1997), yearly(2, 'B', 'b', 'M', ['Dub'], 0)]);
+  assert.deepStrictEqual(R.queriesFor(noYear, { artists: 'new', labels: 'new', style: '', reach: 200 }), [{ kind: 'style', name: 'Dub' }, { kind: 'style', name: 'House', year: 1997 }], 'el que no tiene año no se pierde');
+  const by = (reach) => R.queriesFor(taste, { artists: 'new', labels: 'new', style: '', reach });
+  assert.deepStrictEqual(by(200), [{ kind: 'style', name: 'House', year: 1997 }, { kind: 'style', name: 'Dub', year: 2001 }]);
+  assert.strictEqual(by(0).length, 4);
+  assert.deepStrictEqual(R.queriesFor(R.tasteOf(wants), { artists: 'new', labels: 'new', style: '', reach: 200 }), [{ kind: 'style', name: 'House' }], 'sin años, lo que hay');
+});

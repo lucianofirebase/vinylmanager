@@ -97,7 +97,7 @@ async function searchRecos() {
     let failed = 0;
     for (const [i, query] of queries.entries()) {
       paintRecosProgress(t('recos.progress', { i: i + 1, n: queries.length }));
-      try { items.push(...await DiscogsLibrary.search(query)); } catch (e) { failed++; }
+      try { items.push(...await DiscogsLibrary.search(query, criteria.reach)); } catch (e) { failed++; items.push(...(e.items || [])); }
       if (!DiscogsOAuth.isConnected()) throw new Error('sin cuenta');
     }
     if (queries.length && failed === queries.length) throw new Error('sin resultados');
