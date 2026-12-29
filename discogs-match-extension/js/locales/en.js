@@ -57,6 +57,8 @@ I18n.add('en', {
   "rescan.releaseDone": "Record updated: {artist} — {title}",
   "rescan.sellerDone": { "one":"{seller}: {n} record updated", "other":"{seller}: {n} records updated" },
   "rescan.resultsDone": { "one":"{n} record updated across {shops} shops", "other":"{n} records updated across {shops} shops" },
+  "rescan.someFailed": { "one":"Couldn't re-read {n} record: we kept what we had.", "other":"Couldn't re-read {n} records: we kept what we had." },
+  "rescan.restKept": "The rest was left as it was: {msg}",
   "rescan.liveToast": "Starting a live re-scan of the marketplace...",
   "stock.busy": "Stock is already being checked: wait for it to finish.",
   "stock.blocked": "Blocked from sale on Discogs",

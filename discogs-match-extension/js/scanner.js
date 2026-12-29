@@ -592,6 +592,7 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
       isBlockedByShipping: isBlocked,
       worldCountExact: worldCountExact,
       partial: !!result.partial,
+      pageFailed: !!result.pageFailed,
       reading: result.reading
     };
   } catch (e) {
@@ -1145,40 +1146,48 @@ async function refreshWantlistIncremental() {
 }
 
 // Reescanea en vivo (sin caché) solo los discos indicados y actualiza ofertas, vendedores y resultados.
-// Devuelve cuántos discos se escanearon. onProgress(hechos, total) se llama después de cada lote.
+// Devuelve cuántos discos se pudieron leer: los demás quedan como estaban (también si la sesión vence en el medio, que
+// además lanza el error, con esa cuenta en error.read). onProgress(hechos, total) se llama después de cada lote.
 async function rescanReleases(items, onProgress = null) {
   if (state.isScanning || !Array.isArray(items) || items.length === 0) return 0;
   state.isScanning = true;
   state.cancelRequested = false;
-  const ids = new Set(items.map(w => String(w.id)));
   const batchSize = ScanPlan.DEFAULT_BATCH_SIZE;
   let done = 0;
+  let read = 0;
   try {
     log(t('rescan.liveLog', { n: items.length }), 'action');
-    state.allListings = state.allListings.filter(l => !ids.has(String(l.releaseId)));
-    state.readingReport = null; // medía las ofertas de antes
     for (let i = 0; i < items.length && !state.cancelRequested; i += batchSize) {
       const batchItems = items.slice(i, i + batchSize);
       const results = await Promise.all(
         batchItems.map((item, b) => scanSingleRelease(item, i + b, items.length, '', { forceLive: true }))
       );
       results.forEach((result, b) => {
-        state.allListings.push(...result.listings);
+        const listings = ScanPlan.listingsAfterRescan(state.allListings, batchItems[b].id, result);
+        if (!listings) return;
+        state.allListings = listings;
         ScanPlan.applyScanResult(batchItems[b], result);
+        read++;
       });
       done += batchItems.length;
       if (onProgress) onProgress(done, items.length);
       if (i + batchSize < items.length) await new Promise(r => setTimeout(r, 600));
     }
+  } catch (e) {
+    e.read = read;
+    throw e;
   } finally {
     if (typeof closeAllProxyTabs === 'function') closeAllProxyTabs();
     state.isScanning = false;
+    if (read > 0) {
+      state.readingReport = null; // medía las ofertas de antes
+      groupListingsBySeller();
+      renderResults();
+      saveCompletedScanResults();
+      log(t('rescan.doneLog', { n: read }), 'success');
+    }
   }
-  groupListingsBySeller();
-  renderResults();
-  saveCompletedScanResults();
-  log(t('rescan.doneLog', { n: done }), 'success');
-  return done;
+  return read;
 }
 window.rescanReleases = rescanReleases;
 

@@ -57,6 +57,8 @@ I18n.add('es', {
   "rescan.releaseDone": "Disco actualizado: {artist} — {title}",
   "rescan.sellerDone": { "one":"{seller}: {n} disco actualizado", "other":"{seller}: {n} discos actualizados" },
   "rescan.resultsDone": { "one":"{n} disco actualizado de {shops} tiendas", "other":"{n} discos actualizados de {shops} tiendas" },
+  "rescan.someFailed": { "one":"No se pudo volver a leer {n} disco: dejamos lo que había.", "other":"No se pudieron volver a leer {n} discos: dejamos lo que había." },
+  "rescan.restKept": "El resto quedó como estaba: {msg}",
   "rescan.liveToast": "Iniciando re-análisis en vivo del marketplace...",
   "stock.busy": "Ya se está consultando el stock: esperá a que termine.",
   "stock.blocked": "Bloqueado para la venta en Discogs",

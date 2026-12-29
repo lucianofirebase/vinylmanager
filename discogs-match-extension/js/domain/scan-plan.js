@@ -85,6 +85,16 @@
     return item;
   }
 
+  /**
+   * Ofertas después de volver a leer un disco: las nuevas en lugar de las que tenía. null si hay que dejar las que había:
+   * no se pudo leer, o faltó una página y ya había ofertas (lo leído a medias no reemplaza a una lista completa).
+   */
+  function listingsAfterRescan(allListings, releaseId, result) {
+    const own = (l) => String(l.releaseId) === String(releaseId);
+    if (result.scanFailed || (result.pageFailed && allListings.some(own))) return null;
+    return allListings.filter(l => !own(l)).concat(result.listings);
+  }
+
   // Copias en venta de un disco: Discogs muestra hasta 250 por página (limit=250) y pagina con page=N.
   const RELEASE_PAGE_SIZE = 250;
   // Tope de páginas por disco (2000 copias), para no hacer decenas de pedidos con un disco masivo.
@@ -141,7 +151,7 @@
 
   const ScanPlan = {
     DEFAULT_BATCH_SIZE, COOLDOWN_ITEMS, RELEASE_PAGE_SIZE, MAX_RELEASE_PAGES,
-    nextBatchSize, estimateRemainingText, effectiveWorldCount, applyScanResult,
+    nextBatchSize, estimateRemainingText, effectiveWorldCount, applyScanResult, listingsAfterRescan,
     releasePageUrl, remainingReleasePages, mergeReleasePages
   };
 
