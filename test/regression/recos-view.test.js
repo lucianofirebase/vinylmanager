@@ -137,10 +137,14 @@ describe('pestaña de recomendaciones', () => {
   test('si Discogs tarda en mostrarlo, vuelve a mirar sola hasta encontrarlo', async () => {
     await discogsList([2, 1]);
     await page.evaluate(() => { window.recheck = RECOS_RECHECK.splice(0, 9, 30, 30, 30); recos.waiting.set('20', Date.now()); });
+    // Recién aparece la tercera vez que se le pregunta.
+    await page.evaluate(() => {
+      const early = fetchDirect;
+      window.fetchDirect = async (url) => { const text = await early(url); return asked < 3 || !new URL(url).pathname.endsWith('/wants') ? text : text.replace('"wants":[', '"wants":[{"id":20,"date_added":"2026-12-29T10:00:00-08:00","basic_information":{"id":20,"title":"Disco 20","artists":[{"name":"A"}]}},'); };
+    });
     await back();
-    await until(() => asked === 2);
-    await discogsList([20, 2, 1]);
     await until(() => document.querySelector('[data-reco-add="20"].is-added'));
+    assert.strictEqual(await page.evaluate(() => asked), 3);
     await unmark();
     // Si no lo agregaste, deja de mirar.
     await discogsList([2, 1]);
