@@ -120,6 +120,37 @@ describe('pestaña de recomendaciones', () => {
     assert.deepStrictEqual(ctx.errors, []);
   });
 
+  const unmark = () => page.evaluate(() => { saveRecosAdded(new Set(['1', '2'])); state.wants = state.wants.filter(w => w.id !== 20); recos.waiting.clear(); renderRecos(); });
+
+  test('si lo agregás directo en Discogs, sin el botón de la app, también se marca al volver', async () => {
+    await discogsList([20, 2, 1]);
+    await unmark();
+    await page.evaluate(() => { recos.checkedAt = Date.now(); });
+    await back(); // recién se miró
+    assert.strictEqual(await page.evaluate(() => asked), 0);
+    await page.evaluate(() => { recos.checkedAt = Date.now() - 11000; });
+    await back();
+    await until(() => document.querySelector('[data-reco-add="20"].is-added'));
+    await unmark();
+  });
+
+  test('si Discogs tarda en mostrarlo, vuelve a mirar sola hasta encontrarlo', async () => {
+    await discogsList([2, 1]);
+    await page.evaluate(() => { window.recheck = RECOS_RECHECK.splice(0, 9, 30, 30, 30); recos.waiting.set('20', Date.now()); });
+    await back();
+    await until(() => asked === 2);
+    await discogsList([20, 2, 1]);
+    await until(() => document.querySelector('[data-reco-add="20"].is-added'));
+    await unmark();
+    // Si no lo agregaste, deja de mirar.
+    await discogsList([2, 1]);
+    await page.evaluate(() => { recos.waiting.set('20', Date.now()); });
+    await back();
+    await until(() => asked === 4);
+    await page.waitForTimeout(150);
+    assert.strictEqual(await page.evaluate(() => { RECOS_RECHECK.length = 0; recos.waiting.clear(); return asked; }), 4);
+  });
+
   test('al volver pregunta solo mientras espera ese disco: no si lo descartaste, si pasó un rato o si la lista se está bajando', async () => {
     await discogsList([2, 1]);
     const asksOnBack = async (setUp = '') => {
@@ -147,6 +178,7 @@ describe('pestaña de recomendaciones', () => {
     assert.strictEqual(await asksOnBack(), 0, 'lo descartaste');
     await page.evaluate(() => { press('.toast-item:last-child .toast-item__action'); window.fetchDirect = realFetch; recos.checkedAt = Date.now(); });
     await until(() => document.querySelector('[data-reco-add="20"]'));
+    await page.evaluate(() => { RECOS_RECHECK.push(...recheck); });
     assert.deepStrictEqual(ctx.errors, []);
   });
 

@@ -52,11 +52,12 @@ function syncRecosAdded(wants, before) {
   if (state.currentTab === 'recos') renderRecos();
 }
 
-// Lo que agregás en discogs.com no pasa por la app: se mira la lista al entrar a la pestaña (una vez por minuto, como
-// mucho) y al volver, si la app te mandó a agregarlo allá.
-async function markAddedInDiscogs(cameBack) {
-  const waiting = [...recos.waiting].some(([id, since]) => Date.now() - since < 10 * 60000 && !recosAdded().has(id));
-  const due = (cameBack && waiting) || Date.now() - recos.checkedAt > 60000;
+// Lo que agregás en discogs.com no pasa por la app: se mira la lista al volver y al entrar a la pestaña (una vez por
+// minuto, como mucho). Si la app te mandó a agregarlo allá y todavía no figura, vuelve a mirar unas veces más.
+const RECOS_RECHECK = [3000, 6000, 12000, 20000];
+const awaitsAdded = () => [...recos.waiting].some(([id, since]) => Date.now() - since < 10 * 60000 && !recosAdded().has(id));
+async function markAddedInDiscogs(cameBack, again = 0) {
+  const due = (cameBack && awaitsAdded()) || Date.now() - recos.checkedAt > (cameBack ? 10000 : 60000);
   if (!due || recos.checking || recos.busy || state.isScanning || state.wantsLoading || !DiscogsOAuth.isConnected() || !recosData()) return;
   const user = DiscogsOAuth.getUsername(), before = recosAdded(), offered = new Set(recosData().items.map(r => String(r.id)));
   recos.checking = true;
@@ -70,6 +71,9 @@ async function markAddedInDiscogs(cameBack) {
     }
   } catch (e) { /* se mira la próxima vez */ }
   recos.checking = false;
+  if (!cameBack || !awaitsAdded() || again >= RECOS_RECHECK.length) return;
+  clearTimeout(recos.recheck);
+  recos.recheck = setTimeout(() => { if (!document.hidden && state.currentTab === 'recos') markAddedInDiscogs(true, again + 1); }, RECOS_RECHECK[again]);
 }
 
 function visibleRecos() {
