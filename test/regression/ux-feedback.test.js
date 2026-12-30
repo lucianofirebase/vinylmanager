@@ -56,17 +56,20 @@ describe('respuesta de la interfaz', () => {
   });
 
   test('errarle por poco a la casilla de un disco la marca igual, no abre el detalle', async () => {
-    const box = await ctx.page.evaluate(async () => {
+   for (const which of ['[data-include-record]', '[data-include-all]']) { // la de un disco y "Todos"
+    const box = await ctx.page.evaluate(async (which) => {
       expandSellerCard('uno');
-      const input = document.querySelector('#details-uno input[type="checkbox"]');
+      const input = document.querySelector('#details-uno ' + which);
+      if (!input.checked) input.click();
       input.scrollIntoView({ block: 'center', behavior: 'instant' });
       await wait(300);
       const b = input.getBoundingClientRect();
       return { x: b.left + b.width / 2, y: b.bottom + 8 };
-    });
+    }, which);
     await ctx.page.mouse.click(box.x, box.y);
-    const r = await ctx.page.evaluate(() => [document.querySelector('#details-uno input[type="checkbox"]').checked, document.getElementById('quick-inspector-modal').style.display]);
-    assert.deepStrictEqual(r, [false, 'none']);
+    const r = await ctx.page.evaluate((which) => [document.querySelector('#details-uno ' + which).checked, document.getElementById('quick-inspector-modal').style.display], which);
+    assert.deepStrictEqual(r, [false, 'none'], which);
+   }
   });
 
   test('ir a una tienda apaga las demás un momento; al tocar algo vuelve todo', async () => {

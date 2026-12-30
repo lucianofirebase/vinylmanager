@@ -858,6 +858,15 @@ html[data-theme="noir"] .is-refreshing::after {
   #results-grid > .seller-card { transition: border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.25s ease !important; } /* gana a .seller-card (dashboard.css) */
 }
 
+/* "Está acá": el disco cuyo detalle cerraste (js/ui/record-origin.js) o al que te llevó el reproductor (js/ui/go-to-shop.js).
+   Un destello que se apaga; con menos movimiento, un borde quieto hasta que se va. */
+.is-here { outline: 3px solid var(--prada-red); outline-offset: -3px; }
+.st-disc.is-here { margin-inline: -10px; padding-inline: 10px; } /* ese renglón no tiene aire a los lados: el borde pisaba el texto */
+@media (prefers-reduced-motion: no-preference) {
+  .is-here { outline-color: transparent; animation: vsmHere 1.8s ease-out; }
+}
+@keyframes vsmHere { 0%, 30% { outline-color: var(--prada-red); background-color: var(--prada-red-bg); } 100% { outline-color: transparent; } }
+
 /* Confirmación: el tilde se dibuja (avisos de éxito y "Aplicar" en Ajustes). */
 @media (prefers-reduced-motion: no-preference) {
   .toast-item.success .toast-icon::after { animation: vsmTickDraw 280ms cubic-bezier(0.2, 0.8, 0.2, 1) 160ms both; }

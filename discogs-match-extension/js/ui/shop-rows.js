@@ -9,9 +9,11 @@ const SHOP_ROWS_COLUMNS = [['title', 'card.colRecord', 'card.sortTitleTip'], ['c
 
 function shopRowsHeadHTML(seller) {
   const sort = state.sellerSort?.get(seller.name) || {};
-  return `<div class="shop-rows__head">${SHOP_ROWS_COLUMNS.map(([col, label, tip]) => {
+  const name = escapeHTML(seller.name);
+  const all = shownRecords(seller).length < 2 ? '' : `<label class="shop-rows__all" data-tooltip="${t('row.includeAllTip')}" data-tooltip-pos="top"><input type="checkbox" data-include-all data-seller="${name}" aria-label="${t('row.includeAllAria')}"/>${t('row.includeAll')}</label>`;
+  return `<div class="shop-rows__head">${all}${SHOP_ROWS_COLUMNS.map(([col, label, tip]) => {
     const on = sort.col === col;
-    return `<button type="button" class="btn-sort-col" data-seller="${escapeHTML(seller.name)}" data-col="${col}" aria-pressed="${on}" data-tooltip="${t(tip)}" data-tooltip-pos="top">${t(label)}${on
+    return `<button type="button" class="btn-sort-col" data-seller="${name}" data-col="${col}" aria-pressed="${on}" data-tooltip="${t(tip)}" data-tooltip-pos="top">${t(label)}${on
       ? `<span class="material-symbols-outlined" aria-hidden="true">${sort.dir === 'asc' ? 'expand_less' : 'expand_more'}</span>` : ''}</button>`;
   }).join('')}</div>`;
 }
@@ -111,6 +113,8 @@ document.addEventListener('click', (e) => {
   }
   const row = e.target.closest('.seller-listing-row');
   if (!row || e.target.closest('input, a, .preview-btn')) return;
-  const { releaseId, listingId } = row.querySelector('[data-action="inspect"]').dataset;
+  const title = row.querySelector('[data-action="inspect"]');
+  title.focus({ preventScroll: true }); // ahí se vuelve al cerrar el detalle
+  const { releaseId, listingId } = title.dataset;
   openQuickInspector(row.dataset.seller, releaseId, listingId);
 });

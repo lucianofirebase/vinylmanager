@@ -93,6 +93,7 @@ function createSellerCard(seller, idx, ctx) {
       ${shopFootHTML(seller, buyListings, { ...account, warning: sellerShippingWarning, unchecked })}
     </div>
 `;
+  paintIncludeAll(card, seller); // record-choice.js
 
   return card;
 }

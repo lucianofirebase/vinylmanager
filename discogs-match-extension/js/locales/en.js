@@ -274,6 +274,9 @@ I18n.add('en', {
 
   // Filas de ofertas de un vendedor
   "row.includeTip": "Include or exclude this record from the subtotal and shipping",
+  "row.includeAll": "All",
+  "row.includeAllAria": "Count all records",
+  "row.includeAllTip": "Check or uncheck all of this shop's records",
   "row.includeAria": "Count {title}",
   "row.inspectTip": "See this record's details",
   "row.listenAria": "Listen to {title}",

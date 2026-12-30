@@ -65,6 +65,6 @@ document.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-inspector-shop]');
   if (!btn) return;
   const name = btn.dataset.inspectorShop;
-  if (isShopListed(name)) closeQuickInspector();
+  if (isShopListed(name)) closeQuickInspector({ point: false });
   goToShop(name);
 });

@@ -88,6 +88,9 @@ input[type="checkbox"]:not(.hidden):not(.sr-only):checked {
 input[type="checkbox"]:not(.hidden):not(.sr-only):checked::before {
   content: ""; width: 4px; height: 8px; margin-top: -2px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg);
 }
+/* A medias ("Todos", con algunos discos sin marcar) */
+input[type="checkbox"]:not(.hidden):not(.sr-only):indeterminate { background: var(--prada-red); border-color: var(--prada-red); }
+input[type="checkbox"]:not(.hidden):not(.sr-only):indeterminate::before { content: ""; width: 8px; height: 2px; background: #fff; }
 input[type="radio"]:not(.hidden):not(.sr-only):checked { border-color: var(--prada-red); }
 input[type="radio"]:not(.hidden):not(.sr-only):checked::before {
   content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--prada-red);
@@ -219,12 +222,12 @@ select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
 }
 #btn-save-settings.is-saved { background: var(--prada-emerald) !important; color: var(--pure-white) !important; } /* gana a .bg-pitch-black (dashboard.css) */
 
-/* Zonas de clic más grandes que el dibujo: los botones chicos de cada tienda y la casilla de cada disco (errarle a
-   la casilla abría el detalle). El encabezado entero de la tienda la abre (js/renderers.js: bindResultsGridEvents). */
-.seller-card button, .seller-listing-row input[type="checkbox"] { position: relative; }
+/* Zonas de clic más grandes que el dibujo: los botones chicos de cada tienda y las casillas de los discos (errarles
+   por poco abría el detalle). El encabezado entero de la tienda la abre (js/renderers.js: bindResultsGridEvents). */
+.seller-card button, .shop-rows input[type="checkbox"] { position: relative; }
 .seller-card .btn-collapse::after,
 .seller-pagination button::after, .seller-listing-row button::after { content: ""; position: absolute; inset: -6px -3px; }
-.seller-listing-row input[type="checkbox"]::after { content: ""; position: absolute; inset: -14px -10px; }
+.shop-rows input[type="checkbox"]::after { content: ""; position: absolute; inset: -14px -10px; }
 
 @media (max-width: 767px) {
   .toast-container { left: 12px; right: 12px; bottom: 84px; width: auto; }

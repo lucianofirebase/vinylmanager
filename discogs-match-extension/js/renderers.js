@@ -525,7 +525,10 @@ function handleSellerColumnSort(sellerName, col) {
   }
   
   const head = document.querySelector(`#details-${CSS.escape(sellerName)} .shop-rows__head`);
-  if (head) head.outerHTML = shopRowsHeadHTML(seller);
+  if (head) {
+    head.outerHTML = shopRowsHeadHTML(seller);
+    paintIncludeAll(document.getElementById('seller-card-' + sellerName), seller); // ui/record-choice.js
+  }
 
   // Reset pagination to page 1
   if (typeof goToSellerPage === 'function') {

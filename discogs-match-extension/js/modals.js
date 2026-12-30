@@ -634,11 +634,11 @@ function goldmineDescription(cond, isSleeve = false) {
 
 const inspectorReleaseCache = new Map();
 
-let inspectorOpener = null; // lo que tenía el foco al abrir: ahí se vuelve al cerrar
 
 async function openQuickInspector(sellerName, releaseId, listingId = null) {
   const modal = document.getElementById('quick-inspector-modal');
   if (!modal) return;
+  if (modal.style.display !== 'flex') rememberRecordOrigin(document.activeElement); // js/ui/record-origin.js
 
   // 1. La copia que se muestra (js/ui/inspector-copy.js); null si nadie lo vende
   const copy = inspectorCopy(sellerName, releaseId, listingId);
@@ -683,7 +683,6 @@ async function openQuickInspector(sellerName, releaseId, listingId = null) {
   InspectorPlayer.open(releaseId);
 
   // Se abre desde arriba y con el foco adentro
-  if (!modal.contains(document.activeElement)) inspectorOpener = document.activeElement;
   modal.style.display = 'flex';
   modal.querySelector('.record__body').scrollTop = 0;
   modal.querySelector('.record').focus({ preventScroll: true });
@@ -847,13 +846,13 @@ async function loadReleaseAudioAndGenres(releaseId, artist, title) {
   InspectorPlayer.autoplay(videos, `${artist} - ${title}`);
 }
 
-function closeQuickInspector() {
+// point: false si al cerrarlo te vas a otro lado.
+function closeQuickInspector({ point = true } = {}) {
   const modal = document.getElementById('quick-inspector-modal');
   if (modal) {
     modal.style.display = 'none';
   }
-  if (inspectorOpener && inspectorOpener.isConnected) inspectorOpener.focus({ preventScroll: true });
-  inspectorOpener = null;
+  returnToRecordOrigin(point);
   InspectorPlayer.close();
 }
 window.closeQuickInspector = closeQuickInspector;
