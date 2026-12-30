@@ -701,6 +701,29 @@ function bindResultsGridEvents(root = document) {
 
 }
 
+// Lo elegido en los filtros, como lo pide FilterEngine (también para la lista en vivo: js/ui/scan-live.js).
+function resultFilters() {
+  const minCondVal = filterMinCondition ? filterMinCondition.value : 'any';
+  const priorityIds = state.wants.filter(w => w.isPriority).map(w => w.id);
+  const resultsBuyerCountry = resolveBuyerCountry();
+  return {
+    minMatches: parseInt(filterMinMatches.value, 10),
+    minRating: parseFloat(filterRating.value),
+    country: filterCountry.value,
+    minCondRank: minCondVal === 'any' ? 0 : getConditionRank(minCondVal),
+    priorityOnly: filterPriorityOnly.checked && priorityIds.length > 0,
+    priorityIds,
+    searchQuery: filterSearchRelease ? filterSearchRelease.value.trim().toLowerCase() : '',
+    wants: state.wants,
+    hasShipping: Boolean(filterHasShipping && filterHasShipping.checked),
+    freeShippingOnly: Boolean(filterFreeShipping && filterFreeShipping.checked),
+    countryConfig: COUNTRY_CONFIG,
+    buyerCountry: resultsBuyerCountry,
+    aspCacheResolver: getCachedAspBanner,
+    shippingStateOf: (seller) => shippingPolicyState(resolveSellerShippingPolicy(seller, resultsBuyerCountry), resultsBuyerCountry)
+  };
+}
+
 function renderResults() {
   // Un pedido que venía de antes (envíos, cotización) puede terminar en pleno escaneo: el escaneo dibuja al terminar.
   if (state.resultsOnHold) return;
@@ -732,37 +755,8 @@ function renderResults() {
   
   syncFreeShippingSortOption();
 
-  // Extract filters
-  const minMatches = parseInt(filterMinMatches.value, 10);
-  const countryFilter = filterCountry.value;
-  const minRating = parseFloat(filterRating.value);
-  const sortCriteria = sortBy.value;
-  const searchQuery = filterSearchRelease ? filterSearchRelease.value.trim().toLowerCase() : '';
-  const minCondVal = filterMinCondition ? filterMinCondition.value : 'any';
-  const minCondRank = minCondVal === 'any' ? 0 : getConditionRank(minCondVal);
-  
-  // Priority items filtering setup
-  const priorityIds = state.wants.filter(w => w.isPriority).map(w => w.id);
-  const priorityFilterActive = filterPriorityOnly.checked && priorityIds.length > 0;
-  
-  // Filter + sort (lógica en FilterEngine, etapa 3.1)
-  const resultsBuyerCountry = resolveBuyerCountry();
-  const filters = {
-    minMatches,
-    minRating,
-    country: countryFilter,
-    minCondRank,
-    priorityOnly: priorityFilterActive,
-    priorityIds,
-    searchQuery,
-    wants: state.wants,
-    hasShipping: Boolean(filterHasShipping && filterHasShipping.checked),
-    freeShippingOnly: Boolean(filterFreeShipping && filterFreeShipping.checked),
-    countryConfig: COUNTRY_CONFIG,
-    buyerCountry: resultsBuyerCountry,
-    aspCacheResolver: getCachedAspBanner,
-    shippingStateOf: (seller) => shippingPolicyState(resolveSellerShippingPolicy(seller, resultsBuyerCountry), resultsBuyerCountry)
-  };
+  const filters = resultFilters();
+  const { minMatches, minRating, searchQuery, priorityIds } = filters;
   // Tiendas que tienen lo buscado pero quedan afuera solo por "Lote" (aviso arriba del listado).
   const hiddenByLot = searchQuery && minMatches > 1
     ? FilterEngine.applyFilters(state.groupedSellers, { ...filters, minMatches: 1 }).filter(s => s.displayListings.length < minMatches).length : 0;
@@ -770,7 +764,7 @@ function renderResults() {
   const hiddenByRating = minRating > 0 ? FilterEngine.applyFilters(
     state.groupedSellers.filter(s => FilterEngine.knownRating(s.rating) === null), { ...filters, minRating: 0 }).length : 0;
   let filtered = FilterEngine.applyFilters(state.groupedSellers, { ...filters, ...sellerPricing() });
-  filtered = FilterEngine.sortSellers(filtered, sortCriteria, CURRENCY_MAP);
+  filtered = FilterEngine.sortSellers(filtered, sortBy.value, CURRENCY_MAP);
   state.visibleSellers = filtered;
   renderLotNotice(hiddenByLot, minMatches);
   renderRatingNotice(hiddenByRating);

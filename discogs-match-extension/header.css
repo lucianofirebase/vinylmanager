@@ -31,7 +31,7 @@
 .hdr-btn--primary { background: var(--sun); border-color: var(--sun); color: var(--sun-ink); font-weight: 700; }
 .hdr-btn--primary:hover { background: color-mix(in srgb, var(--sun) 88%, #000); }
 /* Con resultados a la vista, lo principal es comprar: analizar de nuevo pasa a segundo plano. */
-.has-results .hdr-btn--primary { background: transparent; border-color: var(--top-line); color: var(--top-ink); }
+body:is(.has-results, .is-scan-locked) .hdr-btn--primary { background: transparent; border-color: var(--top-line); color: var(--top-ink); }
 .has-results .hdr-btn--primary:hover { background: var(--top-raise); }
 .hdr-split { position: relative; display: flex; }
 .hdr-split__main { border-right-width: 0; border-radius: var(--r) 0 0 var(--r); }
@@ -108,6 +108,7 @@
 .hdr-chip__caret, .hdr-chip__icon { color: var(--muted-graphite); pointer-events: none; }
 .hdr-chip.is-set { box-shadow: inset 0 0 0 2px var(--prada-red); }
 .hdr-chip select:disabled { cursor: not-allowed; }
+.hdr-chip.hdr-chip--toggle input:disabled { opacity: 0; } /* el interruptor dibujado es el que se ve */
 .hdr-chip:has(select:disabled), .hdr-chip--toggle:has(input:disabled) { opacity: .5; cursor: not-allowed; }
 .hdr-chip--toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 .hdr-chip--toggle:has(input:checked) { box-shadow: inset 0 0 0 2px var(--prada-red); font-weight: 600; }

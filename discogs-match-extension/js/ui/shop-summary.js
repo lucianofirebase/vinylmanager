@@ -5,8 +5,10 @@
  * y si te envía se ven al abrirla. Un clic en cualquier parte libre la abre (renderers.js: bindResultsGridEvents).
  * La tarjeta la arma seller-card-renderer.js; sus discos y la cuenta, shop-rows.js. Estilos: shops.css.
  *
- * shopSummaryHTML(seller, listings, { subtotal, shipping, unchecked, shown, expanded }) → el renglón.
- *     listings: los discos marcados (los que se compran); shown: todos los que muestra; unchecked: cuántos sin marcar.
+ * shopAccount(seller) → { listings, subtotal, shipping }: los discos marcados (los que se compran) y su cuenta.
+ * shopSummaryHTML(seller, cuenta, { shown, expanded, unchecked }) → el renglón.
+ *     shown: los discos en los que mirar novedades; unchecked: cuántos quedaron sin marcar; live: sin acciones (todavía
+ *     se está analizando, y el botón del carrito lo lee de Discogs).
  * refreshShopCartNotes() → vuelve a decir cuántos de tus discos de cada tienda están en el carrito.
  */
 
@@ -62,7 +64,14 @@ function shopActsHTML(seller, listings) {
         <a class="shop-link" href="https://www.discogs.com/seller/${encodeURIComponent(seller.name)}/mywants" target="_blank" rel="noreferrer" data-tooltip="${t('card.discogsTip')}" data-tooltip-pos="top">${t('inspector.seeOffer')}</a>`;
 }
 
-function shopSummaryHTML(seller, listings, { subtotal, shipping, unchecked, shown, expanded }) {
+// Los discos marcados de la tienda (los que se compran) y su cuenta.
+function shopAccount(seller) {
+  FilterEngine.priceSeller(seller, sellerPricing());
+  const listings = FilterEngine.buyable(seller);
+  return { listings, subtotal: listings.reduce((sum, item) => sum + (item.priceVal || 0), 0), shipping: listings.length ? calculateSellerShipping(seller, listings) : 0 };
+}
+
+function shopSummaryHTML(seller, { listings, subtotal, shipping }, { shown, expanded, unchecked = 0, live = false }) {
   const name = escapeHTML(seller.name), country = resolveBuyerCountry();
   const pct = ((listings.length / Math.max((state.wants || []).length, 1)) * 100).toFixed(1);
   return `<div class="shop-head" id="header-strip-${name}">
@@ -79,6 +88,6 @@ function shopSummaryHTML(seller, listings, { subtotal, shipping, unchecked, show
         <span class="seller-shipping-policy-badge-wrapper" id="shipping-policy-badge-${name}" aria-live="polite">${buildShippingPolicyBadgeHtml(resolveSellerShippingPolicy(seller, country), country)}</span>
         ${shopFreeNoteHTML(seller, listings, shipping)}${scanChangeSellerHTML(shown)}${excludedCountHTML(unchecked)}
       </div>
-      <div class="shop-acts">${shopActsHTML(seller, listings)}</div>
+      <div class="shop-acts">${live ? '' : shopActsHTML(seller, listings)}</div>
     </div>`;
 }

@@ -72,7 +72,7 @@ flowchart TD
 | 2.1 | Iniciar análisis | Botón "Iniciar análisis" | Lee las páginas de ofertas de cada disco (hasta 250 por página, con más páginas si hay más copias) | `scanner.js:startMarketplaceScan`, `domain/scan-plan.js` | ✅ 5.402 ofertas, 0 fallidos |
 | 2.2 | Modo caché turbo / siempre en vivo | Cuadro al analizar, Ajustes | Turbo reutiliza ofertas leídas hace menos de 6 h (2 h para favoritos); en vivo lee todo | `scanner.js`, `infrastructure/cache-repository.js` | 🟡 (versión de caché subida a 6 el 20/12) |
 | 2.3 | Lectura de cada oferta | Interno | Precio, moneda, envío, estado del disco y de la funda, vendedor, reputación, país, ID de la oferta | `domain/discogs-parser.js` | ✅ estado en español y "+envío" arreglados |
-| 2.4 | Cancelar análisis / tiempo restante | Durante el análisis | Botón cancelar, ETA, registro de actividad | `scanner.js`, `ui/scan-finish.js` | ⚪ |
+| 2.4 | Panel del análisis: avance, tiempo restante, cancelar y achicar | Durante el análisis, abajo a la izquierda | Las tiendas van apareciendo atrás, sin poder usarse hasta el final | `scanner.js`, `ui/scan-panel.js`, `ui/scan-crate.js`, `ui/scan-live.js` | ⚪ |
 | 2.5 | Límite de pedidos a Discogs | Interno | Espaciado de pedidos para que Discogs no bloquee (429) | `infrastructure/discogs-rate-limiter.js`, `network.js` | 🟡 |
 | 2.6 | Guardar y restaurar el análisis | Pantalla de inicio | Ofrece restaurar el último análisis, con su antigüedad | `ui/restore-screen.js`, `app.js` | ✅ usado muchas veces |
 | 2.7 | Reescanear un disco / una tienda / los resultados | Botón ↻ en filas y tarjetas | Vuelve a leer sin caché | `ui/rescan-controls.js` | ⚪ |

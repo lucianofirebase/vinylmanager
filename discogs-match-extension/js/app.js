@@ -147,7 +147,7 @@ function recordViewInHistory(push) {
 }
 
 function handleHierarchicalBack(pushHistory = true) {
-  if (closeAllModals()) return;
+  if (closeAllModals() || state.resultsOnHold) return; // mientras se analiza, la vista no cambia
 
   const parent = getParentView(currentAppView, Boolean(state.wants && state.wants.length > 0));
   if (!parent) return;
@@ -249,10 +249,16 @@ function disconnectUserSession(showNotification = true) {
   state.username = '';
   localStorage.removeItem('discogs_username');
   
+  // Lo que se esté leyendo era de esta cuenta: se corta y se descarta (scanner.js).
+  state.cancelRequested = state.scanDiscarded = true;
+  ScanLive.stop();
+  closeScanPanel();
+
   // Clear lists
   state.wants = [];
   state.allListings = [];
   state.groupedSellers = [];
+  state.previousScanResults = null;
   state.previousSnapshot = null;
   PreviewPlayer.stop(); // el nombre del tema llevaba a tiendas de esa cuenta
   budgetPicks.seller = null;

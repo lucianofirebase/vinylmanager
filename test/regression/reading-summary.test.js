@@ -104,7 +104,6 @@ describe('resumen de lectura del último análisis', () => {
       };
       state.wants = [1, 2, 3].map(id => ({ id, title: 'D' + id, artist: 'A', forSaleCount: 1 }));
       await startMarketplaceScan(0);
-      await new Promise(resolve => { const wait = () => document.body.classList.contains('is-finishing-scan') ? setTimeout(wait, 50) : resolve(); wait(); });
       const scanned = window.readingLine();
       await rescanReleases([state.wants[0]]);
       return { scanned, reread: window.readingLine(), stillShops: state.groupedSellers.length };

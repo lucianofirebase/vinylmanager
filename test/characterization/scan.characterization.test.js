@@ -56,7 +56,6 @@ describe('caracterización: startMarketplaceScan', () => {
       const alerts = []; let calls = 0;
       window.alert = (m) => alerts.push(String(m));
       window.openSettingsModal = () => {};
-      window.startScanCrate = () => {}; window.stopScanCrate = () => {};
       window.saveScanSession = () => {}; window.clearScanSession = () => {}; window.saveCompletedScanResults = () => {};
       window.loadSellerShippingPolicies = async () => {}; window.verifyDisplayedSellersAsp = () => {};
       window.scanSingleRelease = async () => { calls++; return { isFromCache: true, listings: [] }; };
@@ -92,8 +91,9 @@ describe('caracterización: startMarketplaceScan', () => {
         DiscogsOAuth.fetchApi = async () => { throw new TypeError('Failed to fetch'); };
         window.alert = (m) => rec.alerts.push(String(m).split('\n')[0]);
         window.showToast = (m, type) => rec.toasts.push([type, m]);
-        window.startScanCrate = () => rec.radar.push('start');
-        window.stopScanCrate = () => rec.radar.push('stop');
+        const realOpen = window.openScanPanel, realClose = window.closeScanPanel;
+        window.openScanPanel = (hint) => { rec.radar.push('start'); realOpen(hint); };
+        window.closeScanPanel = (opts) => { rec.radar.push('stop'); realClose(opts); };
         // Contadores sin animación (0,8 s): se compara el valor final, no uno a mitad de camino.
         window.animateCounter = (id, from, to) => { const el = document.getElementById(id); if (el) el.textContent = I18n.formatNumber(to); };
         window.closeAllProxyTabs = () => {};

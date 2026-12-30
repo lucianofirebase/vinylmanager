@@ -15,18 +15,18 @@ h1, h2, h3, h4 { text-wrap: balance; }
 input[type="checkbox"] { border-radius: 4px; }
 
 /* Acciones que borran o cortan algo: rojo, no el verde de las acciones normales. */
-#btn-disconnect-session, #cancel-scan-btn, #btn-settings-clear-cache, #btn-clear-cache-settings {
+#btn-disconnect-session, #btn-settings-clear-cache, #btn-clear-cache-settings {
   color: var(--danger); background: var(--danger-bg); border-color: transparent;
 }
-:is(#btn-disconnect-session, #cancel-scan-btn, #btn-settings-clear-cache, #btn-clear-cache-settings):hover { color: var(--pure-white); background: var(--danger); }
+:is(#btn-disconnect-session, #btn-settings-clear-cache, #btn-clear-cache-settings):hover { color: var(--pure-white); background: var(--danger); }
 
 /* Textos que coinciden con la búsqueda y tiendas con envío gratis */
 .highlight-matched-text { background: none; color: inherit; }
 .is-search-hit .highlight-matched-text { background: var(--sun); color: var(--sun-ink); border-radius: 3px; padding: 0 2px; }
 .seller-listing-row.is-search-hit { background: var(--warn-tint); }
 
-/* Hojas: lista de deseos, sin resultados, primer uso, análisis */
-.wantlist-manager, .no-results-state, .empty-state, .scan-station-card, #cache-restoration-loading-screen {
+/* Hojas: lista de deseos, sin resultados, primer uso */
+.wantlist-manager, .no-results-state, .empty-state, #cache-restoration-loading-screen {
   background: var(--pure-white); border: 0; border-radius: var(--r-lg); box-shadow: none;
 }
 .empty-state .border-2 { border: 0; padding: 0; }
@@ -71,15 +71,7 @@ input[type="checkbox"] { border-radius: 4px; }
 .star-burst { position: absolute; inset: 0; z-index: 25; pointer-events: none; }
 .record-hover-tooltip { display: none; }
 
-/* Análisis en curso */
-.scan-station-card { max-width: 860px; width: 100%; margin: 20px auto 36px; padding: 28px 36px; position: relative; overflow: hidden; }
-.scan-centerpiece { position: relative; margin: 18px auto 16px; display: flex; align-items: center; justify-content: center; }
-.scan-sleeve { position: relative; width: 240px; height: 240px; z-index: 10; overflow: hidden; border-radius: var(--r-sm); background: var(--top); }
-.scan-cover-image { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background-position: center; background-size: cover; }
-.scan-sleeve-sheen { display: none; }
-.scan-info-block { max-width: 680px; text-align: center; }
-.scan-crate-card { border-radius: var(--r-sm); border: 0; }
-.scan-progress-box > div:first-child, #cache-restoration-loading-screen .h-2 { height: 10px; border: 0; border-radius: 5px; background: var(--surface-mid); }
+#cache-restoration-loading-screen .h-2 { height: 10px; border: 0; border-radius: 5px; background: var(--surface-mid); }
 
 /* Estadísticas */
 .stats-view-container { display: flex; flex-direction: column; gap: 20px; }
@@ -105,14 +97,12 @@ input[type="checkbox"] { border-radius: 4px; }
 }
 #mobile-load-wants-btn { background: var(--top-raise); color: var(--top-ink); }
 #mobile-start-scan-btn { background: var(--sun); color: var(--sun-ink); }
-.has-results #mobile-start-scan-btn { background: var(--top-raise); color: var(--top-ink); }
+body:is(.has-results, .is-scan-locked) #mobile-start-scan-btn { background: var(--top-raise); color: var(--top-ink); }
 #mobile-bar-spacer { display: block; height: calc(64px + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 1024px) { #mobile-action-bar, #mobile-bar-spacer { display: none !important; } }
 @media (max-width: 640px) {
   .modal-content { width: calc(100vw - 20px); max-width: calc(100vw - 20px); padding: 18px 16px; }
   .input-fallback { left: 14px !important; right: 14px !important; width: auto; }
-  .scan-station-card { padding: 18px 14px; margin: 12px auto 20px; }
-  .scan-sleeve { width: 170px; height: 170px; }
   .wantlist-manager { padding: 16px; }
   .wantlist-toolbar { flex-direction: column; align-items: stretch; }
   .wantlist-search-wrapper { flex: none; max-width: none; }

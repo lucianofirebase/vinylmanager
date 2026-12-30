@@ -1,6 +1,6 @@
 /**
- * Fin del escaneo: el panel muestra "Análisis completo", se cierra con fundido y recién después
- * se ven los resultados (antes el panel desaparecía de golpe y los resultados saltaban).
+ * Fin del análisis: las tiendas, que ya se venían viendo, quedan para usar ahí mismo, y el panel dice "Análisis
+ * completo" y se cierra solo.
  * Discogs se reemplaza por respuestas fijas (sin red).
  */
 const { test, describe, before, after } = require('node:test');
@@ -39,34 +39,26 @@ describe('transición del escaneo a los resultados', () => {
     await page.evaluate(() => window.__scanDone);
   }
 
-  test('termina con "Análisis completo", cierra el panel y después muestra resultados', async () => {
+  test('termina con "Análisis completo" y los resultados ya puestos; el panel se va solo', async () => {
     const page = ctx.page;
     await runScan(page);
     const atEnd = await page.evaluate(() => ({
-      title: document.getElementById('status-title').textContent.trim(),
-      detail: document.getElementById('progress-text').textContent.trim(),
+      title: document.getElementById('status-title').textContent,
+      tally: document.getElementById('scan-tally').textContent,
       panelVisible: document.getElementById('status-card').style.display !== 'none',
-      resultsHeld: document.body.classList.contains('is-finishing-scan')
+      canCancel: getComputedStyle(document.getElementById('cancel-scan-btn')).visibility === 'visible',
+      shops: [...document.querySelectorAll('#results-grid .seller-card')].filter(c => c.offsetParent && c.querySelector('.listings-details')).length,
+      locked: Boolean(document.querySelector('.results-container').inert)
     }));
-    assert.deepStrictEqual(atEnd, { title: 'Análisis completo', detail: '1 tienda · 3 ofertas', panelVisible: true, resultsHeld: true });
+    assert.deepStrictEqual(atEnd, { title: 'Análisis completo', tally: 'Encontradas: 1 tienda, 3 ofertas', panelVisible: true, canCancel: false, shops: 1, locked: false });
 
     await page.waitForFunction(() => document.getElementById('status-card').style.display === 'none', null, { timeout: 4000 });
-    const after = await page.evaluate(() => ({
-      held: document.body.classList.contains('is-finishing-scan'),
-      revealing: document.getElementById('filter-toolbar').getAnimations().length > 0,
-      listAnimated: document.querySelector('.results-container').getAnimations().length > 0 || document.querySelector('.results-container').classList.contains('restore-reveal'),
-      leftover: document.getElementById('status-card').className
-    }));
-    assert.strictEqual(after.held, false);
-    assert.strictEqual(after.revealing, true, 'los filtros entran con fundido');
-    assert.strictEqual(after.listAnimated, false, 'la lista no se anima (con cientos de tiendas se veía vacía mientras se repintaba)');
-    assert.strictEqual(after.leftover, 'scan-station-card', 'el panel queda limpio para el próximo escaneo');
+    assert.deepStrictEqual(await page.evaluate(() => [document.getElementById('status-card').className, document.body.classList.contains('has-scan-panel')]), ['scan-panel', false], 'queda limpio para el próximo análisis');
   });
 
   test('si se cancela, el panel se cierra sin esperar', async () => {
     const page = ctx.page;
     await runScan(page, { cancel: true });
     await page.waitForFunction(() => document.getElementById('status-card').style.display === 'none', null, { timeout: 1500 });
-    assert.strictEqual(await page.evaluate(() => document.body.classList.contains('is-finishing-scan')), false);
   });
 });

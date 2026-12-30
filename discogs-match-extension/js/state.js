@@ -21,6 +21,7 @@ let state = {
   wantsLoading: null, // usuario cuya lista de deseos se está descargando: hasta que termine vale la de antes
   resultsOnHold: false, // con el panel de escaneo a la vista no se dibujan resultados: serían parciales (renderResults)
   cancelRequested: false,
+  scanDiscarded: false, // se desconectó la cuenta en el medio: lo leído no se usa
   proxyTabId: null,
   localSheetRows: [],
   localMatches: [],

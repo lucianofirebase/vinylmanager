@@ -7,7 +7,7 @@ const assert = require('node:assert');
 const { openDashboard } = require('../helpers/load-dashboard');
 
 const VIEWS = {
-  'panel de escaneo': () => { document.getElementById('status-card').style.display = 'block'; },
+  'panel de escaneo': () => { openScanPanel('scan.onlyNew'); showScanTally(3, 9); },
   'menú de cuenta': () => { document.getElementById('input-fallback').style.display = 'block'; },
   'ajustes': () => openSettingsModal(),
   'resultados': () => { navigateToView('results-sellers', false); switchTab('sellers'); renderResults(); },

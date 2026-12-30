@@ -129,7 +129,7 @@ function bindModalDismiss() {
   // Browser / Mouse Back Button (popstate)
   window.addEventListener('popstate', (e) => {
     const closed = closeAllModals();
-    if (closed) return;
+    if (closed || state.resultsOnHold) return;
 
     if (e.state && e.state.view) {
       navigateToView(e.state.view, false);

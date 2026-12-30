@@ -697,10 +697,6 @@ video {
   right: 0.5rem;
 }
 
-.right-2\.5 {
-  right: 0.625rem;
-}
-
 .right-3 {
   right: 0.75rem;
 }
@@ -713,20 +709,12 @@ video {
   top: 0.5rem;
 }
 
-.top-2\.5 {
-  top: 0.625rem;
-}
-
 .top-3 {
   top: 0.75rem;
 }
 
 .z-10 {
   z-index: 10;
-}
-
-.z-20 {
-  z-index: 20;
 }
 
 .z-50 {
@@ -842,10 +830,6 @@ video {
   margin-top: 0.75rem;
 }
 
-.mt-4 {
-  margin-top: 1rem;
-}
-
 .block {
   display: block;
 }
@@ -930,10 +914,6 @@ video {
   height: 0.5rem;
 }
 
-.h-2\.5 {
-  height: 0.625rem;
-}
-
 .h-20 {
   height: 5rem;
 }
@@ -1010,10 +990,6 @@ video {
   width: 0.5rem;
 }
 
-.w-2\.5 {
-  width: 0.625rem;
-}
-
 .w-28 {
   width: 7rem;
 }
@@ -1066,10 +1042,6 @@ video {
   max-width: 1780px;
 }
 
-.max-w-\[280px\] {
-  max-width: 280px;
-}
-
 .max-w-\[75px\] {
   max-width: 75px;
 }
@@ -1104,17 +1076,6 @@ video {
 
 .transform {
   transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
-}
-
-@keyframes ping {
-  75%, 100% {
-    transform: scale(2);
-    opacity: 0;
-  }
-}
-
-.animate-ping {
-  animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 
 @keyframes pulse {
@@ -1357,17 +1318,9 @@ video {
   border-color: color-mix(in srgb, var(--ok-line) calc(var(--tw-border-opacity, 1) * 100%), transparent);
 }
 
-.border-emerald-300\/60 {
-  border-color: color-mix(in srgb, var(--ok-line) calc(0.6 * 100%), transparent);
-}
-
 .border-emerald-400 {
   --tw-border-opacity: 1;
   border-color: color-mix(in srgb, var(--ok-line) calc(var(--tw-border-opacity, 1) * 100%), transparent);
-}
-
-.border-emerald-500\/30 {
-  border-color: color-mix(in srgb, var(--ok-mid) calc(0.3 * 100%), transparent);
 }
 
 .border-hairline-dark {
@@ -1382,10 +1335,6 @@ video {
 
 .border-hairline-light\/40 {
   border-color: color-mix(in srgb, var(--hairline-light) calc(0.4 * 100%), transparent);
-}
-
-.border-outline-variant\/30 {
-  border-color: color-mix(in srgb, var(--outline-variant) calc(0.3 * 100%), transparent);
 }
 
 .border-pitch-black {
@@ -1421,10 +1370,6 @@ video {
 
 .border-prada-red\/40 {
   border-color: color-mix(in srgb, var(--prada-red) calc(0.4 * 100%), transparent);
-}
-
-.border-primary\/25 {
-  border-color: color-mix(in srgb, var(--primary) calc(0.25 * 100%), transparent);
 }
 
 .border-stone-300 {
@@ -1468,10 +1413,6 @@ video {
 .bg-emerald-50 {
   --tw-bg-opacity: 1;
   background-color: color-mix(in srgb, var(--ok-tint) calc(var(--tw-bg-opacity, 1) * 100%), transparent);
-}
-
-.bg-emerald-500\/10 {
-  background-color: color-mix(in srgb, var(--ok-mid) calc(0.1 * 100%), transparent);
 }
 
 .bg-emerald-600 {
@@ -1522,10 +1463,6 @@ video {
   background-color: color-mix(in srgb, var(--prada-red-bg) calc(var(--tw-bg-opacity, 1) * 100%), transparent);
 }
 
-.bg-primary\/10 {
-  background-color: color-mix(in srgb, var(--primary) calc(0.1 * 100%), transparent);
-}
-
 .bg-pure-white {
   --tw-bg-opacity: 1;
   background-color: color-mix(in srgb, var(--pure-white) calc(var(--tw-bg-opacity, 1) * 100%), transparent);
@@ -1549,11 +1486,6 @@ video {
 .bg-stone-600 {
   --tw-bg-opacity: 1;
   background-color: color-mix(in srgb, var(--plain-mid) calc(var(--tw-bg-opacity, 1) * 100%), transparent);
-}
-
-.bg-surface-container {
-  --tw-bg-opacity: 1;
-  background-color: color-mix(in srgb, var(--surface-container) calc(var(--tw-bg-opacity, 1) * 100%), transparent);
 }
 
 .bg-surface-low {
@@ -1807,11 +1739,6 @@ video {
   line-height: 2.5rem;
 }
 
-.text-6xl {
-  font-size: 3.75rem;
-  line-height: 1;
-}
-
 .text-\[10\.5px\] {
   font-size: 13px;
 }
@@ -1972,11 +1899,6 @@ video {
   color: color-mix(in srgb, var(--warn-ink) calc(var(--tw-text-opacity, 1) * 100%), transparent);
 }
 
-.text-emerald-600 {
-  --tw-text-opacity: 1;
-  color: color-mix(in srgb, var(--ok-mid) calc(var(--tw-text-opacity, 1) * 100%), transparent);
-}
-
 .text-emerald-700 {
   --tw-text-opacity: 1;
   color: color-mix(in srgb, var(--ok-ink) calc(var(--tw-text-opacity, 1) * 100%), transparent);
@@ -1990,11 +1912,6 @@ video {
 .text-emerald-900 {
   --tw-text-opacity: 1;
   color: color-mix(in srgb, var(--ok-ink) calc(var(--tw-text-opacity, 1) * 100%), transparent);
-}
-
-.text-hairline-dark {
-  --tw-text-opacity: 1;
-  color: color-mix(in srgb, var(--hairline-dark) calc(var(--tw-text-opacity, 1) * 100%), transparent);
 }
 
 .text-muted-graphite {
@@ -2036,11 +1953,6 @@ video {
   color: color-mix(in srgb, var(--prada-red) calc(var(--tw-text-opacity, 1) * 100%), transparent);
 }
 
-.text-primary {
-  --tw-text-opacity: 1;
-  color: color-mix(in srgb, var(--primary) calc(var(--tw-text-opacity, 1) * 100%), transparent);
-}
-
 .text-pure-white {
   --tw-text-opacity: 1;
   color: color-mix(in srgb, var(--pure-white) calc(var(--tw-text-opacity, 1) * 100%), transparent);
@@ -2056,18 +1968,9 @@ video {
   color: color-mix(in srgb, var(--plain-ink) calc(var(--tw-text-opacity, 1) * 100%), transparent);
 }
 
-.text-tertiary {
-  --tw-text-opacity: 1;
-  color: color-mix(in srgb, var(--tertiary) calc(var(--tw-text-opacity, 1) * 100%), transparent);
-}
-
 .text-white {
   --tw-text-opacity: 1;
   color: rgb(255 255 255 / var(--tw-text-opacity, 1));
-}
-
-.text-white\/30 {
-  color: rgb(255 255 255 / 0.3);
 }
 
 .text-zinc-400 {
@@ -2089,10 +1992,6 @@ video {
 
 .opacity-50 {
   opacity: 0.5;
-}
-
-.opacity-75 {
-  opacity: 0.75;
 }
 
 .shadow-2xl {
@@ -2457,10 +2356,6 @@ video {
     flex-direction: row;
   }
 
-  .sm\:items-center {
-    align-items: center;
-  }
-
   .sm\:p-10 {
     padding: 2.5rem;
   }
@@ -2527,11 +2422,6 @@ video {
     font-size: 1.875rem;
     line-height: 2.25rem;
   }
-
-  .md\:text-base {
-    font-size: 1rem;
-    line-height: 1.5rem;
-  }
 }
 
 @media (min-width: 1024px) {
@@ -2545,12 +2435,5 @@ video {
 
   .lg\:grid-cols-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  .dark\:text-emerald-400 {
-    --tw-text-opacity: 1;
-    color: color-mix(in srgb, var(--ok-line) calc(var(--tw-text-opacity, 1) * 100%), transparent);
   }
 }

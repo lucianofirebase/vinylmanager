@@ -43,7 +43,8 @@ describe('durante el escaneo no se dibujan resultados parciales', () => {
     return { mid, onHold: state.resultsOnHold, sellers: state.groupedSellers.length, noResults: shown('no-results-state'), wrapper: shown('results-view-wrapper') };
   }, mode);
 
-  const MID = [{ panel: true, noResults: false, filters: false }];
+  // Los filtros se ven, pero trabados (scan-in-corner.test.js).
+  const MID = [{ panel: true, noResults: false, filters: true }];
 
   test('un redibujo a mitad de escaneo no muestra nada; al terminar aparecen los resultados', async () => {
     assert.deepStrictEqual(await scan('ok'), { mid: MID, onHold: false, sellers: 1, noResults: false, wrapper: true });

@@ -62,10 +62,7 @@ function createSellerCard(seller, idx, ctx) {
   }
 
   // Las filas muestran todo lo que pasa los filtros; las cuentas, solo los discos marcados (record-choice.js).
-  FilterEngine.priceSeller(seller, sellerPricing());
-  const buyListings = FilterEngine.buyable(seller);
-  const activeSubtotal = buyListings.reduce((sum, item) => sum + (item.priceVal || 0), 0);
-  const activeShipping = buyListings.length ? calculateSellerShipping(seller, buyListings) : 0;
+  const account = shopAccount(seller), buyListings = account.listings;
   const isManuallyExpanded = Boolean(state.expandedSellers && state.expandedSellers.has(seller.name));
   const isAutoExpanded = Boolean(searchQuery) || isManuallyExpanded;
 
@@ -84,7 +81,7 @@ function createSellerCard(seller, idx, ctx) {
     : '';
 
   card.innerHTML = `
-    ${shopSummaryHTML(seller, buyListings, { subtotal: activeSubtotal, shipping: activeShipping, unchecked, shown: activeListings, expanded: isAutoExpanded })}
+    ${shopSummaryHTML(seller, account, { unchecked, shown: activeListings, expanded: isAutoExpanded })}
 
     <!-- Sus discos y la cuenta (js/ui/shop-rows.js) -->
     <div class="listings-details" id="details-${seller.name}" style="${isAutoExpanded ? 'display: flex;' : 'display: none;'}">
@@ -93,7 +90,7 @@ function createSellerCard(seller, idx, ctx) {
         <div id="rows-${seller.name}">${listingsHtml}</div>
       </div>
       ${shopPagesHTML(seller, activeListings.length)}
-      ${shopFootHTML(seller, buyListings, { subtotal: activeSubtotal, shipping: activeShipping, warning: sellerShippingWarning, unchecked })}
+      ${shopFootHTML(seller, buyListings, { ...account, warning: sellerShippingWarning, unchecked })}
     </div>
 `;
 

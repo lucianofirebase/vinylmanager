@@ -13,7 +13,7 @@
   const TICK_MS = 5000;
   const IDLE_MAX_MS = 60 * 1000; // sin tocar nada por más de esto, no se está usando
   const PAUSE_MS = 2500;         // no aparece justo cuando se está por hacer clic
-  const BUSY = '.app-dialog-backdrop, dialog[open], .hdr-menu:not([hidden]), #select-popover.is-open, body.has-cart-panel, body.is-finishing-scan';
+  const BUSY = '.app-dialog-backdrop, dialog[open], .hdr-menu:not([hidden]), #select-popover.is-open, body.has-cart-panel, body.has-scan-panel';
 
   function read() {
     try { return Object.assign({ usedMs: 0, snoozeUntil: 0, off: false }, JSON.parse(localStorage.getItem(KEY))); }

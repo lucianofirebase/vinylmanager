@@ -48,14 +48,18 @@ function finishRestoreSteps() {
 // mientras se movía (se veían las tarjetas vacías, sin texto ni imágenes, durante más de un segundo).
 // Web Animations en vez de la clase .restore-reveal: no hace falta forzar un reflow para reiniciarla.
 function revealRestoredResults() {
-  const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduce) return;
+  if (DiscCrate.reduced()) return;
   document.querySelectorAll('#header-nav-row, #filter-toolbar').forEach(el => {
     if (typeof el.animate !== 'function') return;
     el.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
       { duration: 550, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
   });
-  // "Qué cambió…" es lo nuevo de este escaneo: se descubre de arriba hacia abajo.
+  revealScanChanges();
+}
+
+// "Qué cambió…" es lo nuevo de este escaneo: se descubre de arriba hacia abajo.
+function revealScanChanges() {
+  if (DiscCrate.reduced()) return;
   const news = document.getElementById('scan-changes');
   if (news && !news.hidden && typeof news.animate === 'function') {
     news.animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0)' }], { duration: 480, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
@@ -118,5 +122,5 @@ if (typeof document !== 'undefined') {
 }
 
 if (typeof window !== 'undefined') {
-  Object.assign(window, { showRestoreOffer, hideRestoreOffer, setRestoreStep, advanceRestoreStep, finishRestoreSteps, revealRestoredResults, showRestoredScanStrip, hideRestoredScanStrip, restoreMotionDelay });
+  Object.assign(window, { showRestoreOffer, hideRestoreOffer, setRestoreStep, advanceRestoreStep, finishRestoreSteps, revealRestoredResults, revealScanChanges, showRestoredScanStrip, hideRestoredScanStrip, restoreMotionDelay });
 }

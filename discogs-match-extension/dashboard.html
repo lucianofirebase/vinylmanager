@@ -12,7 +12,6 @@
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="base.css">
   <link rel="stylesheet" href="motion.css">
-  <link rel="stylesheet" href="scan-crate.css">
   <link rel="stylesheet" href="header.css">
   <link rel="stylesheet" href="controls.css">
   <link rel="stylesheet" href="player.css">
@@ -286,101 +285,34 @@
     <!-- Canvas Wrapper -->
     <div class="flex-1 px-3 sm:px-6 py-4 sm:py-6 max-w-[1780px] mx-auto w-full flex flex-col gap-6">
 
-      <!-- PROGRESS / STATUS CARD: Spacious Centered Vinyl Digging Station -->
-      <div class="scan-station-card" id="status-card" style="display: none;">
-        <div class="relative z-10 flex flex-col items-center text-center">
-
-          <!-- Top Header of Card: Live Step & ETA & Cancel Button -->
-          <div class="w-full flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 pb-4 mb-2 border-b border-hairline-light font-mono">
-            <div class="flex items-center gap-2.5">
-              <span class="relative flex h-2.5 w-2.5">
-                <span class="animate-ping absolute inline-flex h-full w-full bg-prada-red opacity-75"></span>
-                <span class="relative inline-flex h-2.5 w-2.5 bg-prada-red"></span>
-              </span>
-              <h3 class="font-sans font-black text-pitch-black text-sm md:text-base uppercase tracking-tight flex items-center gap-2"
-                id="status-title" data-i18n="h.escaneando_marketplace">
-                Escaneando Marketplace...
-              </h3>
-            </div>
-            <div class="flex items-center gap-2.5">
-              <span id="scanning-eta-badge"
-                class="text-[11px] text-muted-graphite font-mono font-bold uppercase bg-pure-white px-2.5 py-1 border border-hairline-dark flex items-center gap-1.5 shadow-xs" data-i18n-nodes="h.calculando_tiempo">
-                <span class="material-symbols-outlined text-[13px] text-prada-red">schedule</span> Calculando tiempo...
-              </span>
-              <button id="cancel-scan-btn"
-                class="text-[11px] font-mono font-bold uppercase tracking-wider text-prada-red bg-prada-red-bg border border-prada-red/40 hover:bg-prada-red hover:text-pure-white px-3 py-1 transition-colors cursor-pointer flex items-center gap-1"
-                data-tooltip="Detener inmediatamente el escaneo y conservar los resultados analizados hasta ahora" data-tooltip-pos="bottom" data-i18n-tooltip="h.detener_inmediatamente_el_escaneo_y" data-i18n-nodes="h.cancelar">
-                <span class="material-symbols-outlined text-[14px]">cancel</span> Cancelar
-              </button>
-            </div>
+      <!-- Panel del análisis (js/ui/scan-panel.js): abajo a la izquierda, como el de "Al carrito". Estilos: cart-panel.css -->
+      <section id="status-card" class="scan-panel" style="display: none;" aria-label="Progreso del análisis" data-i18n-aria-label="h.progreso_del_analisis">
+        <button type="button" class="cart-panel__pill" data-scan-panel="expand" aria-label="Ver el progreso del análisis" data-i18n-aria-label="h.ver_progreso_del_analisis">
+          <span class="cp-mini-vinyl" aria-hidden="true"></span>
+          <span id="scan-pill-text" class="cart-panel__pill-text"></span>
+          <span id="scan-pill-bar" class="cart-panel__pill-bar" aria-hidden="true"></span>
+        </button>
+        <div class="cart-panel__card">
+          <div class="cart-panel__head">
+            <strong id="status-title" class="cart-panel__heading cart-panel__title"></strong>
+            <button type="button" class="cart-panel__icon-btn" data-scan-panel="min" aria-label="Minimizar" data-i18n-aria-label="cart.panel.minimize" data-tooltip="Minimizar" data-tooltip-pos="top" data-i18n-tooltip="cart.panel.minimize">
+              <span class="material-symbols-outlined" aria-hidden="true">remove</span>
+            </button>
           </div>
-
-          <!-- CENTERPIECE: la batea con el disco que se analiza al frente -->
-          <div class="scan-centerpiece">
-
-            <!-- Batea (js/ui/scan-crate.js): analizados a la izquierda, los que faltan a la derecha -->
-            <div id="scan-crate-filed" class="scan-crate-filed" aria-hidden="true"></div>
-            <div class="scan-crate-next" aria-hidden="true">
-              <div class="scan-crate-card is-next" style="--slot: 1"></div>
-              <div class="scan-crate-card is-next" style="--slot: 2"></div>
-              <div class="scan-crate-card is-next" style="--slot: 3"></div>
-            </div>
-
-            <!-- Front Album Sleeve (Large Cover Art: 240px x 240px) -->
-            <div class="scan-sleeve">
-              <!-- Cover image element -->
-              <div id="scanning-cover-art" class="scan-cover-image">
-                <span id="cover-placeholder" class="material-symbols-outlined text-6xl text-white/30">album</span>
-              </div>
-              <!-- Glossy Sleeve Sheen Effect -->
-              <div class="scan-sleeve-sheen"></div>
-              <!-- Priority Bookmark Tag (if priority) -->
-              <div id="scanning-priority-tag"
-                class="absolute top-2.5 right-2.5 bg-pitch-black text-pure-white border border-prada-red font-mono uppercase text-[9px] font-bold px-2 py-0.5 shadow-xs flex items-center gap-1 z-20"
-                style="display: none;" data-i18n-nodes="h.favorito">
-                <span class="text-prada-red">★</span> FAVORITO
-              </div>
-            </div>
-
+          <div id="scan-stage" class="cart-panel__stage" aria-hidden="true"></div>
+          <div class="cart-panel__now">
+            <span id="scanning-title" class="cart-panel__now-title"></span>
+            <span id="scanning-artist" class="cart-panel__now-artist"></span>
           </div>
-
-          <!-- Centered Release Information Block with Clean Hierarchy -->
-          <div class="scan-info-block mt-4 max-w-md mx-auto font-mono">
-            <h4 id="scanning-title" class="font-sans font-extrabold text-lg uppercase tracking-tight text-pitch-black truncate w-full" data-i18n="h.titulo_del_disco">
-              Título del Disco
-            </h4>
-            <p id="scanning-artist" class="text-xs text-muted-graphite uppercase tracking-wider truncate w-full mt-1" data-i18n="h.artista_sello">
-              Artista • Sello
-            </p>
-
-            <!-- Metadata & Offers Badges -->
-            <div class="flex items-center justify-center gap-2 pt-2.5 text-xs">
-              <span id="scanning-badge-step" class="font-mono text-[11px] font-bold uppercase text-pitch-black bg-ivory-warm border border-hairline-dark px-2 py-0.5 shadow-2xs" data-i18n="h.disco_de">
-                Disco -- de --
-              </span>
-              <span class="text-hairline-dark select-none">/</span>
-              <span id="scanning-offers-badge" class="font-mono text-[11px] font-bold uppercase text-emerald-800 bg-emerald-50 border border-emerald-300/60 px-2 py-0.5 shadow-2xs" data-i18n="h.buscando_ofertas">
-                Buscando ofertas...
-              </span>
-              <span id="scanning-format-badge" style="display: none;">LP</span>
-            </div>
+          <div class="cart-panel__meter"><span id="progress-percent" class="cart-panel__count"></span><span id="scanning-eta-badge"></span></div>
+          <div class="cart-panel__track"><span id="progress-bar" class="cart-panel__bar"></span></div>
+          <p id="scan-tally" class="cart-panel__hint"></p>
+          <p id="progress-text" class="cart-panel__hint" aria-live="polite"></p>
+          <div class="cart-panel__actions">
+            <button type="button" id="cancel-scan-btn" class="cart-panel__secondary" data-i18n="h.cancelar">Cancelar</button>
           </div>
-
-          <!-- Slim Elegant Progress Bar & ETA -->
-          <div class="scan-progress-box w-full max-w-md mx-auto mt-4 font-mono">
-            <div class="w-full bg-ivory-warm border border-hairline-dark h-2 overflow-hidden shadow-xs">
-              <div id="progress-bar"
-                class="bg-prada-red h-full transition-all duration-300"
-                style="width: 0%;"></div>
-            </div>
-            <div class="flex justify-between items-center text-[11px] text-muted-graphite font-mono mt-2 px-0.5">
-              <span id="progress-text" class="truncate max-w-[280px] font-bold text-pitch-black uppercase" data-i18n="h.iniciando_analisis">Iniciando análisis...</span>
-              <span id="progress-percent" class="font-bold text-prada-red text-xs">0%</span>
-            </div>
-          </div>
-
         </div>
-      </div>
+      </section>
 
       <!-- RESULTS CONTAINER -->
       <div class="results-container">
@@ -759,6 +691,7 @@
                 <span data-i18n="buy.toggle">Tu compra y presupuesto</span>
                 <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
               </button>
+              <p class="buy-wait" data-i18n="scan.live.buy">Cuando termine el análisis, acá vas a ver qué te conviene comprar y en qué tienda.</p>
               <div id="buy-col-in" class="buy-col__in">
                 <section id="purchase-panel" class="purchase-panel" aria-live="polite"></section>
                 <div class="buy-advice-row">
@@ -773,6 +706,7 @@
             <!-- Listado de tiendas -->
             <section class="shop-list">
               <div id="sort-tabs" class="sort-tabs"></div>
+              <p class="live-note" data-i18n="scan.live.note">Las tiendas van apareciendo. Vas a poder usarlas cuando termine el análisis.</p>
               <div class="list-head">
                 <p id="selection-sellers-summary" data-i18n="h.cada_tienda_con_los_discos">Cada tienda con los discos de tu lista que tiene a la venta.</p>
                 <div class="list-tools">
@@ -1475,6 +1409,7 @@
   <!-- Layer 4: Orchestration & Domain Services -->
 
   <!-- Layer 5: UI Presentation Components -->
+  <script src="js/ui/disc-crate.js"></script>
   <script src="js/ui/cart-progress-panel.js"></script>
   <script src="js/ui/cart-button.js"></script>
   <script src="js/ui/shipping-notes.js"></script>
@@ -1512,10 +1447,11 @@
   <script src="js/ui/shop-summary.js"></script>
   <script src="js/ui/seller-card-renderer.js"></script>
   <script src="js/ui/scan-crate.js"></script>
+  <script src="js/ui/scan-panel.js"></script>
+  <script src="js/ui/scan-live.js"></script>
   <script src="js/ui/rescan-controls.js"></script>
   <script src="js/ui/restore-screen.js"></script>
   <script src="js/ui/discogs-connect.js"></script>
-  <script src="js/ui/scan-finish.js"></script>
   <script src="js/ui/scan-changes-ui.js"></script>
   <script src="js/ui/tip-reminder.js"></script>
 

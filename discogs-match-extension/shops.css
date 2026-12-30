@@ -213,3 +213,12 @@ html:not([data-theme="noir"]) .wants-bar i.is-fav { box-shadow: inset 0 0 0 1px 
   .sort-tab strong { font-size: 15px; }
   .sort-tab span { font-size: 13px; line-height: 1.25; }
 }
+
+/* ── Mientras se analiza (js/ui/scan-live.js): las tiendas van apareciendo; todavía no se usan ── */
+.live-note, .buy-wait { display: none; }
+body.is-scan-live :is(#selection-sellers-summary, #reading-summary, .list-tools, .lot-notice, #scan-changes, .buy-toggle, .buy-col__in, #purchase-bar, .no-results-state) { display: none !important; }
+body.is-scan-live .live-note { display: block; margin: 0; padding: 12px 2px 0; font-size: 14px; color: var(--muted-graphite); }
+body.is-scan-live .buy-wait { display: block; margin: 0; padding: 20px; font-size: 14px; line-height: 1.5; color: var(--muted-graphite); background: var(--pure-white); border-radius: var(--r-lg); }
+body.is-scan-locked :is(#nav-back-btn, #header-nav-row, #filter-toolbar .hdr-search, .sort-tabs) { opacity: 0.55; }
+@media (max-width: 1179px) { body.is-scan-live .buy-col { display: none; } } /* angosto: primero, las tiendas */
+@media (max-width: 767px) { body.is-scan-locked .results-container { padding-bottom: 400px; } } /* lo que ocupa el panel */

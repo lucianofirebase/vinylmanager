@@ -137,10 +137,6 @@ function restoreSessionAndResume(session) {
   startMarketplaceScan(session.currentIndex + 1);
 }
 
-// Batea del análisis (js/ui/scan-crate.js): vacía al empezar y al terminar.
-function startScanCrate() { ScanCrate.reset(); }
-function stopScanCrate() { ScanCrate.reset(); }
-
 // Descarga la lista entera (js/infrastructure/wantlist-reader.js). Mientras tanto no se puede analizar.
 // Si en el medio se desconecta o cambia la cuenta, lo leído se descarta: error.wantlist = 'stale'.
 async function downloadWantlist(hooks) {
@@ -338,67 +334,14 @@ async function readRemainingReleasePages(item, firstResult, buyerCountryVal) {
 // Step 2: Scan Single Release (Utility)
 async function scanSingleRelease(item, index, totalWants, timeEstText = '', options = {}) {
   const buyerCountryVal = resolveBuyerCountry().toLowerCase();
-  const progress = Math.round(((index + 1) / totalWants) * 100);
-  
-  // Título y artista para mostrar (WantlistSync.displayNames, compartido con la lista de deseos)
-  let { title: displayTitle, artist: displayArtist } = WantlistSync.displayNames(item);
-  if (!displayTitle) {
-    displayTitle = displayArtist || t('wants.recordN', { id: item.id });
-    displayArtist = '';
-  }
-  
-  let labelPart = '';
-  const parenMatch = displayTitle.match(/\s*\(([^)]+)\)\s*$/) || displayArtist.match(/\s*\(([^)]+)\)\s*$/);
-  if (parenMatch) {
-    labelPart = parenMatch[1].trim();
-    displayTitle = displayTitle.replace(/\s*\(([^)]+)\)\s*$/, '').trim();
+
+  // Un disco suelto (↻) se relee sin el panel del análisis.
+  if (!options.forceLive) {
+    const { title, artist } = WantlistSync.displayNames(item);
+    showScanStep(index, totalWants, timeEstText);
+    ScanCrate.show({ id: item.id, title: title || artist || t('wants.recordN', { id: item.id }), artist: title ? artist : '', image: item.image });
   }
 
-  // Update UI Progress & Hero Artwork
-  statusTitle.textContent = t('scan.status', { n: index + 1, total: totalWants });
-  if (scanningEtaBadge) {
-    const cleanEta = (timeEstText || '').replace(/^[ ·]+/, '').trim();
-    scanningEtaBadge.textContent = cleanEta || t('h.calculando_tiempo');
-  }
-  progressBar.style.width = `${progress}%`;
-  progressText.textContent = t('scan.analyzing', { release: `${displayArtist ? displayArtist + ' - ' : ''}${displayTitle}` });
-  progressPercent.textContent = `${progress}%`;
-
-  // Update Hero Metadata Info
-  if (scanningTitle) scanningTitle.textContent = displayTitle || t('inspector.untitled');
-  if (scanningArtist) {
-    scanningArtist.textContent = labelPart ? `${displayArtist || t('h.artista')} • ${labelPart}` : (displayArtist || t('h.artista'));
-  }
-  if (scanningBadgeStep) scanningBadgeStep.textContent = t('scan.step', { n: index + 1, total: totalWants });
-  if (scanningPriorityTag) scanningPriorityTag.style.display = item.isPriority ? 'flex' : 'none';
-  if (scanningOffersBadge) {
-    scanningOffersBadge.textContent = t('h.buscando_ofertas');
-    scanningOffersBadge.className = 'text-[11px] font-semibold bg-primary/10 text-primary border border-primary/25 px-2.5 py-0.5 rounded-full';
-  }
-
-  // Update Cover Art Preview with high resolution image
-  const highResImage = upgradeDiscogsImageUrl(item.image || '');
-  ScanCrate.show(highResImage);
-
-  // Helper to update live offers badge once listings are known
-  const updateOffersDisplay = (list) => {
-    if (scanningOffersBadge) {
-      if (list && list.length > 0) {
-        const prices = list.map(l => l.priceNum).filter(p => !isNaN(p) && p > 0);
-        let minPriceStr = '';
-        if (prices.length > 0) {
-          const minP = Math.min(...prices);
-          minPriceStr = t('stock.from', { price: formatPrice(minP, list[0].currencyCode || 'USD') });
-        }
-        scanningOffersBadge.textContent = t('nfs.forSaleN', { n: list.length }) + minPriceStr;
-        scanningOffersBadge.className = 'text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 px-2.5 py-0.5 rounded-full';
-      } else {
-        scanningOffersBadge.textContent = t('scan.noCopies');
-        scanningOffersBadge.className = 'text-[11px] font-semibold bg-surface-container text-tertiary border border-outline-variant/30 px-2.5 py-0.5 rounded-full';
-      }
-    }
-  };
-  
   let parsedListings = null;
   let isFromCache = false;
   let cacheAgeHours = 0;
@@ -458,7 +401,6 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
   if (isFromCache && parsedListings) {
     const priorityTag = item.isPriority ? t('scan.priorityTag') : '';
     log(t('scan.fromCache', { tag: priorityTag, n: parsedListings.length, h: Math.round(cacheAgeHours * 10) / 10 }), 'success');
-    updateOffersDisplay(parsedListings);
     return { 
       listings: parsedListings, 
       communityStats: communityStats, 
@@ -485,7 +427,6 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
     unshippableCount = result.unshippableCount || (totalWorldListings > 0 && (!parsedListings || parsedListings.length === 0) ? totalWorldListings : 0);
     unshippableLocations = result.unshippableLocations || [];
     const isBlocked = !!result.isBlockedByShipping || (totalWorldListings > 0 && (!parsedListings || parsedListings.length === 0));
-    updateOffersDisplay(parsedListings);
     
     // Save to cache with version 4 tag
     const cacheObj = {
@@ -534,7 +475,6 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
       state.rateLimitTriggered = true;
     }
     log(t('scan.releaseError', { id: item.id, msg: e.message }), 'error');
-    updateOffersDisplay([]);
     return { 
       listings: [], 
       communityStats: null, 
@@ -598,62 +538,16 @@ function announceScanStart(startIndex) {
   
 }
 
-// Bloquea botones, muestra la tarjeta de progreso y el radar, y oculta las vistas de resultados.
+// Bloquea botones y abre el panel del rincón (js/ui/scan-panel.js); atrás, la lista de tiendas empieza vacía.
 function showScanProgressUI() {
-  if (cancelScanBtn.dataset.label) cancelScanBtn.innerHTML = cancelScanBtn.dataset.label; // quedaba "Cancelando..."
   startScanBtn.disabled = true;
   loadWantsBtn.disabled = true;
   const refreshWantsBtn = document.getElementById('refresh-wants-btn');
   if (refreshWantsBtn) refreshWantsBtn.disabled = true;
   if (logoVinyl) logoVinyl.classList.add('spinning');
-  
-  // Panel de progreso con la batea vacía
-  startScanCrate();
-  if (window.Motion) {
-    window.Motion.showScanCard();
-  } else {
-    statusCard.style.display = 'block';
-  }
-  
-  // Textos del panel
-  if (scanningArtist) scanningArtist.textContent = t('h.iniciando_analisis');
-  if (scanningTitle) scanningTitle.textContent = t('scan.preparing');
-  if (scanningBadgeStep) scanningBadgeStep.textContent = t('scan.nOfTotal', { n: 0, total: state.wants.length });
-  if (scanningOffersBadge) scanningOffersBadge.textContent = t('scan.preparingShort');
-  if (scanningPriorityTag) scanningPriorityTag.style.display = 'none';
-  
-  emptyState.style.display = 'none';
-  wantlistManager.style.display = 'none';
-  resultsGrid.style.display = 'none';
-  noResultsState.style.display = 'none';
-
-  const resultsViewWrapper = document.getElementById('results-view-wrapper');
-  if (resultsViewWrapper) resultsViewWrapper.style.display = 'none';
-  const smartPurchaseCard = document.getElementById('smart-purchase-card');
-  if (smartPurchaseCard) smartPurchaseCard.style.display = 'none';
-  const localView = document.getElementById('local-view');
-  if (localView) localView.style.display = 'none';
-  
-  const headerNavRow = document.getElementById('header-nav-row');
-  if (headerNavRow) headerNavRow.style.display = 'none';
-  const tabNavigation = document.getElementById('tab-navigation');
-  if (tabNavigation) tabNavigation.style.display = 'none';
-  const filterToolbar = document.getElementById('filter-toolbar');
-  if (filterToolbar) filterToolbar.style.display = 'none';
-  const statsView = document.getElementById('stats-view');
-  if (statsView) statsView.style.display = 'none';
-  document.getElementById('recos-view').style.display = 'none';
-  const tabBtnSellers = document.getElementById('tab-btn-sellers');
-  const tabBtnStats = document.getElementById('tab-btn-stats');
-  if (tabBtnSellers && tabBtnStats) {
-    tabBtnSellers.classList.add('active');
-    tabBtnStats.classList.remove('active');
-    document.getElementById('tab-btn-recos').classList.remove('active');
-  }
-
-  // Scroll to top immediately to prevent the split page artifact with prior results
+  openScanPanel();
+  ScanLive.start();
   window.scrollTo({ top: 0, behavior: 'instant' });
-  
 }
 
 // Contadores de vendedores y ofertas durante el escaneo.
@@ -662,11 +556,6 @@ function updateLiveScanMetrics() {
   const uniqueSellers = new Set(state.allListings.map(l => l.sellerName));
   if (metricSellersCount) metricSellersCount.textContent = uniqueSellers.size;
   if (metricMatchesCount) metricMatchesCount.textContent = state.allListings.length;
-  const liveTickerSellers = document.getElementById('ticker-sellers-count');
-  if (liveTickerSellers) liveTickerSellers.textContent = I18n.formatNumber(uniqueSellers.size);
-  const liveTickerMatches = document.getElementById('ticker-matches-count');
-  if (liveTickerMatches) liveTickerMatches.textContent = I18n.formatNumber(state.allListings.length);
-  
 }
 
 // Sesión de Discogs expirada (pide reanudar) u otro error crítico.
@@ -689,6 +578,7 @@ function showPartialScanResults() {
   if (!state.allListings || state.allListings.length === 0) return;
   log(t('scan.partial', { n: state.allListings.length }), 'info');
   state.resultsOnHold = false;
+  ScanLive.stop();
   groupListingsBySeller();
   renderResults();
 }
@@ -705,10 +595,11 @@ function finishScanUI(interrupted = false) {
   const refreshWantsBtn = document.getElementById('refresh-wants-btn');
   if (refreshWantsBtn) refreshWantsBtn.disabled = false;
   if (logoVinyl) logoVinyl.classList.remove('spinning');
-  stopScanCrate();
-  // Cierre suave: si terminó bien, el panel muestra "Análisis completo" un momento y después entran los resultados.
+  ScanCrate.stop();
+  ScanLive.stop();
+  // Si terminó bien, el panel deja leer "Análisis completo" antes de irse.
   const completedOk = !interrupted && !state.cancelRequested && state.groupedSellers.length > 0;
-  closeScanPanelSmoothly({ hold: completedOk, reveal: true });
+  closeScanPanel({ hold: completedOk });
   
   // Enable filters back if results exist
   if (state.allListings.length > 0 && state.groupedSellers.length > 0) {
@@ -746,7 +637,7 @@ function finishScanUI(interrupted = false) {
 // Escaneo terminado: agrupa por vendedor, verifica políticas oficiales de envío de las 30 mejores tiendas, cierra pestañas proxy, dibuja y guarda.
 async function finalizeScanResults() {
   log(t('scan.completed'), 'success');
-  setScanPanelPhase('verifying', t('scan.verifyingShipping'));
+  setScanPanelPhase('verifying', 'scan.verifyingShipping');
   
   // País con el que se leyeron ofertas y envíos de Discogs (onLocationChange avisa si después cambia).
   state.scanCountry = state.buyerCountry || buyerCountry.value || null;
@@ -776,13 +667,15 @@ async function finalizeScanResults() {
   }
 
   await rememberFinishedScan(); // antes de guardar: compara con el análisis anterior
-  holdResultsBehindScanPanel();
   state.resultsOnHold = false;
+  ScanLive.stop();
   renderResults();
+  revealScanChanges();
   saveCompletedScanResults();
   dismissScanNotice();
   const offers = state.groupedSellers.reduce((n, s) => n + (s.listings ? s.listings.length : 0), 0);
-  setScanPanelPhase('done', `${t('common.shops', { n: state.groupedSellers.length })} · ${t('common.listings', { n: offers })}`);
+  setScanPanelPhase('done');
+  showScanTally(state.groupedSellers.length, offers);
 }
 
 async function startMarketplaceScan(startIndex = 0) {
@@ -798,7 +691,7 @@ async function startMarketplaceScan(startIndex = 0) {
 
   state.isScanning = true;
   state.resultsOnHold = true;
-  state.cancelRequested = false;
+  state.cancelRequested = state.scanDiscarded = false;
   state.rateLimitTriggered = false;
   
   // Lock filters dynamically while scanning
@@ -806,8 +699,6 @@ async function startMarketplaceScan(startIndex = 0) {
   dismissScanNotice();
   
   announceScanStart(startIndex);
-  
-  showScanProgressUI();
   
   // Sort wants so priority/starred items are scanned FIRST
   state.wants.sort((a, b) => (b.isPriority ? 1 : 0) - (a.isPriority ? 1 : 0));
@@ -819,6 +710,7 @@ async function startMarketplaceScan(startIndex = 0) {
   let scanInterrupted = false;
   
   try {
+    showScanProgressUI();
     for (let i = startIndex; i < state.wants.length; i += currentBatchSize) {
       if (state.cancelRequested) {
         log(t('scan.canceled'), 'error');
@@ -841,6 +733,7 @@ async function startMarketplaceScan(startIndex = 0) {
       const results = await Promise.all(
         batchItems.map((item, bIdx) => scanSingleRelease(item, i + bIdx, state.wants.length, timeEstText))
       );
+      if (state.scanDiscarded) return; // se desconectó la cuenta
       
       let hasLiveFetch = false;
       results.forEach((result, bIdx) => {
@@ -855,6 +748,7 @@ async function startMarketplaceScan(startIndex = 0) {
       });
       
       updateLiveScanMetrics();
+      ScanLive.update();
       
       // Save scan session progress
       saveScanSession(Math.min(i + currentBatchSize - 1, state.wants.length - 1));
@@ -947,32 +841,15 @@ async function refreshWantlistIncremental() {
     
     if (newlyAddedWants.length > 0) {
       state.isScanning = true;
-      state.cancelRequested = false;
+      state.cancelRequested = state.scanDiscarded = false;
       
       state.wants.push(...cacheRepository.restorePriorityFlags(state.username, newlyAddedWants));
       metricWantsCount.textContent = state.wants.length;
       
-      const resultsViewWrapper = document.getElementById('results-view-wrapper');
-      if (resultsViewWrapper) resultsViewWrapper.style.display = 'none';
-      const smartPurchaseCard = document.getElementById('smart-purchase-card');
-      if (smartPurchaseCard) smartPurchaseCard.style.display = 'none';
-      const localView = document.getElementById('local-view');
-      if (localView) localView.style.display = 'none';
-      const headerNavRow = document.getElementById('header-nav-row');
-      if (headerNavRow) headerNavRow.style.display = 'none';
-      const tabNavigation = document.getElementById('tab-navigation');
-      if (tabNavigation) tabNavigation.style.display = 'none';
-      const filterToolbar = document.getElementById('filter-toolbar');
-      if (filterToolbar) filterToolbar.style.display = 'none';
-      const statsView = document.getElementById('stats-view');
-      if (statsView) statsView.style.display = 'none';
-      document.getElementById('recos-view').style.display = 'none';
-
       state.resultsOnHold = true;
-      statusCard.style.display = 'block';
-      startScanCrate();
+      openScanPanel('scan.onlyNew');
+      ScanLive.lock(); // lo que estabas mirando queda a la vista
       if (logoVinyl) logoVinyl.classList.add('spinning');
-      window.scrollTo({ top: 0, behavior: 'instant' });
       
       log(t('refresh.scanningNew', { n: newlyAddedWants.length }));
       
@@ -986,6 +863,7 @@ async function refreshWantlistIncremental() {
         const results = await Promise.all(
           batchItems.map((item, bIdx) => scanSingleRelease(item, i + bIdx, newlyAddedWants.length))
         );
+        if (state.scanDiscarded) return; // se desconectó la cuenta
         
         let hasLiveFetch = false;
         results.forEach((result, bIdx) => {
@@ -1035,8 +913,8 @@ async function refreshWantlistIncremental() {
     state.isScanning = false;
     state.resultsOnHold = false;
     if (logoVinyl) logoVinyl.classList.remove('spinning');
-    statusCard.style.display = 'none';
-    stopScanCrate();
+    ScanLive.stop();
+    closeScanPanel();
     
     refreshWantsBtn.disabled = false;
     refreshWantsBtn.classList.remove('spinning-btn');
@@ -1102,6 +980,8 @@ function restorePreviousScanIfCancelled() {
   clearScanSession();
   if (typeof closeAllProxyTabs === 'function') closeAllProxyTabs();
   state.resultsOnHold = false;
+  ScanLive.stop();
+  populateCountryFilter(); // mientras se analizaba tenía solo los países encontrados hasta ahí
   renderResults();
   showToast(t('scan.canceledKeepResults'), 'info', 5000);
   return true;
@@ -1109,7 +989,6 @@ function restorePreviousScanIfCancelled() {
 
 function cancelScan() {
   state.cancelRequested = true;
-  if (!cancelScanBtn.dataset.label) cancelScanBtn.dataset.label = cancelScanBtn.innerHTML;
   cancelScanBtn.textContent = t('scan.canceling');
   log(t('scan.cancelRequested'));
 }
