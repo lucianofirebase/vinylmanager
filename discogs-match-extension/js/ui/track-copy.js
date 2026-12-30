@@ -1,10 +1,23 @@
 /**
- * Copiar nombres de temas (js/ui/track-copy.js): en el detalle del disco, un botón por tema y otro para todos (uno
- * por renglón), para buscarlos en otro lado. Se copia solo el nombre, sin posición ni duración.
+ * De quién es cada tema (js/ui/track-copy.js), en el detalle del disco: quiénes están en un disco de varios artistas, y
+ * copiar un tema o todos (uno por renglón) como "Artista - Tema", para buscarlos en otro lado. Sin posición ni duración;
+ * si no se sabe el artista, solo el tema. Los datos los arma ReleaseTracks.
  */
-function trackCopyButtonHTML(title) {
-  const label = escapeHTML(t('tracklist.copy', { track: title }));
-  return `<button type="button" class="track-copy" data-copy-track="${escapeHTML(title)}" aria-label="${label}" data-tooltip="${escapeHTML(t('tracklist.copyTip'))}" data-tooltip-pos="left"><span class="material-symbols-outlined" aria-hidden="true">content_copy</span></button>`;
+const TRACK_ARTISTS_SHOWN = 8;
+
+// "Con Ana, Beto y 3 más"; '' si el disco es de alguien o Discogs no dice de quién es cada tema.
+function trackArtistsText(releaseData) {
+  const names = ReleaseTracks.trackArtists(releaseData);
+  if (!names.length) return '';
+  const rest = names.length - TRACK_ARTISTS_SHOWN;
+  const list = rest > 1 ? [...names.slice(0, TRACK_ARTISTS_SHOWN), t('tracklist.moreArtists', { n: rest })] : names;
+  return t('tracklist.artists', { names: new Intl.ListFormat(I18n.lang).format(list) });
+}
+
+function trackCopyButtonHTML({ by, title }) {
+  const text = escapeHTML([by, title].filter(Boolean).join(' - '));
+  const label = t('tracklist.copy', { track: text });
+  return `<button type="button" class="track-copy" data-copy-track="${text}" aria-label="${label}" data-tooltip="${label}" data-tooltip-pos="left"><span class="material-symbols-outlined" aria-hidden="true">content_copy</span></button>`;
 }
 
 document.addEventListener('click', async (e) => {

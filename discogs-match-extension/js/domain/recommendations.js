@@ -10,7 +10,8 @@
  * criteria: { artists, labels: 'any' | 'mine' (de la lista) | 'new' (ni en la lista ni en have), style: '' | uno | NEW_STYLES,
  *             reach: cuánta gente, como mucho, lo tiene o lo quiere; 0 sin límite }.
  * wants y have son discos como los da Discogs (basic_information); items, resultados de su buscador.
- * También da lo que comparte con js/domain/shared-taste.js: haveIndex, albumOf, groupOf, splitTitle, displayName, cardOf y spread.
+ * También da lo que comparte con js/domain/shared-taste.js: haveIndex, albumOf, groupOf, splitTitle, displayName, cardOf
+ * y spread. isArtist lo usa también release-tracks.js.
  */
 (function (global) {
   'use strict';
@@ -27,6 +28,7 @@
   const plain = (text) => String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/\s*\(\d+\)/g, '').replace(/\*/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   const displayName = (name) => String(name || '').replace(/\s*\(\d+\)$/, '').replace(/\*+$/, '');
+  const isArtist = (name) => Boolean(name) && !NOT_AN_ARTIST.test(displayName(name)); // "Various" o "Unknown Artist" no dicen de quién es
   const infoOf = (record) => record.basic_information || record;
 
   function tasteOf(wants, favorites = new Set()) {
@@ -41,7 +43,7 @@
       const info = infoOf(w);
       const favorite = favorites.has(String(info.id));
       const once = (list) => [...new Map((list || []).filter(Boolean).map(name => [key(name), name])).values()];
-      once((info.artists || []).map(a => a.name)).filter(n => !NOT_AN_ARTIST.test(displayName(n))).forEach(n => count(taste.artists, n, favorite));
+      once((info.artists || []).map(a => a.name)).filter(isArtist).forEach(n => count(taste.artists, n, favorite));
       once((info.labels || []).map(l => l.name)).filter(n => !NOT_A_LABEL.test(n)).forEach(n => count(taste.labels, n, favorite));
       once(info.styles).forEach(n => {
         count(taste.styles, n, favorite);
@@ -169,7 +171,7 @@
       ((various && NOT_A_LABEL.test(r.label)) || room('l:' + key(r.label), PER_LABEL)));
   }
 
-  const Recommendations = { NEW_STYLES, PER_ARTIST, PER_LABEL, tasteOf, stylesOf, queriesFor, rank, haveIndex, albumOf, groupOf, splitTitle, displayName, cardOf, spread };
+  const Recommendations = { NEW_STYLES, PER_ARTIST, PER_LABEL, tasteOf, stylesOf, queriesFor, rank, haveIndex, albumOf, groupOf, splitTitle, displayName, isArtist, cardOf, spread };
   global.Recommendations = Recommendations;
   if (typeof module !== 'undefined' && module.exports) module.exports = Recommendations;
 })(typeof window !== 'undefined' ? window : globalThis);

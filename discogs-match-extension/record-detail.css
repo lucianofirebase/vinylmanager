@@ -54,6 +54,7 @@
 .record__head, .record__shop, .record__grades, .record__note { color: var(--muted-graphite); }
 .record__head h3 { margin: 0; font-size: 32px; line-height: 1.1; font-weight: 800; letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: anywhere; color: var(--pitch-black); }
 .record__head p.record__artist { margin: 6px 0 4px; font-size: 18px; font-weight: 600; color: var(--pitch-black); }
+.record__head p.record__artists { margin-bottom: 8px; color: var(--pitch-black); }
 .record__head p:empty { display: none; }
 .record__buy { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 24px; padding: 16px 0; border-top: 2px solid var(--pitch-black); border-bottom: 1px solid var(--hairline-light); }
 .record__price { color: var(--muted-graphite); }
@@ -91,6 +92,7 @@ button.tracklist-box__row:hover { background: var(--surface-low); }
 button.tracklist-box__row.is-playing { background: var(--prada-red-bg); }
 .is-playing .tracklist-box__name { font-weight: 700; color: var(--prada-red); }
 .tracklist-box__name { font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
+.tracklist-box__by { display: block; font-size: 14px; font-weight: 400; color: var(--muted-graphite); }
 div.tracklist-box__row .tracklist-box__name, .tracklist-box__pos, .tracklist-box__dur, .tracklist-box__apple { color: var(--muted-graphite); }
 .tracklist-box__icon { font-size: 20px; color: var(--prada-red); }
 .tracklist-box__icon.is-off { font-size: 16px; color: var(--soft-stone); }

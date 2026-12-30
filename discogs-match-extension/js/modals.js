@@ -679,6 +679,7 @@ async function openQuickInspector(sellerName, releaseId, listingId = null) {
 
   // La lista de temas es la del disco anterior hasta que llegan los detalles de este.
   const tracklistBox = document.getElementById('inspector-tracklist');
+  document.getElementById('inspector-artists').textContent = '';
   if (tracklistBox) { tracklistBox.hidden = true; tracklistBox.dataset.releaseId = ''; }
   InspectorPlayer.open(releaseId);
 
@@ -720,13 +721,13 @@ function renderInspectorTracklist(releaseData, apple = []) {
   box.querySelector('.tracklist-box__count').textContent = '(' + I18n.formatNumber(tracks.length) + ')';
   box.querySelector('.tracklist-box__list').innerHTML = rows.map(r => {
     if (r.heading) return `<li class="tracklist-box__heading">${escapeHTML(r.heading)}</li>`;
-    const label = [r.position, r.title].filter(Boolean).join(' ');
+    const label = [r.position, [r.artist, r.title].filter(Boolean).join(' - ')].filter(Boolean).join(' ');
     const inner = `<span class="tracklist-box__pos">${escapeHTML(r.position)}</span>
-        <span class="tracklist-box__name">${escapeHTML(r.title)}</span>
+        <span class="tracklist-box__name">${escapeHTML(r.title)}${r.artist ? `<span class="tracklist-box__by">${escapeHTML(r.artist)}</span>` : ''}</span>
         <span class="tracklist-box__dur">${escapeHTML(r.duration)}</span>`;
     const cls = 'tracklist-box__row' + (r.sub ? ' is-sub' : '');
     const li = r.sub ? '<li class="is-part">' : '<li>';
-    const copy = trackCopyButtonHTML(r.title);
+    const copy = trackCopyButtonHTML(r);
     if (r.apple) {
       return `${li}<button type="button" class="${cls}" data-audio="${escapeHTML(r.apple)}" data-video-title="${escapeHTML(label)}" aria-label="${escapeHTML(t('tracklist.playApple', { track: label }))}" data-tooltip="${escapeHTML(t('tracklist.appleTip'))}" data-tooltip-pos="top">
         <span class="material-symbols-outlined tracklist-box__icon" aria-hidden="true">play_arrow</span>${inner}<span class="tracklist-box__apple">${escapeHTML(t('player.appleTag'))}</span></button>${copy}</li>`;
@@ -818,6 +819,7 @@ async function loadReleaseAudioAndGenres(releaseId, artist, title) {
   // Update Genres & Styles from release
   if (releaseData) {
     renderInspectorGenres(releaseData.genres, releaseData.styles);
+    document.getElementById('inspector-artists').textContent = trackArtistsText(releaseData); // js/ui/track-copy.js
   }
   renderInspectorTracklist(releaseData);
   // Los temas sin video se buscan en Apple Music; al llegar, la lista se vuelve a dibujar (si sigue este disco).
