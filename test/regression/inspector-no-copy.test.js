@@ -28,7 +28,7 @@ describe('detalle de un disco sin copias', () => {
     const r = await ctx.page.evaluate(() => { look(sample, 'cara', 1, '11'); return look(sample, null, 2); });
     assert.deepStrictEqual([r.copy, r.sellers], [false, false]);
     assert.match(r.text, /no encontró copias/);
-    assert.doesNotMatch(r.text, /VG\+|positivo|Tienda|Marketplace|Verificado/);
+    assert.doesNotMatch(r.text, /VG\+|calificaci|Tienda|Marketplace|Verificado/);
     assert.match(r.link, /discogs\.com\/.*2/);
   });
 
@@ -49,7 +49,7 @@ describe('detalle de un disco sin copias', () => {
 
   test('la copia tocada es la que se muestra, con su tienda', async () => {
     const r = await ctx.page.evaluate(() => look(sample, 'cara', 1, '11'));
-    assert.match(r.text, /97% positivo \(10 votos\)/);
+    assert.match(r.text, /cara, Alemania\. 97% de 10 calificaciones/);
     assert.strictEqual(r.price, await ctx.page.evaluate(() => formatPrice(90, 'USD')));
   });
 });

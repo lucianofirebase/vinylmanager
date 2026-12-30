@@ -54,7 +54,7 @@ function salesHistoryUrl(releaseId) {
 }
 
 function inspectorSalesHTML(summary, releaseId, priceUSD) {
-  const link = `<a class="sales-box__link" href="${escapeHTML(salesHistoryUrl(releaseId))}" target="_blank" rel="noopener">${t('sales.openHistory')} ↗</a>`;
+  const link = `<a class="sales-box__link" href="${escapeHTML(salesHistoryUrl(releaseId))}" target="_blank" rel="noopener">${t('sales.openHistory')}</a>`;
   if (!summary.count) return `<p class="sales-box__note">${t('sales.none')}</p>${link}`;
   const cmp = SalesHistory.compare(priceUSD, summary);
   const money = (v) => (v == null ? '—' : formatPrice(v, 'USD'));
@@ -68,7 +68,7 @@ function inspectorSalesHTML(summary, releaseId, priceUSD) {
       ${stat(t('sales.low'), money(summary.lowUSD))}
       ${stat(t('sales.high'), money(summary.highUSD))}
     </div>
-    <p class="sales-box__note">${t('sales.lastSold', { date: escapeHTML(summary.lastSold || '—') })} · ${t('sales.count', { n: summary.count })}</p>
+    <p class="sales-box__note">${t('sales.lastSold', { date: escapeHTML(summary.lastSold || t('common.noData').toLowerCase()) })}. ${t('sales.count', { n: summary.count })}.</p>
     <ul class="sales-box__recent" aria-label="${t('sales.recent')}">${recent}</ul>
     ${link}`;
 }
@@ -88,7 +88,7 @@ async function showInspectorSalesHistory(releaseId, listing) {
     paintSalesBadges(releaseId);
   } else {
     const msg = result.status === 'login' ? t('sales.login') : t('sales.error');
-    body.innerHTML = `<p class="sales-box__note">${msg}</p><a class="sales-box__link" href="${escapeHTML(salesHistoryUrl(releaseId))}" target="_blank" rel="noopener">${t('sales.openHistory')} ↗</a>`;
+    body.innerHTML = `<p class="sales-box__note">${msg}</p><a class="sales-box__link" href="${escapeHTML(salesHistoryUrl(releaseId))}" target="_blank" rel="noopener">${t('sales.openHistory')}</a>`;
   }
 }
 

@@ -81,15 +81,14 @@
 .reco__no:hover { background: var(--surface-low); color: var(--pitch-black); }
 .reco__no .material-symbols-outlined { font-size: 20px; }
 /* Los mismos botones al pie del detalle, a la vista mientras se escucha */
-.inspector-reco { display: flex; gap: 8px; margin-right: auto; }
+.inspector-reco { display: flex; gap: 8px; flex-shrink: 0; padding: 12px 32px; border-top: 1px solid var(--hairline-light); }
 .inspector-reco[hidden] { display: none; }
 .inspector-reco .reco__add { flex: none; min-height: 44px; padding: 0 20px; }
 .reco__skip { min-height: 44px; padding: 0 16px; border-radius: var(--r); font-size: 14px; font-weight: 700; color: var(--pitch-black); cursor: pointer; }
 .reco__skip:hover { background: var(--surface-mid); }
 :is(.reco__skip, .reco__no):disabled { opacity: 0.4; pointer-events: none; }
 @media (max-width: 640px) {
-  .inspector-reco { flex: 1; }
+  .inspector-reco { padding: 12px 16px; }
   .inspector-reco .reco__add { flex: 1; padding: 0 12px; }
-  .inspector-reco:not([hidden]) + #btn-close-inspector-modal-bottom { display: none; }
 }
 .recos__more { display: block; min-height: 44px; margin: 20px auto 0; padding: 0 20px; border-radius: var(--r); font-size: 14px; font-weight: 700; background: var(--surface-mid); color: var(--pitch-black); cursor: pointer; }

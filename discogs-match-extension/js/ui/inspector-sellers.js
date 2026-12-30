@@ -9,7 +9,7 @@ function inspectorCopies(releaseId) {
   const byName = new Map((state.groupedSellers || []).map(s => [s.name, s]));
   const country = resolveBuyerCountry();
   return (state.allListings || []).filter(l => l && l.sellerName && ListingPrice.isUsable(l) && String(l.releaseId) === String(releaseId)).map(listing => {
-    const seller = byName.get(listing.sellerName) || { name: listing.sellerName, currency: listing.currency, shipsFrom: listing.shipsFrom, listings: [listing] };
+    const seller = byName.get(listing.sellerName) || { name: listing.sellerName, currency: listing.currency, shipsFrom: listing.shipsFrom, rating: listing.rating, ratingCount: listing.ratingCount, listings: [listing] };
     const shipping = calculateSellerShipping(seller, [listing]);
     const policy = resolveSellerShippingPolicy(seller, country);
     return { listing, seller, shipping, noShips: Boolean(policy) && shippingPolicyState(policy, country) === 'no_ships',
@@ -17,12 +17,20 @@ function inspectorCopies(releaseId) {
   }).sort((a, b) => a.noShips - b.noShips || a.totalUSD - b.totalUSD);
 }
 
-function inspectorSellerRowHTML({ listing, seller, shipping, noShips, totalUSD }, currentId) {
+// Cuánto sale mandar esa copia sola: "≈ $5 de envío", "envío gratis" o "No envía a Uruguay".
+function inspectorShipping({ listing, seller, shipping, noShips }) {
+  const approx = shipping >= 0.005 && !isShippingExact(seller, [listing]) ? '≈ ' : '';
+  const text = noShips ? t('ship.noShips', { country: shippingCountryLabel(resolveBuyerCountry()) })
+    : shipping < 0.005 ? t('budget.store.freeShipping') : approx + t('budget.store.shipping', { amount: formatPrice(shipping, listing.currency || seller.currency) });
+  return { approx, text };
+}
+
+function inspectorSellerRowHTML(copy, currentId) {
+  const { listing, seller, noShips, totalUSD } = copy;
   const name = escapeHTML(seller.name);
   const currency = listing.currency || seller.currency;
-  const approx = shipping >= 0.005 && !isShippingExact(seller, [listing]) ? '≈ ' : '';
-  const shipText = noShips ? t('ship.noShips', { country: escapeHTML(shippingCountryLabel(resolveBuyerCountry())) })
-    : shipping < 0.005 ? t('budget.store.freeShipping') : approx + t('budget.store.shipping', { amount: formatPrice(shipping, currency) });
+  const { approx, text } = inspectorShipping(copy);
+  const shipText = escapeHTML(text);
   const current = currentId && String(listing.listingId) === String(currentId);
   return `<li class="sellers-box__row${noShips ? ' is-off' : ''}">
       ${shopMarkHTML(seller.name)}
@@ -33,7 +41,7 @@ function inspectorSellerRowHTML({ listing, seller, shipping, noShips, totalUSD }
       </div>
       <div class="sellers-box__cost"><strong>${noShips ? formatPrice(listing.priceVal, currency) : approx + formatPrice(totalUSD, 'USD')}</strong>
         <span>${noShips ? shipText : `${formatPrice(listing.priceVal, currency)} + ${shipText}`}</span></div>
-      <div class="sellers-box__acts">${noShips ? '' : cartButtonHTML([listing], seller.name, 'icon')}
+      <div class="sellers-box__acts">${noShips ? '' : cartButtonHTML([listing], seller.name, 'one-icon')}
         <a class="shop-act" href="${escapeHTML(discogsOfferUrl(listing))}" target="_blank" rel="noreferrer" aria-label="${escapeHTML(t('inspector.openOffer', { seller: seller.name }))}"><span class="material-symbols-outlined" aria-hidden="true">open_in_new</span></a></div>
     </li>`;
 }

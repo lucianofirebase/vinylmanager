@@ -71,7 +71,7 @@ describe('barra y detalle: un solo reproductor', () => {
     assert.strictEqual(await barPlaying(), false);
     await say(DETAIL, { playerState: 3 });
     assert.deepStrictEqual(await sent('detail'), ['setVolume:35', 'unMute', 'seekTo:83:true']);
-    const marked = await ctx.page.evaluate(() => [...document.querySelectorAll('#inspector-videos-list .border-prada-red')].map(b => b.dataset.videoId));
+    const marked = await ctx.page.evaluate(() => [...document.querySelectorAll('#inspector-videos-list .is-playing')].map(b => b.dataset.videoId));
     assert.deepStrictEqual(marked, ['AAAAAAAAAA2']);
   });
 

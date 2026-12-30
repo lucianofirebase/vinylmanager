@@ -102,7 +102,7 @@
     volumeBox.hidden = false;
     takeOver();
     if (audio) { audio.pause(); audio.removeAttribute('src'); }
-    if (el('inspector-now-playing')) el('inspector-now-playing').textContent = title;
+    el('inspector-now-playing').textContent = title;
     markTrack();
   }
 
@@ -118,15 +118,8 @@
     if (!url) return;
     if (frame()) frame().src = '';
     begin({ audio: url }, title, time);
-    const placeholder = el('inspector-player-placeholder');
-    if (placeholder) {
-      placeholder.style.display = 'flex';
-      placeholder.innerHTML = `
-      <span class="material-symbols-outlined text-4xl text-prada-red">graphic_eq</span>
-      <span class="text-xs uppercase font-mono font-bold tracking-wider">${escapeHTML(title)}</span>
-      <span class="text-[10px] text-muted-graphite font-sans">${escapeHTML(t('player.applePreview'))}</span>`;
-    }
-    if (el('inspector-now-playing')) el('inspector-now-playing').textContent = title + ' · ' + t('player.applePreview');
+    el('inspector-now-playing').textContent = ''; // el nombre va en el recuadro del video
+    showInspectorPlayerNote('graphic_eq', escapeHTML(title), `<span>${escapeHTML(t('player.applePreview'))}</span>`);
     if (!audio) {
       audio = new Audio();
       audio.addEventListener('timeupdate', () => { if (current && current.audio) current.time = audio.currentTime; });
@@ -153,11 +146,11 @@
   // Marca el tema que suena en las dos listas del detalle (se vuelve a llamar cuando se redibujan).
   function markTrack() {
     const on = (row) => Boolean(current && (current.id ? row.dataset.videoId === current.id : row.dataset.audio === current.audio));
-    document.querySelectorAll('#inspector-tracklist .tracklist-box__row').forEach(row => row.classList.toggle('is-playing', on(row)));
-    document.querySelectorAll('#inspector-videos-list .btn-select-video').forEach(row => {
-      row.classList.toggle('border-prada-red', on(row));
-      row.classList.toggle('bg-red-50/50', on(row));
+    document.querySelectorAll('#inspector-tracklist button.tracklist-box__row').forEach(row => {
+      row.classList.toggle('is-playing', on(row));
+      row.querySelector('.tracklist-box__icon').textContent = on(row) ? 'graphic_eq' : 'play_arrow';
     });
+    document.querySelectorAll('#inspector-videos-list button').forEach(row => row.classList.toggle('is-playing', on(row)));
   }
 
   function silence() {
@@ -166,6 +159,7 @@
     current = null;
     playing = false;
     volumeBox.hidden = true;
+    el('inspector-now-playing').textContent = '';
   }
 
   function open(id) {

@@ -131,6 +131,16 @@ function discogsOfferUrl(listing) {
 }
 
 
+// La sigla de un estado de Discogs ("Near Mint (NM or M-)" → "NM"); sin sigla, qué es ("Genérica", "Sin dato").
+function goldminePlain(c) {
+  return !c ? 'common.noData' : c.includes('GENERIC') ? 'grade.genericShort'
+    : c.includes('NO COVER') ? 'grade.noCoverShort' : c.includes('NOT GRADED') ? 'grade.notGradedShort' : null;
+}
+function goldmineShort(cond) {
+  const c = (cond || '').toUpperCase().trim(), plain = goldminePlain(c);
+  return plain ? t(plain) : (/\(([^)\s]+)/.exec(c) || [])[1] || c;
+}
+
 function renderGoldmineTag(cond, isSleeve) {
   const c = (cond || '').toUpperCase().trim();
   let bg = 'border-prada-ochre/50 bg-prada-ochre-bg text-amber-950';
@@ -142,17 +152,15 @@ function renderGoldmineTag(cond, isSleeve) {
     bg = 'border-prada-ochre/50 bg-prada-ochre-bg text-amber-950 font-bold';
   }
   let displayCond = c;
-  const plain = !c ? 'common.noData' : c.includes('GENERIC') ? 'grade.genericShort'
-    : c.includes('NO COVER') ? 'grade.noCoverShort' : c.includes('NOT GRADED') ? 'grade.notGradedShort' : null;
+  const plain = goldminePlain(c);
   if (plain) {
     bg = 'border-hairline-light bg-stone-100 text-muted-graphite';
     displayCond = t(plain);
   }
-  // Discogs manda "Near Mint (NM or M-)": en la fila va la sigla; el nombre completo queda en la ayuda.
-  const short = /\(([^)\s]+)/.exec(displayCond);
+  // En la fila va la sigla; el nombre completo queda en la ayuda.
   const tooltipText = !c ? t(isSleeve ? 'grade.noDataSleeve' : 'grade.noDataMedia')
     : t(isSleeve ? 'grade.tipSleeve' : 'grade.tipMedia', { val: displayCond });
-  return `<span class="border ${bg} px-2 py-0.5 text-[9px] font-mono uppercase shadow-2xs cursor-help" data-tooltip="${escapeHTML(tooltipText)}" data-tooltip-pos="top">${escapeHTML(short ? short[1] : displayCond)}</span>`;
+  return `<span class="border ${bg} px-2 py-0.5 text-[9px] font-mono uppercase shadow-2xs cursor-help" data-tooltip="${escapeHTML(tooltipText)}" data-tooltip-pos="top">${escapeHTML(goldmineShort(c))}</span>`;
 }
 
 // Expose on global window for clean cross-module access

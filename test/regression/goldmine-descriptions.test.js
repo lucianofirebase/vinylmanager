@@ -7,19 +7,20 @@ const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert');
 const { openDashboard } = require('../helpers/load-dashboard');
 
-// Estados tal como los publica Discogs → comienzo esperado de la descripción.
+// Estados tal como los publica Discogs → [disco, funda]: comienzo de cada descripción. La funda tiene la suya: antes una
+// funda Near Mint "reproducía sin ruidos de fondo". Fuente: support.discogs.com, "How To Grade Items".
 const CASES = {
-  'Mint (M)': 'Mint (M)',
-  'Near Mint (NM or M-)': 'Near Mint (NM)',
-  'Very Good Plus (VG+)': 'Very Good Plus (VG+)',
-  'Very Good (VG)': 'Very Good (VG)',
-  'Good Plus (G+)': 'Good Plus (G+)',
-  'Good (G)': 'Good (G)',
-  'Fair (F)': 'Fair (F)',
-  'Poor (P)': 'Poor (P)',
-  'Generic': 'Funda genérica',
-  'No Cover': 'Sin funda',
-  'Not Graded': 'Sin calificar'
+  'Mint (M)': ['Mint. Perfecto', 'Mint. Perfecta'],
+  'Near Mint (NM or M-)': ['Near Mint. Casi perfecto', 'Near Mint. Casi perfecta: sin pliegues'],
+  'Very Good Plus (VG+)': ['Very Good Plus. Marcas leves', 'Very Good Plus. Leve desgaste'],
+  'Very Good (VG)': ['Very Good. Rayas leves', 'Very Good. Más desgaste'],
+  'Good Plus (G+)': ['Good Plus. Suena entero sin saltar', 'Good Plus. Costuras abiertas'],
+  'Good (G)': ['Good. Suena entero sin saltar', 'Good. Costuras abiertas'],
+  'Fair (F)': ['Fair. Rajado', 'Fair. Muy dañada'],
+  'Poor (P)': ['Poor. Rajado', 'Poor. Muy dañada'],
+  'Generic': ['Funda lisa', 'Funda lisa'],
+  'No Cover': ['Se vende solo el disco', 'Se vende solo el disco'],
+  'Not Graded': ['El vendedor no indicó', 'El vendedor no indicó']
 };
 
 describe('descripción del estado en el inspector', () => {
@@ -28,10 +29,13 @@ describe('descripción del estado en el inspector', () => {
   after(async () => { if (ctx) await ctx.close(); });
 
   test('cada estado de Discogs tiene su propia descripción (también en mayúsculas)', async () => {
-    const got = await ctx.page.evaluate((conds) => Object.fromEntries(conds.map(c => [c, [goldmineDescription(c), goldmineDescription(c.toUpperCase())]])), Object.keys(CASES));
-    for (const [cond, start] of Object.entries(CASES)) {
-      assert.ok(got[cond][0].startsWith(start), `${cond} → ${got[cond][0]}`);
-      assert.strictEqual(got[cond][1], got[cond][0], `${cond} en mayúsculas`);
+    const got = await ctx.page.evaluate((conds) => Object.fromEntries(conds.map(c => [c, [false, true].map(sleeve => [goldmineDescription(c, sleeve), goldmineDescription(c.toUpperCase(), sleeve)])])), Object.keys(CASES));
+    for (const [cond, starts] of Object.entries(CASES)) {
+      starts.forEach((start, i) => {
+        const [text, upper] = got[cond][i];
+        assert.ok(text.startsWith(start), `${cond} → ${text}`);
+        assert.strictEqual(upper, text, `${cond} en mayúsculas`);
+      });
     }
   });
 
@@ -44,7 +48,7 @@ describe('descripción del estado en el inspector', () => {
       await new Promise(res => setTimeout(res, 200));
       return { media: document.getElementById('inspector-media-desc').textContent, sleeve: document.getElementById('inspector-sleeve-desc').textContent };
     });
-    assert.ok(r.media.startsWith('Near Mint (NM)'), r.media);
-    assert.ok(r.sleeve.startsWith('Funda genérica'), r.sleeve);
+    assert.ok(r.media.startsWith('Near Mint. Casi perfecto'), r.media);
+    assert.ok(r.sleeve.startsWith('Funda lisa'), r.sleeve);
   });
 });

@@ -77,6 +77,18 @@ describe('historial de ventas', () => {
     assert.strictEqual(r.cachedLogin, null, 'el pedido de ingreso no se guarda');
   });
 
+  test('un precio más alto que lo habitual no se pinta con el color de una oferta', async () => {
+    const [deal, high, green] = await ctx.page.evaluate(() => {
+      const color = (cls) => { const el = document.body.appendChild(document.createElement('span')); el.className = cls; const c = getComputedStyle(el).color; el.remove(); return c; };
+      const probe = document.body.appendChild(document.createElement('span'));
+      probe.style.color = 'var(--prada-red)'; // el verde de las acciones
+      const c = getComputedStyle(probe).color; probe.remove();
+      return [color('sales-badge sales-badge--deal'), color('sales-badge sales-badge--high'), c];
+    });
+    assert.notStrictEqual(high, deal);
+    assert.notStrictEqual(high, green);
+  });
+
   test('se guarda y no se vuelve a pedir', async () => {
     const r = await ctx.page.evaluate(async () => {
       const before = window.__requests.length;

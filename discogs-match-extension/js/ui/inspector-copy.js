@@ -1,26 +1,18 @@
 /**
- * La copia que muestra el detalle de un disco (js/ui/inspector-copy.js): estado, notas, tienda y precio.
+ * La copia que muestra el detalle de un disco (js/ui/inspector-copy.js): precio, envío, tienda, estado y notas.
  * Solo datos leídos de Discogs: si nadie lo vende, esas secciones no se muestran, y lo que falta se dice que falta.
  */
 
 // La copia tocada. Sin publicación, la de esa tienda. Desde la lista de deseos (sin tienda), o si la tocada ya no
-// está, la más barata con envío, que es la primera de "Quién lo vende". null si no hay ninguna.
+// está, la más barata con envío, que es la primera de "Quién lo vende" (inspectorCopies). null si no hay ninguna.
 function inspectorCopy(sellerName, releaseId, listingId) {
-  const copies = inspectorCopies(releaseId).map(c => c.listing);
-  const inShop = copies.filter(l => l.sellerName === sellerName);
-  return inShop.find(l => listingId && String(l.listingId) === String(listingId)) || inShop[0] || copies[0] || null;
+  const copies = inspectorCopies(releaseId);
+  const inShop = copies.filter(c => c.listing.sellerName === sellerName);
+  return inShop.find(c => listingId && String(c.listing.listingId) === String(listingId)) || inShop[0] || copies[0] || null;
 }
 
-function inspectorShopMeta(listing, seller) {
-  const from = seller.shipsFrom || listing.shipsFrom;
-  const { rating, ratingCount } = FilterEngine.shopRating(seller.name ? seller : listing);
-  return [
-    from ? t('inspector.shipsFrom', { from: I18n.countryName(from) }) : '',
-    rating !== null && ratingCount > 0 ? t('inspector.shopRating', { rating, votes: I18n.formatNumber(ratingCount) }) : shopRatingText({ rating, ratingCount })
-  ].filter(Boolean).join('. ');
-}
-
-function showInspectorCopy(releaseId, listing) {
+function showInspectorCopy(releaseId, copy) {
+  const listing = copy && copy.listing;
   const $ = (id) => document.getElementById(id);
   $('inspector-copy').hidden = !listing;
   $('inspector-no-copy').hidden = Boolean(listing);
@@ -33,8 +25,8 @@ function showInspectorCopy(releaseId, listing) {
   }
 
   const showGrade = (part, condition, isSleeve) => {
-    $(`inspector-${part}-grade`).innerHTML = renderGoldmineTag(condition, isSleeve);
-    $(`inspector-${part}-desc`).textContent = condition ? goldmineDescription(condition) : t(isSleeve ? 'grade.noDataSleeve' : 'grade.noDataMedia');
+    $(`inspector-${part}-grade`).textContent = goldmineShort(condition);
+    $(`inspector-${part}-desc`).textContent = condition ? goldmineDescription(condition, isSleeve) : t(isSleeve ? 'grade.noDataSleeve' : 'grade.noDataMedia');
   };
   showGrade('media', listing.mediaCondition, false);
   showGrade('sleeve', listing.sleeveCondition, true);
@@ -42,15 +34,18 @@ function showInspectorCopy(releaseId, listing) {
   const comments = (listing.comments || '').trim();
   const box = $('inspector-comments-box');
   // La app todavía no lee las notas: no puede decir que no hay.
-  const link = `<a class="underline" href="${escapeHTML(discogsOfferUrl(listing))}" target="_blank" rel="noreferrer">${t('inspector.notesLink')}</a>`;
-  box.innerHTML = comments ? `“${escapeHTML(comments)}”` : `<em>${t('inspector.notesUnread', { link })}</em>`;
-  box.classList.toggle('text-pitch-black', Boolean(comments));
-  box.classList.toggle('text-muted-graphite', !comments);
-  box.classList.toggle('italic', !comments);
+  const link = `<a href="${escapeHTML(discogsOfferUrl(listing))}" target="_blank" rel="noreferrer">${t('inspector.notesLink')}</a>`;
+  box.innerHTML = comments ? `“${escapeHTML(comments)}”` : t('inspector.notesUnread', { link });
 
-  const seller = (state.groupedSellers || []).find(s => s.name === listing.sellerName) || {};
+  const { seller, shipping, noShips } = copy;
+  const from = seller.shipsFrom || listing.shipsFrom;
   $('inspector-seller-name').textContent = listing.sellerName;
-  $('inspector-seller-meta').textContent = inspectorShopMeta(listing, seller);
+  $('inspector-seller-meta').textContent = `${from ? ', ' + I18n.countryName(from) : ''}. ${shopRatingText(FilterEngine.shopRating(seller))}.`;
   $('inspector-item-price').textContent = formatPrice(listing.priceVal, listing.currency);
+  const ship = $('inspector-item-ship'), { text } = inspectorShipping(copy);
+  ship.textContent = noShips || shipping < 0.005 ? text : t('inspector.plus', { cost: text });
+  ship.classList.toggle('is-off', noShips);
+  ship.dataset.tooltip = noShips ? '' : t('inspector.shipTip');
+  $('inspector-cart').innerHTML = noShips ? '' : cartButtonHTML([listing], seller.name, 'one');
   $('inspector-btn-discogs-offer').href = discogsOfferUrl(listing);
 }

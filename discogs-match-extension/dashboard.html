@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="recos.css">
   <link rel="stylesheet" href="scan-changes.css">
   <link rel="stylesheet" href="components.css">
+  <link rel="stylesheet" href="record-detail.css">
   <link rel="stylesheet" href="shops.css">
   <link rel="stylesheet" href="purchase.css">
   <script src="js/core/quiet-console.js"></script>
@@ -1281,210 +1282,90 @@
     </div>
   </div>
 
-  <!-- QUICK INSPECTOR & AUDIO PREVIEW MODAL (Vinyl condition, seller comments, genres & YouTube player) -->
-  <div class="modal-overlay fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
-    id="quick-inspector-modal" style="display: none;">
-    <div class="modal-content border border-hairline-dark bg-pure-white max-w-4xl w-full shadow-2xl relative font-mono my-auto flex flex-col max-h-[92vh] overflow-hidden">
+  <!-- DETALLE DE UN DISCO (js/modals.js: openQuickInspector; precio, tienda y estado: js/ui/inspector-copy.js; estilos: record-detail.css) -->
+  <div class="modal-overlay" id="quick-inspector-modal" style="display: none;">
+    <div class="modal-content record" role="dialog" aria-modal="true" aria-labelledby="inspector-release-title" tabindex="-1">
+      <button id="btn-close-inspector-modal" type="button" class="record__close" aria-label="Cerrar" data-i18n-aria-label="h.cerrar_2"
+        data-tooltip="Cerrar ventana (Esc)" data-tooltip-pos="left" data-i18n-tooltip="h.cerrar_ventana_esc"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
 
-      <!-- Modal Header -->
-      <div class="flex justify-between items-center px-5 py-4 border-b border-hairline-light bg-surface-low shrink-0">
-        <div class="flex items-center gap-2.5">
-          <div>
-            <h3 class="font-sans font-extrabold text-sm sm:text-base uppercase tracking-tight text-pitch-black mt-1" data-i18n="h.evaluacion_de_vinilo_preview_de">Evaluación de vinilo &amp; preview de audio</h3>
+      <div class="record__body">
+        <!-- Queda fija mientras se baja a leer: YouTube pide que el video esté a la vista -->
+        <div class="record__media">
+          <div class="record__cover">
+            <img id="inspector-cover-img" alt="" referrerpolicy="no-referrer" src=""/>
+            <div id="inspector-cover-placeholder"><span class="material-symbols-outlined" aria-hidden="true">album</span></div>
+          </div>
+          <div class="record__video">
+            <iframe id="inspector-youtube-iframe" src="" title="YouTube"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+            <div id="inspector-player-placeholder"></div>
+          </div>
+          <p id="inspector-now-playing" class="record__now"></p>
+          <!-- Volumen (js/ui/inspector-player.js) -->
+          <div id="inspector-volume" class="inspector-volume" hidden></div>
+          <div class="record__links">
+            <details id="inspector-videos" class="record__videos" hidden>
+              <summary><span></span><span class="material-symbols-outlined" aria-hidden="true">expand_more</span></summary>
+              <ul id="inspector-videos-list"></ul>
+            </details>
+            <a id="inspector-yt-search-btn" href="#" target="_blank" rel="noopener noreferrer" data-i18n="inspector.searchYoutube">Buscar en YouTube</a>
           </div>
         </div>
-        <button id="btn-close-inspector-modal" type="button"
-          class="w-8 h-8 border border-hairline-light hover:border-pitch-black hover:bg-pure-white flex items-center justify-center text-pitch-black transition-colors cursor-pointer text-lg font-mono"
-          data-tooltip="Cerrar inspector (Esc)" data-tooltip-pos="left" data-i18n-tooltip="h.cerrar_inspector_esc">&times;</button>
-      </div>
 
-      <!-- Modal Body: Scrollable 2-Column Grid -->
-      <div class="p-5 overflow-y-auto flex-1 space-y-6" style="scrollbar-width: thin;">
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-          
-          <!-- LEFT COLUMN (cols 1-7): Album Identity, Seller Copy & Goldmine Status -->
-          <div class="md:col-span-7 space-y-5">
-            
-            <!-- Release Identity Card -->
-            <div class="flex gap-4 items-start p-4 bg-ivory-warm/60 border border-hairline-light">
-              <div class="w-24 h-24 sm:w-28 sm:h-28 bg-bone border border-hairline-dark shrink-0 overflow-hidden relative shadow-xs">
-                <img id="inspector-cover-img" alt="Cover" referrerpolicy="no-referrer" class="w-full h-full object-cover select-none" src=""/>
-                <div id="inspector-cover-placeholder" class="w-full h-full hidden items-center justify-center bg-stone-100 text-stone-400">
-                  <span class="material-symbols-outlined text-3xl">album</span>
-                </div>
-              </div>
-              <div class="flex-1 min-w-0 font-mono">
-                <div class="flex items-center gap-2 mb-1">
-                  <span id="inspector-year-badge" class="px-1.5 py-0.5 bg-pure-white border border-hairline-dark text-[9px] font-bold text-pitch-black">1994</span>
-                  <span id="inspector-format-badge" class="text-[9px] text-muted-graphite uppercase truncate">12" Vinyl</span>
-                </div>
-                <h4 id="inspector-release-title" class="font-sans font-extrabold text-base sm:text-lg text-pitch-black uppercase tracking-tight truncate leading-tight" data-i18n="h.titulo">Título</h4>
-                <p id="inspector-release-artist" class="text-xs sm:text-sm text-prada-red font-bold uppercase truncate mt-0.5" data-i18n="h.artista">Artista</p>
-                <p id="inspector-release-label" class="text-[10px] text-muted-graphite uppercase truncate mt-1" data-i18n="h.sello_catalogo">Sello • Catálogo</p>
+        <div class="record__info">
+          <header class="record__head">
+            <h3 id="inspector-release-title"></h3>
+            <p id="inspector-release-artist" class="record__artist"></p>
+            <p id="inspector-release-meta"></p>
+            <p id="inspector-genres-container"></p>
+          </header>
 
-                <!-- Genres & Styles Pills -->
-                <div id="inspector-genres-container" class="flex flex-wrap gap-1 mt-2.5">
-                  <!-- Dynamically populated genre & style pills -->
-                </div>
-              </div>
-            </div>
+          <!-- Nadie lo vende, o todavía no se analizó (js/ui/inspector-copy.js) -->
+          <div id="inspector-no-copy" class="record__none" hidden>
+            <p id="inspector-no-copy-text"></p>
+            <a id="inspector-no-copy-link" href="#" target="_blank" rel="noreferrer" data-i18n="inspector.seeInDiscogs">Ver este disco en Discogs</a>
+          </div>
 
-            <!-- Nadie lo vende, o todavía no se analizó (js/ui/inspector-copy.js) -->
-            <div id="inspector-no-copy" class="inspector-no-copy" hidden>
-              <p id="inspector-no-copy-text"></p>
-              <a id="inspector-no-copy-link" href="#" target="_blank" rel="noreferrer" data-i18n="inspector.seeInDiscogs">Ver este disco en Discogs</a>
-            </div>
-
-            <!-- La copia que se está viendo: solo con una copia a la venta -->
-            <div id="inspector-copy" class="space-y-5">
-            <!-- Goldmine Condition Breakdown -->
-            <div class="border border-hairline-light p-4 bg-pure-white space-y-3">
-              <div class="flex items-center justify-between border-b border-hairline-light pb-2">
-                <span class="text-[10px] font-bold uppercase text-pitch-black tracking-wider flex items-center gap-1.5" data-i18n-nodes="h.estado_de_esta_copia_goldmine">
-                  <span class="material-symbols-outlined text-[15px] text-prada-blue">verified</span>
-                  Estado de esta copia (Goldmine standard)
-                </span>
-              </div>
-              <div class="grid grid-cols-2 gap-3">
-                <div class="p-2.5 bg-surface-low border border-hairline-light">
-                  <span class="text-[9px] text-muted-graphite uppercase font-bold block mb-1" data-i18n="h.vinilo_disco">Vinilo / disco</span>
-                  <div id="inspector-media-grade" class="flex items-center gap-2">
-                    <!-- Media Goldmine Tag -->
-                  </div>
-                  <p id="inspector-media-desc" class="text-[10px] text-muted-graphite mt-1.5 leading-normal" data-i18n="h.descripcion_de_la_gradacion_del">Descripción de la gradación del disco.</p>
-                </div>
-                <div class="p-2.5 bg-surface-low border border-hairline-light">
-                  <span class="text-[9px] text-muted-graphite uppercase font-bold block mb-1" data-i18n="h.portada_funda">Portada / funda</span>
-                  <div id="inspector-sleeve-grade" class="flex items-center gap-2">
-                    <!-- Sleeve Goldmine Tag -->
-                  </div>
-                  <p id="inspector-sleeve-desc" class="text-[10px] text-muted-graphite mt-1.5 leading-normal" data-i18n="h.descripcion_de_la_gradacion_de">Descripción de la gradación de la portada.</p>
-                </div>
-              </div>
-            </div>
-
-            <!-- Seller Comments Box -->
-            <div class="border border-hairline-light p-4 bg-surface-low space-y-2">
-              <span class="text-[10px] font-bold uppercase text-pitch-black tracking-wider flex items-center gap-1.5" data-i18n-nodes="h.notas_comentarios_del_vendedor">
-                <span class="material-symbols-outlined text-[15px] text-prada-red">format_quote</span>
-                Notas / comentarios del vendedor
-              </span>
-              <div id="inspector-comments-box" class="p-3 bg-pure-white border border-hairline-light text-xs text-pitch-black leading-relaxed font-sans italic min-h-[50px]"></div>
-            </div>
-
-            <!-- Seller Offer & Purchase Card -->
-            <div class="border border-hairline-dark bg-pure-white p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-2xs">
+          <!-- La copia que se está viendo: solo con una copia a la venta -->
+          <div id="inspector-copy" class="record__copy">
+            <div class="record__buy">
               <div>
-                <span class="text-[9px] text-muted-graphite uppercase font-bold block" data-i18n="h.oferta_de_la_tienda">Oferta de la tienda</span>
-                <span id="inspector-seller-name" class="font-bold text-sm text-pitch-black uppercase block" data-i18n="h.nombre_tienda">Nombre tienda</span>
-                <span id="inspector-seller-meta" class="text-[10px] text-muted-graphite font-mono block mt-0.5" data-i18n="h.envios_desde_espana_100_positivo">Envíos desde España • 100% positivo</span>
+                <p class="record__price"><strong id="inspector-item-price"></strong> <span id="inspector-item-ship"></span></p>
+                <p class="record__shop"><b id="inspector-seller-name"></b><span id="inspector-seller-meta"></span>
+                  <a id="inspector-btn-discogs-offer" href="#" target="_blank" rel="noreferrer" data-i18n="inspector.seeOffer">Ver en Discogs</a></p>
               </div>
-              <div class="flex items-center gap-3 sm:text-right shrink-0">
-                <div>
-                  <span class="text-[9px] text-muted-graphite uppercase font-bold block" data-i18n="h.precio_item">Precio ítem</span>
-                  <span id="inspector-item-price" class="font-bold text-base text-pitch-black font-mono">$ 0.00</span>
-                </div>
-                <a id="inspector-btn-discogs-offer" href="#" target="_blank"
-                  class="bg-pitch-black hover:bg-prada-red text-pure-white px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
-                  data-tooltip="Abrir esta oferta en Discogs" data-tooltip-pos="top" data-i18n-tooltip="h.abrir_esta_oferta_en_discogs">
-                  <span data-i18n="h.comprar">Comprar</span>
-                  <span class="material-symbols-outlined text-[14px]">open_in_new</span>
-                </a>
-              </div>
+              <div id="inspector-cart"></div>
             </div>
-
+            <div class="record__grades">
+              <div><span data-i18n="inspector.media">Disco</span><strong id="inspector-media-grade"></strong><p id="inspector-media-desc"></p></div>
+              <div><span data-i18n="inspector.sleeve">Funda</span><strong id="inspector-sleeve-grade"></strong><p id="inspector-sleeve-desc"></p></div>
             </div>
-
-            <!-- Todas las copias del último análisis (js/ui/inspector-sellers.js) -->
-            <section id="inspector-sellers" class="sellers-box" hidden>
-              <h5 class="sellers-box__title"><span data-i18n="h.quien_lo_vende">Quién lo vende</span> <span class="sellers-box__count"></span></h5>
-              <div class="sellers-box__body"></div>
-            </section>
-
-            <!-- Lista de temas del disco (js/modals.js: renderInspectorTracklist; estilos en controls.css) -->
-            <section id="inspector-tracklist" class="tracklist-box" hidden>
-              <h5 class="tracklist-box__title"><span data-i18n="h.tracklist">Lista de temas</span> <span class="tracklist-box__count"></span>
-                <button type="button" class="tracklist-box__copy" data-copy-tracks data-i18n="h.copiar_nombres">Copiar nombres</button></h5>
-              <ol class="tracklist-box__list"></ol>
-            </section>
-
-            <!-- Ventas recientes en Discogs (js/ui/sales-history-renderer.js) -->
-            <section id="inspector-sales-history" class="sales-box" hidden>
-              <h5 class="sales-box__title" data-i18n="h.ventas_recientes_en_discogs">Ventas recientes en Discogs</h5>
-              <div class="sales-box__body"></div>
-            </section>
-
+            <p id="inspector-comments-box" class="record__note"></p>
           </div>
 
-          <!-- RIGHT COLUMN (cols 8-12): YouTube Audio Player & Track Selector -->
-          <div class="md:col-span-5 space-y-4">
-            
-            <div class="border border-hairline-dark bg-pure-white p-4 space-y-3">
-              <div class="flex items-center justify-between border-b border-hairline-light pb-2">
-                <span class="text-[10px] font-bold uppercase text-pitch-black tracking-wider flex items-center gap-1.5" data-i18n-nodes="h.preview_de_audio_youtube">
-                  <span class="material-symbols-outlined text-[16px] text-prada-red">play_circle</span>
-                  Preview de audio (YouTube)
-                </span>
-                <span id="inspector-audio-source" class="text-[9px] bg-red-100 text-red-800 font-bold px-1.5 py-0.5 rounded font-mono">Discogs audio</span>
-              </div>
+          <!-- Lista de temas del disco (js/modals.js: renderInspectorTracklist) -->
+          <section id="inspector-tracklist" class="tracklist-box" hidden>
+            <h4 class="tracklist-box__title"><span data-i18n="h.tracklist">Temas</span> <span class="tracklist-box__count"></span>
+              <button type="button" class="tracklist-box__copy" data-copy-tracks data-i18n="h.copiar_nombres">Copiar nombres</button></h4>
+            <ol class="tracklist-box__list"></ol>
+          </section>
 
-              <!-- YouTube Embedded Player -->
-              <div class="relative w-full aspect-video bg-pitch-black border border-hairline-dark overflow-hidden flex items-center justify-center">
-                <iframe id="inspector-youtube-iframe" class="w-full h-full"
-                  src="" frameborder="0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowfullscreen></iframe>
-                <div id="inspector-player-placeholder" class="absolute inset-0 bg-pitch-black/90 flex flex-col items-center justify-center text-center p-4 text-pure-white space-y-2">
-                  <span class="material-symbols-outlined text-4xl text-prada-red animate-pulse">headphones</span>
-                  <span id="inspector-player-status" class="text-xs uppercase font-mono font-bold tracking-wider" data-i18n="h.cargando_pistas_de_audio">Cargando pistas de audio...</span>
-                </div>
-              </div>
+          <!-- Todas las copias del último análisis (js/ui/inspector-sellers.js) -->
+          <section id="inspector-sellers" class="sellers-box" hidden>
+            <h4 class="sellers-box__title"><span data-i18n="h.quien_lo_vende">Quién lo vende</span> <span class="sellers-box__count"></span></h4>
+            <div class="sellers-box__body"></div>
+          </section>
 
-              <!-- Volumen (js/ui/inspector-player.js) -->
-              <div id="inspector-volume" class="inspector-volume" hidden></div>
-
-              <!-- Track Title Currently Playing -->
-              <div class="p-2.5 bg-surface-low border border-hairline-light">
-                <span class="text-[9px] text-muted-graphite font-bold uppercase block" data-i18n="h.pista_actual">Pista actual:</span>
-                <p id="inspector-now-playing" class="text-xs font-bold text-pitch-black truncate mt-0.5 font-sans" data-i18n="h.selecciona_una_pista_para_escuchar">Elegí una pista para escuchar</p>
-              </div>
-
-              <!-- Playlist / Available Videos Selector -->
-              <div class="space-y-1.5">
-                <span class="text-[9px] font-bold uppercase text-muted-graphite block" data-i18n-nodes="h.pistas_videos_vinculados">Pistas &amp; videos vinculados (<span id="inspector-video-count">0</span>):</span>
-                <div id="inspector-videos-list" class="max-h-52 overflow-y-auto space-y-1 border border-hairline-light p-1 bg-surface-low/50" style="scrollbar-width: thin;">
-                  <!-- Dynamic video track buttons -->
-                </div>
-              </div>
-
-              <!-- Direct YouTube Fallback Button -->
-              <div class="pt-2 border-t border-hairline-light flex justify-between items-center text-xs">
-                <a id="inspector-yt-search-btn" href="#" target="_blank"
-                  class="text-[10px] text-muted-graphite hover:text-prada-red font-mono uppercase flex items-center gap-1 transition-colors"
-                  data-tooltip="Buscar este álbum completo en YouTube" data-tooltip-pos="top" data-i18n-tooltip="h.buscar_este_album_completo_en">
-                  <span class="material-symbols-outlined text-[13px]">search</span>
-                  <span data-i18n="h.buscar_mas_en_youtube">Buscar más en YouTube ↗</span>
-                </a>
-                <span class="text-[9px] text-muted-graphite font-mono" data-i18n="h.stream_libre">Stream libre</span>
-              </div>
-
-            </div>
-
-          </div>
-
+          <!-- Ventas recientes en Discogs (js/ui/sales-history-renderer.js) -->
+          <section id="inspector-sales-history" class="sales-box" hidden>
+            <h4 class="sales-box__title" data-i18n="h.ventas_recientes_en_discogs">Ventas recientes en Discogs</h4>
+            <div class="sales-box__body"></div>
+          </section>
         </div>
       </div>
 
-      <!-- Modal Footer -->
-      <div class="flex justify-end items-center px-5 py-3 border-t border-hairline-light bg-surface-low shrink-0">
-        <!-- Agregar o descartar un disco de "Para vos" (js/ui/recos-view.js) -->
-        <div id="inspector-reco" class="inspector-reco" hidden></div>
-        <button id="btn-close-inspector-modal-bottom" type="button"
-          class="px-5 py-2 border border-hairline-dark bg-pure-white hover:bg-pitch-black hover:text-pure-white text-pitch-black font-bold uppercase tracking-wider text-xs transition-colors cursor-pointer"
-          data-tooltip="Cerrar ventana (Esc)" data-tooltip-pos="top" data-i18n-tooltip="h.cerrar_ventana_esc" data-i18n="h.cerrar_2">
-          Cerrar
-        </button>
-      </div>
+      <!-- Agregar o descartar un disco de "Para vos" (js/ui/recos-view.js) -->
+      <div id="inspector-reco" class="inspector-reco" hidden></div>
     </div>
   </div>
 

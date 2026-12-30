@@ -15,7 +15,7 @@ paths:
   - `base.css`: clases de Tailwind que usa el código (generado por `npm run build:css`; no se edita a mano).
   - Un dueño por componente: `header.css` (barra, pestañas, filtros), `controls.css` (listas, diálogos, avisos), `player.css`,
     `cart-panel.css`, `budget.css`, `stats.css`, `scan-changes.css`, `scan-crate.css`, `motion.css`, `components.css` (página,
-    ventanas, lista de deseos, análisis, celular), `shops.css` (listado y tarjeta de tienda), `purchase.css` (columna de la compra).
+    ventanas, lista de deseos, análisis, celular), `shops.css` (listado y tarjeta de tienda), `record-detail.css` (detalle de un disco), `purchase.css` (columna de la compra).
 - Textos en minúscula con mayúscula inicial; sin etiquetas en mayúsculas, sin franjas de color arriba de las tarjetas, sin
   puntos medios ni flechas en los botones. Texto de lectura de 14 px o más.
 - Amarillo = tus favoritos y la acción principal; verde = lo que la tienda tiene y lo elegido.

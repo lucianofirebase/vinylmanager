@@ -123,10 +123,7 @@ input[type="checkbox"] { border-radius: 4px; }
 
 
 /* Superficies oscuras en los dos temas (en el oscuro, --pitch-black pasa a ser claro) */
-.app-footer, .modal-content .aspect-video, #inspector-player-placeholder { background: var(--top); color: var(--top-ink); }
-.app-footer .text-neutral-400, #inspector-player-placeholder p { color: var(--top-muted); }
-.app-footer a, :is(.app-footer, #inspector-player-placeholder) .text-pure-white, #inspector-player-placeholder > :is(p, span):not([class*="text-prada"]) { color: var(--top-ink); }
+.app-footer { background: var(--top); color: var(--top-ink); }
+.app-footer .text-neutral-400 { color: var(--top-muted); }
+.app-footer a, .app-footer .text-pure-white { color: var(--top-ink); }
 
-/* Detalle de un disco que nadie vende (js/ui/inspector-copy.js) */
-.inspector-no-copy { padding: 16px; border-radius: var(--r); background: var(--surface-low); font-size: 14px; }
-.inspector-no-copy a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; text-decoration: underline; }
