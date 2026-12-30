@@ -1,0 +1,18 @@
+/* tour.css — Guía de primer uso (js/ui/first-tour.js): marco sobre lo que se señala y tarjeta al lado. */
+.tour { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; overflow: hidden; border: 0; background: none; color: var(--pitch-black); }
+.tour::backdrop { background: none; } /* lo oscuro lo pone el marco, con el hueco en el medio */
+.tour__spot { position: fixed; border-radius: var(--r-lg); box-shadow: 0 0 0 3px var(--sun), 0 0 0 200vmax rgba(0, 0, 0, 0.6); pointer-events: none; }
+.tour__card { position: fixed; width: min(340px, calc(100vw - 32px)); padding: 20px; border-radius: var(--r-lg); background: var(--pure-white); }
+.tour__title { margin: 0 0 6px; font-size: 20px; line-height: 1.25; font-weight: 800; }
+.tour__text { margin: 0 0 16px; font-size: 15px; line-height: 1.5; color: var(--muted-graphite); }
+.tour__acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.tour__count { margin-right: auto; font-size: 14px; color: var(--muted-graphite); }
+.tour__acts button { min-height: 44px; padding: 0 16px; border-radius: var(--r); font-size: 15px; font-weight: 700; cursor: pointer; }
+.tour__acts button[hidden] { display: none; }
+.tour__skip { color: var(--muted-graphite); }
+.tour__skip:hover { color: var(--pitch-black); text-decoration: underline; text-underline-offset: 3px; }
+.tour__next { background: var(--sun); color: var(--sun-ink); }
+.tour__next:hover { background: color-mix(in srgb, var(--sun) 88%, var(--sun-ink)); }
+.tour__acts button:focus-visible { outline: 2px solid var(--prada-red); outline-offset: 2px; }
+.tour.is-gliding :is(.tour__spot, .tour__card) { transition: left .24s ease, top .24s ease, width .24s ease, height .24s ease; }
+@media (prefers-reduced-motion: reduce) { .tour.is-gliding :is(.tour__spot, .tour__card) { transition: none; } }

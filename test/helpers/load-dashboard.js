@@ -75,6 +75,7 @@ function fakeChromeInitScript() {
  * Abre el dashboard y espera a que cargue.
  * @param {object} [opts]
  * @param {'extension'|'web'} [opts.mode='extension'] web = sin objeto chrome (GitHub Pages / iPhone).
+ * @param {boolean} [opts.firstUse] como quien entra por primera vez: con la guía (js/ui/first-tour.js) sin ver.
  * @param {Function} [opts.initScript] script extra que corre antes que los de la página.
  * @returns {Promise<{browser, page, errors: string[], consoleErrors: string[], close: Function}>}
  */
@@ -122,6 +123,7 @@ async function openDashboard(opts = {}) {
   if (opts.fxRates !== false) await page.addInitScript((rates) => {
     try { if (!localStorage.getItem('vsm_fx_rates')) localStorage.setItem('vsm_fx_rates', JSON.stringify({ at: Date.now(), rates })); } catch (e) {}
   }, FACTORY_FX_UNITS);
+  if (!opts.firstUse) await page.addInitScript(() => { try { if (localStorage.getItem('first_tour') == null) localStorage.setItem('first_tour', 'start,results'); } catch (e) {} });
   if (mode === 'extension') await page.addInitScript(fakeChromeInitScript);
   if (opts.initScript) await page.addInitScript(opts.initScript);
 

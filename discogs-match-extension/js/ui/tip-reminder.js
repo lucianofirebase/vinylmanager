@@ -24,12 +24,14 @@
     try { localStorage.setItem(KEY, JSON.stringify(data)); return true; } catch (e) { return false; }
   }
 
-  function isQuietMoment() {
-    if (state.isScanning || !(state.groupedSellers || []).length || document.querySelector(BUSY)) return false;
-    if ([...document.querySelectorAll('.modal-overlay')].some(m => m.style.display !== 'none')) return false;
+  // Hay algo abierto, un panel trabajando o alguien escribiendo (también lo mira js/ui/first-tour.js).
+  function isScreenBusy() {
+    if (document.querySelector(BUSY)) return true;
+    if ([...document.querySelectorAll('.modal-overlay')].some(m => m.style.display !== 'none')) return true;
     const el = document.activeElement;
-    return !(el && el.matches('textarea, select, input:not([type="checkbox"]):not([type="radio"])'));
+    return Boolean(el && el.matches('textarea, select, input:not([type="checkbox"]):not([type="radio"])'));
   }
+  const isQuietMoment = () => !state.isScanning && (state.groupedSellers || []).length > 0 && !isScreenBusy();
 
   function step(now, idleMs) {
     const data = read();
@@ -89,5 +91,5 @@
     document.addEventListener(type, () => { lastActivity = Date.now(); }, { passive: true, capture: true }));
   setInterval(() => step(Date.now(), Date.now() - lastActivity), TICK_MS);
 
-  global.TipReminder = { step, KEY, USE_BEFORE_MS, SNOOZE_MS, TICK_MS };
+  global.TipReminder = { step, isScreenBusy, KEY, USE_BEFORE_MS, SNOOZE_MS, TICK_MS };
 })(window);

@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="record-detail.css">
   <link rel="stylesheet" href="shops.css">
   <link rel="stylesheet" href="purchase.css">
+  <link rel="stylesheet" href="tour.css">
   <script src="js/core/quiet-console.js"></script>
   <script src="js/core/i18n.js"></script>
   <script src="js/locales/es-static.js"></script>
@@ -1003,6 +1004,20 @@
           </div>
         </div>
 
+        <!-- Guía de primer uso (js/ui/first-tour.js): solo si hay algo para recorrer -->
+        <div id="settings-tour" class="border border-hairline-light bg-surface-low p-4 space-y-3" hidden>
+          <div class="flex items-center justify-between text-pitch-black font-bold uppercase text-[11px] border-b border-hairline-light pb-2">
+            <span class="flex items-center gap-1.5" data-i18n-nodes="h.como_se_usa">
+              <span class="material-symbols-outlined text-[16px] text-prada-blue">help</span>
+              Cómo se usa
+            </span>
+          </div>
+          <button type="button" data-tour-open
+            class="w-full border border-hairline-dark bg-pure-white hover:bg-surface-low text-muted-graphite hover:text-pitch-black py-2 px-3 font-bold text-[10.5px] uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-1.5">
+            <span data-i18n="h.ver_la_guia">Ver la guía</span>
+          </button>
+        </div>
+
         <!-- Setting Group 6: Mantenimiento & Datos Locales -->
         <div class="border border-hairline-light bg-surface-low p-4 space-y-3">
           <div class="flex items-center justify-between text-pitch-black font-bold uppercase text-[11px] border-b border-hairline-light pb-2">
@@ -1456,6 +1471,7 @@
   <script src="js/ui/discogs-connect.js"></script>
   <script src="js/ui/scan-changes-ui.js"></script>
   <script src="js/ui/tip-reminder.js"></script>
+  <script src="js/ui/first-tour.js"></script>
 
   <!-- Backward-compatible facades and legacy handlers -->
   <script src="js/parser.js"></script>
