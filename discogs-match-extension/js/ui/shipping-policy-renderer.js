@@ -115,7 +115,7 @@ function buildShippingPolicyBadgeHtml(policy, buyerCountryVal) {
     const formatted = policy.formattedFreeShippingMinimum || `${policy.currency || 'EUR'} ${policy.freeShippingMinimum}`;
     return `<span class="inline-flex items-center gap-1.5 flex-wrap">
       ${shipsChip}
-      <span class="inline-flex items-center gap-1 border border-emerald-400 bg-emerald-50 text-emerald-900 px-2 py-0.5 text-[9.5px] font-mono uppercase font-bold shadow-2xs" data-tooltip="${t('ship.freeTip')}" data-tooltip-pos="top">
+      <span class="ship-free inline-flex items-center gap-1 border border-emerald-400 bg-emerald-50 text-emerald-900 px-2 py-0.5 text-[9.5px] font-mono uppercase font-bold shadow-2xs" data-tooltip="${t('ship.freeTip')}" data-tooltip-pos="top">
         <span> ${t('ship.freeFrom', { amount: escapeHTML(formatted) })}</span>
       </span>
     </span>`;
@@ -124,11 +124,13 @@ function buildShippingPolicyBadgeHtml(policy, buyerCountryVal) {
   return shipsChip;
 }
 
+// La respuesta puede cambiar el total (no te envía, envío gratis) y no solo la etiqueta: se rehacen el renglón y la cuenta.
 function updateSellerShippingBadgeInDOM(sellerName, policy, country) {
   const badgeEl = document.getElementById(`shipping-policy-badge-${sellerName}`);
-  if (badgeEl) {
-    badgeEl.innerHTML = buildShippingPolicyBadgeHtml(policy, country);
-  }
+  if (!badgeEl) return;
+  const seller = (state.visibleSellers || []).find(s => s.name === sellerName);
+  if (seller && policy && seller.shippingPolicy === policy && !badgeEl.closest('.is-refreshing')) refreshSellerCardSummary(seller);
+  else badgeEl.innerHTML = buildShippingPolicyBadgeHtml(policy, country);
 }
 
 // El número de la tienda en Discogs: sin él no se puede preguntar su política. Se anota también en sus ofertas, porque
@@ -232,6 +234,7 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
           }
           seller.hasFreeShippingUnlocked = (seller.subtotal || 0) >= thresholdInSellerCurrency;
           updatedFreeShipping = true;
+          if (!fromCache) gotShippingTable = true; // también cambia los totales
         } else if (policy && (policy.shipsToCountry === false || policy.freeShipping === false)) {
           if (!seller.freeShippingThreshold || seller.freeShippingThreshold.scope === 'asp_banner') {
             seller.aspBannerThreshold = null;
@@ -316,7 +319,7 @@ function onShippingBadgesVisible(entries) {
     if (!entry.isIntersecting) continue;
     shippingBadgeObserver.unobserve(entry.target);
     if (entry.target.isConnected && entry.target.querySelector('[data-ship-state="loading"]')) {
-      names.add(entry.target.id.replace('shipping-policy-badge-', ''));
+      names.add(entry.target.id.replace('seller-card-', ''));
     }
   }
   requestSellerShippingPolicies(names);
@@ -338,7 +341,7 @@ function watchShippingPolicyBadges(cards) {
   if (!shippingBadgeObserver) shippingBadgeObserver = new IntersectionObserver(onShippingBadgesVisible, { rootMargin: '300px 0px' });
   for (const card of cards || []) {
     const badge = card && card.querySelector && card.querySelector('.seller-shipping-policy-badge-wrapper');
-    if (badge && badge.querySelector('[data-ship-state="loading"]')) shippingBadgeObserver.observe(badge);
+    if (badge && badge.querySelector('[data-ship-state="loading"]')) shippingBadgeObserver.observe(card); // la etiqueta no se ve con la tienda cerrada
   }
 }
 

@@ -42,9 +42,9 @@ const READ_PRICES = () => {
   const text = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
   const cards = [...document.querySelectorAll('#results-grid .seller-card')].map(c => {
     const t = text(c);
-    const [subtotal, shipping] = [...c.querySelectorAll('.shop-split b')].map(text);
+    const [subtotal, shipping] = [...c.querySelectorAll('.shop-foot b')].map(x => text(x).replace(/^≈ /, '')); // la cuenta está al pie
     return { name: c.querySelector('[id^="header-strip-"]').id.replace('header-strip-', ''), subtotal, shipping,
-      label: (/Envío a (.+?) [$€£]/.exec(t) || [])[1], total: text(c.querySelector('.shop-cost strong')).replace(/^≈ /, ''), rows: (t.match(/NM NM (\S+)/g) || []) };
+      label: (/Envío a ([^,≈$€£]+?)(?:, todos juntos)?(?:warning)?\s*(?:≈ )?[$€£]/.exec(text(c.querySelector('.shop-foot'))) || [])[1], total: text(c.querySelector('.shop-cost strong')).replace(/^≈ /, ''), rows: (t.match(/NM NM (\S+)/g) || []) };
   });
   const smart = text(document.getElementById('smart-purchase-card'));
   const stats = text(document.getElementById('stats-view'));

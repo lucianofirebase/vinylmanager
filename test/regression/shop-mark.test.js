@@ -56,12 +56,12 @@ describe('distintivo de cada tienda', () => {
         document.documentElement.dataset.theme = theme;
         for (let i = 0; i < SHOP_TONES; i++) {
           const box = document.createElement('div');
-          box.className = 'shop-head shop-tone-' + i;
-          box.innerHTML = `<span class="shop-mark shop-tone-${i}">AB</span><div class="shop-who"><h3 class="shop-name">A</h3><p class="shop-meta">b</p></div>`;
+          box.className = 'seller-card';
+          box.innerHTML = `<div class="shop-head"><span class="shop-mark shop-tone-${i}">AB</span><div class="shop-who"><h3 class="shop-name">A</h3><p class="shop-meta">b</p></div></div>`;
           document.body.append(box);
-          const mark = getComputedStyle(box.querySelector('.shop-mark')), band = getComputedStyle(box, '::before').backgroundColor;
-          const checks = { iniciales: ratio(mark.color, mark.backgroundColor), nombre: ratio(getComputedStyle(box.querySelector('.shop-name')).color, band),
-            detalle: ratio(getComputedStyle(box.querySelector('.shop-meta')).color, band) };
+          const mark = getComputedStyle(box.querySelector('.shop-mark')), back = getComputedStyle(box).backgroundColor;
+          const checks = { iniciales: ratio(mark.color, mark.backgroundColor), nombre: ratio(getComputedStyle(box.querySelector('.shop-name')).color, back),
+            detalle: ratio(getComputedStyle(box.querySelector('.shop-meta')).color, back) };
           Object.entries(checks).forEach(([k, v]) => { if (!(v >= 4.5)) bad.push(`${theme} ${i} ${k} ${v.toFixed(2)}`); });
           box.remove();
         }

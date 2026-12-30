@@ -7,6 +7,8 @@
  * isShippingExact(seller, listings) → true si el envío de esas ofertas es un dato de Discogs: un pedido del
  *                                     carrito con esas ofertas, o un solo disco cuando el envío que se muestra es el
  *                                     publicado (con la tabla de la tienda cargada se muestra el de la tabla, estimado).
+ * shippingApprox(seller, listings, shipping) → "≈ " si ese envío es estimado; '' si es exacto o gratis.
+ * shopWontShip(seller, listings) → true si la tienda no envía al país elegido.
  * shippingNoteHTML(seller, listings, { estimateOnly }) → "✓ exacto, de tu carrito" / "≈ estimado" / ''.
  *                                     estimateOnly: la cifra mezcla otros envíos no exactos (el ahorro).
  * cartOrderLineHTML(seller, listings) → "En tu carrito: N discos de esta tienda, envío X" si el carrito tiene
@@ -21,6 +23,18 @@ function isShippingExact(seller, listings) {
   if (CartExact.orderFor(seller.name, list)) return true;
   const published = list.length === 1 ? knownListingShipping(list[0]) : null;
   return published !== null && Math.abs(calculateSellerShipping(seller, list) - published) < 0.005;
+}
+
+// "≈ " delante de un monto que incluye ese envío, si es estimado (0 es gratis: no se estima).
+function shippingApprox(seller, listings, shipping) {
+  return shipping >= 0.005 && !isShippingExact(seller, listings) ? '≈ ' : '';
+}
+
+// La tienda no envía al país elegido, así que no hay un total con envío que mostrar; salvo que Discogs ya haya
+// calculado en el carrito el pedido de esas ofertas.
+function shopWontShip(seller, listings) {
+  const country = resolveBuyerCountry();
+  return !CartExact.orderFor(seller.name, listings) && shippingPolicyState(resolveSellerShippingPolicy(seller, country), country) === 'no_ships';
 }
 
 function shippingNoteHTML(seller, listings, opts = {}) {

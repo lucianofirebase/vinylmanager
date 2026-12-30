@@ -164,12 +164,6 @@ select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
 #scan-cache-modal .is-waiting-country { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
 #scan-cache-modal .scan-country-field:focus-within { outline: 2px solid var(--prada-red); outline-offset: 1px; }
 
-/* Tarjeta de vendedor: el bloque del nombre no baja de 260 px. Sin esto, entre ~900 y ~1000 px de ancho los
-   números y los botones se quedaban con todo y el nombre del vendedor desaparecía (ancho 0); ahora, cuando no
-   entra todo en una fila, los números pasan a la fila de abajo (el contenedor ya tiene flex-wrap). */
-.seller-card .seller-card-identity { flex: 1 1 260px; min-width: 260px; }
-@media (max-width: 400px) { .seller-card .seller-card-identity { min-width: 0; } }
-
 /* ── Historial de ventas (js/ui/sales-history-renderer.js) ──
    Marca en la fila de una oferta (precio frente a la mediana de ventas). La sección del detalle: record-detail.css. */
 .sales-badge-slot { display: block; min-height: 0; }
@@ -228,10 +222,9 @@ select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
 /* Zonas de clic más grandes que el dibujo: los botones chicos de cada tienda y la casilla de cada disco (errarle a
    la casilla abría el detalle). El encabezado entero de la tienda la abre (js/renderers.js: bindResultsGridEvents). */
 .seller-card button, .seller-listing-row input[type="checkbox"] { position: relative; }
-.seller-card .btn-collapse::after, .seller-card .btn-rescan-seller::after, .seller-card .btn-add-to-cart::after,
+.seller-card .btn-collapse::after,
 .seller-pagination button::after, .seller-listing-row button::after { content: ""; position: absolute; inset: -6px -3px; }
 .seller-listing-row input[type="checkbox"]::after { content: ""; position: absolute; inset: -14px -10px; }
-.seller-card [id^="header-strip-"], .seller-card [id^="header-strip-"] .cursor-help { cursor: pointer; }
 
 @media (max-width: 767px) {
   .toast-container { left: 12px; right: 12px; bottom: 84px; width: auto; }

@@ -5,8 +5,7 @@
  * Lo elegido vale para esta sesión y no cambia al tocar los filtros: lo que ya no los pasa queda, avisado, y se puede
  * pasar a los filtros de ahora. Solo sale lo que otro análisis ya no encuentra.
  *
- * wantsBarHTML(listings, { best }) → barra con qué parte de tu lista cubren esas ofertas (cuadraditos; con listas largas,
- *   barra). best: discos de la tienda que más tiene; con listas largas la barra se compara con ella, no con toda la lista.
+ * wantsBarHTML(listings) → barra con qué parte de tu lista cubren esas ofertas (cuadraditos; con listas largas, barra).
  * pickButtonHTML(sellerName) → botón "Sumar a mi compra" de cada tienda.
  * updatePurchasePanel() → lo llama renderSmartPurchase cuando cambian las tiendas visibles.
  */
@@ -17,18 +16,27 @@ let purchaseUndo = null;          // botón "Deshacer" (Fuse) después de vaciar
 let purchaseTotalShown = '';       // último total dibujado: desde ahí giran las cifras
 const WANTS_BAR_SQUARES = 40;     // hasta acá se ve disco por disco
 
-function wantsBarHTML(listings, { best = 0 } = {}) {
-  const wants = state.wants || [];
+// Qué discos de tu lista cubren esas ofertas y cuántos son favoritos.
+function wantsCovered(listings) {
   const have = new Set([...(listings || [])].map(l => String(l.releaseId)));
-  const owned = wants.filter(w => have.has(String(w.id)));
-  const favorites = owned.filter(w => w.isPriority).length;
+  const owned = (state.wants || []).filter(w => have.has(String(w.id)));
+  return { have, owned, favorites: owned.filter(w => w.isPriority).length };
+}
+
+function wantsSolidMarks(owned, favorites, max) {
+  const pct = (n) => (n / Math.max(max, 1) * 100).toFixed(2);
+  return `<i class="is-fav" style="flex:0 0 ${pct(favorites)}%"></i><i class="is-in" style="flex:0 0 ${pct(owned - favorites)}%"></i>`;
+}
+
+function wantsBarHTML(listings) {
+  const wants = state.wants || [];
+  const { have, owned, favorites } = wantsCovered(listings);
   const label = t('shop.ofYours', { n: owned.length, total: wants.length }) + (favorites ? ', ' + t('shop.favorites', { n: favorites }) : '');
   let marks;
   if (wants.length <= WANTS_BAR_SQUARES) {
     marks = wants.map(w => `<i class="${have.has(String(w.id)) ? (w.isPriority ? 'is-fav' : 'is-in') : ''}"></i>`).join('');
   } else {
-    const pct = (n) => (n / Math.max(best || wants.length, 1) * 100).toFixed(2);
-    marks = `<i class="is-fav" style="flex:0 0 ${pct(favorites)}%"></i><i class="is-in" style="flex:0 0 ${pct(owned.length - favorites)}%"></i>`;
+    marks = wantsSolidMarks(owned.length, favorites, wants.length);
   }
   return `<div class="wants-bar${wants.length > WANTS_BAR_SQUARES ? ' is-solid' : ''}" role="img" aria-label="${escapeHTML(label)}">${marks}</div><span class="wants-bar__label">${escapeHTML(label)}</span>`;
 }

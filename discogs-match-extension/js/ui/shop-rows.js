@@ -85,13 +85,12 @@ function shopShippingWhy(seller, listings, shipping) {
 // El pie: la cuenta de los discos marcados. warning: el ⚠ que consulta el envío de la tienda (seller-card-renderer.js).
 function shopFootHTML(seller, listings, { subtotal, shipping, warning, unchecked }) {
   if (!listings.length) return `<div class="shop-foot"><span class="shop-foot__wide">${excludedCountHTML(unchecked)}</span></div>`;
-  const buyerCountry = resolveBuyerCountry(), country = escapeHTML(shippingCountryLabel(buyerCountry));
+  const country = escapeHTML(shippingCountryLabel(resolveBuyerCountry()));
   const discs = `<span>${t('ticker.records', { n: listings.length })} ${excludedCountHTML(unchecked)}</span><b>${formatPrice(subtotal, seller.currency)}</b>`;
-  // Si no te envía no hay cuenta que mostrar, salvo que Discogs ya te la haya hecho en el carrito.
-  if (!CartExact.orderFor(seller.name, listings) && shippingPolicyState(resolveSellerShippingPolicy(seller, buyerCountry), buyerCountry) === 'no_ships') {
+  if (shopWontShip(seller, listings)) {
     return `<div class="shop-foot">${discs}<span class="shop-foot__wide"><b>${t('ship.noShips', { country })}</b>${warning}</span></div>`;
   }
-  const approx = shipping === 0 || isShippingExact(seller, listings) ? '' : '≈ ';
+  const approx = shippingApprox(seller, listings, shipping);
   const line = cartOrderLineHTML(seller, listings);
   return `<div class="shop-foot">
         ${discs}

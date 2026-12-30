@@ -1297,10 +1297,6 @@ video {
   white-space: nowrap;
 }
 
-.rounded {
-  border-radius: 0.25rem;
-}
-
 .rounded-full {
   border-radius: 9999px;
 }
@@ -1467,11 +1463,6 @@ video {
 .bg-bone {
   --tw-bg-opacity: 1;
   background-color: color-mix(in srgb, var(--bone) calc(var(--tw-bg-opacity, 1) * 100%), transparent);
-}
-
-.bg-emerald-100 {
-  --tw-bg-opacity: 1;
-  background-color: color-mix(in srgb, var(--ok-tint) calc(var(--tw-bg-opacity, 1) * 100%), transparent);
 }
 
 .bg-emerald-50 {
@@ -1863,10 +1854,6 @@ video {
 
 .text-\[20px\] {
   font-size: 20px;
-}
-
-.text-\[8\.5px\] {
-  font-size: 12px;
 }
 
 .text-\[9\.5px\] {

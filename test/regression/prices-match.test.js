@@ -29,7 +29,7 @@ describe('los precios coinciden en toda la pantalla', () => {
   after(async () => { if (ctx) await ctx.close(); });
 
   const tabs = () => ctx.page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-sort-tab]')].map(b => [b.dataset.sortTab, b.querySelector('strong').textContent])));
-  const card = (name) => ctx.page.evaluate(n => { const c = document.getElementById('seller-card-' + n); return { total: c.querySelector('.shop-cost strong').textContent, each: c.querySelector('.shop-cost span').textContent }; }, name);
+  const card = (name) => ctx.page.evaluate(n => { const c = document.getElementById('seller-card-' + n); return { total: c.querySelector('.shop-cost strong').textContent.replace('≈ ', ''), each: c.querySelector('.shop-cost span').textContent }; }, name);
   const setCond = (v) => ctx.page.evaluate(x => { filterMinCondition.value = x; filterMinCondition.dispatchEvent(new Event('change', { bubbles: true })); flushSellerCards(); }, v);
 
   test('las pestañas dicen el precio de la tarjeta aunque el filtro deje copias afuera', async () => {
@@ -55,7 +55,7 @@ describe('los precios coinciden en toda la pantalla', () => {
 
   test('desmarcar un disco lo saca del total, de la pestaña, de "Tu compra" y del carrito; marcarlo lo devuelve', async () => {
     const read = () => ctx.page.evaluate(() => ({
-      total: document.querySelector('#seller-card-pareja\\! .shop-cost strong').textContent,
+      total: document.querySelector('#seller-card-pareja\\! .shop-cost strong').textContent.replace('≈ ', ''),
       cart: document.querySelector('#seller-card-pareja\\! [data-action="add-to-cart"]').dataset.cartReleases,
       buy: document.querySelector('#purchase-panel .buy-total strong').textContent.replace('≈ ', ''),
       tab: document.querySelector('[data-sort-tab="matches-desc"] strong').textContent,

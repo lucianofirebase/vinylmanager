@@ -195,6 +195,7 @@ describe('botón ⚠ del envío estimado', () => {
 
   test('el clic en ⚠ de la tarjeta hace la consulta', async () => {
     await run(() => setup(() => policy(['Uruguay'], airmail(12.5))));
+    await run(() => expandSellerCard('Una')); // el ⚠ está en la cuenta, al pie
     await ctx.page.click('.shipping-estimate-warning');
     await ctx.page.waitForFunction(() => /envía a Uruguay/.test(last()?.msg || ''), null, { timeout: 4000 });
     assert.deepStrictEqual(await run(() => asked), ['33 Uruguay']);

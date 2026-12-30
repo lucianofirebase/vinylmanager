@@ -96,12 +96,12 @@ describe('calificación de las tiendas', () => {
       return { ...out, en };
     });
     for (const k of ['card', 'smart', 'tab', 'detail']) {
-      assert.match(r.unread[k], /Calificación sin dato/, k);
-      assert.match(r.none[k], /Sin calificaciones/, k);
+      assert.match(r.unread[k], /Calificación sin dato/i, k);
+      assert.match(r.none[k], /Sin calificaciones/i, k);
       assert.match(r.pct[k], /97\.1%/, k);
       assert.match(r.full[k], /99\.6%/, k);
-      assert.match(r.en.unread[k], /No rating data/, k);
-      assert.match(r.en.none[k], /No ratings yet/, k);
+      assert.match(r.en.unread[k], /No rating data/i, k);
+      assert.match(r.en.none[k], /No ratings yet/i, k);
     }
     assert.deepStrictEqual([r.unread.csv, r.none.csv, r.pct.csv, r.full.csv], ['', 'Sin calificaciones', '97.1%', '99.6%']);
     assert.match(r.en.notice, /^1 shop isn't shown because it has no rating or we couldn't read it\. Show shops with any rating$/);

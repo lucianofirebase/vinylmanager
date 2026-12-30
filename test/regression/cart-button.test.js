@@ -88,7 +88,7 @@ describe('botón Al carrito', () => {
     const r = await ctx.page.evaluate(() => {
       const seller = document.querySelector('#seller-card-tiendaA [data-action="add-to-cart"]');
       const smart = [...document.querySelectorAll('#smart-purchase-card [data-action="add-to-cart"]')].find(b => b.dataset.seller === 'tiendaA');
-      return { seller: { disabled: seller.disabled, inCart: seller.classList.contains('is-in-cart'), label: seller.getAttribute('aria-label') }, smart: smart && { disabled: smart.disabled, text: smart.querySelector('.btn-add-to-cart__label').textContent } };
+      return { seller: { disabled: seller.disabled, inCart: seller.classList.contains('is-in-cart'), label: seller.querySelector('.btn-add-to-cart__label').textContent }, smart: smart && { disabled: smart.disabled, text: smart.querySelector('.btn-add-to-cart__label').textContent } };
     });
     assert.deepStrictEqual(r.seller, { disabled: false, inCart: true, label: 'Ya en el carrito' });
     assert.deepStrictEqual(r.smart, { disabled: false, text: 'Ya en el carrito' });
@@ -99,10 +99,10 @@ describe('botón Al carrito', () => {
       DiscogsCart.replaceAdded(['102', '201']); // el carrito real ya no tiene el 301
       refreshCartButtons();
       const btn = document.querySelector('#seller-card-tiendaA [data-action="add-to-cart"]');
-      return { disabled: btn.disabled, releases: btn.dataset.cartReleases, label: btn.getAttribute('aria-label') };
+      return { disabled: btn.disabled, releases: btn.dataset.cartReleases, label: btn.querySelector('.btn-add-to-cart__label').textContent, note: document.querySelector('#seller-card-tiendaA [data-cart-note]').textContent };
     });
     // Dice cuántos ya están: el botón solo con "(1)" no dejaba ver que el resto ya estaba en el carrito.
-    assert.deepStrictEqual(r, { disabled: false, releases: '3', label: '2 ya en carrito · sumar 1' });
+    assert.deepStrictEqual(r, { disabled: false, releases: '3', label: 'Agregar el que falta', note: 'En tu carrito: 2 discos' });
   });
 
   test('sin sesión de discogs.com avisa y no abre el carrito', async () => {

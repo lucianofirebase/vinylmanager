@@ -43,7 +43,7 @@ describe('retiro en persona', () => {
         const card = document.querySelector('#results-grid > .seller-card');
         return { shipping: Math.round(calculateSellerShipping(seller, seller.listings) * 100) / 100, shown: state.visibleSellers.length,
           state: card.querySelector('[data-ship-state]').dataset.shipState, chip: card.querySelector('[data-ship-state]').textContent.replace(/\s+/g, ' ').trim(),
-          direct: /Envío gratis directo/.test(card.textContent) };
+          direct: Boolean(card.querySelector('.shop-note--free')) };
       };
     });
   });

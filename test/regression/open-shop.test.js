@@ -87,20 +87,18 @@ describe('tienda abierta', () => {
     assert.deepStrictEqual(r.opened, ['flex', 'Tres', '$20.00']);
   });
 
-  test('el envío va una sola vez, al pie, con el mismo total que arriba', async () => {
+  test('el envío se detalla solo al pie, con el mismo total que arriba', async () => {
     const r = await page.evaluate(() => {
       reset();
       const s = state.groupedSellers.find(x => x.name === 'una'), ship = calculateSellerShipping(s, s.listings);
       const d = $('details-una');
       return { foot: foot(), want: ['3 discos', usd(60), 'Envío a Uruguay, todos juntos', '≈ ' + usd(ship), 'Total', '≈ ' + usd(60 + ship)], total: clean(card().querySelector('.shop-cost strong')),
-        struck: [...d.querySelectorAll('*')].filter(e => getComputedStyle(e).textDecorationLine.includes('line-through')).length, perRow: rows().some(x => /env[ií]o|lote/i.test(x.textContent)),
-        headSplit: Boolean(card().querySelector('.shop-split').offsetParent), closed: Boolean(card('sola').querySelector('.shop-split').offsetParent) };
+        struck: [...d.querySelectorAll('*')].filter(e => getComputedStyle(e).textDecorationLine.includes('line-through')).length, perRow: rows().some(x => /env[ií]o|lote/i.test(x.textContent)) };
     });
     assert.deepStrictEqual(r.foot.slice(0, 6), r.want);
     assert.match(r.foot[6], /^El envío es estimado.*exacto\.$/);
-    assert.strictEqual(r.want[5].replace('≈ ', ''), r.total);
+    assert.strictEqual(r.total, r.want[5]);
     assert.deepStrictEqual([r.struck, r.perRow], [0, false]);
-    assert.deepStrictEqual([r.headSplit, r.closed], [false, true], 'abierta, la cuenta está al pie; cerrada, arriba');
   });
 
   test('si el envío es exacto o gratis, no lleva "≈" y dice por qué', async () => {

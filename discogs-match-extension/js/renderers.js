@@ -920,19 +920,18 @@ function expandSellerCard(sName) {
   }
   const detailsDiv = document.getElementById(`details-${sName}`);
   const parentCard = document.getElementById(`seller-card-${sName}`);
-  const stripIndicator = document.getElementById(`strip-indicator-${sName}`);
   const collapseBtn = document.querySelector(`.btn-collapse[data-seller="${CSS.escape(sName)}"]`);
 
   if (detailsDiv) {
     detailsDiv.style.display = 'flex';
   }
   if (parentCard) {
-    // Borde y sombra de la tarjeta abierta: .seller-card.is-expanded (dashboard.css, Noir en theme-noir.css).
+    // Muestra lo que se hace con la tienda (.shop-acts) y le pone borde: shops.css.
     parentCard.classList.add('is-expanded');
   }
-  if (stripIndicator) stripIndicator.classList.remove('hidden');
   if (collapseBtn) {
     MotionPolish.swapIcon(collapseBtn.querySelector('.material-symbols-outlined'), 'expand_less');
+    collapseBtn.setAttribute('aria-expanded', 'true');
   }
 }
 
@@ -943,7 +942,6 @@ function collapseSellerCard(sName) {
   }
   const detailsDiv = document.getElementById(`details-${sName}`);
   const parentCard = document.getElementById(`seller-card-${sName}`);
-  const stripIndicator = document.getElementById(`strip-indicator-${sName}`);
   const collapseBtn = document.querySelector(`.btn-collapse[data-seller="${CSS.escape(sName)}"]`);
 
   if (detailsDiv) {
@@ -952,9 +950,9 @@ function collapseSellerCard(sName) {
   if (parentCard) {
     parentCard.classList.remove('is-expanded');
   }
-  if (stripIndicator) stripIndicator.classList.add('hidden');
   if (collapseBtn) {
     MotionPolish.swapIcon(collapseBtn.querySelector('.material-symbols-outlined'), 'expand_more');
+    collapseBtn.setAttribute('aria-expanded', 'false');
   }
 }
 window.expandSellerCard = expandSellerCard;

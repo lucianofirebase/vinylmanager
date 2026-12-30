@@ -80,10 +80,10 @@ describe('novedades entre escaneos', () => {
     const r = await ctx.page.evaluate(() => {
       expandSellerCard('uno');
       const card = document.getElementById('seller-card-uno');
-      return { header: [...card.querySelectorAll('.seller-card-identity .scan-tag')].map(e => e.textContent),
+      return { header: [...card.querySelectorAll('.shop-notes .scan-tag')].map(e => e.textContent),
         rows: Object.fromEntries([...card.querySelectorAll('.seller-listing-row')].map(row => [row.querySelector('[data-listing-id]').dataset.listingId, row.querySelector('.scan-tag')?.className.split('--')[1] || ''])) };
     });
-    assert.deepStrictEqual(r, { header: ['1 nueva', '1 rebaja'], rows: { 101: 'drop', 201: '', 502: 'new' } });
+    assert.deepStrictEqual(r, { header: ['1 copia nueva', 'Bajó de precio 1 disco'], rows: { 101: 'drop', 201: '', 502: 'new' } });
   });
 
   test('cancelar un escaneo no cambia la comparación', async () => {

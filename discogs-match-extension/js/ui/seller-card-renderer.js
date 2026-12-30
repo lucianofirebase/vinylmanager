@@ -66,43 +66,10 @@ function createSellerCard(seller, idx, ctx) {
   const buyListings = FilterEngine.buyable(seller);
   const activeSubtotal = buyListings.reduce((sum, item) => sum + (item.priceVal || 0), 0);
   const activeShipping = buyListings.length ? calculateSellerShipping(seller, buyListings) : 0;
-  const activeTotalPrice = activeSubtotal + activeShipping;
-  const matchPct = ((buyListings.length / Math.max(state.wants.length, 1)) * 100).toFixed(1);
-  const buyerCountryVal = resolveBuyerCountry();
   const isManuallyExpanded = Boolean(state.expandedSellers && state.expandedSellers.has(seller.name));
   const isAutoExpanded = Boolean(searchQuery) || isManuallyExpanded;
 
-  // Free shipping threshold evaluations
-  const hasThreshold = Boolean(seller.freeShippingThreshold && seller.freeShippingThreshold.amount > 0);
-  let thresholdAmount = hasThreshold ? seller.freeShippingThreshold.amount : 0;
-  const thresholdCurrency = hasThreshold ? (seller.freeShippingThreshold.currency || seller.currency || '$') : '$';
-  
-  // Handle cross-currency threshold calculation if needed
-  let thresholdInSellerCurrency = thresholdAmount;
-  if (hasThreshold && seller.freeShippingThreshold.currency && seller.currency && seller.freeShippingThreshold.currency !== seller.currency) {
-    const threshRate = CURRENCY_MAP[seller.freeShippingThreshold.currency]?.rate || 1.0;
-    const sellerRate = CURRENCY_MAP[seller.currency]?.rate || 1.0;
-    thresholdInSellerCurrency = (thresholdInSellerCurrency * threshRate) / sellerRate;
-  }
-
-  const isThresholdUnlocked = hasThreshold && (activeSubtotal >= thresholdInSellerCurrency);
-  const remainingForFree = hasThreshold ? Math.max(0, thresholdInSellerCurrency - activeSubtotal) : 0;
-  const isDirectFreeShipping = (activeShipping === 0 && !hasThreshold);
-
-  let cardShippingBadgeClass = '';
-  if (isThresholdUnlocked) {
-    cardShippingBadgeClass = 'free-shipping-unlocked';
-  } else if (hasThreshold) {
-    cardShippingBadgeClass = 'free-shipping-threshold-available';
-  } else if (isDirectFreeShipping) {
-    cardShippingBadgeClass = 'free-shipping-included';
-  }
-
-  if (isAutoExpanded) {
-    cardShippingBadgeClass += ' is-expanded';
-  }
-
-  card.className = `seller-card ${cardShippingBadgeClass}${purchasePicked.has(seller.name) ? ' is-picked' : ''}`.trim();
+  card.className = `seller-card${isAutoExpanded ? ' is-expanded' : ''}${purchasePicked.has(seller.name) ? ' is-picked' : ''}`;
 
   // Generate deep-dive catalog rows
   const currentSort = state.sellerSort?.get(seller.name);
@@ -111,59 +78,13 @@ function createSellerCard(seller, idx, ctx) {
   }
   const listingsHtml = buildSellerListingRowsHtml(activeListings, seller, priorityIds, searchQuery);
   
-  const sellerShippingWarning = seller.isShippingOfficial 
-    ? `<span class="inline-flex items-center text-[8.5px] font-bold bg-emerald-100 text-emerald-800 px-1 py-0.5 border border-emerald-300 rounded font-mono ml-1 shadow-2xs" data-tooltip="${t('card.officialTip')}" data-tooltip-pos="top">✓ ${t('card.official')}</span>` 
-    : (seller.isShippingEstimated 
-        ? `<button type="button" class="shipping-estimate-warning border-none bg-transparent cursor-pointer ml-1 p-0 text-amber-500 hover:scale-125 transition-transform inline-flex items-center" title="${t('card.estimateTip')}" data-seller-name="${escapeHTML(seller.name)}" data-seller-id="${seller.sellerId || ''}" data-ships-from="${escapeHTML(seller.shipsFrom || '')}"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">warning</span></button>` 
-        : '');
-  
-  const hasFreeShippingFeature = Boolean(isThresholdUnlocked || hasThreshold || isDirectFreeShipping);
-  const sellerNameDisplay = hasFreeShippingFeature
-    ? `<mark class="highlight-matched-text" style="font-size:1.05em;" data-tooltip="${hasThreshold ? t('card.freeSellerFrom', { amount: formatPrice(thresholdAmount, thresholdCurrency) }) : t('card.freeSellerDirect')}">${escapeHTML(seller.name)}</mark>`
-    : escapeHTML(seller.name);
+  const unchecked = activeListings.length - buyListings.length;
+  const sellerShippingWarning = seller.isShippingEstimated
+    ? `<button type="button" class="shipping-estimate-warning border-none bg-transparent cursor-pointer ml-1 p-0 text-amber-500 hover:scale-125 transition-transform inline-flex items-center" title="${t('card.estimateTip')}" data-seller-name="${escapeHTML(seller.name)}" data-seller-id="${seller.sellerId || ''}" data-ships-from="${escapeHTML(seller.shipsFrom || '')}"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">warning</span></button>`
+    : '';
 
   card.innerHTML = `
-    <div class="shop-strip ${isAutoExpanded ? '' : 'hidden'}" id="strip-indicator-${seller.name}"></div>
-
-    <!-- Resumen de la tienda (siempre a la vista); un clic en cualquier parte libre abre sus discos -->
-    <div class="shop-head shop-tone-${shopTone(seller.name)}" id="header-strip-${seller.name}">
-      ${shopMarkHTML(seller.name)}
-      <div class="shop-who seller-card-identity">
-        <h3 class="shop-name truncate">${sellerNameDisplay}</h3>
-        <p class="shop-meta">
-          <span data-tooltip="${t('card.originTip')}" data-tooltip-pos="top">${escapeHTML(I18n.countryName(seller.shipsFrom))}</span>
-          <span data-tooltip="${t('card.ratingTip')}" data-tooltip-pos="top">${shopRatingText(seller)}</span>
-        </p>
-        <div class="shop-tags">
-          <span class="seller-shipping-policy-badge-wrapper inline-flex items-center" id="shipping-policy-badge-${escapeHTML(seller.name)}" aria-live="polite">
-            ${typeof buildShippingPolicyBadgeHtml === 'function' ? buildShippingPolicyBadgeHtml(resolveSellerShippingPolicy(seller, cardBuyerCountryVal), cardBuyerCountryVal) : ''}
-          </span>
-          ${isThresholdUnlocked ? `<span class="shop-tag is-ok" data-tooltip="${t('card.unlockedTip', { subtotal: formatPrice(activeSubtotal, seller.currency), threshold: formatPrice(thresholdAmount, thresholdCurrency) })}" data-tooltip-pos="top">${t('card.unlocked', { threshold: formatPrice(thresholdAmount, thresholdCurrency) })}</span>`
-            : hasThreshold ? `<span class="shop-tag" data-tooltip="${t('card.thresholdTip', { threshold: formatPrice(thresholdAmount, thresholdCurrency), remaining: formatPrice(remainingForFree, seller.currency) })}" data-tooltip-pos="top">${t('card.freeFrom', { threshold: formatPrice(thresholdAmount, thresholdCurrency) })} ${t('card.remaining', { remaining: formatPrice(remainingForFree, seller.currency) })}</span>`
-            : isDirectFreeShipping ? `<span class="shop-tag is-ok" data-tooltip="${t('card.directFreeTip')}" data-tooltip-pos="top">${t('card.directFree')}</span>` : ''}${scanChangeSellerHTML(activeListings)}
-        </div>
-      </div>
-      <div class="shop-cost" data-tooltip="${t('card.totalTip')}" data-tooltip-pos="top">
-        <strong>${formatPrice(activeTotalPrice, seller.currency)}</strong>
-        <span>${t('shop.perRecord', { amount: formatPrice(activeTotalPrice / Math.max(buyListings.length, 1), seller.currency) })}</span>
-      </div>
-      <div class="shop-have" data-tooltip="${t('card.matchesTip', { pct: matchPct })}" data-tooltip-pos="top">${wantsBarHTML(buyListings, { best: mostRecordsInAShop() })}</div>
-      <div class="metrics-pod shop-split">
-        <span data-tooltip="${t('card.subtotalTip')}" data-tooltip-pos="top">${t('shop.records', { amount: `<b>${formatPrice(activeSubtotal, seller.currency)}</b>` })}</span>
-        <span data-tooltip="${isThresholdUnlocked ? t('card.shipUnlockedTip') : (hasThreshold ? t('card.shipThresholdTip', { remaining: formatPrice(remainingForFree, seller.currency) }) : t('card.shipEstTip', { country: escapeHTML(shippingCountryLabel(buyerCountryVal)) }))}" data-tooltip-pos="top">${t('shop.shippingTo', { country: escapeHTML(shippingCountryLabel(buyerCountryVal)) })} <b>${activeShipping === 0 ? t('card.free') : formatPrice(activeShipping, seller.currency)}</b></span>
-        ${activeShipping === 0 ? '' : `${sellerShippingWarning}${shippingNoteHTML(seller, buyListings)}${cartOrderLineHTML(seller, buyListings)}`}${excludedCountHTML(activeListings.length - buyListings.length)}
-      </div>
-      <div class="shop-acts">
-        ${pickButtonHTML(seller.name)}
-        ${cartButtonHTML(buyListings, seller.name, 'icon')}
-        <a class="shop-act" href="https://www.discogs.com/seller/${encodeURIComponent(seller.name)}/mywants" target="_blank" rel="noreferrer" aria-label="${t('smart.openShopAria', { seller: escapeHTML(seller.name) })}"
-          data-tooltip="${t('card.discogsTip')}" data-tooltip-pos="top"><span class="material-symbols-outlined pointer-events-none">open_in_new</span></a>
-        <button type="button" class="btn-rescan-seller shop-act" data-seller-name="${escapeHTML(seller.name)}" aria-label="${t('card.rescanAria')}"
-          data-tooltip="${t('card.rescanTip')}" data-tooltip-pos="top"><span class="material-symbols-outlined pointer-events-none">refresh</span></button>
-        <button type="button" class="btn-collapse shop-act" aria-label="${t('card.expand')}" data-seller="${seller.name}"
-          data-tooltip="${t('card.expandTip')}" data-tooltip-pos="top"><span class="material-symbols-outlined pointer-events-none">${isAutoExpanded ? 'expand_less' : 'expand_more'}</span></button>
-      </div>
-    </div>
+    ${shopSummaryHTML(seller, buyListings, { subtotal: activeSubtotal, shipping: activeShipping, unchecked, shown: activeListings, expanded: isAutoExpanded })}
 
     <!-- Sus discos y la cuenta (js/ui/shop-rows.js) -->
     <div class="listings-details" id="details-${seller.name}" style="${isAutoExpanded ? 'display: flex;' : 'display: none;'}">
@@ -172,7 +93,7 @@ function createSellerCard(seller, idx, ctx) {
         <div id="rows-${seller.name}">${listingsHtml}</div>
       </div>
       ${shopPagesHTML(seller, activeListings.length)}
-      ${shopFootHTML(seller, buyListings, { subtotal: activeSubtotal, shipping: activeShipping, warning: sellerShippingWarning, unchecked: activeListings.length - buyListings.length })}
+      ${shopFootHTML(seller, buyListings, { subtotal: activeSubtotal, shipping: activeShipping, warning: sellerShippingWarning, unchecked })}
     </div>
 `;
 

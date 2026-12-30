@@ -27,7 +27,7 @@ function cartCopies(seller, btn, releases) {
 
 const isOneCopy = (variant) => /^one/.test(variant || '');
 
-// variant: 'full' (botón con texto, opciones de compra), 'icon' (cuadrado, tarjeta de vendedor), 'one' (la copia del
+// variant: 'full' (botón con texto, opciones de compra), 'text' (tienda abierta), 'icon' (cuadrado, "Tu compra"), 'one' (la copia del
 // detalle) u 'one-icon' (cada copia de "Quién lo vende"). Una copia sin número de oferta no se puede agregar: sin botón.
 // Si todos sus discos ya están en el carrito dice "Ya en el carrito" y lo abre en Discogs; si están algunos, agrega
 // solo los que faltan. data-cart-all guarda todos, para volver a calcularlo (refreshCartButtons).
@@ -40,7 +40,8 @@ function cartButtonHTML(listings, sellerName, variant = 'full') {
   // Con parte ya en el carrito se dice cuántos: "Al carrito (2)" solo no dejaba ver que los otros 8 ya estaban.
   const label = done ? t('cart.inCart')
     : variant === 'one' ? t('cart.addThis')
-    : inCart.length ? t('cart.addRest', { n: pending.length, inCart: inCart.length })
+    : inCart.length ? t(variant === 'text' ? 'cart.addMissing' : 'cart.addRest', { n: pending.length, inCart: inCart.length })
+    : variant === 'text' ? t('cart.addThis')
     : t('cart.add', { n: pending.length });
   const tip = done ? t('cart.inCartTip', { n: releases.length })
     : t('cart.tip', { n: pending.length }) + (inCart.length ? ' ' + t('cart.someInCart', { n: inCart.length }) : '');
@@ -53,7 +54,7 @@ function cartButtonHTML(listings, sellerName, variant = 'full') {
           <span class="material-symbols-outlined text-[16px] pointer-events-none">${icon}</span>
         </button>`;
   }
-  return `<button ${attrs} class="btn-add-to-cart${stateClass} ${variant === 'one' ? 'record__cart' : 'cart-full'}">
+  return `<button ${attrs} class="btn-add-to-cart${stateClass} ${{ one: 'record__cart', text: 'shop-link' }[variant] || 'cart-full'}">
             <span class="material-symbols-outlined text-[15px] pointer-events-none">${icon}</span>
             <span class="btn-add-to-cart__label">${label}</span>
           </button>`;
@@ -73,6 +74,7 @@ function refreshCartButtons() {
     btn.replaceWith(next);
     if (focused) next.focus({ preventScroll: true });
   });
+  refreshShopCartNotes();
   paintBudgetPicks();
   updatePurchasePanel();
 }

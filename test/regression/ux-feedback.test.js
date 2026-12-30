@@ -40,7 +40,7 @@ describe('respuesta de la interfaz', () => {
       const icon = () => card.querySelector('.btn-collapse .material-symbols-outlined').textContent;
       card.scrollIntoView();
       const out = [open()];
-      card.querySelector('.metrics-pod').click();
+      card.querySelector('.shop-have').click();
       out.push(open(), icon(), sizing(card));
       await wait(400);
       out.push(card.style.height, document.querySelectorAll('.icon-ghost').length);

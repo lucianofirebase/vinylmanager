@@ -27,7 +27,7 @@ describe('compra inteligente con filtro de estado', () => {
       return {
         tarjetas: document.querySelectorAll('#smart-purchase-card .smart-purchase-option').length,
         lote: btn && btn.textContent.trim(),
-        tarjeta: card && card.textContent.replace(/\s+/g, ' ').match(/(\d+) de tus 5 discos/)[1],
+        tarjeta: card && card.querySelector('.shop-have b').textContent,
         originalIntacto: state.groupedSellers[0].listings.length,
         nota: document.querySelector('#smart-purchase-card .smart-purchase-filtered-note').textContent.trim()
       };

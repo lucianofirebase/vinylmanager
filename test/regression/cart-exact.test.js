@@ -26,28 +26,30 @@ describe('envío exacto del carrito', () => {
 
   const card = (name) => ctx.page.evaluate((name) => {
     const el = document.getElementById('seller-card-' + name);
-    const note = el.querySelector('.ship-note');
-    return { note: note && note.className.replace('ship-note ', ''), text: note && note.textContent.trim() };
+    return { total: el.querySelector('.shop-cost strong').textContent.trim(), why: el.querySelector('p.shop-foot__wide').textContent.trim() };
   }, name);
 
   test('sin carrito: con varios discos el envío dice "estimado"', async () => {
-    assert.deepStrictEqual(await card('tiendaA'), { note: 'is-est', text: '≈ estimado' });
+    const r = await card('tiendaA');
+    assert.match(r.total, /^≈ /);
+    assert.match(r.why, /^El envío es estimado/);
   });
 
-  test('con el pedido en el carrito: envío exacto del carrito y nota "exacto"', async () => {
+  test('con el pedido en el carrito: envío exacto del carrito, sin "≈", y dice de dónde sale', async () => {
     const r = await ctx.page.evaluate(() => {
       const estimate = calculateSellerShipping(state.groupedSellers.find(s => s.name === 'tiendaA'), state.groupedSellers.find(s => s.name === 'tiendaA').listings);
       document.getElementById('buyer-country').value = 'Uruguay';
       window.cartOrder = { seller: 'tiendaA', currency: 'EUR', items: [{ listingId: '101', price: 10 }, { listingId: '201', price: 9 }, { listingId: '301', price: 7 }], subtotal: 26, shipping: 23.4, method: 'Standard - Registered Slim', tax: 0, total: 49.4 };
       CartExact.setOrders([cartOrder], 'Uruguay');
       const seller = state.groupedSellers.find(s => s.name === 'tiendaA');
-      return { estimate, exact: calculateSellerShipping(seller, seller.listings), partial: calculateSellerShipping(seller, seller.listings.slice(0, 2)) !== 23.4, tip: document.querySelector('#seller-card-tiendaA .ship-note').dataset.tooltip };
+      return { estimate, exact: calculateSellerShipping(seller, seller.listings), partial: calculateSellerShipping(seller, seller.listings.slice(0, 2)) !== 23.4 };
     });
     assert.notStrictEqual(r.estimate, 23.4);
     assert.strictEqual(r.exact, 23.4);
     assert.strictEqual(r.partial, true, 'otro grupo de discos no usa el envío del pedido');
-    assert.deepStrictEqual(await card('tiendaA'), { note: 'is-exact', text: '✓ exacto, de tu carrito' });
-    assert.match(r.tip, /Standard - Registered Slim/);
+    const shown = await card('tiendaA');
+    assert.match(shown.total, /^[^≈]*\d/);
+    assert.match(shown.why, /Standard - Registered Slim/);
   });
 
   test('compra inteligente: al leer el carrito, la nota "exacto" va con el envío exacto (no el estimado viejo)', async () => {

@@ -33,7 +33,10 @@ function refreshSellerCardSummary(seller) {
   const fresh = createSellerCard(seller, 0, { searchQuery, priorityIds: [] });
   bindResultsGridEvents(fresh);
   card.className = fresh.className;
+  const controls = () => [...card.querySelectorAll('.shop-head :is(button, a)')];
+  const focused = controls().indexOf(document.activeElement);
   ['.shop-head', '.shop-foot'].forEach(part => card.querySelector(part).replaceWith(fresh.querySelector(part)));
+  if (focused >= 0) controls()[focused]?.focus({ preventScroll: true });
   watchShippingPolicyBadges([card]);
 }
 
