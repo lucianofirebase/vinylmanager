@@ -150,8 +150,8 @@ function calculateAndRenderStats() {
            </div>`;
 
       const discogsBtn = (isBlocked || isUnverified)
-        ? `<a href="https://www.discogs.com/sell/release/${w ? w.id : ''}?limit=100" target="_blank" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1 shadow-2xs" title="${t('nfs.otherCountriesTip')}"><span>${t('nfs.listings')} (${!isUnverified && worldCount > 0 ? worldCount : '↗'})</span><span class="material-symbols-outlined text-[12px]">open_in_new</span></a>`
-        : `<a href="https://www.discogs.com/release/${w ? w.id : ''}" target="_blank" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1 shadow-2xs" title="${t('nfs.releaseTip')}"><span>${t('nfs.release')}</span><span class="material-symbols-outlined text-[12px]">open_in_new</span></a>`;
+        ? `<a href="https://www.discogs.com/sell/release/${w ? w.id : ''}?limit=100" target="_blank" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1 shadow-2xs" title="${t('nfs.otherCountriesTip')}"><span>${t('nfs.listings')} (${!isUnverified && worldCount > 0 ? worldCount : '↗'})</span><span class="material-symbols-outlined text-[16px]">open_in_new</span></a>`
+        : `<a href="https://www.discogs.com/release/${w ? w.id : ''}" target="_blank" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1 shadow-2xs" title="${t('nfs.releaseTip')}"><span>${t('nfs.release')}</span><span class="material-symbols-outlined text-[16px]">open_in_new</span></a>`;
 
       return `
         <div class="not-for-sale-row shrink-0 flex items-center justify-between p-3 border border-hairline-light bg-pure-white hover:border-pitch-black transition-all shadow-2xs font-mono" data-category="${isUnverified ? 'pending' : (isBlocked ? 'blocked' : 'zero')}" data-release-id="${w ? escapeHTML(String(w.id)) : ''}">
@@ -556,8 +556,8 @@ function calculateAndRenderStats() {
     statsView.innerHTML = `
       <div class="stats-card-rich" style="text-align: center; padding: 40px;">
         <span class="material-symbols-outlined text-4xl text-amber-500 mb-2">bar_chart</span>
-        <h3 style="font-size: 16px; font-weight: 700; color: var(--on-surface);">${t('stats.error')}</h3>
-        <p style="font-size: 12px; color: var(--tertiary); margin: 8px 0 16px;">${t('stats.errorDetail', { msg: escapeHTML(err.message) })}</p>
+        <h3 style="font-size: var(--size-text); font-weight: 700; color: var(--on-surface);">${t('stats.error')}</h3>
+        <p style="font-size: var(--size-note); color: var(--tertiary); margin: 8px 0 16px;">${t('stats.errorDetail', { msg: escapeHTML(err.message) })}</p>
       </div>
     `;
   }

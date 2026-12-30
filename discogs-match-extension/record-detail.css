@@ -4,7 +4,7 @@
 .modal-content.record {
   --foot: 0px; --fit: calc(100dvh - 112px - var(--foot)); /* alto libre para lo que queda fijo a la izquierda */
   position: relative; display: flex; flex-direction: column; width: min(1080px, 100vw - 48px); max-height: calc(100dvh - 48px); padding: 0;
-  overflow: hidden; outline: none; font-family: var(--font-read); font-size: 14px; line-height: 1.5; color: var(--pitch-black);
+  overflow: hidden; outline: none; font-family: var(--font-read); font-size: var(--size-note); line-height: 1.5; color: var(--pitch-black);
 }
 .record:has(> .inspector-reco:not([hidden])) { --foot: 69px; }
 .record p { margin: 0; }
@@ -52,13 +52,13 @@
 .record__info, .record__copy { display: grid; gap: 24px; min-width: 0; }
 .record__copy[hidden], .record__none[hidden] { display: none; }
 .record__head, .record__shop, .record__grades, .record__note { color: var(--muted-graphite); }
-.record__head h3 { margin: 0; font-size: 32px; line-height: 1.1; font-weight: 800; letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: anywhere; color: var(--pitch-black); }
-.record__head p.record__artist { margin: 6px 0 4px; font-size: 18px; font-weight: 600; color: var(--pitch-black); }
+.record__head h3 { margin: 0; font-size: var(--size-hero); line-height: 1.1; font-weight: 800; letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: anywhere; color: var(--pitch-black); }
+.record__head p.record__artist { margin: 6px 0 4px; font-size: var(--size-lead); font-weight: 600; color: var(--pitch-black); }
 .record__head p.record__artists { margin-bottom: 8px; color: var(--pitch-black); }
 .record__head p:empty { display: none; }
 .record__buy { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 24px; padding: 16px 0; border-top: 2px solid var(--pitch-black); border-bottom: 1px solid var(--hairline-light); }
 .record__price { color: var(--muted-graphite); }
-.record__price strong { margin-right: 4px; font-size: 28px; line-height: 1.1; font-weight: 800; color: var(--pitch-black); }
+.record__price strong { margin-right: 4px; font-size: var(--size-head); line-height: 1.1; font-weight: 800; color: var(--pitch-black); }
 .record__price .is-off { font-weight: 600; color: var(--danger); }
 .record__shop { margin-top: 4px; }
 .record__shop b { color: var(--pitch-black); }
@@ -66,33 +66,33 @@
 .record__shop button:hover { text-decoration: underline; text-underline-offset: 3px; }
 .record__shop button[hidden] { display: none; }
 .record__shop a { white-space: nowrap; margin-right: 12px; }
-.record__cart { min-height: 48px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--r); background: var(--sun); color: var(--sun-ink); font-size: 16px; font-weight: 700; cursor: pointer; }
+.record__cart { min-height: 48px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--r); background: var(--sun); color: var(--sun-ink); font-size: var(--size-text); font-weight: 700; cursor: pointer; }
 .record__cart:hover:not(:disabled) { filter: brightness(0.96); }
 .record__cart:disabled { opacity: 0.7; cursor: default; }
 .record__cart .material-symbols-outlined { font-size: 20px; }
 .record__grades { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-.record__grades strong { display: block; margin: 2px 0; font-size: 20px; line-height: 1.2; font-weight: 800; color: var(--pitch-black); }
+.record__grades strong { display: block; margin: 2px 0; font-size: var(--size-title); line-height: 1.2; font-weight: 800; color: var(--pitch-black); }
 .record__none { padding: 16px 0; border-top: 2px solid var(--pitch-black); border-bottom: 1px solid var(--hairline-light); }
 .record__none a { display: inline-flex; align-items: center; min-height: 32px; }
 
 /* Temas, quién lo vende y ventas recientes */
 .record section[hidden] { display: none; }
-.record h4 { display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; margin: 0 0 4px; font-size: 18px; line-height: 1.3; font-weight: 800; }
-.record :is(.tracklist-box__count, .sellers-box__count) { font-size: 14px; font-weight: 400; color: var(--muted-graphite); }
-.tracklist-box__copy { margin-left: auto; min-height: 32px; font-size: 14px; font-weight: 600; color: var(--prada-red); cursor: pointer; }
+.record h4 { display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; margin: 0 0 4px; font-size: var(--size-lead); line-height: 1.3; font-weight: 800; }
+.record :is(.tracklist-box__count, .sellers-box__count) { font-size: var(--size-note); font-weight: 400; color: var(--muted-graphite); }
+.tracklist-box__copy { margin-left: auto; min-height: 32px; font-size: var(--size-note); font-weight: 600; color: var(--prada-red); cursor: pointer; }
 .tracklist-box__copy:hover { text-decoration: underline; text-underline-offset: 3px; }
 .tracklist-box__list, .sellers-box ul, .sales-box__recent { list-style: none; margin: 0; padding: 0; }
 .tracklist-box__list > li:not(.tracklist-box__heading) { display: flex; align-items: center; border-top: 1px solid var(--hairline-light); }
 .tracklist-box__heading { padding: 12px 8px 4px; font-weight: 700; color: var(--muted-graphite); }
 .tracklist-box__row { flex: 1; display: grid; grid-template-columns: 20px 32px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 4px 8px; border-radius: var(--r-sm); text-align: left; }
 .tracklist-box__row:has(.tracklist-box__apple) { grid-template-columns: 20px 32px minmax(0, 1fr) auto auto; }
-.tracklist-box__row.is-sub { padding-left: 28px; }
+.tracklist-box__row.is-sub { padding-left: 32px; }
 button.tracklist-box__row { cursor: pointer; }
 button.tracklist-box__row:hover { background: var(--surface-low); }
 button.tracklist-box__row.is-playing { background: var(--prada-red-bg); }
 .is-playing .tracklist-box__name { font-weight: 700; color: var(--prada-red); }
-.tracklist-box__name { font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
-.tracklist-box__by { display: block; font-size: 14px; font-weight: 400; color: var(--muted-graphite); }
+.tracklist-box__name { font-size: var(--size-text); font-weight: 500; overflow-wrap: anywhere; }
+.tracklist-box__by { display: block; font-size: var(--size-note); font-weight: 400; color: var(--muted-graphite); }
 div.tracklist-box__row .tracklist-box__name, .tracklist-box__pos, .tracklist-box__dur, .tracklist-box__apple { color: var(--muted-graphite); }
 .tracklist-box__icon { font-size: 20px; color: var(--prada-red); }
 .tracklist-box__icon.is-off { font-size: 16px; color: var(--soft-stone); }
@@ -101,13 +101,13 @@ div.tracklist-box__row .tracklist-box__name, .tracklist-box__pos, .tracklist-box
 .track-copy:hover { background: var(--surface-low); color: var(--pitch-black); }
 .track-copy .material-symbols-outlined { font-size: 16px; }
 
-.sellers-box__row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto auto; gap: 4px 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--hairline-light); }
-.sellers-box__who { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; color: var(--muted-graphite); }
-.sellers-box__who button { font-size: 15px; font-weight: 700; text-align: left; overflow-wrap: anywhere; color: var(--pitch-black); cursor: pointer; }
+.sellers-box__row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto auto; gap: 4px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--hairline-light); }
+.sellers-box__who { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; color: var(--muted-graphite); }
+.sellers-box__who button { font-size: var(--size-text); font-weight: 700; text-align: left; overflow-wrap: anywhere; color: var(--pitch-black); cursor: pointer; }
 .sellers-box__who button:hover { text-decoration: underline; text-underline-offset: 3px; }
 .sellers-box__grades { display: inline-flex; gap: 4px; }
 .sellers-box__cost { text-align: right; color: var(--muted-graphite); }
-.sellers-box__cost strong { display: block; font-size: 16px; color: var(--pitch-black); }
+.sellers-box__cost strong { display: block; font-size: var(--size-text); color: var(--pitch-black); }
 .sellers-box__acts { display: flex; justify-content: flex-end; min-width: 80px; }
 .sellers-box__row.is-off .sellers-box__cost strong { font-weight: 600; color: var(--muted-graphite); }
 .sellers-box summary { min-height: 40px; display: flex; align-items: center; list-style: none; border-top: 1px solid var(--hairline-light); }
@@ -117,7 +117,7 @@ div.tracklist-box__row .tracklist-box__name, .tracklist-box__pos, .tracklist-box
 .sales-box__verdict--high { color: var(--warn-ink); }
 .sales-box__stats { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 8px 0; }
 .sales-box__stat { display: grid; color: var(--muted-graphite); }
-.sales-box__stat b { font-size: 18px; font-weight: 800; color: var(--pitch-black); }
+.sales-box__stat b { font-size: var(--size-lead); font-weight: 800; color: var(--pitch-black); }
 .sales-box__note { color: var(--muted-graphite); }
 .sales-box__recent { margin: 8px 0; }
 .sales-box__recent li { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) auto; gap: 8px; padding: 4px 0; border-top: 1px solid var(--hairline-light); }
@@ -127,13 +127,13 @@ div.tracklist-box__row .tracklist-box__name, .tracklist-box__pos, .tracklist-box
 /* Ventana angosta: una sola columna, y el disco con su precio antes que el video */
 @media (max-width: 860px) {
   .modal-content.record { width: calc(100vw - 20px); }
-  .record__body { grid-template-columns: 96px minmax(0, 1fr); gap: 20px 14px; padding: 20px 16px; }
+  .record__body { grid-template-columns: 96px minmax(0, 1fr); gap: 20px 16px; padding: 20px 16px; }
   .record__info, .record__media { display: contents; }
   :is(.record__info, .record__media) > * { grid-column: 1 / -1; }
   .record__close { top: 8px; right: 6px; }
   .record__media .record__cover { --side: 96px; order: -3; grid-column: 1; }
   .record__info .record__head { order: -2; grid-column: 2; padding-right: 32px; }
-  .record__head h3 { font-size: 24px; }
+  .record__head h3 { font-size: var(--size-head); }
   .record__copy, .record__none { order: -1; }
   .record__buy { grid-template-columns: minmax(0, 1fr); }
   .record__cart { width: 100%; }

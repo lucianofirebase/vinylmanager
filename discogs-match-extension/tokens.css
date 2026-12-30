@@ -4,6 +4,14 @@
 :root {
   --font-read: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
 
+  /* Letra: seis tamaños y nada más (test/type-scale.test.js). Los íconos van en 16, 18, 20, 24, 32 o 48 px. */
+  --size-note: 14px;  /* el más chico: datos, avisos y botones secundarios */
+  --size-text: 16px;  /* nombres y texto corrido */
+  --size-lead: 18px;  /* lo que manda dentro de una fila */
+  --size-title: 20px; /* título de una sección */
+  --size-head: 24px;  /* título de una ventana, montos */
+  --size-hero: 32px;  /* uno por pantalla */
+
   --bone: #e9eff4;
   --pure-white: #ffffff;
   --ivory-warm: #f3f7fa;

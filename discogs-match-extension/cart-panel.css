@@ -31,7 +31,7 @@ body.has-preview-player :is(.cart-panel, .scan-panel) { bottom: 84px; }
   position: relative; overflow: hidden;
   background: var(--cp-bg); border: 1px solid var(--cp-line);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18), 0 4px 12px rgba(0, 0, 0, 0.08);
-  padding: 14px 16px 16px;
+  padding: 16px;
 }
 .cart-panel__card::before {
   content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--cp-accent);
@@ -41,11 +41,11 @@ body.has-preview-player :is(.cart-panel, .scan-panel) { bottom: 84px; }
 
 /* ── Encabezado ── */
 .cart-panel__head { display: flex; align-items: flex-start; gap: 6px; }
-.cart-panel__heading { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.cart-panel__heading { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .cart-panel__eyebrow {
-  font-family: var(--font-read); font-size: 12px; color: var(--cp-muted);
+  font-family: var(--font-read); font-size: var(--size-note); color: var(--cp-muted);
 }
-.cart-panel__title { font-size: 14px; font-weight: 700; line-height: 1.3; }
+.cart-panel__title { font-size: var(--size-note); font-weight: 700; line-height: 1.3; }
 .cart-panel__icon-btn {
   flex-shrink: 0; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center;
   border: 1px solid transparent; background: none; color: var(--cp-muted); cursor: pointer;
@@ -87,7 +87,7 @@ body.has-preview-player :is(.cart-panel, .scan-panel) { bottom: 84px; }
 }
 .cp-face--front span {
   position: absolute; left: 0; right: 0; bottom: 7px; text-align: center;
-  font: 800 12px/1 var(--font-read); color: var(--cp-ink); opacity: 0.75;
+  font: 800 var(--size-note)/1 var(--font-read); color: var(--cp-ink); opacity: 0.75;
 }
 
 /* Tapas: las del cajón (.cp-slab) y la del disco en curso (.cp-flyer__sleeve). */
@@ -95,7 +95,7 @@ body.has-preview-player :is(.cart-panel, .scan-panel) { bottom: 84px; }
   box-sizing: border-box; display: grid; place-items: center;
   background-color: var(--cp-surface-2); background-size: cover; background-position: center;
   border: 1px solid rgba(0, 0, 0, 0.45);
-  color: rgba(255, 255, 255, 0.94); font: 800 20px/1 var(--font-read); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  color: rgba(255, 255, 255, 0.94); font: 800 var(--size-title)/1 var(--font-read); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 .cp-slab, .cp-flyer {
   position: absolute; left: 0; top: 0; width: 86px; height: 86px; margin: -43px 0 0 -43px;
@@ -123,7 +123,7 @@ body.has-preview-player :is(.cart-panel, .scan-panel) { bottom: 84px; }
 .cp-vinyl__disc { width: 100%; height: 100%; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
 .cp-flyer.is-fail .cp-flyer__sleeve::after {
   content: "✕"; position: absolute; inset: 0; display: grid; place-items: center;
-  background: color-mix(in srgb, var(--cp-bad) 70%, transparent); color: #fff; font-size: 30px;
+  background: color-mix(in srgb, var(--cp-bad) 70%, transparent); color: #fff; font-size: 32px;
 }
 /* Mientras se releen ofertas sin id: un haz recorre la tapa. */
 .cart-panel.is-refreshing .cp-flyer__sleeve::before {
@@ -138,40 +138,40 @@ body.has-preview-player :is(.cart-panel, .scan-panel) { bottom: 84px; }
 /* ── Disco en curso, números y barra ── */
 .cart-panel__now { display: flex; flex-direction: column; gap: 1px; min-height: 36px; }
 .cart-panel__now-title, .cart-panel__now-artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cart-panel__now-title { font-size: 13px; font-weight: 600; }
+.cart-panel__now-title { font-size: var(--size-note); font-weight: 600; }
 :is(.cart-panel, .scan-panel).is-done .cart-panel__now-title { white-space: normal; font-weight: 500; line-height: 1.45; }
-.cart-panel__now-artist { font-size: 13px; color: var(--cp-muted); }
+.cart-panel__now-artist { font-size: var(--size-note); color: var(--cp-muted); }
 .cart-panel__meter {
-  display: flex; justify-content: space-between; gap: 8px; margin-top: 10px;
-  font-family: var(--font-read); font-size: 13px; color: var(--cp-muted);
+  display: flex; justify-content: space-between; gap: 8px; margin-top: 12px;
+  font-family: var(--font-read); font-size: var(--size-note); color: var(--cp-muted);
 }
 .cart-panel__count { color: var(--cp-ink); font-weight: 600; }
 .cart-panel__track { position: relative; height: 6px; margin-top: 6px; background: var(--cp-surface); overflow: hidden; }
 .cart-panel__bar { position: relative; display: block; height: 100%; width: 0; background: var(--cp-accent); overflow: hidden; }
 :is(.cart-panel, .scan-panel).is-done .cart-panel__bar { background: var(--cp-ok); }
-.cart-panel__tally { display: flex; gap: 14px; margin-top: 8px; font-family: var(--font-read); font-size: 13px; }
+.cart-panel__tally { display: flex; gap: 12px; margin-top: 8px; font-family: var(--font-read); font-size: var(--size-note); }
 .cart-panel__tally:has(span:empty + span:empty) { display: none; }
 .cart-panel__tally .is-ok { color: var(--cp-ok); }
 .cart-panel__tally .is-bad { color: var(--cp-bad); }
-.cart-panel__hint { margin: 10px 0 0; font-size: 13px; line-height: 1.4; color: var(--cp-muted); }
+.cart-panel__hint { margin: 12px 0 0; font-size: var(--size-note); line-height: 1.4; color: var(--cp-muted); }
 
-.cart-panel__actions { display: flex; gap: 8px; margin-top: 14px; }
+.cart-panel__actions { display: flex; gap: 8px; margin-top: 16px; }
 .cart-panel__primary, .cart-panel__secondary {
   height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
-  font: 700 13px/1 var(--font-read);
+  font: 700 var(--size-note)/1 var(--font-read);
 }
 .cart-panel__primary { flex: 1; background: var(--cp-ink); color: var(--cp-bg); border: 1px solid var(--cp-ink); }
-.cart-panel__primary .material-symbols-outlined { font-size: 17px; }
-.cart-panel__secondary { padding: 0 14px; background: none; color: var(--cp-ink); border: 1px solid var(--cp-line); }
+.cart-panel__primary .material-symbols-outlined { font-size: 18px; }
+.cart-panel__secondary { padding: 0 16px; background: none; color: var(--cp-ink); border: 1px solid var(--cp-line); }
 .cart-panel__secondary:hover { background: var(--cp-surface); }
 
 /* ── Minimizado: una pastilla con el vinilo girando y la cuenta ── */
 .cart-panel__pill {
-  display: none; position: relative; overflow: hidden; align-items: center; gap: 10px;
-  height: 44px; padding: 0 16px 0 11px; cursor: pointer;
+  display: none; position: relative; overflow: hidden; align-items: center; gap: 8px;
+  height: 44px; padding: 0 16px 0 12px; cursor: pointer;
   background: var(--cp-bg); color: var(--cp-ink); border: 1px solid var(--cp-line);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16);
-  font: 600 13px/1 var(--font-read);
+  font: 600 var(--size-note)/1 var(--font-read);
 }
 :is(.cart-panel, .scan-panel).is-min { width: auto; }
 :is(.cart-panel, .scan-panel).is-min .cart-panel__pill { display: inline-flex; }
