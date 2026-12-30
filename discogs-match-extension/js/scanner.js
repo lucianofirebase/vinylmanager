@@ -976,13 +976,13 @@ async function refreshWantlistIncremental() {
       
       log(t('refresh.scanningNew', { n: newlyAddedWants.length }));
       
-      for (let i = 0; i < newlyAddedWants.length; i += BATCH_SIZE) {
+      for (let i = 0; i < newlyAddedWants.length; i += ScanPlan.DEFAULT_BATCH_SIZE) {
         if (state.cancelRequested) {
           log(t('refresh.canceled'), 'error');
           break;
         }
         
-        const batchItems = newlyAddedWants.slice(i, i + BATCH_SIZE);
+        const batchItems = newlyAddedWants.slice(i, i + ScanPlan.DEFAULT_BATCH_SIZE);
         const results = await Promise.all(
           batchItems.map((item, bIdx) => scanSingleRelease(item, i + bIdx, newlyAddedWants.length))
         );
