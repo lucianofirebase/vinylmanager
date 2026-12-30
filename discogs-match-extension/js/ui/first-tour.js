@@ -1,7 +1,7 @@
 /**
  * Vinyl Stock Manager • Guía de primer uso (js/ui/first-tour.js)
  * Dos momentos, una sola vez cada uno: con la lista recién cargada señala "Iniciar análisis"; con los primeros resultados
- * recorre la pantalla en cinco pasos. Quien ya usaba la app no la ve sola. Se vuelve a ver desde Ajustes (#settings-tour).
+ * recorre la pantalla en cinco pasos. Quien ya usaba la app no la ve sola. Se vuelve a ver desde el menú de la rueda ([data-tour-open]).
  * Espera a que no haya nada abierto ni un análisis en marcha (TipReminder.isScreenBusy). Mientras está, no se puede tocar
  * lo de atrás. Un paso cuyo lugar no está en pantalla se saltea. Estilos: tour.css. Textos: tour.*
  */
@@ -9,6 +9,7 @@
   const KEY = 'first_tour'; // etapas ya vistas ("", "start" o "start,results")
   const ALL_SEEN = 'start,results';
   const TICK_MS = 900;
+  const GEAR = '[data-menu-toggle="hdr-settings-menu"]';
   const GAP = 16, PAD = 8, EDGE = 8, MARGIN = 16, GLIDE_MS = 260;
 
   // Por etapa, cada paso: sus textos (tour.<paso>.title y .text) y qué señala, en orden de preferencia.
@@ -49,10 +50,10 @@
 
   const available = () => !state.isScanning && (hasResults() || hasList());
 
-  // Desde Ajustes: va a la pantalla que explica y empieza.
+  // Desde el menú de la rueda: va a la pantalla que explica y empieza. El foco pasa a la rueda, y ahí vuelve al cerrar la guía.
   function open() {
-    closeSettingsModal();
     if (!available()) return;
+    document.querySelector(GEAR).focus({ preventScroll: true });
     const stage = hasResults() ? 'results' : 'start';
     const view = stage === 'results' ? 'results-sellers' : 'wantlist';
     if (currentAppView !== view) navigateToView(view);
@@ -155,7 +156,10 @@
   // Primera vez con esta versión: con país elegido, la persona ya usaba la app.
   if (read() == null) write(localStorage.getItem('buyer_country') ? ALL_SEEN : '');
   const timer = setInterval(() => { if (read() === ALL_SEEN) clearInterval(timer); else tick(); }, TICK_MS);
-  document.addEventListener('click', (e) => { if (e.target.closest('[data-tour-open]')) open(); });
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-tour-open]')) open();
+    else if (e.target.closest(GEAR)) document.querySelector('[data-tour-open]').hidden = !available(); // sin nada para recorrer no se ofrece
+  }, true); // antes que el menú, que corta el clic
 
-  global.FirstTour = { KEY, tick, open, available };
+  global.FirstTour = { KEY, tick };
 })(window);

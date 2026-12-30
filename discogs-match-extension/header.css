@@ -56,6 +56,7 @@ body:is(.has-results, .is-scan-locked) .hdr-btn--primary { background: transpare
 .hdr-menu__title {
   padding: 10px 16px 4px; font-family: var(--font-read); font-size: 12px; font-weight: 600; color: var(--muted-graphite);
 }
+.hdr-menu__row[hidden] { display: none !important; }
 .hdr-menu__sep { height: 1px; margin: 6px 0; background: var(--hairline-light); }
 .hdr-menu__row {
   border-radius: 0;   width: 100%; display: flex; align-items: center; gap: 12px; padding: 9px 16px;

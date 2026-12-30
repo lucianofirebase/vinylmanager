@@ -1,4 +1,4 @@
-/** Guía de primer uso: una vez con la lista cargada y otra con los primeros resultados; se salta y se vuelve a ver desde Ajustes. */
+/** Guía de primer uso: una vez con la lista cargada y otra con los primeros resultados; se salta y se vuelve a ver desde la rueda. */
 const { test, describe, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert');
 const { openDashboard } = require('../helpers/load-dashboard');
@@ -97,7 +97,7 @@ describe('guía de primer uso', () => {
       assert.strictEqual((await tick()).count, '1 de 5');
       await leave();
       assert.strictEqual(await see(), null);
-      assert.match(await page.evaluate(() => document.body.innerText), /La guía queda en Ajustes/);
+      assert.match(await page.evaluate(() => document.body.innerText), /La guía queda en la ruedita de arriba/);
       assert.strictEqual(await tick(), null);
     }
   });
@@ -116,20 +116,24 @@ describe('guía de primer uso', () => {
     await page.evaluate(() => navigateToView('results-sellers', false));
   });
 
-  test('se vuelve a ver desde Ajustes; sin nada para mostrar, no se ofrece', async () => {
-    const offered = () => page.evaluate(() => { openSettingsModal(); const b = document.querySelector('[data-tour-open]'), seen = b.checkVisibility(); if (!seen) closeSettingsModal(); return seen; });
+  test('se vuelve a ver desde el menú de la rueda; sin nada para mostrar, no se ofrece', async () => {
+    const gear = '[data-menu-toggle="hdr-settings-menu"]';
+    const offered = async () => { await page.click(gear); const seen = await page.isVisible('[data-tour-open]'); if (!seen) await page.click(gear); return seen; };
     assert.strictEqual(await offered(), true);
     await page.click('[data-tour-open]');
-    assert.deepStrictEqual([(await see()).count, await page.evaluate(() => $('settings-modal').style.display)], ['1 de 5', 'none']);
+    await settle();
+    assert.deepStrictEqual([(await see()).count, await page.isVisible('#hdr-settings-menu')], ['1 de 5', false]);
     await page.keyboard.press('Escape');
+    assert.strictEqual(await page.evaluate(() => document.activeElement.dataset.menuToggle), 'hdr-settings-menu', 'el foco vuelve a la rueda');
     await page.evaluate(() => { switchTab('stats', true); }); // desde otra pestaña, vuelve a Vendedores
     assert.strictEqual(await offered(), true);
     await page.click('[data-tour-open]');
     assert.deepStrictEqual([(await see()).count, await page.evaluate(() => currentAppView)], ['1 de 5', 'results-sellers']);
     await page.keyboard.press('Escape');
-    assert.strictEqual(await page.evaluate(() => { state.isScanning = true; openSettingsModal(); const seen = document.querySelector('[data-tour-open]').checkVisibility(); closeSettingsModal(); state.isScanning = false; return seen; }), false);
-    await page.evaluate(() => { const w = state.wants, g = state.groupedSellers; window.back = () => { state.wants = w; state.groupedSellers = g; }; state.wants = []; state.groupedSellers = []; });
-    assert.strictEqual(await offered(), false);
+    await page.evaluate(() => { state.isScanning = true; });
+    assert.strictEqual(await offered(), false, 'durante un análisis');
+    await page.evaluate(() => { state.isScanning = false; const w = state.wants, g = state.groupedSellers; window.back = () => { state.wants = w; state.groupedSellers = g; }; state.wants = []; state.groupedSellers = []; });
+    assert.strictEqual(await offered(), false, 'sin lista ni resultados');
     await page.evaluate(() => back());
   });
 
@@ -161,13 +165,13 @@ test('sale sola cuando termina de cargar la lista', async () => {
   } finally { await ctx.close(); }
 });
 
-test('quien ya usaba la app no la ve sola, pero la tiene en Ajustes', async () => {
+test('quien ya usaba la app no la ve sola, pero la tiene en la rueda', async () => {
   const ctx = await openDashboard({ mode: 'extension', firstUse: true, initScript: () => { localStorage.setItem('buyer_country', 'Uruguay'); } });
   try {
     const r = await ctx.page.evaluate(() => {
       state.wants = [{ id: 1, title: 'Disco', artist: 'Banda' }]; navigateToView('wantlist', false); FirstTour.tick();
       const alone = document.querySelectorAll('dialog.tour').length;
-      openSettingsModal(); document.querySelector('[data-tour-open]').click();
+      document.querySelector('[data-menu-toggle="hdr-settings-menu"]').click(); document.querySelector('[data-tour-open]').click();
       return [alone, document.querySelectorAll('dialog.tour').length];
     });
     assert.deepStrictEqual(r, [0, 1]);

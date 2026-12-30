@@ -258,7 +258,6 @@ I18n.add('en', {
   "h.usado_para_convertir_precios_en": "Used to convert prices to your currency",
   "h.introduce_cuantas_unidades_de_tu": "Enter how many units of your local currency equal 1 USD",
   "h.cotizacion_de_cambio_respecto_al": "Exchange rate against the dollar",
-  "h.como_se_usa": "How it works",
   "h.ver_la_guia": "See the guide",
   "h.almacenamiento_mantenimiento": "Start over",
   "h.restablecer_filtros_moneda_y_pais": "Set filters, currency, exchange rate and view back to how they came",

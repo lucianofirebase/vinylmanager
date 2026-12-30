@@ -107,7 +107,6 @@ function openSettingsModal() {
   if (rememberCheckbox) rememberCheckbox.checked = rememberSaved;
 
   updateSettingsExchangeRateUI(settingsRateCurrency());
-  document.getElementById('settings-tour').hidden = !FirstTour.available();
 
   modal.style.display = 'flex';
   modal.classList.add('open');

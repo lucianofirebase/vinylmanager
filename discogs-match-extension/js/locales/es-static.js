@@ -258,7 +258,6 @@ I18n.add('es', {
   "h.usado_para_convertir_precios_en": "Usado para convertir los precios a tu moneda",
   "h.introduce_cuantas_unidades_de_tu": "Ingresá cuántas unidades de tu moneda local equivalen a 1 USD",
   "h.cotizacion_de_cambio_respecto_al": "Cotización de cambio respecto al Dólar",
-  "h.como_se_usa": "Cómo se usa",
   "h.ver_la_guia": "Ver la guía",
   "h.almacenamiento_mantenimiento": "Empezar de cero",
   "h.restablecer_filtros_moneda_y_pais": "Volver los filtros, la moneda, la cotización y la vista a como venían",
