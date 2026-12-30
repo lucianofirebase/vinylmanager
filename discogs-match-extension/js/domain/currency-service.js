@@ -223,6 +223,8 @@
   }
 };
 
+const NO_CENTS = ['CLP', 'COP', 'JPY', 'ARS', 'UYU']; // monedas que se muestran sin centavos
+
 class CurrencyService {
   constructor() {
     this.currencyMap = CURRENCY_MAP;
@@ -328,9 +330,8 @@ class CurrencyService {
     return this.hasLiveRate(currencyCode) ? currencyCode : 'original';
   }
 
-  formatPrice(amount, fromCurrency = 'USD', targetCurrencyOverride = null) {
-    if (amount === undefined || amount === null || isNaN(amount)) return '—';
-
+  // La moneda en que se muestran los montos: la pedida o la elegida en la app, si tiene cotización ('original': la de cada tienda).
+  shownCurrency(targetCurrencyOverride = null) {
     let targetCurrency = targetCurrencyOverride;
     if (!targetCurrency) {
       if (typeof appStore !== 'undefined') {
@@ -341,9 +342,27 @@ class CurrencyService {
         targetCurrency = 'USD';
       }
     }
-    targetCurrency = this.displayCurrencyFor(targetCurrency);
+    return this.displayCurrencyFor(targetCurrency);
+  }
 
-    const isNoCents = ['CLP', 'COP', 'JPY', 'ARS', 'UYU'].includes(targetCurrency);
+  // Un monto que depende de algo estimado: "≈ $72", con el "≈" pegado y sin centavos (no se conocen). Si no llega a 1, con
+  // centavos: redondeado parecería 0. round: Math.ceil cuando quedarse corto confundiría (lo mínimo que hace falta).
+  formatEstimate(amount, fromCurrency = 'USD', round = Math.round) {
+    if (amount === undefined || amount === null || isNaN(amount)) return '—';
+    const target = this.shownCurrency();
+    const code = target === 'original' ? fromCurrency : target;
+    const value = target === 'original' ? amount : this.convert(amount, fromCurrency, target);
+    if (Math.abs(value) < 1) return '≈\u00a0' + this.formatPrice(amount, fromCurrency);
+    const whole = round(Number(value.toFixed(2)));
+    const { symbol } = this.currencyMap[code] || { symbol: code + ' ' };
+    return `≈\u00a0${symbol}${NO_CENTS.includes(target) ? I18n.formatNumber(whole) : whole}`;
+  }
+
+  formatPrice(amount, fromCurrency = 'USD', targetCurrencyOverride = null) {
+    if (amount === undefined || amount === null || isNaN(amount)) return '—';
+    const targetCurrency = this.shownCurrency(targetCurrencyOverride);
+
+    const isNoCents = NO_CENTS.includes(targetCurrency);
 
     if (amount === 0) {
       if (targetCurrency === 'original') {
@@ -375,6 +394,7 @@ const currencyService = new CurrencyService();
 // Static helpers on class
 CurrencyService.getCurrencyRate = (curr) => (CURRENCY_MAP[curr]?.rate || 1.0);
 CurrencyService.formatPrice = (amount, from, target) => currencyService.formatPrice(amount, from, target);
+CurrencyService.formatEstimate = (amount, from, round) => currencyService.formatEstimate(amount, from, round);
 CurrencyService.convertPrice = (amount, from, target) => currencyService.convert(amount, from, target);
 CurrencyService.detectCurrencyInContext = (text, fallback) => {
   if (!text) return fallback || 'USD';

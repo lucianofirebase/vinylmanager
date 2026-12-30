@@ -29,7 +29,7 @@ describe('los precios coinciden en toda la pantalla', () => {
   after(async () => { if (ctx) await ctx.close(); });
 
   const tabs = () => ctx.page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-sort-tab]')].map(b => [b.dataset.sortTab, b.querySelector('strong').textContent])));
-  const card = (name) => ctx.page.evaluate(n => { const c = document.getElementById('seller-card-' + n); return { total: c.querySelector('.shop-cost strong').textContent.replace('≈ ', ''), each: c.querySelector('.shop-cost span').textContent }; }, name);
+  const card = (name) => ctx.page.evaluate(n => { const c = document.getElementById('seller-card-' + n); return { total: c.querySelector('.shop-cost strong').textContent, each: c.querySelector('.shop-cost span').textContent }; }, name);
   const setCond = (v) => ctx.page.evaluate(x => { filterMinCondition.value = x; filterMinCondition.dispatchEvent(new Event('change', { bubbles: true })); flushSellerCards(); }, v);
 
   test('las pestañas dicen el precio de la tarjeta aunque el filtro deje copias afuera', async () => {
@@ -55,9 +55,9 @@ describe('los precios coinciden en toda la pantalla', () => {
 
   test('desmarcar un disco lo saca del total, de la pestaña, de "Tu compra" y del carrito; marcarlo lo devuelve', async () => {
     const read = () => ctx.page.evaluate(() => ({
-      total: document.querySelector('#seller-card-pareja\\! .shop-cost strong').textContent.replace('≈ ', ''),
+      total: document.querySelector('#seller-card-pareja\\! .shop-cost strong').textContent,
       cart: document.querySelector('#seller-card-pareja\\! [data-action="add-to-cart"]').dataset.cartReleases,
-      buy: document.querySelector('#purchase-panel .buy-total strong').textContent.replace('≈ ', ''),
+      buy: document.querySelector('#purchase-panel .buy-total strong').textContent,
       tab: document.querySelector('[data-sort-tab="matches-desc"] strong').textContent,
       note: document.querySelector('#seller-card-pareja\\! .shop-excluded')?.textContent || '',
       checked: document.activeElement.dataset.includeRecord
@@ -67,7 +67,7 @@ describe('los precios coinciden en toda la pantalla', () => {
     const box = ctx.page.locator('#seller-card-pareja\\! [data-include-record="2"]');
     await box.click();
     const out = await read();
-    const expected = await ctx.page.evaluate(() => { const s = state.groupedSellers.find(x => x.name === 'pareja!'); const l = s.displayListings.filter(x => x.releaseId !== 2); return formatPrice(80 + calculateSellerShipping(s, l), 'USD'); });
+    const expected = await ctx.page.evaluate(() => { const s = state.groupedSellers.find(x => x.name === 'pareja!'); const l = s.displayListings.filter(x => x.releaseId !== 2); return CurrencyService.formatEstimate(80 + calculateSellerShipping(s, l), 'USD'); });
     assert.deepStrictEqual([out.total, out.buy, out.cart, out.note], [expected, expected, '1,3', '1 disco sin marcar']);
     assert.match(out.tab, /^2 por /);
     assert.strictEqual(out.checked, '2', 'el foco sigue en la casilla');

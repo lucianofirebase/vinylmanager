@@ -1,7 +1,7 @@
 /**
  * Ajustar el carrito a un presupuesto (js/domain/cart-trim.js). Lógica pura.
  * Los pedidos son los que Discogs calculó en el carrito (CartOrders): lo que hoy cuesta es exacto. Al sacar discos, el
- * envío de esa tienda cambia (puede hasta subir, si se pierde el envío gratis) y pasa a ser un estimado.
+ * envío de esa tienda cambia (puede hasta subir, si se pierde el envío gratis) y pasa a ser un estimado (si no es gratis).
  *
  * quote(orders, removed, { rateOf, shippingOf }) → { totalUSD, count, exact, lostFree: [{ seller, currency, shipping }] }
  *   removed: Set de ids de oferta. shippingOf(order, items) → envío en la moneda del pedido, para lo que queda.
@@ -30,8 +30,8 @@
       out.totalUSD += quoteOrder(order, items, shippingOf) * rateOf(order.currency);
       out.count += items.length;
       if (!items.length || items.length === order.items.length) return;
-      out.exact = false;
       const shipping = shippingOf(order, items);
+      if (shipping >= 0.005 || order.tax > 0) out.exact = false; // envío gratis y sin impuestos: solo cambian los precios
       if (order.shipping < 0.005 && shipping >= 0.005) out.lostFree.push({ seller: order.seller, currency: order.currency, shipping });
     });
     return out;

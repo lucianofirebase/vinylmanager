@@ -43,6 +43,12 @@ function renderStatsInsights({ stats, classification, buyerCountryVal, minGrade 
       <span class="st-kpi__value st-num">${value}</span>
       <span class="st-kpi__note">${note}</span>
     </div>`;
+  // Las copias que cuenta son las del filtro de estado (stats-renderer.js); si ese envío es exacto, lo dice la tienda.
+  const sellerShipping = () => {
+    const shop = state.groupedSellers.find(s => s.name === topSeller.name);
+    if (topSeller.shipping < 0.005) return t('budget.store.freeShipping');
+    return t('budget.store.shipping', { amount: costText(topSeller.shipping, topSeller.currency, isShippingEstimated(shop, topSeller.listings, topSeller.shipping)) });
+  };
   const kpis = `
     <div class="st-kpis">
       ${tile(t('stats.kpi.total'), price.releases ? money(price.totalUSD) : '—',
@@ -50,7 +56,7 @@ function renderStatsInsights({ stats, classification, buyerCountryVal, minGrade 
       ${tile(t('stats.kpi.median'), price.releases ? money(price.medianUSD) : '—',
         price.releases ? t('stats.kpi.medianNote', { min: money(price.minUSD), max: money(price.maxUSD) }) : t('stats.kpi.medianEmpty'), 'median')}
       ${tile(t('stats.kpi.seller'), topSeller ? t('common.records', { n: topSeller.count }) : '—',
-        topSeller ? t('stats.kpi.sellerNote', { seller: esc(topSeller.name), subtotal: formatPrice(topSeller.subtotal, topSeller.currency), shipping: formatPrice(topSeller.shipping, topSeller.currency) }) : t('stats.kpi.sellerEmpty'), 'seller')}
+        topSeller ? t('stats.kpi.sellerNote', { seller: esc(topSeller.name), subtotal: formatPrice(topSeller.subtotal, topSeller.currency), shipping: sellerShipping() }) : t('stats.kpi.sellerEmpty'), 'seller')}
     </div>`;
 
   // ── Gráficos de barras (HTML/CSS) ──

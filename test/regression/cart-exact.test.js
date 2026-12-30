@@ -31,7 +31,7 @@ describe('envío exacto del carrito', () => {
 
   test('sin carrito: con varios discos el envío dice "estimado"', async () => {
     const r = await card('tiendaA');
-    assert.match(r.total, /^≈ /);
+    assert.match(r.total, /^≈\u00a0/);
     assert.match(r.why, /^El envío es estimado/);
   });
 
@@ -112,7 +112,7 @@ describe('envío exacto del carrito', () => {
     assert.match(r.line, /^En tu carrito: 2 discos de esta tienda, envío €80[.,]00$/);
   });
 
-  test('presupuesto: con algún envío estimado dice "≈ te sobran"; con todo exacto, "te sobran"', async () => {
+  test('presupuesto: con algún envío estimado dice "te sobran ≈"; con todo exacto, sin "≈"', async () => {
     const r = await ctx.page.evaluate(async () => {
       const box = document.querySelector('.budget-planner') || document;
       const input = box.querySelector('input[inputmode], input[type="text"], input[type="number"]');
@@ -133,8 +133,8 @@ describe('envío exacto del carrito', () => {
     });
     assert.ok(r, 'hay campo de presupuesto');
     assert.ok(r.est.length >= 1);
-    assert.ok(r.est.some(t => t.startsWith('≈ te sobran')), JSON.stringify(r.est));
-    assert.ok(r.exact.some(t => t.startsWith('te sobran')), JSON.stringify(r.exact));
+    assert.ok(r.est.some(t => t.startsWith('te sobran ≈')), JSON.stringify(r.est));
+    assert.ok(r.exact.some(t => /^te sobran [^≈]/.test(t)), JSON.stringify(r.exact));
   });
 
   test('con la tabla de envío de la tienda, el estimado (uno o varios discos) sale de la tabla (≈), no de la fórmula ni de la oferta', async () => {

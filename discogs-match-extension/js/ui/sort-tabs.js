@@ -6,14 +6,15 @@
 
 function sortTabsHTML(sellers) {
   const countOf = s => FilterEngine.buyable(s).length;
+  const cost = (s, amount) => costText(amount, s.currency, isShippingEstimated(s, FilterEngine.buyable(s)));
   const best = (criteria) => FilterEngine.sortSellers(sellers, criteria, CURRENCY_MAP)[0];
   const count = best('matches-desc'), cheap = best('price-asc'), rating = best('rating-desc');
   const tab = (value, label, detail) => `
       <button type="button" class="sort-tab" data-sort-tab="${value}" aria-pressed="${sortBy.value === value}">
         <span>${label}</span><strong>${detail}</strong>
       </button>`;
-  return tab('matches-desc', t('sort.count'), t('sort.countBest', { n: countOf(count), amount: formatPrice(count.totalPrice, count.currency) }))
-    + tab('price-asc', t('sort.cheap'), t('sort.cheapBest', { amount: formatPrice(cheap.totalPrice / Math.max(countOf(cheap), 1), cheap.currency) }))
+  return tab('matches-desc', t('sort.count'), t('sort.countBest', { n: countOf(count), amount: cost(count, count.totalPrice) }))
+    + tab('price-asc', t('sort.cheap'), t('sort.cheapBest', { amount: cost(cheap, cheap.totalPrice / Math.max(countOf(cheap), 1)) }))
     + tab('rating-desc', t('sort.rating'), rating.rating == null ? shopRatingText(rating) : `${rating.rating}%`)
     + (sortBy.querySelector('option[value="free-unlocked"]').hidden ? '' : tab('free-unlocked', t('sort.free'),
       t('sort.freeBest', { n: sellers.filter(s => FilterEngine.freeShippingGapUSD(s, CURRENCY_MAP) === 0).length })));

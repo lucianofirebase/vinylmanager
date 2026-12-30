@@ -51,7 +51,8 @@ async function checkManualSellerShipping(sellerName, sellerId = null) {
   const { key, type, price } = shippingCheckMessage(policy, country);
   // El mismo cálculo que muestra la tarjeta (seller-card-renderer.js); si es el exacto del carrito, no hay nada que aclarar.
   const list = FilterEngine.buyable(seller);
-  const estimate = isShippingExact(seller, list) ? '' : ' ' + t('rate.estimate', { estimate: formatPrice(calculateSellerShipping(seller, list), seller.currency) });
+  const shipping = calculateSellerShipping(seller, list);
+  const estimate = isShippingEstimated(seller, list, shipping) ? ' ' + t('rate.estimate', { estimate: costText(shipping, seller.currency, true) }) : '';
   showToast(t(key, { seller: seller.name, country: shippingCountryLabel(country), price, estimate }), type, 7500);
 }
 window.checkManualSellerShipping = checkManualSellerShipping;

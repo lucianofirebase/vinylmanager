@@ -29,8 +29,8 @@ function shopHaveHTML(listings) {
 function shopCostHTML(seller, listings, subtotal, shipping) {
   if (!listings.length) return '';
   if (shopWontShip(seller, listings)) return `<strong>${t('shop.wontShip')}</strong><span>${t('shop.inRecords', { amount: formatPrice(subtotal, seller.currency) })}</span>`;
-  const total = subtotal + shipping;
-  return `<strong>${shippingApprox(seller, listings, shipping)}${formatPrice(total, seller.currency)}</strong><span>${t('shop.perRecord', { amount: formatPrice(total / listings.length, seller.currency) })}</span>`;
+  const cost = (amount) => costText(amount, seller.currency, isShippingEstimated(seller, listings, shipping));
+  return `<strong>${cost(subtotal + shipping)}</strong><span>${t('shop.perRecord', { amount: cost((subtotal + shipping) / listings.length) })}</span>`;
 }
 
 // "Envío gratis" solo si el envío que se cobra es 0; si falta para llegar, cuánto.

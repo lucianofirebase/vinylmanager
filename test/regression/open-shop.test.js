@@ -92,7 +92,7 @@ describe('tienda abierta', () => {
       reset();
       const s = state.groupedSellers.find(x => x.name === 'una'), ship = calculateSellerShipping(s, s.listings);
       const d = $('details-una');
-      return { foot: foot(), want: ['3 discos', usd(60), 'Envío a Uruguay, todos juntos', '≈ ' + usd(ship), 'Total', '≈ ' + usd(60 + ship)], total: clean(card().querySelector('.shop-cost strong')),
+      return { foot: foot(), want: ['3 discos', usd(60), 'Envío a Uruguay, todos juntos', '≈ $' + Math.round(ship), 'Total', '≈ $' + Math.round(60 + ship)], total: clean(card().querySelector('.shop-cost strong')),
         struck: [...d.querySelectorAll('*')].filter(e => getComputedStyle(e).textDecorationLine.includes('line-through')).length, perRow: rows().some(x => /env[ií]o|lote/i.test(x.textContent)) };
     });
     assert.deepStrictEqual(r.foot.slice(0, 6), r.want);
@@ -137,7 +137,7 @@ describe('tienda abierta', () => {
     });
     assert.strictEqual(r.published[3], '$12.00');
     assert.match(r.published[6], /publica la oferta/);
-    assert.strictEqual(r.table[3], '≈ $10.99', 'es la tabla de la tienda, no el envío publicado');
+    assert.strictEqual(r.table[3], '≈ $11', 'es la tabla de la tienda, no el envío publicado');
     assert.match(r.table[6], /^El envío es estimado/);
     assert.strictEqual(r.direct[3], 'Gratis');
     assert.match(r.direct[6], /publica estos discos con envío gratis/, 'con 60 no se llega a los 200');

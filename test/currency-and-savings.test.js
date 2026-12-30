@@ -26,6 +26,12 @@ describe('monedas', () => {
     assert.ok(CurrencyService.formatPrice(1000, 'ARS', 'ARS').startsWith('AR$'));
   });
 
+  test('un estimado va con "≈" pegado y sin centavos; si no llega a 1, con centavos para que no parezca 0', () => {
+    const est = (...a) => CurrencyService.formatEstimate(...a);
+    assert.deepStrictEqual([est(71.5), est(-71.2), est(0.4), est(null), est(20.3, 'USD', Math.ceil), est(20.000001, 'USD', Math.ceil)],
+      ['≈\u00a0$72', '≈\u00a0$-71', '≈\u00a0$0.40', '—', '≈\u00a0$21', '≈\u00a0$20']);
+  });
+
   test('"MX$" es peso mexicano y "ZAR" es rand, no dólares', () => {
     assert.strictEqual(CurrencyService.detectCurrencyInContext('MX$350.00'), 'MXN');
     assert.strictEqual(CurrencyService.detectCurrencyInContext('ZAR 300.00'), 'ZAR');

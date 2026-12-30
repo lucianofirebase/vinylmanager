@@ -324,14 +324,16 @@
   }
 
   // Lo mínimo que cuesta un disco con su envío: para decir "con menos de esto no entra nada".
-  function cheapestEntryUSD({ sellers, shippingOf, rateOf }) {
+  // → { totalUSD, shippingUSD, seller, listing }, o null si no hay ninguno.
+  function cheapestEntry({ sellers, shippingOf, rateOf }) {
     rateOf = rateOf || (() => 1);
-    let min = Infinity;
+    let min = null;
     (sellers || []).forEach(seller => itemsOf(seller, rateOf, null).forEach(it => {
-      const cost = it.priceUSD + (Number(shippingOf(seller, [it.listing])) || 0) * (rateOf(seller.currency) || 1);
-      if (cost < min) min = cost;
+      const shippingUSD = (Number(shippingOf(seller, [it.listing])) || 0) * (rateOf(seller.currency) || 1);
+      const totalUSD = it.priceUSD + shippingUSD;
+      if (!min || totalUSD < min.totalUSD) min = { totalUSD, shippingUSD, seller, listing: it.listing };
     }));
-    return isFinite(min) ? min : null;
+    return min;
   }
 
   // "8.000" / "8,000" / "$U 8.000" → 8000; "12.5" o "12,50" → 12.5 (decimales solo con 1 o 2 cifras).
@@ -344,7 +346,7 @@
     return isFinite(n) && n > 0 ? n : null;
   }
 
-  const BudgetPlanner = { plan, refill, cheapestEntryUSD, parseAmount, COMBO_POOL };
+  const BudgetPlanner = { plan, refill, cheapestEntry, parseAmount, COMBO_POOL };
   global.BudgetPlanner = BudgetPlanner;
   if (typeof module !== 'undefined' && module.exports) module.exports = BudgetPlanner;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -58,7 +58,7 @@ describe('ajustar el carrito al presupuesto', () => {
     assert.strictEqual(r.title, 'Tu carrito se pasa $5.00');
     assert.deepStrictEqual(r.ticked, ['13'], 'el de $10 alcanza');
     assert.deepStrictEqual(r.others, ['11', '12', '99']);
-    assert.match(r.after, /^Te quedan 3 discos por ≈ \$\d+\.\d\d\. ≈ Te sobran/);
+    assert.match(r.after, /^Te quedan 3 discos por ≈\s\$\d+\. Te sobran ≈\s\$\d/);
     assert.strictEqual(r.button, 'Sacar 1 disco del carrito');
     assert.deepStrictEqual(await ctx.page.evaluate(() => asked), []);
   });

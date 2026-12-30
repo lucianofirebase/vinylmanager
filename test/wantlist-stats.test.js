@@ -61,7 +61,9 @@ describe('WantlistStats.compute', () => {
     assert.strictEqual(s.favorites.total, 2);
     assert.deepStrictEqual(s.favorites.available.map(r => r.want.id), [1]);
     assert.deepStrictEqual(s.singleCopy.map(r => r.want.id), [4]);
-    assert.deepStrictEqual(s.topSeller, { name: 's1', shipsFrom: 'Germany', count: 3, currency: 'USD', subtotal: 108, shipping: 12 });
+    const { listings, ...top } = s.topSeller;
+    assert.deepStrictEqual(top, { name: 's1', shipsFrom: 'Germany', count: 3, currency: 'USD', subtotal: 108, shipping: 12 });
+    assert.deepStrictEqual(listings.map(l => l.releaseId), [1, 2, 4]);
   });
 
   test('sin datos: todo en cero, sin errores', () => {

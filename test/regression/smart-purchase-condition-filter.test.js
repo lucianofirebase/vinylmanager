@@ -58,7 +58,7 @@ describe('compra inteligente con filtro de estado', () => {
       };
     });
     assert.deepStrictEqual(r.tiendas, ['grande', 'barata']);
-    assert.match(r.ahorro[0], /^Ahorrás .+ de envío comprando los 5 discos juntos\.≈ estimado$/);
+    assert.match(r.ahorro[0], /^Ahorrás ≈ .+ de envío comprando los 5 discos juntos\.estimado$/);
     assert.doesNotMatch(r.texto, /AHORRO EN FLETE|-\s*€|EXAMINAR LOTE/);
   });
 });

@@ -42,9 +42,9 @@ const READ_PRICES = () => {
   const text = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
   const cards = [...document.querySelectorAll('#results-grid .seller-card')].map(c => {
     const t = text(c);
-    const [subtotal, shipping] = [...c.querySelectorAll('.shop-foot b')].map(x => text(x).replace(/^≈ /, '')); // la cuenta está al pie
+    const [subtotal, shipping] = [...c.querySelectorAll('.shop-foot b')].map(text); // la cuenta está al pie
     return { name: c.querySelector('[id^="header-strip-"]').id.replace('header-strip-', ''), subtotal, shipping,
-      label: (/Envío a ([^,≈$€£]+?)(?:, todos juntos)?(?:warning)?\s*(?:≈ )?[$€£]/.exec(text(c.querySelector('.shop-foot'))) || [])[1], total: text(c.querySelector('.shop-cost strong')).replace(/^≈ /, ''), rows: (t.match(/NM NM (\S+)/g) || []) };
+      label: (/Envío a ([^,≈$€£]+?)(?:, todos juntos)?(?:warning)?\s*(?:≈ )?[$€£]/.exec(text(c.querySelector('.shop-foot'))) || [])[1], total: text(c.querySelector('.shop-cost strong')), rows: (t.match(/NM NM (\S+)/g) || []) };
   });
   const smart = text(document.getElementById('smart-purchase-card'));
   const stats = text(document.getElementById('stats-view'));
@@ -86,9 +86,9 @@ describe('cambiar país y moneda con vendedores ya analizados', () => {
     })()`);
     const prices = (snap) => snap.cards.flatMap(c => [c.subtotal, c.shipping, c.total, ...c.rows.map(x => x.slice(6))]);
     assert.ok(r.uyu.cards.length >= 4, 'se dibujan las tarjetas');
-    for (const p of prices(r.uyu)) assert.match(p, /^\$U[\d.]+$/, `UYU: ${p}`);
-    for (const p of prices(r.eur)) assert.match(p, /^€\d+\.\d\d$/, `EUR: ${p}`);
-    for (const p of prices(r.usd)) assert.match(p, /^\$\d+\.\d\d$/, `USD: ${p}`);
+    for (const p of prices(r.uyu)) assert.match(p, /^(≈ )?\$U[\d.]+$/, `UYU: ${p}`);
+    for (const p of prices(r.eur)) assert.match(p, /^(≈ €\d+|€\d+\.\d\d)$/, `EUR: ${p}`);
+    for (const p of prices(r.usd)) assert.match(p, /^(≈ \$\d+|\$\d+\.\d\d)$/, `USD: ${p}`);
     assert.match(r.eur.smart, /€\d+\.\d\d/);
     assert.doesNotMatch(r.eur.smart, /\$U/);
     assert.doesNotMatch(r.eur.stats, /\$U\d/, 'estadísticas sin precios en la moneda anterior');
@@ -194,7 +194,7 @@ describe('cambiar país y moneda con vendedores ya analizados', () => {
     assert.match(msg, /Alemania/); // nombre del país como lo muestra el selector (idioma activo)
     assert.doesNotMatch(msg, /Uruguay|\$U/);
     // 24 USD → 22.08 EUR
-    assert.match(msg, /€22\.08/);
+    assert.match(msg, /Los ≈\u00a0€22 que ves/);
   });
 
   test('regresión: si el país cambia mientras se consultan políticas de envío, se consultan para el país nuevo', async () => {

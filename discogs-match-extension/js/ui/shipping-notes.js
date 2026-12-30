@@ -7,9 +7,11 @@
  * isShippingExact(seller, listings) → true si el envío de esas ofertas es un dato de Discogs: un pedido del
  *                                     carrito con esas ofertas, o un solo disco cuando el envío que se muestra es el
  *                                     publicado (con la tabla de la tienda cargada se muestra el de la tabla, estimado).
- * shippingApprox(seller, listings, shipping) → "≈ " si ese envío es estimado; '' si es exacto o gratis.
+ * isShippingEstimated(seller, listings, shipping) → true si ese envío es estimado (0 es gratis: no se estima). Sin
+ *                                     shipping, el que cobra la tienda por esas ofertas.
+ * costText(amount, currency, estimated) → un monto que incluye envío: "≈ $72" si es estimado, "$71.85" si es exacto.
  * shopWontShip(seller, listings) → true si la tienda no envía al país elegido.
- * shippingNoteHTML(seller, listings, { estimateOnly }) → "✓ exacto, de tu carrito" / "≈ estimado" / ''.
+ * shippingNoteHTML(seller, listings, { estimateOnly }) → "✓ exacto, de tu carrito" / "estimado" / ''.
  *                                     estimateOnly: la cifra mezcla otros envíos no exactos (el ahorro).
  * cartOrderLineHTML(seller, listings) → "En tu carrito: N discos de esta tienda, envío X" si el carrito tiene
  *                                     un pedido de esa tienda que no es exactamente esas ofertas; si no, ''.
@@ -25,9 +27,12 @@ function isShippingExact(seller, listings) {
   return published !== null && Math.abs(calculateSellerShipping(seller, list) - published) < 0.005;
 }
 
-// "≈ " delante de un monto que incluye ese envío, si es estimado (0 es gratis: no se estima).
-function shippingApprox(seller, listings, shipping) {
-  return shipping >= 0.005 && !isShippingExact(seller, listings) ? '≈ ' : '';
+function isShippingEstimated(seller, listings, shipping = listings.length ? calculateSellerShipping(seller, listings) : 0) {
+  return shipping >= 0.005 && !isShippingExact(seller, listings);
+}
+
+function costText(amount, currency, estimated) {
+  return estimated ? CurrencyService.formatEstimate(amount, currency) : formatPrice(amount, currency);
 }
 
 // La tienda no envía al país elegido, así que no hay un total con envío que mostrar; salvo que Discogs ya haya
@@ -44,9 +49,8 @@ function shippingNoteHTML(seller, listings, opts = {}) {
     const tip = t('ship.exactTip', { method: order.method }) + (order.tax > 0 ? ' ' + t('ship.exactTax', { tax: formatPrice(order.tax, order.currency) }) : '');
     return `<span class="ship-note is-exact" data-tooltip="${escapeHTML(tip)}" data-tooltip-pos="top">✓ ${escapeHTML(t('ship.exact'))}</span>`;
   }
-  const single = list.length === 1 && Number(list[0].shippingVal) > 0 && !opts.estimateOnly;
-  if (single || !list.length) return '';
-  return `<span class="ship-note is-est" data-tooltip="${escapeHTML(t('ship.estimateTip'))}" data-tooltip-pos="top">≈ ${escapeHTML(t('ship.estimate'))}</span>`;
+  if (!list.length || (!opts.estimateOnly && !isShippingEstimated(seller, list))) return '';
+  return `<span class="ship-note is-est" data-tooltip="${escapeHTML(t('ship.estimateTip'))}" data-tooltip-pos="top">${escapeHTML(t('ship.estimate'))}</span>`;
 }
 
 function cartOrderLineHTML(seller, listings) {
@@ -69,7 +73,7 @@ function freeShippingGapHTML(seller, listings, taken = null) {
   const gapUSD = shipping >= 0.005 ? FilterEngine.freeShippingGapUSD(seller, CURRENCY_MAP, list) : 0;
   if (!(gapUSD > 0 && gapUSD < Infinity)) return '';
   const rate = CurrencyService.getCurrencyRate(seller.currency);
-  const approx = isShippingExact(seller, list) ? '' : '≈ ';
+  const estimated = !isShippingExact(seller, list);
   const sum = (ls) => ls.reduce((s, l) => s + (Number(l.priceVal) || 0), 0);
   const subtotal = sum(list);
   const from = seller.freeShippingThreshold;
@@ -77,13 +81,13 @@ function freeShippingGapHTML(seller, listings, taken = null) {
 
   const fill = taken ? FreeShippingFill.pick(seller.listings, taken, gapUSD / rate) : null;
   let worth = gapUSD < shipping * rate;
-  let how = worth ? t('ship.gapWorth', { shipping: approx + formatPrice(shipping, seller.currency) }) : '';
+  let how = worth ? t('ship.gapWorth', { shipping: costText(shipping, seller.currency, estimated) }) : '';
   if (fill && calculateSellerShipping(seller, [...list, ...fill]) < 0.005) {
     const extra = sum(fill) - shipping; // lo que cambia el total: los discos nuevos menos el envío que ya no se paga
     const names = fill.map(l => `<b>${escapeHTML((state.wants || []).find(w => String(w.id) === String(l.releaseId))?.title || l.title || '')}</b>`);
     worth = extra <= 0;
     how = t('ship.gapFill', { names: new Intl.ListFormat(I18n.lang).format(names), n: list.length + fill.length, total: formatPrice(subtotal + sum(fill), seller.currency),
-      extra: approx + formatPrice(Math.abs(extra), seller.currency), dir: t(worth ? 'ship.gapLess' : 'ship.gapMore') });
+      extra: costText(Math.abs(extra), seller.currency, estimated), dir: t(worth ? 'ship.gapLess' : 'ship.gapMore') });
   }
   return `<p class="ship-gap${worth ? ' is-worth' : ''}">${base}${how ? ' ' + how : ''} <a href="https://www.discogs.com/seller/${encodeURIComponent(seller.name)}/profile" target="_blank" rel="noreferrer">${t('ship.gapSee')}</a></p>`;
 }

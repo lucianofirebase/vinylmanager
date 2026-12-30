@@ -59,16 +59,19 @@ function purchaseFilterNoteHTML(line) {
   return `<span class="buy-line__note">${text}${hidden ? '' : ` <button type="button" data-buy-refilter="${escapeHTML(line.seller.name)}">${t('buy.refilter')}</button>`}</span>`;
 }
 
+const isPurchaseLineEstimated = (line) => isShippingEstimated(line.seller, line.listings, line.shippingUSD);
+
 function purchaseLineHTML(line) {
+  const cost = (amount) => costText(amount, 'USD', isPurchaseLineEstimated(line));
   const name = escapeHTML(line.seller.name);
   const detail = line.listings.length
-    ? t('budget.plan.records', { n: line.listings.length }) + ', ' + (line.shippingUSD < 0.005 ? t('budget.store.freeShipping') : t('budget.store.shipping', { amount: formatPrice(line.shippingUSD, 'USD') }))
+    ? t('budget.plan.records', { n: line.listings.length }) + ', ' + (line.shippingUSD < 0.005 ? t('budget.store.freeShipping') : t('budget.store.shipping', { amount: cost(line.shippingUSD) }))
     : t('buy.nothingNew');
   return `<li class="buy-line${line.listings.length ? '' : ' is-empty'} shop-tone-${shopTone(line.seller.name)}">
       ${shopMarkHTML(line.seller.name)}
       <div class="buy-line__who"><button type="button" class="buy-line__name" data-buy-see="${name}">${name}</button>
         <span>${detail}</span>${line.listings.length && line.shippingUSD >= 0.005 ? shippingNoteHTML(line.seller, line.listings) : ''}${cartOrderLineHTML(line.seller, line.listings)}${freeShippingGapHTML(line.seller, line.listings)}${purchaseFilterNoteHTML(line)}</div>
-      <strong>${formatPrice(line.totalUSD, 'USD')}</strong>
+      <strong>${cost(line.totalUSD)}</strong>
       ${cartButtonHTML(line.listings, line.seller.name, 'icon')}
       <button type="button" class="buy-line__out" data-buy-out="${name}" aria-label="${escapeHTML(t('buy.remove', { seller: line.seller.name }))}"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
     </li>`;
@@ -79,8 +82,7 @@ function purchaseBudgetHTML(totalUSD, estimated) {
   const amount = budgetAmount(budgetSettings(), currency);
   if (!amount) return '';
   const left = amount * CurrencyService.getCurrencyRate(currency) - totalUSD;
-  const approx = estimated ? '≈ ' : '';
-  return `<span class="buy-total__left${left < 0 ? ' is-over' : ''}">${approx}${t(left < 0 ? 'buy.over' : 'buy.left', { amount: formatPrice(Math.abs(left), 'USD') })}</span>`;
+  return `<span class="buy-total__left${left < 0 ? ' is-over' : ''}">${t(left < 0 ? 'buy.over' : 'buy.left', { amount: costText(Math.abs(left), 'USD', estimated) })}</span>`;
 }
 
 // El botón principal: todos los discos que faltan, de todas las tiendas elegidas. Si ya están todos, abre el carrito
@@ -119,8 +121,8 @@ function updatePurchasePanel() {
   const buy = PurchasePicks.build({
     sellers, shippingOf: (seller, listings) => calculateSellerShipping(seller, listings), rateOf: (code) => CurrencyService.getCurrencyRate(code)
   });
-  const estimated = buy.lines.some(l => l.shippingUSD >= 0.005 && !isShippingExact(l.seller, l.listings));
-  const total = (estimated ? '≈ ' : '') + formatPrice(buy.totalUSD, 'USD');
+  const estimated = buy.lines.some(isPurchaseLineEstimated);
+  const total = costText(buy.totalUSD, 'USD', estimated);
   const all = buy.lines.flatMap(l => l.listings);
   root.innerHTML = `
     <div class="buy-head"><h2 class="buy-title">${t('buy.title')}</h2><button type="button" class="buy-clear" data-buy-clear>${t('buy.clear')}</button></div>
@@ -128,7 +130,7 @@ function updatePurchasePanel() {
     <ul class="buy-lines">${buy.lines.map(purchaseLineHTML).join('')}</ul>
     <div class="buy-total">
       <div>${purchaseBudgetHTML(buy.totalUSD, estimated)}<strong>${total}</strong></div>
-      <span>${t('shop.perRecord', { amount: formatPrice(buy.totalUSD / Math.max(all.length, 1), 'USD') })}</span>
+      <span>${t('shop.perRecord', { amount: costText(buy.totalUSD / Math.max(all.length, 1), 'USD', estimated) })}</span>
     </div>
     ${purchaseAllHTML(buy.lines)}`;
   MotionPolish.rollNumber(root.querySelector('.buy-total strong'), purchaseTotalShown);

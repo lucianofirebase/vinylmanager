@@ -19,17 +19,17 @@ function inspectorCopies(releaseId) {
 
 // Cuánto sale mandar esa copia sola: "≈ $5 de envío", "envío gratis" o "No envía a Uruguay".
 function inspectorShipping({ listing, seller, shipping, noShips }) {
-  const approx = shipping >= 0.005 && !isShippingExact(seller, [listing]) ? '≈ ' : '';
+  const estimated = isShippingEstimated(seller, [listing], shipping);
   const text = noShips ? t('ship.noShips', { country: shippingCountryLabel(resolveBuyerCountry()) })
-    : shipping < 0.005 ? t('budget.store.freeShipping') : approx + t('budget.store.shipping', { amount: formatPrice(shipping, listing.currency || seller.currency) });
-  return { approx, text };
+    : shipping < 0.005 ? t('budget.store.freeShipping') : t('budget.store.shipping', { amount: costText(shipping, listing.currency || seller.currency, estimated) });
+  return { estimated, text };
 }
 
 function inspectorSellerRowHTML(copy, currentId) {
   const { listing, seller, noShips, totalUSD } = copy;
   const name = escapeHTML(seller.name);
   const currency = listing.currency || seller.currency;
-  const { approx, text } = inspectorShipping(copy);
+  const { estimated, text } = inspectorShipping(copy);
   const shipText = escapeHTML(text);
   const current = currentId && String(listing.listingId) === String(currentId);
   return `<li class="sellers-box__row${noShips ? ' is-off' : ''}">
@@ -39,7 +39,7 @@ function inspectorSellerRowHTML(copy, currentId) {
         <span>${escapeHTML(I18n.countryName(listing.shipsFrom || seller.shipsFrom || ''))}</span>
         <span class="sellers-box__grades">${renderGoldmineTag((listing.mediaCondition || '').toUpperCase(), false)}${renderGoldmineTag((listing.sleeveCondition || '').toUpperCase(), true)}</span>
       </div>
-      <div class="sellers-box__cost"><strong>${noShips ? formatPrice(listing.priceVal, currency) : approx + formatPrice(totalUSD, 'USD')}</strong>
+      <div class="sellers-box__cost"><strong>${noShips ? formatPrice(listing.priceVal, currency) : costText(totalUSD, 'USD', estimated)}</strong>
         <span>${noShips ? shipText : `${formatPrice(listing.priceVal, currency)} + ${shipText}`}</span></div>
       <div class="sellers-box__acts">${noShips ? '' : cartButtonHTML([listing], seller.name, 'one-icon')}
         <a class="shop-act" href="${escapeHTML(discogsOfferUrl(listing))}" target="_blank" rel="noreferrer" aria-label="${escapeHTML(t('inspector.openOffer', { seller: seller.name }))}"><span class="material-symbols-outlined" aria-hidden="true">open_in_new</span></a></div>

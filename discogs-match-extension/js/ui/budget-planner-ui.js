@@ -82,7 +82,8 @@ const planReleases = (plan) => plan.stores.flatMap(s => s.listings.map(l => Stri
 
 function budgetStoreHTML(store, taken, plan = {}) {
   const seller = store.seller;
-  const shipping = store.shippingUSD < 0.005 ? t('budget.store.freeShipping') : t('budget.store.shipping', { amount: formatPrice(store.shippingUSD, 'USD') });
+  const cost = (amount) => costText(amount, 'USD', isShippingEstimated(seller, store.listings, store.shippingUSD));
+  const shipping = store.shippingUSD < 0.005 ? t('budget.store.freeShipping') : t('budget.store.shipping', { amount: cost(store.shippingUSD) });
   const gallery = buildSmartPurchaseGalleryHtml({ name: seller.name, listings: store.listings }, SMART_PURCHASE_GALLERY_THEMES.blue, 8);
   return `
         <div class="budget-store shop-tone-${shopTone(seller.name)}" data-seller="${escapeHTML(seller.name)}" data-releases="${escapeHTML(store.listings.map(l => l.releaseId).join(','))}">
@@ -91,7 +92,7 @@ function budgetStoreHTML(store, taken, plan = {}) {
               ${shopMarkHTML(seller.name)}<strong>${escapeHTML(seller.name)}</strong>
               <span class="budget-store__meta">${[t('budget.plan.records', { n: store.listings.length }), seller.shipsFrom && escapeHTML(I18n.countryName(seller.shipsFrom))].filter(Boolean).join(', ')}</span>
             </div>
-            <div class="budget-store__sum">${formatPrice(store.subtotalUSD, 'USD')} + ${shipping}${store.taxUSD >= 0.005 ? ' + ' + t('budget.store.tax', { amount: formatPrice(store.taxUSD, 'USD') }) : ''} = <strong>${formatPrice(store.totalUSD, 'USD')}</strong>${store.shippingUSD < 0.005 ? '' : shippingNoteHTML(seller, store.listings)}${cartOrderLineHTML(seller, store.listings)}</div>
+            <div class="budget-store__sum">${formatPrice(store.subtotalUSD, 'USD')} + ${shipping}${store.taxUSD >= 0.005 ? ' + ' + t('budget.store.tax', { amount: formatPrice(store.taxUSD, 'USD') }) : ''} = <strong>${cost(store.totalUSD)}</strong>${store.shippingUSD < 0.005 ? '' : shippingNoteHTML(seller, store.listings)}${cartOrderLineHTML(seller, store.listings)}</div>
           </div>
           ${freeShippingGapHTML(seller, store.listings, taken)}
           <div class="budget-store__covers">${gallery}</div>
@@ -116,18 +117,18 @@ function budgetPlanStoresHTML(plan, index) {
         </button>`;
 }
 
-const isBudgetPlanEstimated = (plan) => plan.stores.some(s => s.shippingUSD >= 0.005 && !isShippingExact(s.seller, s.listings));
+const isBudgetPlanEstimated = (plan) => plan.stores.some(s => isShippingEstimated(s.seller, s.listings, s.shippingUSD));
 
 function budgetPlanHTML(plan, index, budgetUSD, available) {
   const pct = Math.min(100, Math.round((plan.totalUSD / budgetUSD) * 100));
   // Si algún envío es estimado, lo que sobra también: no se afirma que entra (envío gratis o exacto = dato real).
   const estimated = isBudgetPlanEstimated(plan);
-  const left = formatPrice(Math.max(budgetUSD - plan.totalUSD, 0), 'USD');
+  const left = t('budget.plan.left', { amount: costText(Math.max(budgetUSD - plan.totalUSD, 0), 'USD', estimated) });
   // Si ya están todos los discos que se consiguen, lo que sobra no se puede gastar en más.
   const allIn = new Set(planReleases(plan).filter(id => available.has(id))).size >= available.size;
   const facts = [];
   if (plan.favorites) facts.push(t('budget.plan.favorites', { n: plan.favorites }));
-  if (plan.savingsUSD >= 0.5) facts.push(t('budget.plan.savings', { amount: formatPrice(plan.savingsUSD, 'USD') }));
+  if (plan.savingsUSD >= 0.5) facts.push(t('budget.plan.savings', { amount: CurrencyService.formatEstimate(plan.savingsUSD, 'USD') }));
   if (plan.stores.length > 1) facts.push(t('budget.plan.stores', { n: plan.stores.length }));
   if (allIn) facts.push(t('budget.plan.allIn'));
   return `
@@ -141,10 +142,10 @@ function budgetPlanHTML(plan, index, budgetUSD, available) {
             ${facts.length ? `<span class="budget-plan__facts">${facts.join(' · ')}</span>` : ''}
           </div>
           <div class="budget-plan__total">
-            <strong>${estimated ? '≈ ' : ''}${formatPrice(plan.totalUSD, 'USD')}</strong>
+            <strong>${costText(plan.totalUSD, 'USD', estimated)}</strong>
             ${estimated
-              ? `<span class="is-estimate" data-tooltip="${escapeHTML(t('budget.plan.estTip'))}" data-tooltip-pos="left">${t('budget.plan.leftEst', { amount: left })}</span>`
-              : `<span>${t('budget.plan.left', { amount: left })}</span>`}
+              ? `<span class="is-estimate" data-tooltip="${escapeHTML(t('budget.plan.estTip'))}" data-tooltip-pos="left">${left}</span>`
+              : `<span>${left}</span>`}
           </div>
         </header>
         <div class="budget-plan__meter" role="img" aria-label="${escapeHTML(t('budget.plan.meter', { pct }))}"><span style="width:${pct}%"></span></div>
@@ -201,8 +202,10 @@ function drawBudgetResults(root) {
   if (!plans.length) {
     // Con el carrito contado, no hay compra solo si el carrito ya se pasa: lo dice cartTrimHTML.
     if (cartOrders.length) { box.innerHTML = notesHTML; return; }
-    const min = BudgetPlanner.cheapestEntryUSD(args);
-    box.innerHTML = notesHTML + `<p class="budget-note is-empty">${min ? t('budget.none', { amount: formatPrice(min, 'USD') }) : t('budget.noneAtAll')}</p>`;
+    // Para arriba: "sale ≈ $20" con un presupuesto de $20 no se entendería.
+    const min = BudgetPlanner.cheapestEntry(args);
+    const from = min && (isShippingEstimated(min.seller, [min.listing], min.shippingUSD) ? CurrencyService.formatEstimate(min.totalUSD, 'USD', Math.ceil) : formatPrice(min.totalUSD, 'USD'));
+    box.innerHTML = notesHTML + `<p class="budget-note is-empty">${min ? t('budget.none', { amount: from }) : t('budget.noneAtAll')}</p>`;
     return;
   }
   const available = new Set(budgetUI.sellers.flatMap(s => (s.listings || []).map(l => String(l.releaseId))).filter(id => all.has(id)));

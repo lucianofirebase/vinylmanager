@@ -147,7 +147,8 @@
         count: topSeller.listings.length,
         currency: topSeller.currency || 'USD',
         subtotal: num(topSeller.subtotal),
-        shipping: num(topSeller.estimatedShipping)
+        shipping: num(topSeller.estimatedShipping),
+        listings: topSeller.listings
       } : null
     };
   }

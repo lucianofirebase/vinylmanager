@@ -82,14 +82,16 @@ function buildSmartPurchaseOptionCard({ theme, label, data }) {
   const name = hasFreeShipping
     ? `<mark class="highlight-matched-text">${escapeHTML(seller.name)}</mark>`
     : escapeHTML(seller.name);
-  const shipping = data.shippingCost === 0 ? `<span class="text-emerald-700">${t('card.free')}</span>` : formatPrice(data.shippingCost, seller.currency) + shippingNoteHTML(seller, seller.listings);
+  const cost = (amount) => costText(amount, seller.currency, isShippingEstimated(seller, seller.listings, data.shippingCost));
+  const shipping = data.shippingCost === 0 ? `<span class="text-emerald-700">${t('card.free')}</span>` : cost(data.shippingCost) + shippingNoteHTML(seller, seller.listings);
   const receiptCell = (tooltip, title, value) => `
             <div data-tooltip="${tooltip}" data-tooltip-pos="top"><dt>${title}</dt><dd>${value}</dd></div>`;
-  // El ahorro = cada disco solo (envío publicado en la oferta) − todo junto. Es exacto solo si todos los discos
-  // tienen su envío publicado y el pedido junto es el del carrito; si no, lleva "≈".
+  // El ahorro = cada disco solo − todo junto. Es exacto solo si cada disco tiene su envío publicado (sin tabla de la
+  // tienda, que es un estimado) y el pedido junto es el del carrito o tiene envío gratis; si no, lleva "≈".
+  const savingsEstimated = isShippingEstimated(seller, seller.listings, data.shippingCost) || !seller.listings.every(l => isShippingExact(seller, [l]));
   const savings = data.estSavings > 0 ? `
           <p class="smart-purchase-savings">
-            ${t('smart.savings', { amount: formatPrice(data.estSavings, seller.currency), n: count })}${shippingNoteHTML(seller, seller.listings, { estimateOnly: !seller.listings.every(l => knownListingShipping(l) !== null) })}
+            ${t('smart.savings', { amount: costText(data.estSavings, seller.currency, savingsEstimated), n: count })}${shippingNoteHTML(seller, seller.listings, { estimateOnly: savingsEstimated })}
           </p>` : '';
 
   return `
@@ -97,7 +99,7 @@ function buildSmartPurchaseOptionCard({ theme, label, data }) {
         <p class="smart-label">${label}</p>
         <div class="smart-top">
           ${shopMarkHTML(seller.name)}<h2 class="shop-name">${name}</h2>
-          <strong>${formatPrice(data.totalCost, seller.currency)}</strong>
+          <strong>${cost(data.totalCost)}</strong>
         </div>
         <p class="shop-meta">
           <span>${escapeHTML(I18n.countryName(seller.shipsFrom))}</span>
@@ -110,7 +112,7 @@ function buildSmartPurchaseOptionCard({ theme, label, data }) {
         <dl class="smart-receipt">
             ${receiptCell(t('smart.subtotalTip'), t('smart.records'), formatPrice(data.subtotal, seller.currency))}
             ${receiptCell(t('smart.shippingTip'), t('smart.shipping'), shipping)}
-            ${receiptCell(t('smart.perRecordTip'), t('smart.perRecord'), formatPrice(data.avgCostPerPiece, seller.currency))}
+            ${receiptCell(t('smart.perRecordTip'), t('smart.perRecord'), cost(data.avgCostPerPiece))}
         </dl>
         ${savings}
         ${freeShippingGapHTML(seller, seller.listings)}

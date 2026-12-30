@@ -28,7 +28,7 @@ test('devuelve hasta 3 opciones, la mejor primero, y nada si no alcanza', () => 
   const plans = BudgetPlanner.plan({ ...base, sellers: [A, B], budgetUSD: 40 });
   assert.deepStrictEqual(plans.map(p => p.stores[0].seller.name), ['A', 'B']);
   assert.deepStrictEqual(BudgetPlanner.plan({ ...base, sellers: [A, B], budgetUSD: 10 }), []);
-  assert.strictEqual(BudgetPlanner.cheapestEntryUSD({ ...base, sellers: [A, B] }), 14);
+  assert.strictEqual(BudgetPlanner.cheapestEntry({ ...base, sellers: [A, B] }).totalUSD, 14);
 });
 
 test('combinar tiendas suma los envíos y consigue más discos si entran', () => {

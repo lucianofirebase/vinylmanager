@@ -90,12 +90,12 @@ function shopFootHTML(seller, listings, { subtotal, shipping, warning, unchecked
   if (shopWontShip(seller, listings)) {
     return `<div class="shop-foot">${discs}<span class="shop-foot__wide"><b>${t('ship.noShips', { country })}</b>${warning}</span></div>`;
   }
-  const approx = shippingApprox(seller, listings, shipping);
+  const cost = (amount) => costText(amount, seller.currency, isShippingEstimated(seller, listings, shipping));
   const line = cartOrderLineHTML(seller, listings);
   return `<div class="shop-foot">
         ${discs}
-        <span>${t('shop.shippingTogether', { n: listings.length, country })}${shipping === 0 ? '' : warning}</span><b>${shipping === 0 ? t('card.free') : approx + formatPrice(shipping, seller.currency)}</b>
-        <strong>${t('smart.total')}</strong><strong>${approx}${formatPrice(subtotal + shipping, seller.currency)}</strong>
+        <span>${t('shop.shippingTogether', { n: listings.length, country })}${shipping === 0 ? '' : warning}</span><b>${shipping === 0 ? t('card.free') : cost(shipping)}</b>
+        <strong>${t('smart.total')}</strong><strong>${cost(subtotal + shipping)}</strong>
         <p class="shop-foot__wide">${shopShippingWhy(seller, listings, shipping)}</p>${line ? `<p class="shop-foot__wide">${line}</p>` : ''}
       </div>`;
 }

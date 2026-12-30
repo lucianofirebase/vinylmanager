@@ -47,7 +47,7 @@ describe('lista de tiendas', () => {
     const r = await page.evaluate(() => {
       const s = state.groupedSellers.find(x => x.name === 'una'), total = 60 + calculateSellerShipping(s, s.listings), head = card().querySelector('.shop-head');
       const mid = (sel) => { const b = card().querySelector(sel).getBoundingClientRect(); return (b.top + b.bottom) / 2; };
-      return { name: part('.shop-name'), meta: ['una', 'dos', 'tres'].map(n => part('.shop-meta', n)), have: ['una', 'dos'].map(n => part('.shop-have', n)), cost: cost(), want: ['≈ ' + usd(total), usd(total / 3) + ' por disco'],
+      return { name: part('.shop-name'), meta: ['una', 'dos', 'tres'].map(n => part('.shop-meta', n)), have: ['una', 'dos'].map(n => part('.shop-have', n)), cost: cost(), want: ['≈ $' + Math.round(total), '≈ $' + Math.round(total / 3) + ' por disco'],
         height: card().offsetHeight, oneRow: Math.abs(mid('.shop-who') - mid('.shop-cost')) < 8 && Math.abs(mid('.shop-have') - mid('.shop-cost')) < 8, notes: notes(),
         band: getComputedStyle(head, '::before').content, heads: [...document.querySelectorAll('.shop-cols span')].filter(seen).map(clean) };
     });

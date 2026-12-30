@@ -25,6 +25,11 @@ describe('CartTrim', () => {
     assert.deepStrictEqual(CartTrim.suggest(o, 105, opts), ['a0']);
     assert.deepStrictEqual(CartTrim.quote(o, new Set(['a1']), opts), { totalUSD: 110, count: 2, exact: false, lostFree: [{ seller: 'a', currency: 'EUR', shipping: 20 }] });
   });
+  test('si lo que queda sigue con envío gratis y sin impuestos, el total es exacto', () => {
+    const o = order('a', [10, 20, 80], 0);
+    assert.strictEqual(CartTrim.quote([o], new Set(['a0']), opts).exact, true);
+    assert.strictEqual(CartTrim.quote([{ ...o, tax: 11, total: 121 }], new Set(['a0']), opts).exact, false, 'el impuesto que queda es un cálculo');
+  });
   test('un disco protegido sale solo si no alcanza con los otros', () => {
     const keep = (it) => it.listingId === 'a1';
     assert.deepStrictEqual(CartTrim.suggest([order('a', [10, 25, 60], 20)], 100, { ...opts, keep }), ['a2']);

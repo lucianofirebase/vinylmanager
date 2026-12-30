@@ -42,9 +42,9 @@ describe('tu compra y pestañas de orden', () => {
     const expected = await ctx.page.evaluate(() => {
       const [g, b] = ['grande', 'barata & co'].map(n => state.groupedSellers.find(s => s.name === n));
       const only4 = b.listings.filter(l => l.releaseId === 4);
-      return formatPrice(120 + calculateSellerShipping(g, g.listings) + 5 + calculateSellerShipping(b, only4), 'USD');
+      return CurrencyService.formatEstimate(120 + calculateSellerShipping(g, g.listings) + 5 + calculateSellerShipping(b, only4), 'USD');
     });
-    assert.strictEqual(r.total.replace('≈ ', ''), expected);
+    assert.strictEqual(r.total, expected.replace('\u00a0', ' '));
     assert.match(r.lines[0], /^3 discos/);
     assert.match(r.lines[1], /^1 disco,/);
     assert.strictEqual(r.have, '4 de tus 5 discos, 1 favorito');

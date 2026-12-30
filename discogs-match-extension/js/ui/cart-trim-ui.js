@@ -51,19 +51,19 @@ function cartTrimHTML(budgetUSD, discarded = []) {
   if (!cartTrim.suggested) cartTrim.suggested = new Set(cartTrim.removed);
 
   const after = CartTrim.quote(orders, cartTrim.removed, CART_TRIM_MATH);
-  const approx = after.exact ? '' : '≈ ';
+  const cost = (amount) => costText(amount, 'USD', !after.exact);
   const left = budgetUSD - after.totalUSD;
   const first = all.filter(x => cartTrim.suggested.has(String(x.item.listingId)));
   const others = all.filter(x => !cartTrim.suggested.has(String(x.item.listingId)));
   const n = cartTrim.removed.size;
-  const lost = after.lostFree.map(l => `<p class="cart-trim__warn">${t('trim.lostFree', { seller: escapeHTML(l.seller), amount: '≈ ' + formatPrice(l.shipping, l.currency) })}</p>`).join('');
+  const lost = after.lostFree.map(l => `<p class="cart-trim__warn">${t('trim.lostFree', { seller: escapeHTML(l.seller), amount: CurrencyService.formatEstimate(l.shipping, l.currency) })}</p>`).join('');
   return `<section class="cart-trim" aria-label="${escapeHTML(t('cart.panel.eyebrow'))}">
       <h4>${t('trim.title', { over: formatPrice(now.totalUSD - budgetUSD, 'USD') })}</h4>
       <p>${t('trim.now', { n: now.count, total: formatPrice(now.totalUSD, 'USD') })}</p>
       <ul>${first.map(cartTrimRowHTML).join('')}</ul>
       ${others.length ? `<details${cartTrim.open ? ' open' : ''}><summary>${t('trim.others')}</summary><ul>${others.map(cartTrimRowHTML).join('')}</ul></details>` : ''}
-      ${n ? `<p class="cart-trim__after">${after.count ? t('trim.after', { n: after.count, total: `<b>${approx}${formatPrice(after.totalUSD, 'USD')}</b>` }) : t('trim.empty')}
-        <span${left < -0.005 ? ' class="is-over"' : ''}>${approx}${t(left < -0.005 ? 'buy.over' : 'buy.left', { amount: formatPrice(Math.abs(left), 'USD') })}</span></p>${lost}` : ''}
+      ${n ? `<p class="cart-trim__after">${after.count ? t('trim.after', { n: after.count, total: `<b>${cost(after.totalUSD)}</b>` }) : t('trim.empty')}
+        <span${left < -0.005 ? ' class="is-over"' : ''}>${t(left < -0.005 ? 'buy.over' : 'buy.left', { amount: cost(Math.abs(left)) })}</span></p>${lost}` : ''}
       <button type="button" class="cart-full" data-trim-go${n && !cartTrim.progress ? '' : ' disabled'}>${cartTrim.progress || t('trim.go', { n })}</button>
     </section>`;
 }
