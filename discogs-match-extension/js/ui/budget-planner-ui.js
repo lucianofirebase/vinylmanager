@@ -222,11 +222,12 @@ function drawBudgetResults(root) {
 }
 
 function bindBudgetPlanner(root) {
-  const apply = () => {
-    const input = root.querySelector('#budget-amount');
-    saveBudgetSettings({ amount: BudgetPlanner.parseAmount(input.value), currency: budgetCurrency() });
+  const setAmount = (amount) => {
+    saveBudgetSettings({ amount, currency: budgetCurrency() });
     renderBudgetResults();
+    updatePurchasePanel(); // "Te sobran" / "Te pasás"
   };
+  const apply = () => setAmount(BudgetPlanner.parseAmount(root.querySelector('#budget-amount').value));
   root.addEventListener('input', (e) => {
     if (e.target.id !== 'budget-amount') return;
     clearTimeout(budgetUI.timer);
@@ -264,8 +265,7 @@ function bindBudgetPlanner(root) {
       clearTimeout(budgetUI.timer);
       const input = root.querySelector('#budget-amount');
       input.value = '';
-      saveBudgetSettings({ amount: null });
-      renderBudgetResults();
+      setAmount(null);
       input.focus();
       return;
     }

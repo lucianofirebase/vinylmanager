@@ -67,18 +67,21 @@ describe('tu compra y pestañas de orden', () => {
     assert.deepStrictEqual(r, { during: '$303.31', reels: 3, after: '$303.31' });
   });
 
-  test('con presupuesto dice cuánto sobra o por cuánto te pasás', async () => {
-    const type = (v) => ctx.page.evaluate(async (value) => {
-      const input = document.querySelector('#budget-planner input'); input.value = value; input.dispatchEvent(new Event('input', { bubbles: true }));
-      await new Promise(r => setTimeout(r, 700));
-      renderResults(); flushSellerCards();
-    }, v);
+  // Sin redibujar nada más: solo se cambia el presupuesto.
+  test('con presupuesto dice cuánto sobra o por cuánto te pasás, y cambia al escribirlo o borrarlo', async () => {
+    const type = async (v) => { await ctx.page.fill('#budget-amount', v); await ctx.page.waitForTimeout(500); };
     await type('1000');
-    assert.match((await read()).left, /sobra/i);
+    assert.match((await read()).left || '', /^Te sobran/);
     await type('50');
-    assert.match((await read()).left, /pas/i);
+    assert.match((await read()).left || '', /^Te pasás/);
     await type('');
     assert.strictEqual((await read()).left, undefined);
+    await ctx.page.fill('#budget-amount', '2000');
+    await ctx.page.press('#budget-amount', 'Enter');
+    assert.match((await read()).left || '', /^Te sobran/, 'con Enter, sin esperar');
+    assert.strictEqual(await ctx.page.evaluate(() => document.activeElement.id), 'budget-amount', 'se puede seguir escribiendo');
+    await ctx.page.click('[data-budget-clear]');
+    assert.strictEqual((await read()).left, undefined, 'con la cruz');
   });
 
   test('lo elegido sigue al redibujar, se saca de a una y se vacía', async () => {

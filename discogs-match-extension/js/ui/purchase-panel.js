@@ -7,7 +7,7 @@
  *
  * wantsBarHTML(listings) → barra con qué parte de tu lista cubren esas ofertas (cuadraditos; con listas largas, barra).
  * pickButtonHTML(sellerName) → botón "Sumar a mi compra" de cada tienda.
- * updatePurchasePanel() → lo llama renderSmartPurchase cuando cambian las tiendas visibles.
+ * updatePurchasePanel() → lo llaman renderSmartPurchase cuando cambian las tiendas visibles y el presupuesto al cambiar.
  */
 
 const purchasePicked = new Map(); // tienda → sus discos (PurchasePicks.remember), en el orden en que se eligieron
