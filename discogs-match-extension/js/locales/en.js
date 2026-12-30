@@ -277,6 +277,7 @@ I18n.add('en', {
   "row.includeAll": "All",
   "row.includeAllAria": "Count all records",
   "row.includeAllTip": "Check or uncheck all of this shop's records",
+  "row.inCartOther": "Another copy in your cart",
   "row.includeAria": "Count {title}",
   "row.inspectTip": "See this record's details",
   "row.listenAria": "Listen to {title}",

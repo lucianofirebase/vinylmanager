@@ -24,7 +24,38 @@ function shopGradeHTML(cond, isSleeve) {
     ? `<b>${escapeHTML(goldmineShort(cond))}</b>` : t('common.noData').toLowerCase()}</span>`;
 }
 
-function shopRowHTML(listing, index, seller, priorityIds, searchQuery) {
+// Lo que hay de la tienda en tu carrito: disco → sus ofertas agregadas.
+function shopCartCopies(seller) {
+  const inCart = DiscogsCart.addedIds(), copies = new Map();
+  if (!inCart.size) return copies;
+  (seller.allCopies || seller.listings || []).forEach(l => {
+    const id = DiscogsCart.listingIdOf(l), release = String(l.releaseId);
+    if (inCart.has(id)) copies.set(release, [...(copies.get(release) || []), id]);
+  });
+  return copies;
+}
+
+// "En tu carrito" en la fila de esa copia; si lo que agregaste es otra copia del mismo disco, lo dice.
+function rowCartTagHTML(copies, listing) {
+  const ids = copies.get(String(listing.releaseId));
+  if (!ids) return '';
+  const same = ids.includes(DiscogsCart.listingIdOf(listing));
+  return `<span class="shop-row__cart${same ? ' is-same' : ''}">${t(same ? 'budget.pickTagCart' : 'row.inCartOther')}</span>`;
+}
+
+// Cambió el carrito: pone al día la marca en las filas ya dibujadas.
+function refreshRowCartTags() {
+  const byName = new Map((state.groupedSellers || []).map(s => [s.name, s]));
+  document.querySelectorAll('.shop-rows').forEach(shop => {
+    const rows = [...shop.querySelectorAll('.seller-listing-row')], seller = rows.length && byName.get(rows[0].dataset.seller);
+    if (!seller) return;
+    const copies = shopCartCopies(seller);
+    shop.querySelectorAll('.shop-row__cart').forEach(tag => tag.remove());
+    if (copies.size) rows.forEach(row => row.querySelector('.shop-row__tags').insertAdjacentHTML('afterbegin', rowCartTagHTML(copies, row.querySelector('[data-action="inspect"]').dataset)));
+  });
+}
+
+function shopRowHTML(listing, index, seller, priorityIds, searchQuery, cartCopies) {
   const want = (state.wants || []).find(w => String(w.id) === String(listing.releaseId)) || {};
   const artist = want.artist || listing.releaseArtist || listing.artist || t('wants.unknownArtist');
   const title = want.title || listing.releaseTitle || listing.title || t('wants.recordN', { id: listing.releaseId });
@@ -50,7 +81,7 @@ function shopRowHTML(listing, index, seller, priorityIds, searchQuery) {
           <button type="button" class="shop-row__title" data-action="inspect" data-seller="${name}" data-release-id="${release}" data-listing-id="${escapeHTML(String(listing.listingId || ''))}" data-tooltip="${t('row.inspectTip')}" data-tooltip-pos="top">${priorityIds.some(id => String(id) === String(listing.releaseId))
             ? `<span class="shop-row__fav" role="img" aria-label="${t('row.favorite')}">★</span>` : ''}${text(title)}</button>
           <p class="shop-row__by">${text(byLine)}</p>
-          <div class="shop-row__tags">${scanChangeTagHTML(listing)}${salesBadgeSlot(listing)}</div>
+          <div class="shop-row__tags">${rowCartTagHTML(cartCopies, listing)}${scanChangeTagHTML(listing)}${salesBadgeSlot(listing)}</div>
         </div>
         <div class="shop-row__grades">${shopGradeHTML(listing.mediaCondition, false)} ${shopGradeHTML(listing.sleeveCondition, true)}</div>
         <div class="shop-row__price"><b>${formatPrice(listing.priceVal, listing.currency)}</b></div>
@@ -60,7 +91,8 @@ function shopRowHTML(listing, index, seller, priorityIds, searchQuery) {
 function buildSellerListingRowsHtml(listings, seller, priorityIds, searchQuery) {
   // Buscando, primero lo que coincide; si no, los discos de tu presupuesto.
   const ordered = searchQuery ? listings : budgetPicksFirst(seller.name, listings);
-  return ordered.map((listing, i) => shopRowHTML(listing, i, seller, priorityIds, searchQuery)).join('');
+  const cartCopies = shopCartCopies(seller);
+  return ordered.map((listing, i) => shopRowHTML(listing, i, seller, priorityIds, searchQuery, cartCopies)).join('');
 }
 
 function shopPagesHTML(seller, count) {

@@ -118,6 +118,26 @@ describe('tienda abierta', () => {
     assert.deepStrictEqual(r.free.slice(3, 6), ['Gratis', 'Total', '$60.00']);
   });
 
+  test('cada disco que ya está en tu carrito lo dice, lo hayas abierto desde donde lo hayas abierto, y se actualiza sin redibujar', async () => {
+    const r = await page.evaluate(() => {
+      const tag = (id) => { const e = rowOf(id).querySelector('.shop-row__cart'); return e && e.checkVisibility() ? clean(e) : null; };
+      const see = () => [1, 2, 3].map(tag), cart = (...ids) => { DiscogsCart.replaceAdded(ids); refreshCartButtons(); };
+      cart(); reset([...offers, { ...offers[2], listingId: '39', priceVal: 90 }]); // del disco 3 hay dos copias: se ve la barata
+      const out = { none: see(), copies: rows().length };
+      const row = rowOf(1); cart('11', '22', '39'); out.some = see(); out.same = row === rowOf(1);
+      renderResults(); flushSellerCards(); out.redrawn = see(); out.other = clean(card('sola').querySelector('.shop-row__cart'));
+      cart('21'); out.moved = see();
+      rowOf(2).classList.add('is-budget-pick'); out.pick = tag(2); // ahí la marca del presupuesto ya dice "En tu carrito"
+      out.size = parseFloat(getComputedStyle(rowOf(2).querySelector('.shop-row__cart')).fontSize);
+      cart(); out.empty = see(); reset();
+      return out;
+    });
+    const other = r.copies === 3 ? 'Otra copia en tu carrito' : null;
+    assert.deepStrictEqual(r, { none: [null, null, null], copies: r.copies, some: ['En tu carrito', null, other], same: true, redrawn: ['En tu carrito', null, other], other: 'En tu carrito', moved: [null, 'En tu carrito', null], pick: null, size: r.size, empty: [null, null, null] });
+    assert.strictEqual(r.copies, 3);
+    assert.ok(r.size >= 14, String(r.size));
+  });
+
   test('el pie solo afirma lo que se sabe: envío de la tabla, gratis sin llegar al monto, tabla en cero y tienda que no envía', async () => {
     const r = await page.evaluate(() => {
       const table = (price, over) => ({ status: 'success', country: 'Uruguay', shipsToCountry: true, currency: 'USD', methods: [{ name: 'Correo', type: 'item', ranges: [{ max: 0, price }], price }], ...over });

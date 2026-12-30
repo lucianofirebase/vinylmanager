@@ -277,6 +277,7 @@ I18n.add('es', {
   "row.includeAll": "Todos",
   "row.includeAllAria": "Sumar todos los discos a la cuenta",
   "row.includeAllTip": "Marcar o desmarcar todos los discos de esta tienda",
+  "row.inCartOther": "Otra copia en tu carrito",
   "row.includeAria": "Sumar {title} a la cuenta",
   "row.inspectTip": "Ver el detalle de este disco",
   "row.listenAria": "Escuchar {title}",
