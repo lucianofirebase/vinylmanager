@@ -44,10 +44,12 @@
     return hasResults() ? 'results' : hasList() ? 'start' : '';
   }
 
-  // El foco pasa a la rueda, y ahí vuelve al cerrar la guía.
+  // El foco pasa a la rueda, y ahí vuelve al cerrar la guía. El menú se cierra solo un instante después (js/ui/header-chrome.js):
+  // si no se cierra ya, se queda con el primer Escape.
   function open() {
     const stage = offered();
     if (!stage) return;
+    document.querySelector('[data-tour-open]').closest('.hdr-menu').hidden = true;
     document.querySelector(GEAR).focus({ preventScroll: true });
     if (currentAppView !== viewOf(stage)) navigateToView(viewOf(stage));
     show(stage);

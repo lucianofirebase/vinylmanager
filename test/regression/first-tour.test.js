@@ -216,11 +216,15 @@ describe('guía de primer uso', () => {
       await page.click('[data-tour-open]');
       const now = await see();
       await page.keyboard.press('Escape');
+      assert.strictEqual(await see(), null, tab);
       assert.strictEqual(await page.evaluate(() => document.activeElement.dataset.menuToggle), 'hdr-settings-menu', 'el foco vuelve a la rueda');
       return now.title;
     };
     assert.deepStrictEqual([await titleIn('sellers'), await titleIn('stats'), await titleIn('local')], ['Las tiendas que tienen tus discos', 'Cuánto de tu lista se consigue', 'Compará con una disquería']);
     assert.strictEqual(await titleIn('recos'), 'Las tiendas que tienen tus discos', 'sin cuenta conectada, "Para vos" no tiene qué mostrar');
+    await page.click(GEAR);
+    const left = await page.evaluate(() => { document.querySelector('[data-tour-open]').click(); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return tour(); });
+    assert.strictEqual(left, null, 'un Escape enseguida es para la guía, no para el menú que se está cerrando');
     await page.evaluate(() => { state.isScanning = true; });
     assert.strictEqual(await offered(), false, 'durante un análisis');
     await page.evaluate(() => { state.isScanning = false; const w = state.wants, g = state.groupedSellers; window.back = () => { state.wants = w; state.groupedSellers = g; }; state.wants = []; state.groupedSellers = []; });
