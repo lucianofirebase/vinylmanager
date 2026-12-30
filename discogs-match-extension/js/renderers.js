@@ -483,13 +483,6 @@ function sortSellerListings(listings, col, dir = 'asc') {
       // asc = best condition first (Mint down to Poor), desc = worst first
       return dir === 'asc' ? rB - rA : rA - rB;
     }
-    if (col === 'shipping') {
-      // Los listados sin envío informado van al final en ambos sentidos.
-      const sA = knownListingShipping(a);
-      const sB = knownListingShipping(b);
-      if (sA === null || sB === null) return (sA === null) - (sB === null);
-      return dir === 'asc' ? sA - sB : sB - sA;
-    }
     if (col === 'title') {
       const wantA = (state.wants || []).find(w => String(w.id) === String(a.releaseId));
       const wantB = (state.wants || []).find(w => String(w.id) === String(b.releaseId));
@@ -500,90 +493,6 @@ function sortSellerListings(listings, col, dir = 'asc') {
     return 0;
   });
   return sorted;
-}
-
-// Generate the HTML for catalog rows of a seller
-function buildSellerListingRowsHtml(activeListings, seller, priorityIds, searchQuery, bundleItemShipping) {
-  let listingsHtml = '';
-  if (!searchQuery) activeListings = budgetPicksFirst(seller.name, activeListings); // buscando, primero lo que coincide
-  activeListings.forEach((list, rowIdx) => {
-    const budgetPick = budgetPickMark(seller.name, list);
-    const pageNumber = Math.floor(rowIdx / 10) + 1;
-    const isHiddenStyle = pageNumber > 1 ? 'display: none;' : '';
-    const wantInfo = (state.wants || []).find(w => String(w.id) === String(list.releaseId)) || { title: '', artist: t('wants.unknownArtist') };
-    const isPriority = priorityIds.some(pid => String(pid) === String(list.releaseId));
-    const starHtml = isPriority ? `<span class="text-prada-red mr-1" title="${t('wants.priority')}">★</span>` : '';
-    const coverRaw = wantInfo.image || wantInfo.cover || wantInfo.thumb || wantInfo.coverImage || wantInfo.cover_image || list.image || '';
-    const coverThumb = typeof upgradeDiscogsImageUrl === 'function' ? upgradeDiscogsImageUrl(coverRaw) : coverRaw;
-    const imgHtml = coverThumb
-      ? `<img alt="${escapeHTML(wantInfo.title || 'Vinyl')}" referrerpolicy="no-referrer" class="w-full h-full object-cover select-none group-hover/img:scale-110 transition-transform duration-300" src="${escapeHTML(coverThumb)}" loading="lazy"/>
-         <div class="w-full h-full hidden items-center justify-center bg-stone-100 text-stone-400"><span class="material-symbols-outlined text-sm">album</span></div>`
-      : `<div class="w-full h-full flex items-center justify-center bg-stone-100 text-stone-400"><span class="material-symbols-outlined text-sm">album</span></div>`;
-
-    const artistLabel = wantInfo.artist || list.releaseArtist || list.artist || 'Unknown Artist';
-    const titleLabel = wantInfo.title || list.releaseTitle || list.title || t('wants.recordN', { id: list.releaseId });
-    const labelText = [wantInfo.label || list.label || '', wantInfo.catno || list.catno || '', wantInfo.year || list.year || ''].filter(Boolean).join(' • ');
-
-    const isSearchHit = Boolean(searchQuery && FilterEngine.listingMatchesSearch(list, wantInfo, searchQuery));
-
-    const rowHighlightClass = isSearchHit ? 'is-search-hit' : '';
-    const titleHighlightClass = isSearchHit ? 'highlight-marker-title' : '';
-    const priceHighlightHtml = isSearchHit
-      ? `<span class="highlight-marker-price text-sm tracking-tight">${formatPrice(list.priceVal, list.currency)}</span>`
-      : `<span class="font-bold text-sm text-pitch-black tracking-tight">${formatPrice(list.priceVal, list.currency)}</span>`;
-
-    const formattedTitle = isSearchHit
-      ? highlightQueryText(`${artistLabel} — ${titleLabel}`, searchQuery)
-      : escapeHTML(`${artistLabel} — ${titleLabel}`);
-
-    listingsHtml += `
-      <div class="seller-listing-row ${rowHighlightClass}${isRecordExcluded(seller, list) ? ' is-out' : ''}${budgetPick.className} grid grid-cols-12 gap-3 items-center px-4 py-2.5 hover:bg-ivory-warm transition-colors cursor-pointer" data-seller="${escapeHTML(seller.name)}"${budgetPick.attrs} data-page="${pageNumber}" style="${isHiddenStyle}">
-        <div class="col-span-4 flex items-center gap-3">
-          <input ${isRecordExcluded(seller, list) ? '' : 'checked=""'} data-include-record="${escapeHTML(String(list.releaseId))}" aria-label="${escapeHTML(t('row.includeAria', { title: titleLabel }))}" class="h-4 w-4 border-hairline-dark text-prada-red shrink-0 focus:ring-0 cursor-pointer" type="checkbox"
-            data-tooltip="${t('row.includeTip')}" data-tooltip-pos="top"/>
-          <div class="w-12 h-12 bg-bone border border-hairline-light shrink-0 overflow-hidden relative group/img cursor-pointer"
-            data-action="inspect" data-seller="${escapeHTML(seller.name)}" data-release-id="${list.releaseId}" data-listing-id="${list.listingId || ''}"
-            data-tooltip="${t('row.inspectTip')}" data-tooltip-pos="top">
-            ${imgHtml}
-          </div>
-          <div class="flex flex-col min-w-0 font-mono">
-            <span class="font-sans font-bold text-xs sm:text-sm tracking-tight text-pitch-black shop-row__title hover:text-prada-red transition-colors cursor-pointer ${titleHighlightClass}"
-              data-action="inspect" data-seller="${escapeHTML(seller.name)}" data-release-id="${list.releaseId}" data-listing-id="${list.listingId || ''}"
-              data-tooltip="${t('row.inspectTip')}" data-tooltip-pos="top">
-              ${starHtml}${formattedTitle}
-            </span>
-            <span class="text-[10px] text-muted-graphite uppercase truncate mt-0.5">${escapeHTML(labelText || 'DISCOGS MARKETPLACE ITEM')}</span>${scanChangeTagHTML(list)}
-          </div>
-        </div>
-        <div class="col-span-2 flex justify-center items-center gap-1.5 font-mono text-[10px]">
-          ${renderGoldmineTag(list.mediaCondition, false)}
-          ${renderGoldmineTag(list.sleeveCondition, true)}
-        </div>
-        <div class="col-span-2 text-right font-mono">
-          ${priceHighlightHtml}
-          ${salesBadgeSlot(list)}
-        </div>
-        <div class="col-span-2 text-right font-mono text-[11px]">
-          ${knownListingShipping(list) !== null
-            ? `<span class="text-muted-graphite line-through text-[10px] block" data-tooltip="${t('row.shipKnownTip')}" data-tooltip-pos="top">${formatPrice(knownListingShipping(list), list.currency)}</span>`
-            : `<span class="text-muted-graphite line-through text-[10px] block" data-tooltip="${t('row.shipEstTip')}" data-tooltip-pos="top">≈ ${formatPrice(ShippingEngine.calculateSellerShipping(seller, [list]), seller.currency)}</span>`}
-          <span class="font-bold text-prada-emerald block row-bundle" data-tooltip="${t('row.bundleTip')}" data-tooltip-pos="top">${t('row.bundle')} ${formatPrice(bundleItemShipping, seller.currency)}</span>
-        </div>
-        <div class="col-span-2 flex justify-center gap-1">
-          <button type="button" class="preview-btn" data-preview-release="${escapeHTML(String(list.releaseId))}" data-preview-title="${escapeHTML(titleLabel)}" data-preview-artist="${escapeHTML(artistLabel)}" data-preview-cover="${escapeHTML(coverThumb || '')}"
-            aria-label="${t('row.listenAria', { title: escapeHTML(titleLabel) })}" data-tooltip="${t('row.listenTip')}" data-tooltip-pos="left">
-            <span class="material-symbols-outlined">play_arrow</span>
-          </button>
-          ${renderRescanReleaseButton(list.releaseId)}
-          <a href="${escapeHTML(discogsOfferUrl(list))}" target="_blank" class="w-7 h-7 border border-hairline-light hover:border-prada-blue hover:text-prada-blue flex items-center justify-center text-pitch-black transition-colors" title="${t('row.openListing')}"
-            data-tooltip="${t('row.openListingTip')}" data-tooltip-pos="left">
-            <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
-          </a>
-        </div>
-      </div>
-    `;
-  });
-  return listingsHtml;
 }
 
 // Handle column header clicks to sort seller listings
@@ -612,36 +521,12 @@ function handleSellerColumnSort(sellerName, col) {
   if (rowsContainer) {
     const priorityIds = (state.wants || []).filter(w => w.isPriority).map(w => w.id);
     const searchQuery = filterSearchRelease ? filterSearchRelease.value.trim().toLowerCase() : '';
-    const bundleItemShipping = sellerBundleShipping(seller);
-    
-    rowsContainer.innerHTML = buildSellerListingRowsHtml(sortedListings, seller, priorityIds, searchQuery, bundleItemShipping);
+    rowsContainer.innerHTML = buildSellerListingRowsHtml(sortedListings, seller, priorityIds, searchQuery); // ui/shop-rows.js
   }
   
-  // Update header classes and indicators
-  const detailsDiv = document.getElementById(`details-${sellerName}`);
-  if (detailsDiv) {
-    const sortBtns = detailsDiv.querySelectorAll('.btn-sort-col');
-    sortBtns.forEach(btn => {
-      const bCol = btn.getAttribute('data-col');
-      const icon = btn.querySelector('.sort-icon');
-      if (bCol === col) {
-        btn.classList.add('text-prada-red', 'font-extrabold');
-        btn.classList.remove('text-muted-graphite');
-        if (icon) {
-          icon.textContent = newDir === 'asc' ? '↑' : '↓';
-          icon.className = 'sort-icon font-mono text-[10px] text-prada-red font-bold';
-        }
-      } else {
-        btn.classList.remove('text-prada-red', 'font-extrabold');
-        btn.classList.add('text-muted-graphite');
-        if (icon) {
-          icon.textContent = '↕';
-          icon.className = 'sort-icon font-mono text-[10px] text-muted-graphite/50 font-normal';
-        }
-      }
-    });
-  }
-  
+  const head = document.querySelector(`#details-${CSS.escape(sellerName)} .shop-rows__head`);
+  if (head) head.outerHTML = shopRowsHeadHTML(seller);
+
   // Reset pagination to page 1
   if (typeof goToSellerPage === 'function') {
     goToSellerPage(sellerName, 1);
@@ -754,7 +639,7 @@ function updateResultsTickers(filtered) {
   }
 }
 
-// Conecta los eventos de las tarjetas de la grilla (expandir, paginar, ordenar columnas, abrir inspector)
+// Conecta los eventos de las tarjetas de la grilla (expandir y paginar; ordenar y abrir un disco: ui/shop-rows.js)
 // y restaura la página en la que estaba cada vendedor. Extraída de renderResults (etapa 3.1).
 // root: dónde buscar (cada tanda de tarjetas se enlaza sola antes de agregarse a la grilla).
 function bindResultsGridEvents(root = document) {
@@ -814,33 +699,6 @@ function bindResultsGridEvents(root = document) {
     }
   });
 
-  // Attach in-card column sort event listeners
-  root.querySelectorAll('.btn-sort-col').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const sName = btn.getAttribute('data-seller');
-      const col = btn.getAttribute('data-col');
-      if (sName && col && typeof handleSellerColumnSort === 'function') {
-        handleSellerColumnSort(sName, col);
-      }
-    });
-  });
-
-  // Handle click on listing row to inspect and listen to audio in modal
-  root.querySelectorAll('.seller-listing-row').forEach(row => {
-    row.addEventListener('click', (e) => {
-      // Do nothing if user is clicking on checkbox or the external Discogs arrow link
-      if (e.target.closest('input[type="checkbox"], a')) return;
-
-      const sName = row.getAttribute('data-seller');
-      const inspectEl = row.querySelector('[data-action="inspect"]');
-      const rId = inspectEl ? inspectEl.getAttribute('data-release-id') : null;
-      const lId = inspectEl ? inspectEl.getAttribute('data-listing-id') : null;
-      if (typeof openQuickInspector === 'function' && rId) {
-        openQuickInspector(sName, rId, lId);
-      }
-    });
-  });
 }
 
 function renderResults() {
@@ -988,10 +846,10 @@ function buildSellerPageButtonsHtml(sellerName, currentPage, totalPages) {
 
   return pages.map(p => {
     if (p === '...') {
-      return `<span class="w-5 text-center text-muted-graphite text-[10px] font-mono select-none">…</span>`;
+      return '<span aria-hidden="true">…</span>';
     }
     const isActive = p === currentPage;
-    return `<button type="button" class="btn-seller-page w-7 h-7 flex items-center justify-center border text-[10px] font-mono font-bold transition-colors cursor-pointer ${isActive ? 'bg-prada-red text-pure-white border-prada-red shadow-xs' : 'bg-pure-white text-pitch-black border-hairline-light hover:border-pitch-black'}" data-seller="${escapeHTML(sellerName)}" data-page="${p}">${p}</button>`;
+    return `<button type="button" class="btn-seller-page" data-seller="${escapeHTML(sellerName)}" data-page="${p}" aria-label="${t('page.goTo', { p })}"${isActive ? ' aria-current="page"' : ''}>${p}</button>`;
   }).join('');
 }
 

@@ -3,7 +3,7 @@
  * "Ver la tienda" (budget-planner-ui.js) abre la tienda y pone primero, marcados "En tu presupuesto", los discos de esa
  * compra ("En tu carrito" el que ya agregaste). La marca sigue a la compra: queda al redibujar el listado (llegan envíos,
  * cotización o carrito), cambia si la compra cambia y se va cuando esos discos ya no entran. Las filas las dibuja
- * renderers.js con budgetPicksFirst y budgetPickMark. Estilos: budget.css.
+ * shop-rows.js con budgetPicksFirst y budgetPickMark. Estilos: budget.css.
  */
 
 // keys: publicaciones marcadas. estimated: la compra tiene envíos estimados, así que "entra" tampoco es seguro.

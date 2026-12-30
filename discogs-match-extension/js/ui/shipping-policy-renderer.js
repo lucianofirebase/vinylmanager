@@ -180,7 +180,7 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
 
   isPolicyBatchLoading = true;
   let updatedFreeShipping = false;
-  let foundNoShips = false; // con "Envía a mi país" tildado, la tienda que no envía sale de la lista
+  let foundNoShips = false; // la tienda que no envía sale de la lista (con "Envía a mi país") o deja de mostrar un total con envío
   let gotShippingTable = false; // una tabla de envío nueva cambia los envíos estimados (js/domain/shipping-table.js)
   // Si el país cambia a mitad del lote, se corta: sus respuestas ya no corresponden a las tarjetas.
   const countryChanged = () => { const now = activePolicyCountry(); return Boolean(now) && now !== targetCountry; };
@@ -263,7 +263,7 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
     isPolicyBatchLoading = false;
     // Con tablas nuevas se recalculan los totales de cada tienda y se vuelve a dibujar; también si apareció una que
     // no envía. Lo que ya estaba en caché se usa desde el primer dibujo, así que esto no se repite en bucle.
-    if ((gotShippingTable || (foundNoShips && filterHasShipping.checked)) && !countryChanged() && typeof renderResults === 'function') {
+    if ((gotShippingTable || foundNoShips) && !countryChanged() && typeof renderResults === 'function') {
       scheduleTableRedraw();
     } else if (updatedFreeShipping && typeof filterFreeShipping !== 'undefined' && filterFreeShipping && filterFreeShipping.checked && typeof renderResults === 'function') {
       renderResults();

@@ -1,5 +1,5 @@
 /**
- * Botones de reescaneo puntual (sin caché): un disco (↻ en cada fila) o todos los discos de un vendedor.
+ * Botones de reescaneo puntual (sin caché): un disco (en su detalle y en los que nadie vende) o todos los discos de un vendedor.
  * Delega en rescanReleases (scanner.js). Usa globales de state.js / renderers en tiempo de ejecución.
  */
 
@@ -146,7 +146,7 @@ if (typeof document !== 'undefined') {
       const id = releaseBtn.getAttribute('data-release-id');
       const want = (state.wants || []).find(w => String(w.id) === String(id));
       runRescanFromButton(releaseBtn, want ? [want] : [], () => t('rescan.releaseDone', { artist: want.artist, title: want.title }),
-        [releaseBtn.closest('.seller-listing-row, .not-for-sale-row')]);
+        [releaseBtn.closest('.record__copy, .not-for-sale-row')]).then(repaintInspectorCopy);
     } else {
       const name = sellerBtn.getAttribute('data-seller-name');
       runRescanFromButton(sellerBtn, wantsOfSeller(name), (n) => t('rescan.sellerDone', { seller: name, n }),

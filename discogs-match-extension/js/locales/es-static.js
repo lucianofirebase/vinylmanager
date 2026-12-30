@@ -311,7 +311,6 @@ I18n.add('es', {
   "h.cancelar_2": "Cancelar",
   "h.inspector_de_copia_audio": "Inspector de copia & audio",
   "h.artista": "Artista",
-  "h.precio_item": "Precio ítem",
   "h.cerrar_ventana_esc": "Cerrar ventana (Esc)",
   "h.no_es_un_producto_oficial": "No es un producto oficial de Discogs.",
   "h.enlaces": "Enlaces",

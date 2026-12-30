@@ -11,9 +11,12 @@ function inspectorCopy(sellerName, releaseId, listingId) {
   return inShop.find(c => listingId && String(c.listing.listingId) === String(listingId)) || inShop[0] || copies[0] || null;
 }
 
+let inspected = null; // la copia que se está viendo: { sellerName, releaseId, listingId }
+
 function showInspectorCopy(releaseId, copy) {
   const listing = copy && copy.listing;
   const $ = (id) => document.getElementById(id);
+  inspected = listing ? { sellerName: listing.sellerName, releaseId, listingId: listing.listingId } : null;
   $('inspector-copy').hidden = !listing;
   $('inspector-no-copy').hidden = Boolean(listing);
   if (!listing) {
@@ -48,4 +51,21 @@ function showInspectorCopy(releaseId, copy) {
   ship.dataset.tooltip = noShips ? '' : t('inspector.shipTip');
   $('inspector-cart').innerHTML = noShips ? '' : cartButtonHTML([listing], seller.name, 'one');
   $('inspector-btn-discogs-offer').href = discogsOfferUrl(listing);
+  const refresh = $('inspector-refresh');
+  refresh.dataset.releaseId = releaseId;
+  refresh.hidden = !(state.wants || []).some(w => String(w.id) === String(releaseId)); // solo se relee tu lista
+  refresh.firstElementChild.dataset.progressText = t('inspector.refreshing');
+}
+
+// Después de "Actualizar este disco" (rescan-controls.js): muestra lo recién leído sin cortar lo que suena. Si la copia que
+// se veía ya no está, lo dice: el precio y la tienda pasan a ser de otra.
+function repaintInspectorCopy() {
+  if (!inspected || document.getElementById('quick-inspector-modal').style.display === 'none') return;
+  const { sellerName, releaseId, listingId } = inspected;
+  const copy = inspectorCopy(sellerName, releaseId, listingId), listing = copy && copy.listing;
+  showInspectorCopy(releaseId, copy);
+  showInspectorSellers(releaseId, listing);
+  showInspectorSalesHistory(releaseId, listing);
+  if (listingId && String(listing?.listingId) !== String(listingId)) showToast(t(listing ? 'inspector.copyGoneOther' : 'inspector.copyGone'), 'warning', 7000);
+  if (document.activeElement === document.body) document.querySelector(listing ? '#inspector-refresh' : '.modal-content.record').focus({ preventScroll: true });
 }

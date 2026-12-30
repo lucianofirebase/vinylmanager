@@ -5,7 +5,8 @@
  * si es exacto o estimado, y muestran el pedido real del carrito de esa tienda cuando no coincide.
  *
  * isShippingExact(seller, listings) → true si el envío de esas ofertas es un dato de Discogs: un pedido del
- *                                     carrito con esas ofertas, o un solo disco con su envío publicado.
+ *                                     carrito con esas ofertas, o un solo disco cuando el envío que se muestra es el
+ *                                     publicado (con la tabla de la tienda cargada se muestra el de la tabla, estimado).
  * shippingNoteHTML(seller, listings, { estimateOnly }) → "✓ exacto, de tu carrito" / "≈ estimado" / ''.
  *                                     estimateOnly: la cifra mezcla otros envíos no exactos (el ahorro).
  * cartOrderLineHTML(seller, listings) → "En tu carrito: N discos de esta tienda, envío X" si el carrito tiene
@@ -18,7 +19,8 @@ function isShippingExact(seller, listings) {
   const list = listings || [];
   if (!seller || !list.length) return false;
   if (CartExact.orderFor(seller.name, list)) return true;
-  return list.length === 1 && knownListingShipping(list[0]) !== null;
+  const published = list.length === 1 ? knownListingShipping(list[0]) : null;
+  return published !== null && Math.abs(calculateSellerShipping(seller, list) - published) < 0.005;
 }
 
 function shippingNoteHTML(seller, listings, opts = {}) {

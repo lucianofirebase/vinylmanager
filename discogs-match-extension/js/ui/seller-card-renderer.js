@@ -67,7 +67,6 @@ function createSellerCard(seller, idx, ctx) {
   const activeSubtotal = buyListings.reduce((sum, item) => sum + (item.priceVal || 0), 0);
   const activeShipping = buyListings.length ? calculateSellerShipping(seller, buyListings) : 0;
   const activeTotalPrice = activeSubtotal + activeShipping;
-  const bundleItemShipping = sellerBundleShipping(seller);
   const matchPct = ((buyListings.length / Math.max(state.wants.length, 1)) * 100).toFixed(1);
   const buyerCountryVal = resolveBuyerCountry();
   const isManuallyExpanded = Boolean(state.expandedSellers && state.expandedSellers.has(seller.name));
@@ -110,8 +109,7 @@ function createSellerCard(seller, idx, ctx) {
   if (!searchQuery && currentSort) {
     activeListings = sortSellerListings(activeListings, currentSort.col, currentSort.dir);
   }
-  const totalPages = Math.ceil(activeListings.length / 10);
-  const listingsHtml = buildSellerListingRowsHtml(activeListings, seller, priorityIds, searchQuery, bundleItemShipping);
+  const listingsHtml = buildSellerListingRowsHtml(activeListings, seller, priorityIds, searchQuery);
   
   const sellerShippingWarning = seller.isShippingOfficial 
     ? `<span class="inline-flex items-center text-[8.5px] font-bold bg-emerald-100 text-emerald-800 px-1 py-0.5 border border-emerald-300 rounded font-mono ml-1 shadow-2xs" data-tooltip="${t('card.officialTip')}" data-tooltip-pos="top">✓ ${t('card.official')}</span>` 
@@ -167,61 +165,15 @@ function createSellerCard(seller, idx, ctx) {
       </div>
     </div>
 
-    <!-- Expanded Inventory Details Panel with Horizontal Scroller for Mobile Safety -->
-    <div class="listings-details border-t border-hairline-dark bg-pure-white flex flex-col" id="details-${seller.name}" style="${isAutoExpanded ? 'display: flex;' : 'display: none;'}">
-      <div class="w-full">
-        <div class="shop-rows">
-          <!-- Table Header -->
-          <div class="shop-rows__head grid grid-cols-12 gap-3 px-4 py-2 border-b border-hairline-light text-[10px] text-muted-graphite font-bold select-none">
-            <button type="button" class="btn-sort-col col-span-4 flex items-center gap-1.5 text-left hover:text-pitch-black transition-colors cursor-pointer ${currentSort?.col === 'title' ? 'text-prada-red font-extrabold' : 'text-muted-graphite'}" data-seller="${escapeHTML(seller.name)}" data-col="title" title="${t('card.sortTitle')}" data-tooltip="${t('card.sortTitleTip')}" data-tooltip-pos="top">
-              <span>${t('card.colRecord')}</span>
-              <span class="sort-icon font-mono text-[10px] ${currentSort?.col === 'title' ? 'text-prada-red font-bold' : 'text-muted-graphite/50 font-normal'}">${currentSort?.col === 'title' ? (currentSort.dir === 'asc' ? '↑' : '↓') : '↕'}</span>
-            </button>
-            <button type="button" class="btn-sort-col col-span-2 flex items-center justify-center gap-1.5 hover:text-pitch-black transition-colors cursor-pointer ${currentSort?.col === 'condition' ? 'text-prada-red font-extrabold' : 'text-muted-graphite'}" data-seller="${escapeHTML(seller.name)}" data-col="condition" title="${t('card.sortCond')}" data-tooltip="${t('card.sortCondTip')}" data-tooltip-pos="top">
-              <span>${t('card.colCond')}</span>
-              <span class="sort-icon font-mono text-[10px] ${currentSort?.col === 'condition' ? 'text-prada-red font-bold' : 'text-muted-graphite/50 font-normal'}">${currentSort?.col === 'condition' ? (currentSort.dir === 'asc' ? '↑' : '↓') : '↕'}</span>
-            </button>
-            <button type="button" class="btn-sort-col col-span-2 flex items-center justify-end gap-1.5 hover:text-pitch-black transition-colors cursor-pointer ${currentSort?.col === 'price' ? 'text-prada-red font-extrabold' : 'text-muted-graphite'}" data-seller="${escapeHTML(seller.name)}" data-col="price" title="${t('card.sortPrice')}" data-tooltip="${t('card.sortPriceTip')}" data-tooltip-pos="top">
-              <span>${t('h.precio_item')}</span>
-              <span class="sort-icon font-mono text-[10px] ${currentSort?.col === 'price' ? 'text-prada-red font-bold' : 'text-muted-graphite/50 font-normal'}">${currentSort?.col === 'price' ? (currentSort.dir === 'asc' ? '↑' : '↓') : '↕'}</span>
-            </button>
-            <button type="button" class="btn-sort-col col-span-2 flex items-center justify-end gap-1.5 hover:text-pitch-black transition-colors cursor-pointer ${currentSort?.col === 'shipping' ? 'text-prada-red font-extrabold' : 'text-muted-graphite'}" data-seller="${escapeHTML(seller.name)}" data-col="shipping" title="${t('card.sortShip')}" data-tooltip="${t('card.sortShipTip')}" data-tooltip-pos="top">
-              <span>${t('card.colShip')}</span>
-              <span class="sort-icon font-mono text-[10px] ${currentSort?.col === 'shipping' ? 'text-prada-red font-bold' : 'text-muted-graphite/50 font-normal'}">${currentSort?.col === 'shipping' ? (currentSort.dir === 'asc' ? '↑' : '↓') : '↕'}</span>
-            </button>
-            <div class="col-span-2 text-center">${t('card.colLink')}</div>
-          </div>
-          
-          <!-- Rows container -->
-          <div class="divide-y divide-hairline-light" id="rows-${seller.name}">
-            ${listingsHtml}
-          </div>
-        </div>
+    <!-- Sus discos y la cuenta (js/ui/shop-rows.js) -->
+    <div class="listings-details" id="details-${seller.name}" style="${isAutoExpanded ? 'display: flex;' : 'display: none;'}">
+      <div class="shop-rows">
+        ${shopRowsHeadHTML(seller)}
+        <div id="rows-${seller.name}">${listingsHtml}</div>
       </div>
-
-      <!-- Pagination Bar (if totalPages > 1) -->
-      ${totalPages > 1 ? `
-        <div class="seller-pagination px-4 py-3 bg-ivory-warm/60 border-t border-hairline-light flex flex-wrap items-center justify-between gap-3 font-mono text-xs" data-seller="${escapeHTML(seller.name)}" data-current-page="1" data-total-pages="${totalPages}">
-          <div class="text-[11px] text-muted-graphite">
-            ${t('page.range', { from: `<span class="seller-page-range font-bold text-pitch-black">1–${Math.min(10, activeListings.length)}</span>`, total: `<span class="font-bold text-pitch-black">${activeListings.length}</span>` })}
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button type="button" class="btn-seller-prev w-7 h-7 flex items-center justify-center border border-hairline-light bg-pure-white hover:border-pitch-black text-pitch-black transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer" disabled title="${t('page.prev')}"
-              data-tooltip="${t('card.prevTip')}" data-tooltip-pos="top">
-              <span class="material-symbols-outlined text-[14px]">chevron_left</span>
-            </button>
-            <div class="seller-page-btn-group flex items-center gap-1">
-              ${buildSellerPageButtonsHtml(seller.name, 1, totalPages)}
-            </div>
-            <button type="button" class="btn-seller-next w-7 h-7 flex items-center justify-center border border-hairline-light bg-pure-white hover:border-pitch-black text-pitch-black transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer" ${totalPages <= 1 ? 'disabled' : ''} title="${t('page.next')}"
-              data-tooltip="${t('card.nextTip')}" data-tooltip-pos="top">
-              <span class="material-symbols-outlined text-[14px]">chevron_right</span>
-            </button>
-          </div>
-        </div>
-      ` : ''}
+      ${shopPagesHTML(seller, activeListings.length)}
+      ${shopFootHTML(seller, buyListings, { subtotal: activeSubtotal, shipping: activeShipping, warning: sellerShippingWarning, unchecked: activeListings.length - buyListings.length })}
     </div>
-  </div>
 `;
 
   return card;

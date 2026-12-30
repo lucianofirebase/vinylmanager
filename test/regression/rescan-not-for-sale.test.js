@@ -44,7 +44,7 @@ describe('reescanear solo los discos sin stock directo', () => {
     assert.deepStrictEqual(r.keptListings, [1]);
   });
 
-  test('↻ de un disco y reescaneo de un vendedor: solo sus discos, en vivo', async () => {
+  test('"Actualizar este disco" (en el detalle) y reescaneo de un vendedor: solo sus discos, en vivo', async () => {
     const r = await ctx.page.evaluate(async () => {
       window.saveCompletedScanResults = () => {};
       const L = (releaseId, sellerName) => ({ releaseId, sellerName, shipsFrom: 'Germany', currency: 'EUR', priceVal: 20, shippingVal: 5,
@@ -67,9 +67,11 @@ describe('reescanear solo los discos sin stock directo', () => {
       sellerBtn.click();
       await wait();
       const sellerCalls = calls.splice(0);
+      openQuickInspector('otra_tienda', 3, '3otra_tienda');
       const releaseBtns = document.querySelectorAll('.btn-rescan-release[data-release-id="3"]').length;
       document.querySelector('.btn-rescan-release[data-release-id="3"]').click();
       await wait();
+      closeQuickInspector();
       return {
         sellerCalls, releaseCalls: calls, releaseBtns,
         sellers: state.groupedSellers.map(s => s.name + ':' + s.listings.map(l => l.releaseId).join(',')).sort()

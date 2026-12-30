@@ -50,7 +50,6 @@ button.scan-change:hover { border-color: var(--pitch-black); }
   display: inline-block; align-self: flex-start; padding: 3px 6px; white-space: nowrap; border: 1px solid currentColor;
   font: 700 12px/1.1 var(--font-read);
 }
-.seller-listing-row .scan-tag { margin-top: 5px; }
 .scan-tag--new { color: var(--prada-blue); }
 .scan-tag--drop { color: var(--prada-emerald); }
 

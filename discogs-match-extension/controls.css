@@ -227,9 +227,9 @@ select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
 
 /* Zonas de clic más grandes que el dibujo: los botones chicos de cada tienda y la casilla de cada disco (errarle a
    la casilla abría el detalle). El encabezado entero de la tienda la abre (js/renderers.js: bindResultsGridEvents). */
-.seller-card button, .seller-listing-row a, .seller-listing-row input[type="checkbox"] { position: relative; }
+.seller-card button, .seller-listing-row input[type="checkbox"] { position: relative; }
 .seller-card .btn-collapse::after, .seller-card .btn-rescan-seller::after, .seller-card .btn-add-to-cart::after,
-.seller-pagination button::after, .seller-listing-row button::after, .seller-listing-row a::after { content: ""; position: absolute; inset: -6px -3px; }
+.seller-pagination button::after, .seller-listing-row button::after { content: ""; position: absolute; inset: -6px -3px; }
 .seller-listing-row input[type="checkbox"]::after { content: ""; position: absolute; inset: -14px -10px; }
 .seller-card [id^="header-strip-"], .seller-card [id^="header-strip-"] .cursor-help { cursor: pointer; }
 

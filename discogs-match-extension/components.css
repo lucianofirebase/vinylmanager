@@ -23,7 +23,6 @@ input[type="checkbox"] { border-radius: 4px; }
 /* Textos que coinciden con la búsqueda y tiendas con envío gratis */
 .highlight-matched-text { background: none; color: inherit; }
 .is-search-hit .highlight-matched-text { background: var(--sun); color: var(--sun-ink); border-radius: 3px; padding: 0 2px; }
-.highlight-marker-title, .highlight-marker-price { font-weight: 700; }
 .seller-listing-row.is-search-hit { background: var(--warn-tint); }
 
 /* Hojas: lista de deseos, sin resultados, primer uso, análisis */

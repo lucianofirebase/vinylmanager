@@ -16,12 +16,6 @@ function sellerPricing() {
   return { shippingOf: (seller, listings) => calculateSellerShipping(seller, listings), isExcluded: isRecordExcluded };
 }
 
-// Parte del envío que le toca a cada disco marcado.
-function sellerBundleShipping(seller) {
-  const listings = FilterEngine.buyable(seller);
-  return listings.length ? calculateSellerShipping(seller, listings) / listings.length : 0;
-}
-
 function excludedCountHTML(n) {
   return n > 0 ? `<span class="shop-excluded">${t('shop.excluded', { n })}</span>` : '';
 }
@@ -39,9 +33,7 @@ function refreshSellerCardSummary(seller) {
   const fresh = createSellerCard(seller, 0, { searchQuery, priorityIds: [] });
   bindResultsGridEvents(fresh);
   card.className = fresh.className;
-  card.querySelector('.shop-head').replaceWith(fresh.querySelector('.shop-head'));
-  const bundle = `${t('row.bundle')} ${formatPrice(sellerBundleShipping(seller), seller.currency)}`;
-  card.querySelectorAll('.row-bundle').forEach(el => { el.textContent = bundle; });
+  ['.shop-head', '.shop-foot'].forEach(part => card.querySelector(part).replaceWith(fresh.querySelector(part)));
   watchShippingPolicyBadges([card]);
 }
 

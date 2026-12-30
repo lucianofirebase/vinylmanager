@@ -59,7 +59,8 @@ describe('estado de las copias', () => {
         show(read(html), 'any');
         const listing = state.allListings[0];
         const seller = state.groupedSellers[0];
-        const rowHtml = buildSellerListingRowsHtml(seller.listings, seller, [], '', 0);
+        const row = document.createElement('div');
+        row.innerHTML = buildSellerListingRowsHtml(seller.listings, seller, [], '');
         const gallery = document.createElement('div');
         gallery.innerHTML = buildSmartPurchaseGalleryHtml(seller, { coverHover: '', overflowBox: '' });
         openQuickInspector('tienda', 1);
@@ -70,9 +71,9 @@ describe('estado de las copias', () => {
         change.innerHTML = scanChangeItemHTML({ listing, want: state.wants[0] }, 'added');
         navigateToView('statistics', false);
         calculateAndRenderStats();
-        return { row: tags(rowHtml), gallery: gallery.querySelector('span.absolute').textContent.trim(), inspector, change: change.querySelector('.scan-change__text span:last-child').textContent, stats: document.querySelector('[data-chart="conditions"]').textContent.replace(/\s+/g, ' ') };
+        return { row: [...row.querySelectorAll('.shop-row__grades > span')].map(x => x.textContent.trim()), gallery: gallery.querySelector('span.absolute').textContent.trim(), inspector, change: change.querySelector('.scan-change__text span:last-child').textContent, stats: document.querySelector('[data-chart="conditions"]').textContent.replace(/\s+/g, ' ') };
       }, [page(row(1, '', 5)), lang]);
-      assert.deepStrictEqual(r.row, [noData, noData]);
+      assert.deepStrictEqual(r.row, lang === 'es' ? ['Disco sin dato', 'Funda sin dato'] : ['Record no data', 'Sleeve no data']);
       assert.strictEqual(r.gallery.toLowerCase(), noData.toLowerCase());
       assert.deepStrictEqual([r.inspector.media, r.inspector.sleeve, r.inspector.sellers], [noData, noData, [noData, noData]]);
       assert.match(r.inspector.desc, media);

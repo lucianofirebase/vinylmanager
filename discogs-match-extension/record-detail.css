@@ -61,7 +61,10 @@
 .record__price .is-off { font-weight: 600; color: var(--danger); }
 .record__shop { margin-top: 4px; }
 .record__shop b { color: var(--pitch-black); }
-.record__shop a { white-space: nowrap; }
+.record__shop button { min-height: 32px; font-weight: 600; color: var(--prada-red); cursor: pointer; }
+.record__shop button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.record__shop button[hidden] { display: none; }
+.record__shop a { white-space: nowrap; margin-right: 12px; }
 .record__cart { min-height: 48px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--r); background: var(--sun); color: var(--sun-ink); font-size: 16px; font-weight: 700; cursor: pointer; }
 .record__cart:hover:not(:disabled) { filter: brightness(0.96); }
 .record__cart:disabled { opacity: 0.7; cursor: default; }
