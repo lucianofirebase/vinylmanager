@@ -345,7 +345,7 @@ I18n.add('es', {
   "buy.extra": { "one":"Con tus filtros hay {n} más.", "other":"Con tus filtros hay {n} más." },
   "buy.shopOutside": "Esta tienda no pasa tus filtros.",
   "buy.refilter": "Usar estos filtros",
-  "buy.openCart": "Ver mi carrito en Discogs",
+  "buy.openCart": "Ver mi carrito",
   "budget.others": { "one":"Ver otra opción", "other":"Ver otras {n} opciones" },
   "card.sortTitleTip": "Ordenar por artista y título",
   "card.colRecord": "Disco",

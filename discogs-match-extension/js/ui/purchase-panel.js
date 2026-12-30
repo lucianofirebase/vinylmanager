@@ -85,14 +85,19 @@ function purchaseBudgetHTML(totalUSD, estimated) {
   return `<span class="buy-total__left${left < 0 ? ' is-over' : ''}">${t(left < 0 ? 'buy.over' : 'buy.left', { amount: costText(Math.abs(left), 'USD', estimated) })}</span>`;
 }
 
-// El botón principal: todos los discos que faltan, de todas las tiendas elegidas. Si ya están todos, abre el carrito
-// (y no hace falta el otro botón que lo abre). Sin ningún disco marcado no hay nada que agregar.
+// El título, con tu carrito siempre a mano (haya o no tiendas elegidas) y "Vaciar" si hay qué vaciar. El enlace no lleva
+// target="_blank": app.js abriría esa pestaña además de la que busca openDiscogsCart.
+function purchaseHeadHTML(any) {
+  return `<div class="buy-head"><h2 class="buy-title">${t('buy.title')}</h2><a class="buy-cart" href="${DiscogsCart.CART_URL}" data-open-cart>${t('buy.openCart')}</a>${any ? `<button type="button" class="buy-clear" data-buy-clear>${t('buy.clear')}</button>` : ''}</div>`;
+}
+
+// El botón principal: todos los discos que faltan, de todas las tiendas elegidas. Si ya están todos, abre el carrito.
+// Sin ningún disco marcado no hay nada que agregar.
 function purchaseAllHTML(lines) {
   const pending = lines.reduce((n, l) => n + cartReleasesState(l.listings, DiscogsCart.releasesOf(l.listings)).pending.length, 0);
   const any = lines.some(l => l.listings.length);
   if (any && !pending) return `<button type="button" class="buy-all is-in-cart" data-open-cart>${t('cart.inCart')}</button>`;
-  return `<button type="button" class="buy-all" data-buy-all${any ? '' : ' disabled'}>${t('buy.all', { n: pending })}</button>
-    <button type="button" class="buy-cart" data-open-cart>${t('buy.openCart')}</button>`;
+  return `<button type="button" class="buy-all" data-buy-all${any ? '' : ' disabled'}>${t('buy.all', { n: pending })}</button>`;
 }
 
 function purchaseSellers() {
@@ -112,7 +117,7 @@ function updatePurchasePanel() {
   if (!root) return;
   const sellers = purchaseSellers();
   if (!sellers.length) {
-    root.innerHTML = `<div class="buy-head"><h2 class="buy-title">${t('buy.title')}</h2></div><p class="buy-hint">${t('buy.hint')}</p>`;
+    root.innerHTML = `${purchaseHeadHTML(false)}<p class="buy-hint">${t('buy.hint')}</p>`;
     if (purchaseUndo) root.querySelector('.buy-head').append(purchaseUndo);
     if (bar) bar.hidden = true;
     purchaseTotalShown = '';
@@ -125,7 +130,7 @@ function updatePurchasePanel() {
   const total = costText(buy.totalUSD, 'USD', estimated);
   const all = buy.lines.flatMap(l => l.listings);
   root.innerHTML = `
-    <div class="buy-head"><h2 class="buy-title">${t('buy.title')}</h2><button type="button" class="buy-clear" data-buy-clear>${t('buy.clear')}</button></div>
+    ${purchaseHeadHTML(true)}
     ${wantsBarHTML(all)}
     <ul class="buy-lines">${buy.lines.map(purchaseLineHTML).join('')}</ul>
     <div class="buy-total">
@@ -224,7 +229,13 @@ document.addEventListener('click', (e) => {
   if (see) { scrollToSellerCard(see.dataset.buySee); return; }
   if (e.target.closest('[data-buy-clear]')) { clearPurchase(); return; }
   if (e.target.closest('[data-buy-all]')) { addPurchaseToCart(); return; }
-  if (e.target.closest('[data-open-cart]')) { openDiscogsCart(); return; }
+  const cart = e.target.closest('[data-open-cart]');
+  if (cart) {
+    if (cart.href && (e.ctrlKey || e.metaKey || e.shiftKey)) return; // como cualquier enlace
+    e.preventDefault();
+    openDiscogsCart();
+    return;
+  }
   const refilter = e.target.closest('[data-buy-refilter]');
   if (refilter) { rememberShopPicks(refilter.dataset.buyRefilter); updatePurchasePanel(); return; }
   if (e.target.closest('#buy-toggle')) { setPurchaseOpen(!document.querySelector('.buy-col').classList.contains('is-open')); return; }

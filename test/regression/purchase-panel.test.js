@@ -98,6 +98,27 @@ describe('tu compra y pestañas de orden', () => {
     assert.deepStrictEqual([r.total, r.picked], [undefined, 0]);
   });
 
+  test('un enlace a tu carrito siempre a la vista, con tiendas elegidas o sin ninguna', async () => {
+    const look = () => ctx.page.evaluate(() => {
+      const links = [...document.querySelectorAll('#purchase-panel a[href]')].filter(a => /carrito|cart/i.test(a.textContent)), a = links[0], box = a?.getBoundingClientRect(), title = document.querySelector('.buy-title').getBoundingClientRect();
+      return a && { n: links.length, text: a.textContent.trim(), href: a.href, seen: box.height > 0 && box.bottom > title.top && box.top < title.bottom, fits: box.right <= document.querySelector('#purchase-panel').getBoundingClientRect().right };
+    });
+    const want = { n: 1, text: 'Ver mi carrito', href: 'https://www.discogs.com/sell/cart/', seen: true, fits: true };
+    assert.deepStrictEqual(await look(), want, 'sin nada elegido');
+    await pick('grande');
+    assert.deepStrictEqual(await look(), want, 'con una tienda, en el mismo lugar');
+    // Un clic va a la pestaña del carrito si ya está abierta; con Ctrl, la abre el navegador como cualquier enlace.
+    const r = await ctx.page.evaluate(async () => {
+      const real = { ...chrome.tabs }; let opened = 0; Object.assign(chrome.tabs, { query: async () => [], create: () => { opened++; } });
+      const click = async (over) => { const e = new MouseEvent('click', { bubbles: true, cancelable: true, ...over }); let stopped; const see = (x) => { stopped = x.defaultPrevented; x.preventDefault(); };
+        window.addEventListener('click', see, { once: true }); document.querySelector('#purchase-panel a[href]').dispatchEvent(e); await new Promise(res => setTimeout(res, 20)); return [stopped, opened]; };
+      const out = [await click(), await click({ ctrlKey: true })]; Object.assign(chrome.tabs, real);
+      I18n.setLanguage('en'); out.push(document.querySelector('#purchase-panel a[href]').textContent.trim()); I18n.setLanguage('es'); return out;
+    });
+    assert.deepStrictEqual(r, [[true, 1], [false, 1], 'See my cart'], 'una sola pestaña');
+    await ctx.page.click('[data-buy-clear]');
+  });
+
   test('las pestañas de orden cambian #sort-by y el listado', async () => {
     const order = () => ctx.page.evaluate(() => ({ sort: sortBy.value, first: document.querySelector('.seller-card .shop-name').textContent.trim(), pressed: document.querySelector('.sort-tab[aria-pressed="true"]').dataset.sortTab }));
     assert.deepStrictEqual(await order(), { sort: 'matches-desc', first: 'grande', pressed: 'matches-desc' });

@@ -345,7 +345,7 @@ I18n.add('en', {
   "buy.extra": { "one":"Your filters now show {n} more.", "other":"Your filters now show {n} more." },
   "buy.shopOutside": "This shop doesn't match your filters.",
   "buy.refilter": "Use these filters",
-  "buy.openCart": "See my cart on Discogs",
+  "buy.openCart": "See my cart",
   "budget.others": { "one":"See another option", "other":"See {n} other options" },
   "card.sortTitleTip": "Sort by artist and title",
   "card.colRecord": "Record",
