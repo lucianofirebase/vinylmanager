@@ -13,7 +13,7 @@
   const TICK_MS = 5000;
   const IDLE_MAX_MS = 60 * 1000; // sin tocar nada por más de esto, no se está usando
   const PAUSE_MS = 2500;         // no aparece justo cuando se está por hacer clic
-  const BUSY = '.app-dialog-backdrop, dialog[open], .hdr-menu:not([hidden]), #select-popover.is-open, body.has-cart-panel, body.has-scan-panel';
+  const BUSY = '.tour, .hdr-menu:not([hidden]), #select-popover.is-open, body.has-cart-panel, body.has-scan-panel';
 
   function read() {
     try { return Object.assign({ usedMs: 0, snoozeUntil: 0, off: false }, JSON.parse(localStorage.getItem(KEY))); }
@@ -24,10 +24,13 @@
     try { localStorage.setItem(KEY, JSON.stringify(data)); return true; } catch (e) { return false; }
   }
 
-  // Hay algo abierto, un panel trabajando o alguien escribiendo (también lo mira js/ui/first-tour.js).
+  // Una ventana encima de la página (esto y lo que sigue lo mira también js/ui/first-tour.js).
+  function isWindowOpen() {
+    return Boolean(document.querySelector('.app-dialog-backdrop, dialog[open]')) || [...document.querySelectorAll('.modal-overlay')].some(m => m.style.display !== 'none');
+  }
+  // Hay algo abierto, un panel trabajando o alguien escribiendo.
   function isScreenBusy() {
-    if (document.querySelector(BUSY)) return true;
-    if ([...document.querySelectorAll('.modal-overlay')].some(m => m.style.display !== 'none')) return true;
+    if (document.querySelector(BUSY) || isWindowOpen()) return true;
     const el = document.activeElement;
     return Boolean(el && el.matches('textarea, select, input:not([type="checkbox"]):not([type="radio"])'));
   }
@@ -91,5 +94,5 @@
     document.addEventListener(type, () => { lastActivity = Date.now(); }, { passive: true, capture: true }));
   setInterval(() => step(Date.now(), Date.now() - lastActivity), TICK_MS);
 
-  global.TipReminder = { step, isScreenBusy, KEY, USE_BEFORE_MS, SNOOZE_MS, TICK_MS };
+  global.TipReminder = { step, isScreenBusy, isWindowOpen, KEY, USE_BEFORE_MS, SNOOZE_MS, TICK_MS };
 })(window);
