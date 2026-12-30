@@ -39,6 +39,7 @@ function persistWantsCache(username = state.username || localStorage.getItem('di
 }
 
 function saveCompletedScanResults() {
+  if (state.scanUnfinished) return; // pisaría el último completo (al cambiar de país, restablecer ajustes o releer una tienda)
   if (!state.groupedSellers || state.groupedSellers.length === 0) return;
   const username = state.username || localStorage.getItem('discogs_username') || 'default';
   const repo = typeof cacheRepository !== 'undefined' ? cacheRepository : (window.cacheRepository || null);
@@ -525,7 +526,7 @@ function announceScanStart(startIndex) {
   if (startIndex === 0) {
     // Si el usuario cancela este análisis, vuelven los resultados completos anteriores (ver restorePreviousScanIfCancelled).
     state.previousScanResults = state.groupedSellers && state.groupedSellers.length > 0
-      ? { allListings: state.allListings, groupedSellers: state.groupedSellers, scanCountry: state.scanCountry || null, readingReport: state.readingReport }
+      ? { allListings: state.allListings, groupedSellers: state.groupedSellers, scanCountry: state.scanCountry || null, readingReport: state.readingReport, unfinished: state.scanUnfinished, country: resolveBuyerCountry() }
       : null;
     state.allListings = [];
     state.groupedSellers = [];
@@ -535,6 +536,7 @@ function announceScanStart(startIndex) {
     state.readingReport = state.readingReport || ReadingReport.newReport(); // al reabrir la app: cuenta desde acá
     log(t('scan.resuming', { n: startIndex + 1 }), 'info');
   }
+  state.scanUnfinished = true;
   
 }
 
@@ -671,6 +673,7 @@ async function finalizeScanResults() {
   ScanLive.stop();
   renderResults();
   revealScanChanges();
+  state.scanUnfinished = false;
   saveCompletedScanResults();
   dismissScanNotice();
   const offers = state.groupedSellers.reduce((n, s) => n + (s.listings ? s.listings.length : 0), 0);
@@ -977,6 +980,11 @@ function restorePreviousScanIfCancelled() {
   state.groupedSellers = previous.groupedSellers;
   state.scanCountry = previous.scanCountry;
   state.readingReport = previous.readingReport;
+  state.scanUnfinished = previous.unfinished;
+  if (resolveBuyerCountry() !== previous.country) { // se cambió mientras analizaba: se recalcula y se guarda con el nuevo
+    groupListingsBySeller();
+    saveCompletedScanResults();
+  }
   clearScanSession();
   if (typeof closeAllProxyTabs === 'function') closeAllProxyTabs();
   state.resultsOnHold = false;
