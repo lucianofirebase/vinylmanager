@@ -438,8 +438,11 @@
 
       rows.forEach(row => {
         try {
-          const rowTextLower = row.textContent.toLowerCase();
+          // Discogs marca con "unavailable" las copias que no llegan a tu país, en cualquier idioma. Las frases quedan por si
+          // deja de hacerlo, sin la celda donde escribe el vendedor: su nota puede decir lo mismo de otro país.
+          const rowTextLower = DiscogsParser.textOutside(row, row.querySelectorAll('.item_description')).toLowerCase();
           if (
+            row.classList.contains('unavailable') ||
             rowTextLower.includes('no disponible en') ||
             rowTextLower.includes('does not ship') ||
             rowTextLower.includes('not available in') ||
@@ -458,7 +461,7 @@
               }
             } else {
               const locationEl = row.querySelector('.seller_info li:nth-child(3), .seller_info span:nth-child(3)');
-              if (locationEl) shipsFrom = locationEl.textContent.trim();
+              if (locationEl) shipsFrom = locationEl.textContent.split(':').pop().trim(); // "Versand aus:Germany"
             }
             if (shipsFrom) {
               shipsFrom = shipsFrom.replace(/[\n\r]/g, '').trim();

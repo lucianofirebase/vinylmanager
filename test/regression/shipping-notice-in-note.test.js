@@ -32,7 +32,7 @@ describe('una nota de un vendedor no es un aviso de Discogs', () => {
   test('se siguen leyendo las páginas que faltan', async () => {
     const r = await read(release([row(1), row(2, 'If this seller does not ship to your country, ask me first')], { total: 260 }));
     assert.deepStrictEqual([r.notice, r.blocked, r.next], [false, false, [2]]);
-    assert.ok(r.listings >= 1);
+    assert.strictEqual(r.listings, 2);
   });
 
   test('las copias no pasan a contar como no enviables', async () => {
