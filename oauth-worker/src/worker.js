@@ -59,6 +59,8 @@ const READ_PATHS = [
 ];
 // Una barra, un punto, "?", "#" o "%" codificados podrían convertir un nombre de usuario en otra ruta.
 const HIDDEN_PATH_RE = /%(2f|5c|2e|3f|23|25)/i;
+// Un tramo que es solo "." o ".." sube de carpeta (new URL ya los resuelve). Adentro de un nombre ("uno..dos") es válido.
+const DOT_SEGMENT_RE = /(^|\/)\.{1,2}(\/|$)/;
 // Lo único que se puede modificar: agregar o sacar un disco de la lista de deseos.
 const WANT_METHODS = ['PUT', 'DELETE'];
 const WANT_PATH_RE = /^\/users\/[^/]+\/wants\/\d+$/;
@@ -238,7 +240,7 @@ async function signApi(env, request) {
   const method = b.method === undefined ? 'GET' : str(b.method);
   try { u = new URL(str(b.url)); } catch { return json(env, request, 400, { error: 'url' }); }
   if (u.origin !== DISCOGS_API || u.username || u.password || u.hash) return json(env, request, 400, { error: 'url' });
-  if (u.pathname.length > 300 || !/^\/[A-Za-z0-9/_.%\-]*$/.test(u.pathname) || u.pathname.includes('..') || HIDDEN_PATH_RE.test(u.pathname)) return json(env, request, 400, { error: 'path' });
+  if (u.pathname.length > 300 || !/^\/[A-Za-z0-9/_.%\-]*$/.test(u.pathname) || DOT_SEGMENT_RE.test(u.pathname) || HIDDEN_PATH_RE.test(u.pathname)) return json(env, request, 400, { error: 'path' });
   for (const k of u.searchParams.keys()) if (/^oauth_/i.test(k)) return json(env, request, 400, { error: 'query' });
   u.searchParams.delete('token'); // nunca firmar junto a un token personal
   if (method === 'GET' && !READ_PATHS.some(re => re.test(u.pathname))) return json(env, request, 400, { error: 'path' });

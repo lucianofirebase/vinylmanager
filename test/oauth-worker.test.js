@@ -12,6 +12,8 @@ const path = require('path');
 const crypto = require('crypto');
 const { pathToFileURL } = require('url');
 
+const { createDiscogsOAuth } = require('../discogs-match-extension/js/infrastructure/discogs-oauth');
+
 const load = (f) => import(pathToFileURL(path.join(__dirname, '..', 'oauth-worker', 'src', f)).href);
 
 const CONSUMER = { key: 'ck_test', secret: 'cs_test_secret' };
@@ -218,6 +220,25 @@ describe('firmador OAuth 1.0a de Discogs (Worker)', () => {
       '/users/Lucho/contributions', '/users/Lucho/collection/value', '/users/Lucho/collection/fields', '/users/Lucho/collection/folders', '/users/Lucho/collection/folders/1/releases', '/users/Lucho/wants/1', '/inventory/export', '/lists/1',
       '/releases/123/rating/Lucho', '/releases/abc', '/v3/marketplace/orders', '/', '/users', '/users/',
       '/users/Lucho%2Finventory', '/users/Lucho%2finventory', '/users/..%2F..%2Fmarketplace%2Forders', '/users/Lucho%5Cinventory', '/users/Lucho%3Fx', '/users/Lucho%252Finventory']) assert.strictEqual(await status(path), 400, path);
+  });
+
+  // Discogs no contesta sin firma: si el servidor rechaza un nombre, esa tienda o esa colección no se puede leer.
+  test('nombres con signos o dos puntos seguidos: la app los pide, el servidor los firma y llegan enteros', async () => {
+    const env = makeEnv(); const discogs = makeDiscogs(oauth1);
+    const { session } = await connect(env, discogs);
+    const app = createDiscogsOAuth({ backendUrl: W, emit() {}, identity: () => null,
+      storage: { getItem: () => JSON.stringify({ session, username: 'Lucho' }), setItem() {}, removeItem() {} },
+      fetchImpl: (url, init) => (url.startsWith(W) ? worker.handle(new Request(url, { ...init, headers: { ...init.headers, Origin: ORIGIN } }), env) : discogs.fetchImpl(url, init)) });
+    for (const name of ['tienda', 'uno.dos', "o'neil", 'uno!', '(uno)', 'uno*', 'uno~', 'uno dos', 'ñandú', 'uno..dos', 'uno...', '..uno']) {
+      const r = await app.fetchApi(`https://api.discogs.com/users/${encodeURIComponent(name)}/collection/folders/0/releases?page=1`);
+      assert.strictEqual(r.status, 200, name);
+      const { path: asked, query } = await r.json();
+      assert.strictEqual(decodeURIComponent(asked), `/users/${name}/collection/folders/0/releases`);
+      assert.strictEqual(query, '?page=1');
+    }
+    for (const bad of ['/users/x/../../marketplace/orders', '/users/%2e%2e/%2e%2e/marketplace/orders', '/users/../marketplace/orders', '/users/..', '/users/x/..', '/users/x/./inventory']) {
+      assert.strictEqual((await post(env, '/oauth/sign', { url: 'https://api.discogs.com' + bad }, { session })).status, 400, bad);
+    }
   });
 
   // Si la app empieza a leer algo nuevo, hay que permitirlo en worker.js y publicarlo antes de que salga la app.
