@@ -47,6 +47,18 @@ test('las páginas dicen lo que el servidor puede firmar de verdad', () => {
   assert.match(pageText('index.html'), /no agrega ni saca discos de tu lista/);
 });
 
+// La app lee el carrito sola (al mostrar resultados y al volver a la app) y saca los discos que elegís: cart-button.js y cart-trim-ui.js.
+test('las páginas dicen todo lo que la app hace con el carrito', () => {
+  const [spanish, english] = pageText('privacidad.html').split('Summary in English');
+  assert.match(spanish, /Tu carrito de Discogs ?: .*lo lee para .*al volver a la app.* agrega .*saca .*Nunca compra/);
+  assert.match(english, /reads your Discogs cart .*adds .*takes out .*never places an order/);
+  assert.match(pageText('index.html'), /carrito ?, y solo cuando se lo pedís: .*Al carrito.*saca/);
+});
+
+test('el permiso para leer páginas de Discogs no menciona algo que la versión pública no hace', () => {
+  for (const text of [pageText('privacidad.html'), fs.readFileSync(path.join(ROOT, 'docs/chrome-web-store.md'), 'utf8')]) assert.doesNotMatch(text, /quiénes tienen/);
+});
+
 // Encabezado PNG (bloque IHDR): ancho, alto y tipo de color; 2 = RGB sin transparencia, como pide la tienda.
 function pngHeader(file) {
   const b = fs.readFileSync(path.join(ASSETS, file));
