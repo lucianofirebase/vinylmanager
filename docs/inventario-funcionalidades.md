@@ -89,6 +89,7 @@ flowchart TD
 | 3.5 | Filtro Reputación | Barra de filtros | % positivo mínimo | `domain/filter-engine.js` | ✅ (≥ 99%) |
 | 3.6 | Envía a mi país | Chip | Saca tiendas sin envío conocido a tu país y las que, según su política, no envían | `domain/filter-engine.js`, `parser.js` | ✅ (dos errores arreglados) |
 | 3.7 | Envío gratis | Chip | Solo tiendas con envío gratis o umbral | `domain/filter-engine.js` | ✅ (umbral en otra moneda arreglado 21/12) |
+| 3.7b | Gangas | Chip | Solo los discos más baratos que la mediana de sus ventas (sin envío); la mediana sale de la página de ofertas ya leída | `domain/filter-engine.js`, `domain/sales-history.js`, `ui/sales-history-renderer.js` | 🟡 |
 | 3.8 | Favoritos | Chip | Solo tiendas con discos marcados ★ | `domain/filter-engine.js` | ✅ (arreglado 21/12) |
 | 3.9 | Ordenar (coincidencia, precio promedio, calificación, envío gratis) | Pestañas sobre el listado | Orden de las tarjetas | `domain/filter-engine.js:sortSellers` | ✅ (desempate en la misma moneda, 21/12) |
 | 3.10 | Buscar disco o artista | Buscador | Filtra tiendas que tienen ese disco | `domain/filter-engine.js` | ✅ (sin tildes, arreglado 21/12) |

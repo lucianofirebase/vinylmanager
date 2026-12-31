@@ -162,14 +162,17 @@ class FilterEngine {
       minMatches, minRating, country = 'all', minCondRank = 0,
       priorityOnly = false, priorityIds = [], searchQuery = '', wants = [],
       hasShipping = false, freeShippingOnly = false,
-      countryConfig = null, buyerCountry = '', aspCacheResolver = null, shippingStateOf = null, shippingOf = null, isExcluded = null
+      countryConfig = null, buyerCountry = '', aspCacheResolver = null, shippingStateOf = null, shippingOf = null, isExcluded = null,
+      isBargain = null
     } = options;
 
     return sellers.filter(seller => {
       // Filter listings matching min condition requirement
-      const validListings = minCondRank > 0
+      const accepted = minCondRank > 0
         ? this.cheapestAcceptedCopies(seller, minCondRank)
         : seller.listings;
+      // "Gangas": de esas copias, solo las más baratas que la mediana de ventas de su disco.
+      const validListings = isBargain ? accepted.filter(isBargain) : accepted;
 
       seller.displayListings = validListings;
 

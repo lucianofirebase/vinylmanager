@@ -20,11 +20,11 @@ function sortTabsHTML(sellers) {
       t('sort.freeBest', { n: sellers.filter(s => FilterEngine.freeShippingGapUSD(s, CURRENCY_MAP) === 0).length })));
 }
 
-// Buscando un disco, "Lote" puede esconder tiendas que lo tienen: se dice cuántas y se ofrecen.
-function renderLotNotice(hidden, lot) {
+// Buscando un disco o con "Gangas", "Lote" puede esconder tiendas que lo tienen: se dice cuántas y se ofrecen.
+function renderLotNotice(hidden, lot, bargains) {
   const root = document.getElementById('lot-notice');
   root.hidden = hidden === 0;
-  root.innerHTML = hidden ? `${t('results.lotHidden', { n: hidden, lot })} <button type="button" data-show-lot>${t('results.lotShow', { n: hidden })}</button>` : '';
+  root.innerHTML = hidden ? `${t(bargains ? 'results.lotHiddenBargains' : 'results.lotHidden', { n: hidden, lot })} <button type="button" data-show-lot>${t('results.lotShow', { n: hidden })}</button>` : '';
 }
 
 // Tiendas que quedan afuera solo porque no se sabe su calificación: se dice cuántas y se ofrecen.

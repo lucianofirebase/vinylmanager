@@ -111,6 +111,8 @@ I18n.add('en', {
   "h.envia_a_mi_pais": "Ships to me",
   "h.mostrar_solo_vendedores_que_ofrecen": "Only show sellers that offer free shipping, outright or above a spend threshold",
   "h.envio_gratis": "Free shipping",
+  "h.solo_los_discos_que_cuestan": "Only records priced below the median of their Discogs sales, shipping not included",
+  "h.gangas": "Bargains",
   "h.mostrar_unicamente_tiendas_con_discos": "Only show shops with starred records ★",
   "h.favoritos": "Favorites",
   "h.volver_los_filtros_a_sus": "Reset filters to their default values",

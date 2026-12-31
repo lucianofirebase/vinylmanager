@@ -111,6 +111,8 @@ I18n.add('es', {
   "h.envia_a_mi_pais": "Envía a mi país",
   "h.mostrar_solo_vendedores_que_ofrecen": "Mostrar solo vendedores que ofrecen envío gratuito directo o por umbral de compra",
   "h.envio_gratis": "Envío gratis",
+  "h.solo_los_discos_que_cuestan": "Solo los discos que cuestan menos que la mediana de sus ventas en Discogs, sin contar el envío",
+  "h.gangas": "Gangas",
   "h.mostrar_unicamente_tiendas_con_discos": "Mostrar únicamente tiendas con discos prioritarios ★",
   "h.favoritos": "Favoritos",
   "h.volver_los_filtros_a_sus": "Volver los filtros a sus valores iniciales",

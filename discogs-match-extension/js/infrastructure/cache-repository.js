@@ -11,7 +11,8 @@ class CacheRepository {
     this.DEFAULT_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
     // Versión de lo leído en Discogs (análisis, copias de cada disco, fotos). Subirla descarta lo que guardó la anterior.
     // 7: lo que Discogs no dice queda "sin dato"; antes se guardaba un valor inventado (VG+, 100 %, envío 0).
-    this.SCAN_DATA_VERSION = 7;
+    // 8: cada copia trae la mediana de ventas de su disco (filtro "Gangas"); con lo anterior, no aparecería ninguna.
+    this.SCAN_DATA_VERSION = 8;
     // Los términos de la API de Discogs piden no mostrar datos con más de 6 horas de atraso.
     this.SCAN_MAX_AGE_MS = 6 * 60 * 60 * 1000;
   }

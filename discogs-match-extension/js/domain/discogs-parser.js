@@ -433,6 +433,7 @@
       const rawRowsCount = rows.length;
       const reading = global.ReadingReport.newPage(rawRowsCount); // qué no se pudo leer; no cambia las ofertas
       const pageTotal = DiscogsParser.parsePaginationTotal(doc);
+      const soldMedian = global.SalesHistory.readSoldMedian(doc);
       let unshippableCount = 0;
       const unshippableLocations = [];
 
@@ -676,7 +677,8 @@
             mediaCondClass,
             sleeveCondition,
             listingUrl,
-            listingId
+            listingId,
+            ...(soldMedian ? { soldMedian } : {}) // sin ventas registradas o sin poder leerlas: no está
           });
 
           reading.offers.push(global.ReadingReport.readOffer(listingId, {

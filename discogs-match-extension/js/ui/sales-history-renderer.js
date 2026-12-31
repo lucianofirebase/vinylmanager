@@ -5,6 +5,7 @@
  * - showInspectorSalesHistory(releaseId, listing): sección del detalle del disco; acá sí se consulta.
  * - salesHistoryCard(releases, helpers): tarjeta de Estadísticas con un botón que consulta de a MAX_BATCH discos.
  * - checkSalesHistory(ids): consulta los que no estén guardados, uno por vez (también lo usa el "↻" de un vendedor).
+ * - Filtro "Gangas" (isBargainListing, renderBargainNotice): usa la mediana que ya trae cada oferta, sin consultar nada.
  */
 
 const SALES_MAX_BATCH = 30;
@@ -34,8 +35,34 @@ function salesBadgeHTML(summary, priceUSD) {
   return `<span class="sales-badge sales-badge--${cmp.verdict}" data-tooltip="${escapeHTML(tip)}" data-tooltip-pos="top">${t('sales.badge.' + cmp.verdict, { pct: salesPct(cmp.diff) })}</span>`;
 }
 
+// ── Filtro "Gangas" ──
+function soldMedianUSD(listing) {
+  const sold = listing.soldMedian;
+  return sold ? sold.value * (salesRateToUSD(sold.currency) || NaN) : null;
+}
+
+function isBargainListing(listing) {
+  return SalesHistory.isBargain(listingPriceUSD(listing), soldMedianUSD(listing));
+}
+
+function bargainBadgeHTML(listing) {
+  const { value, currency } = listing.soldMedian;
+  const pct = salesPct(SalesHistory.diffFromMedian(listingPriceUSD(listing), soldMedianUSD(listing)));
+  return `<span class="sales-badge sales-badge--deal" data-tooltip="${escapeHTML(t('sales.bargainTip', { median: formatPrice(value, currency) }))}" data-tooltip-pos="top">${t('sales.badge.deal', { pct })}</span>`;
+}
+
+// Discos que quedan afuera porque no se sabe a cuánto se venden: se dice cuántos. Va antes de aplicar los filtros de verdad.
+function renderBargainNotice(filters) {
+  const unknown = filters.isBargain ? FilterEngine.applyFilters(state.groupedSellers, { ...filters, minMatches: 1, isBargain: l => !(soldMedianUSD(l) > 0) }) : [];
+  const n = new Set(unknown.flatMap(s => s.displayListings.map(l => String(l.releaseId)))).size;
+  const root = document.getElementById('bargain-notice');
+  root.hidden = n === 0;
+  root.textContent = n ? t('results.bargainHidden', { n }) : '';
+}
+
 // Fila de una oferta: siempre deja el lugar (para pintarlo cuando llegue el historial) y lo llena si ya está guardado.
 function salesBadgeSlot(listing) {
+  if (filterBargains.checked) return bargainBadgeHTML(listing);
   const priceUSD = listingPriceUSD(listing);
   const summary = cachedSalesSummary(listing.releaseId);
   return `<span class="sales-badge-slot" data-sales-release="${escapeHTML(String(listing.releaseId))}" data-sales-usd="${priceUSD.toFixed(2)}">${summary ? salesBadgeHTML(summary, priceUSD) : ''}</span>`;

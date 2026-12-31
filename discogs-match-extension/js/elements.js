@@ -79,6 +79,7 @@ const sortBy = document.getElementById('sort-by');
 const filterPriorityOnly = document.getElementById('filter-priority-only');
 const filterHasShipping = document.getElementById('filter-has-shipping');
 const filterFreeShipping = document.getElementById('filter-free-shipping');
+const filterBargains = document.getElementById('filter-bargains');
 const filterMinCondition = document.getElementById('filter-min-condition');
 
 // Registro de diagnóstico: solo en la consola, que está en silencio salvo con vsm_debug (js/core/quiet-console.js).

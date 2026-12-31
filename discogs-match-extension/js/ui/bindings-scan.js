@@ -263,6 +263,7 @@ function bindFilters() {
   if (filterHasShipping) {
     filterHasShipping.addEventListener('change', renderResults);
   }
+  filterBargains.addEventListener('change', renderResults);
   if (filterFreeShipping) {
     filterFreeShipping.addEventListener('change', () => {
       renderResults();
@@ -284,6 +285,7 @@ function bindFilters() {
       filterPriorityOnly.checked = false;
       localStorage.setItem('filter_priority_only', 'false');
       if (filterFreeShipping) filterFreeShipping.checked = false;
+      filterBargains.checked = false;
       if (filterHasShipping) filterHasShipping.checked = false;
       if (filterSearchRelease) filterSearchRelease.value = "";
       if (typeof state !== 'undefined' && state) {

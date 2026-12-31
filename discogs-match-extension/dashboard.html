@@ -388,6 +388,12 @@
           <span class="material-symbols-outlined hdr-chip__check hdr-chip__check--tick" aria-hidden="true">check</span>
           <span data-i18n="h.envio_gratis">Envío gratis</span>
         </label>
+        <label class="hdr-chip hdr-chip--toggle"
+          data-tooltip="Solo los discos que cuestan menos que la mediana de sus ventas en Discogs, sin contar el envío" data-tooltip-pos="bottom" data-i18n-tooltip="h.solo_los_discos_que_cuestan">
+          <input id="filter-bargains" type="checkbox" />
+          <span class="material-symbols-outlined hdr-chip__check hdr-chip__check--tick" aria-hidden="true">check</span>
+          <span data-i18n="h.gangas">Gangas</span>
+        </label>
         <label id="label-filter-priority" class="hdr-chip hdr-chip--toggle"
           data-tooltip="Mostrar únicamente tiendas con discos prioritarios ★" data-tooltip-pos="bottom" data-i18n-tooltip="h.mostrar_unicamente_tiendas_con_discos">
           <input id="filter-priority-only" type="checkbox" />
@@ -405,6 +411,7 @@
         <!-- Tiendas que "Lote" esconde al buscar (js/ui/sort-tabs.js) -->
         <p id="lot-notice" class="lot-notice" role="status" hidden></p>
         <p id="rating-notice" class="lot-notice" role="status" hidden></p>
+        <p id="bargain-notice" class="lot-notice" role="status" hidden></p>
 
         <!-- Línea fija del análisis restaurado de caché (reemplaza al banner flotante y al toast) -->
         <div id="restored-scan-strip" class="restored-scan-strip" role="status" style="display: none;">

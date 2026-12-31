@@ -47,6 +47,7 @@ function toggleFiltersState(enabled) {
   }
   if (filterHasShipping) filterHasShipping.disabled = !enabled;
   if (filterFreeShipping) filterFreeShipping.disabled = !enabled;
+  filterBargains.disabled = !enabled;
   
   const filterSection = document.querySelector('.filter-section');
   if (filterSection) {
@@ -720,6 +721,7 @@ function resultFilters() {
     wants: state.wants,
     hasShipping: Boolean(filterHasShipping && filterHasShipping.checked),
     freeShippingOnly: Boolean(filterFreeShipping && filterFreeShipping.checked),
+    isBargain: filterBargains.checked ? isBargainListing : null,
     countryConfig: COUNTRY_CONFIG,
     buyerCountry: resultsBuyerCountry,
     aspCacheResolver: getCachedAspBanner,
@@ -759,16 +761,17 @@ function renderResults() {
 
   const filters = resultFilters();
   const { minMatches, minRating, searchQuery, priorityIds } = filters;
-  // Tiendas que tienen lo buscado pero quedan afuera solo por "Lote" (aviso arriba del listado).
-  const hiddenByLot = searchQuery && minMatches > 1
+  // Tiendas que tienen lo buscado (o gangas) pero quedan afuera solo por "Lote" (aviso arriba del listado).
+  const hiddenByLot = (searchQuery || filters.isBargain) && minMatches > 1
     ? FilterEngine.applyFilters(state.groupedSellers, { ...filters, minMatches: 1 }).filter(s => s.displayListings.length < minMatches).length : 0;
   // Las que quedan afuera solo porque no se sabe su calificación (otro aviso).
   const hiddenByRating = minRating > 0 ? FilterEngine.applyFilters(
     state.groupedSellers.filter(s => FilterEngine.knownRating(s.rating) === null), { ...filters, minRating: 0 }).length : 0;
+  renderBargainNotice(filters);
   let filtered = FilterEngine.applyFilters(state.groupedSellers, { ...filters, ...sellerPricing() });
   filtered = FilterEngine.sortSellers(filtered, sortBy.value, CURRENCY_MAP);
   state.visibleSellers = filtered;
-  renderLotNotice(hiddenByLot, minMatches);
+  renderLotNotice(hiddenByLot, minMatches, Boolean(filters.isBargain));
   renderRatingNotice(hiddenByRating);
   renderReadingSummary();
   
