@@ -116,4 +116,16 @@ body:is(.has-results, .is-scan-locked) #mobile-start-scan-btn { background: var(
 .app-footer { background: var(--top); color: var(--top-ink); }
 .app-footer .text-neutral-400 { color: var(--top-muted); }
 .app-footer a, .app-footer .text-pure-white { color: var(--top-ink); }
+/* Avisos que piden los términos de la API de Discogs: en una fila si entran, uno debajo del otro si no. */
+.app-footer__notices {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-top: 12px;
+  font-size: var(--size-note); line-height: 1.5; color: var(--top-muted);
+}
+.app-footer__notices p { text-wrap: pretty; }
+/* Al llegar al final, lo que queda fijo abajo (acciones del celular y total de la compra) no tapa el pie. */
+@media (max-width: 1023px) {
+  .app-footer { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+  body:has(#purchase-bar:not([hidden])) .app-footer { padding-bottom: calc(144px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (min-width: 1024px) and (max-width: 1179px) { body:has(#purchase-bar:not([hidden])) .app-footer { padding-bottom: 80px; } }
 

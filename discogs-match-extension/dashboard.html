@@ -1300,19 +1300,22 @@
     </div>
   </div>
 
-  <!-- FOOTER: nombre, versión (la completa js/ui/app-footer.js desde el manifest) y links. -->
+  <!-- FOOTER: nombre, versión (la completa js/ui/app-footer.js desde el manifest), links y los dos avisos que piden los términos de la API de Discogs. -->
   <footer class="app-footer mt-12 bg-pitch-black py-6 px-6 text-neutral-300">
     <div class="max-w-[1780px] mx-auto flex flex-wrap items-center justify-between gap-4 text-xs">
       <div class="flex flex-wrap items-center gap-2">
         <span class="text-pure-white font-bold">Discogs Wishlist Matcher</span>
         <span id="app-footer-version" class="font-mono text-neutral-400" hidden></span>
-        <span class="text-neutral-400" data-i18n="h.no_es_un_producto_oficial">No es un producto oficial de Discogs.</span>
       </div>
       <nav class="flex flex-wrap items-center gap-4" aria-label="Enlaces" data-i18n-aria-label="h.enlaces">
         <a id="tip-link" class="text-pure-white font-bold underline" href="https://link.mercadopago.com.uy/euforiacds" target="_blank" rel="noopener noreferrer" title="Propina voluntaria por Mercado Pago. La app es gratis y funciona igual." data-i18n="h.tip" data-i18n-title="h.tip_detalle">Invitame un vinilo</a>
         <a class="text-neutral-300 hover:text-pure-white underline" href="https://lucianofirebase.github.io/vinylmanager/privacidad.html" target="_blank" rel="noopener noreferrer" data-i18n="h.politica_de_privacidad">Política de privacidad</a>
         <a class="text-neutral-300 hover:text-pure-white underline" href="https://github.com/lucianofirebase/vinylmanager" target="_blank" rel="noopener noreferrer">GitHub</a>
       </nav>
+    </div>
+    <div class="app-footer__notices max-w-[1780px] mx-auto">
+      <p data-i18n="h.esta_aplicacion_usa_la_api">Esta aplicación usa la API de Discogs, pero no está afiliada a Discogs ni cuenta con su patrocinio o aval. «Discogs» es una marca de Zink Media, LLC.</p>
+      <a class="underline" href="https://www.discogs.com/" target="_blank" rel="noopener noreferrer" data-i18n="h.datos_provistos_por_discogs">Datos provistos por Discogs</a>
     </div>
   </footer>
 
