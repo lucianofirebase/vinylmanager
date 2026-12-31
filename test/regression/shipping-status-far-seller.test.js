@@ -45,7 +45,7 @@ describe('envío de un vendedor lejos de los primeros 20', () => {
       flushSellerCards();
       await new Promise(res => setTimeout(res, 1500));
       const beforeScroll = chip();
-      document.getElementById('shipping-policy-badge-s49').scrollIntoView();
+      document.getElementById('seller-card-s49').scrollIntoView(); // cerrada no muestra la etiqueta: cuenta la tarjeta
       for (let i = 0; i < 40 && chip() === 'loading'; i++) await new Promise(res => setTimeout(res, 250));
       return { beforeScroll, after: chip(), askedLast: asked.includes('1049') };
     });

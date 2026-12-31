@@ -40,7 +40,7 @@ describe('respuesta de la interfaz', () => {
       const icon = () => card.querySelector('.btn-collapse .material-symbols-outlined').textContent;
       card.scrollIntoView();
       const out = [open()];
-      card.querySelector('.metrics-pod').click();
+      card.querySelector('.shop-have').click();
       out.push(open(), icon(), sizing(card));
       await wait(400);
       out.push(card.style.height, document.querySelectorAll('.icon-ghost').length);
@@ -56,17 +56,20 @@ describe('respuesta de la interfaz', () => {
   });
 
   test('errarle por poco a la casilla de un disco la marca igual, no abre el detalle', async () => {
-    const box = await ctx.page.evaluate(async () => {
+   for (const which of ['[data-include-record]', '[data-include-all]']) { // la de un disco y "Todos"
+    const box = await ctx.page.evaluate(async (which) => {
       expandSellerCard('uno');
-      const input = document.querySelector('#details-uno input[type="checkbox"]');
+      const input = document.querySelector('#details-uno ' + which);
+      if (!input.checked) input.click();
       input.scrollIntoView({ block: 'center', behavior: 'instant' });
       await wait(300);
       const b = input.getBoundingClientRect();
       return { x: b.left + b.width / 2, y: b.bottom + 8 };
-    });
+    }, which);
     await ctx.page.mouse.click(box.x, box.y);
-    const r = await ctx.page.evaluate(() => [document.querySelector('#details-uno input[type="checkbox"]').checked, document.getElementById('quick-inspector-modal').style.display]);
-    assert.deepStrictEqual(r, [false, 'none']);
+    const r = await ctx.page.evaluate((which) => [document.querySelector('#details-uno ' + which).checked, document.getElementById('quick-inspector-modal').style.display], which);
+    assert.deepStrictEqual(r, [false, 'none'], which);
+   }
   });
 
   test('ir a una tienda apaga las demás un momento; al tocar algo vuelve todo', async () => {
@@ -90,7 +93,8 @@ describe('respuesta de la interfaz', () => {
       const initial = text();
       btn.click();
       const out = [text(), modal.style.display];
-      await wait(900);
+      const until = async (ok) => { for (const end = Date.now() + 5000; !ok() && Date.now() < end;) await wait(20); };
+      await until(() => getComputedStyle(modal).display === 'none');
       out.push(modal.style.display, getComputedStyle(modal).display);
       openSettingsModal();
       out.push(text() === initial, btn.classList.contains('is-saved'));
@@ -98,6 +102,7 @@ describe('respuesta de la interfaz', () => {
       document.getElementById('btn-close-settings-modal').click();
       openSettingsModal();
       await wait(500);
+      await until(() => getComputedStyle(modal).opacity === '1');
       out.push(getComputedStyle(modal).display, getComputedStyle(modal).opacity);
       closeSettingsModal();
       return out;

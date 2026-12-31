@@ -9,7 +9,7 @@
  *
  * - Controla los límites de nombre y descripción en cada idioma de _locales/ (que va en el zip).
  * - Saca el campo "key" del manifest (la tienda no lo acepta: el ID lo fija ella o key.pem).
- * - Deja afuera lo que no es de la extensión: _metadata/, fuentes de Tailwind, generador de íconos, README,
+ * - Deja afuera lo que no es de la extensión: _metadata/, dashboard.css (diseño viejo, ya no se carga), fuentes de Tailwind, generador de íconos, README,
  *   yt-relay.html (se sirve desde GitHub Pages) y cualquier .zip.
  * - Usa el tar.exe de Windows (bsdtar), que escribe rutas con "/" (Compress-Archive de PowerShell 5 usa "\").
  */
@@ -20,7 +20,7 @@ const { execFileSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
 const SRC = path.join(ROOT, 'discogs-match-extension');
-const EXCLUDE = new Set(['_metadata', 'tailwind-input.css', 'tailwind.config.js', 'generate_icons.js', 'README.md', 'yt-relay.html']);
+const EXCLUDE = new Set(['_metadata', 'dashboard.css', 'tailwind-input.css', 'tailwind.config.js', 'generate_icons.js', 'README.md', 'yt-relay.html']);
 const firstUpload = process.argv.includes('--first-upload');
 
 const manifest = JSON.parse(fs.readFileSync(path.join(SRC, 'manifest.json'), 'utf8'));

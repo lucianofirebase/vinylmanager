@@ -101,6 +101,8 @@
       const u = new URL(apiUrl);
       if (u.origin !== API_ORIGIN) throw new Error('Solo se firman pedidos a api.discogs.com');
       u.searchParams.delete('token');
+      // encodeURIComponent deja !'()*~ sin codificar en un nombre de usuario, y el Worker no firma esas direcciones.
+      u.pathname = u.pathname.replace(/[!'()*~]/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
       return u.toString();
     }
 

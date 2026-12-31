@@ -380,7 +380,6 @@ function renderLocalMatches() {
 
     <!-- Editorial Hero Strip -->
     <div class="border-2 border-hairline-dark bg-pure-white p-6 mb-6 relative shadow-[4px_4px_0px_rgba(0,0,0,0.06)] flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
-      <div class="absolute top-0 left-0 right-0 h-1 bg-prada-red"></div>
       <div class="flex flex-col gap-1 pt-1">
         <div class="flex items-center gap-2 flex-wrap">
           <span class="text-[10px] font-mono tracking-wider uppercase bg-prada-red text-pure-white px-2 py-0.5 font-bold shadow-xs">
@@ -429,7 +428,7 @@ function renderLocalMatches() {
           <div class="flex gap-3.5 mb-4">
             <div class="w-14 h-14 border border-hairline-dark bg-stone-100 shrink-0 overflow-hidden relative shadow-xs">
               ${hasImage ? `
-                <img src="${item.image}" referrerpolicy="no-referrer" class="w-full h-full object-cover">
+                <img src="${escapeHTML(item.image)}" referrerpolicy="no-referrer" class="w-full h-full object-cover">
                 <div class="w-full h-full hidden items-center justify-center bg-stone-100 text-stone-400">
                   <span class="material-symbols-outlined text-lg">album</span>
                 </div>

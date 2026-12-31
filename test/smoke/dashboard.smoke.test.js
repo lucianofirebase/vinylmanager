@@ -11,7 +11,7 @@ const { openDashboard } = require('../helpers/load-dashboard');
 
 // Funciones globales que el flujo de escaneo usa de verdad (ver CLAUDE.md, "Qué corre de verdad").
 const REQUIRED_GLOBALS = [
-  'startMarketplaceScan', 'loadWantlist', 'parseReleaseHTML', 'groupListingsBySeller',
+  'ListingPrice', 'startMarketplaceScan', 'loadWantlist', 'parseReleaseHTML', 'groupListingsBySeller',
   'calculateSellerShipping', 'getCachedAspBanner', 'setCachedAspBanner',
   'parseFreeShippingThresholds', 'renderResults', 'renderSmartPurchase',
   'formatPrice', 'renderWantsListInManager',

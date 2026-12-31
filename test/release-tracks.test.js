@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { matchTrack, tracksFromRelease, tracksWithoutVideo, fullTracklist, searchLinks } = require('../discogs-match-extension/js/domain/release-tracks.js');
+const { matchTrack, tracksFromRelease, tracksWithoutVideo, fullTracklist, trackArtists, searchLinks } = require('../discogs-match-extension/js/domain/release-tracks.js');
 
 const ytId = (uri) => (uri.match(/(?:v=|youtu\.be\/)([\w-]{11})/) || [])[1] || '';
 
@@ -80,4 +80,45 @@ test('fullTracklist: todo el disco, con encabezados, partes y el video de cada t
     { position: 'B1', title: 'Parte uno', duration: '2:00', videoId: '', sub: true }
   ]);
   assert.deepStrictEqual(fullTracklist(null, ytId), []);
+});
+
+// Como los da Discogs: "(2)" distingue homónimos, "*" y anv son la variante que figura en el disco, y join une con el que sigue.
+const A = (name, join = '', anv = '') => ({ name, join, anv });
+const VARIOUS = {
+  artists: [A('Various')],
+  tracklist: [
+    { type_: 'heading', title: 'Side A' },
+    { type_: 'track', position: 'A1', title: 'Exprés', artists: [A('Montei (2)')] },
+    { type_: 'track', position: 'A2', title: 'A dúo', artists: [A('Ana', 'Feat.'), A('Beto (3)', ',', 'DJ Beto'), A('Coro')] },
+    { type_: 'track', position: 'B1', title: 'Sin firma' },
+    { type_: 'track', position: 'B2', title: 'Blanco', artists: [A('Unknown Artist')] },
+    { type_: 'index', position: 'C', title: 'La suite', artists: [A('Montei (2)')], sub_tracks: [{ position: 'C1', title: 'Parte' }] }
+  ],
+  videos: [{ uri: 'https://www.youtube.com/watch?v=AAAAAAAAAAA', title: 'Exprés' }]
+};
+
+test('fullTracklist: de quién es cada tema; en "Various", el suyo, y si no se sabe no se inventa', () => {
+  const by = (data) => fullTracklist(data, ytId).filter(r => !r.heading).map(r => [r.title, r.artist, r.by]);
+  assert.deepStrictEqual(by(VARIOUS), [
+    ['Exprés', 'Montei', 'Montei'], ['A dúo', 'Ana Feat. DJ Beto, Coro', 'Ana Feat. DJ Beto, Coro'],
+    ['Sin firma', undefined, undefined], ['Blanco', undefined, undefined], ['La suite', 'Montei', 'Montei'], ['Parte', undefined, 'Montei']
+  ]);
+  // En un disco de alguien, el artista se sabe pero no se repite en cada renglón; el invitado sí.
+  assert.deepStrictEqual(by({ artists: [A('Ana', '&'), A('Beto (3)')], tracklist: [{ title: 'Uno' }, { title: 'Dos', artists: [A('Coro')] }, { title: 'Tres', artists: [A('Ana', '&'), A('Beto (3)')] }] }),
+    [['Uno', undefined, 'Ana & Beto'], ['Dos', 'Coro', 'Coro'], ['Tres', undefined, 'Ana & Beto']]);
+  assert.deepStrictEqual(by({ artists: [A('Unknown Artist')], tracklist: [{ title: 'Uno' }] }), [['Uno', undefined, undefined]]);
+});
+
+test('el nombre del tema que suena dice de quién es, solo si no es del artista del disco', () => {
+  assert.deepStrictEqual(tracksFromRelease(VARIOUS, ytId), [{ id: 'AAAAAAAAAAA', title: 'A1 Montei - Exprés' }]);
+  assert.deepStrictEqual(tracksFromRelease(VARIOUS, ytId, ['', '', 'https://apple/2']).map(x => x.title), ['A1 Montei - Exprés', 'A2 Ana Feat. DJ Beto, Coro - A dúo']);
+  assert.deepStrictEqual(tracksWithoutVideo(VARIOUS, ytId).map(x => x.title), ['A2 Ana Feat. DJ Beto, Coro - A dúo', 'B1 Sin firma', 'B2 Blanco']);
+  assert.deepStrictEqual(tracksWithoutVideo({ artists: [A('Ana')], tracklist: [{ position: 'A', title: 'Uno', artists: [A('Ana')] }] }, ytId), [{ title: 'A Uno' }]);
+});
+
+test('trackArtists: quiénes están en un disco de varios, una vez cada uno y en orden; en los demás, nada', () => {
+  assert.deepStrictEqual(trackArtists(VARIOUS), ['Montei', 'Ana', 'DJ Beto', 'Coro']);
+  assert.deepStrictEqual(trackArtists({ ...VARIOUS, artists: [A('Ana')] }), []);
+  assert.deepStrictEqual(trackArtists({ artists: [A('Various')], tracklist: [{ title: 'Uno' }] }), []);
+  assert.deepStrictEqual(trackArtists(null), []);
 });

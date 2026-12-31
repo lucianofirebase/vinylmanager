@@ -4,9 +4,32 @@
  * nombrados con la posición del tracklist cuando se reconoce el tema ("A1 Exprés").
  * apple (opcional): array alineado con el tracklist con la URL del adelanto de Apple Music de cada tema
  * (js/infrastructure/apple-previews.js); un tema sin video pero con adelanto se escucha con ese audio.
+ * trackArtists(data) → en un disco de varios artistas, quiénes están: una vez cada uno, en el orden del disco.
  */
 (function (global) {
   const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+
+  // "Ana Feat. Beto, Coro": como los une Discogs, con el nombre que figura en el disco. '' si no se sabe de quién es.
+  const NOT_AN_ARTIST = /^(various|unknown artist|no artist)( artists)?$/i; // no dicen de quién es
+  const displayName = (name) => String(name || '').replace(/\s*\(\d+\)$/, '').replace(/\*+$/, ''); // "Nombre*": variante que muestra Discogs
+  const isArtist = (name) => Boolean(name) && !NOT_AN_ARTIST.test(displayName(name));
+  const nameOf = (a) => displayName(a.anv || a.name);
+  function artistText(artists) {
+    const list = (artists || []).filter(a => a && a.name);
+    if (!list.some(a => isArtist(a.name))) return '';
+    return list.map((a, i) => nameOf(a) + (i === list.length - 1 ? '' : /^,?$/.test((a.join || '').trim()) ? ', ' : ` ${a.join.trim()} `)).join('');
+  }
+  // El artista propio de un tema: '' si es el del disco, que ya se dice arriba.
+  function ownArtist(t, data) {
+    const own = artistText(t && t.artists);
+    return own === artistText(data && data.artists) ? '' : own;
+  }
+
+  function trackArtists(data) {
+    if (!data || artistText(data.artists)) return [];
+    const credited = (data.tracklist || []).filter(Boolean).flatMap(t => [t, ...(t.sub_tracks || [])]).flatMap(t => t.artists || []);
+    return [...new Set(credited.filter(a => a && isArtist(a.name)).map(nameOf))];
+  }
 
   // El título del video suele ser "Artista - Tema (Original Mix)": gana el tema más largo contenido en él.
   // Temas de menos de 3 letras no se usan (darían falsos positivos).
@@ -40,7 +63,7 @@
         const t = matchTrack(v.title, tracklist);
         if (t) {
           const at = tracklist.findIndex(x => x && x.title === t.title && (x.position || '') === t.position);
-          if (!byTrack.has(at)) byTrack.set(at, { id, title: label(t) });
+          if (!byTrack.has(at)) byTrack.set(at, { id, title: label(tracklist[at], data) });
           return;
         }
         const key = norm(v.title);
@@ -50,21 +73,22 @@
       });
     return { tracklist, byTrack, others };
   }
-  const label = (t) => [t.position, t.title].filter(Boolean).join(' ');
+  // "A1 Exprés"; si el tema no es del artista del disco, "A1 Montei - Exprés".
+  const label = (t, data) => [t.position, [ownArtist(t, data), t.title].filter(Boolean).join(' - ')].filter(Boolean).join(' ');
 
   // Temas del tracklist sin video que tienen adelanto de Apple: índice → { audio, title, source }.
-  function appleByTrack(tracklist, byTrack, apple) {
+  function appleByTrack(data, tracklist, byTrack, apple) {
     const out = new Map();
     (apple || []).forEach((url, i) => {
       const t = tracklist[i];
-      if (url && t && t.title && !byTrack.has(i)) out.set(i, { audio: url, title: label(t), source: 'apple' });
+      if (url && t && t.title && !byTrack.has(i)) out.set(i, { audio: url, title: label(t, data), source: 'apple' });
     });
     return out;
   }
 
   function tracksFromRelease(data, extractYouTubeId = global.extractYouTubeId, apple = []) {
     const { tracklist, byTrack, others } = collect(data, extractYouTubeId);
-    const all = new Map([...byTrack, ...appleByTrack(tracklist, byTrack, apple)]);
+    const all = new Map([...byTrack, ...appleByTrack(data, tracklist, byTrack, apple)]);
     return [...[...all.entries()].sort((x, y) => x[0] - y[0]).map(([, t]) => t), ...others];
   }
 
@@ -73,25 +97,33 @@
   function tracksWithoutVideo(data, extractYouTubeId = global.extractYouTubeId, apple = []) {
     const { tracklist, byTrack } = collect(data, extractYouTubeId);
     return tracklist
-      .map((t, i) => (t && t.title && (!t.type_ || t.type_ === 'track') && !byTrack.has(i) && !(apple || [])[i] ? { title: label(t) } : null))
+      .map((t, i) => (t && t.title && (!t.type_ || t.type_ === 'track') && !byTrack.has(i) && !(apple || [])[i] ? { title: label(t, data) } : null))
       .filter(Boolean);
   }
 
   // El tracklist completo, para mostrar qué trae el disco (inspector): encabezados de lado/sección como
   // { heading }, y cada tema { position, title, duration, videoId } (videoId: su video para escuchar, o '').
   // Los temas con partes (type_ 'index', ej. una suite) van seguidos de sus partes con sub: true.
+  // artist: el del tema, si no es el del disco; by: de quién es, sea del tema o del disco. No están si no se sabe.
   function fullTracklist(data, extractYouTubeId = global.extractYouTubeId, apple = []) {
     const { tracklist, byTrack } = collect(data, extractYouTubeId);
     const rows = [];
+    const ofDisc = artistText(data && data.artists);
+    const credit = (row, t, parent = '') => {
+      const artist = ownArtist(t, data), by = artist || parent || ofDisc;
+      if (artist) row.artist = artist;
+      if (by) row.by = by;
+      return row;
+    };
     tracklist.forEach((t, i) => {
       if (!t || !t.title) return;
       if (t.type_ === 'heading') { rows.push({ heading: t.title }); return; }
       const video = byTrack.get(i);
       const row = { position: t.position || '', title: t.title, duration: t.duration || '', videoId: video ? video.id : '' };
       if (!video && (apple || [])[i]) row.apple = apple[i];
-      rows.push(row);
+      rows.push(credit(row, t));
       (t.type_ === 'index' ? t.sub_tracks || [] : []).forEach(s => {
-        if (s && s.title) rows.push({ position: s.position || '', title: s.title, duration: s.duration || '', videoId: '', sub: true });
+        if (s && s.title) rows.push(credit({ position: s.position || '', title: s.title, duration: s.duration || '', videoId: '', sub: true }, s, row.artist));
       });
     });
     return rows;
@@ -111,7 +143,7 @@
     };
   }
 
-  const ReleaseTracks = { matchTrack, tracksFromRelease, tracksWithoutVideo, fullTracklist, needsApple, searchLinks };
+  const ReleaseTracks = { matchTrack, tracksFromRelease, tracksWithoutVideo, fullTracklist, trackArtists, needsApple, searchLinks };
   global.ReleaseTracks = ReleaseTracks;
   if (typeof module !== 'undefined' && module.exports) module.exports = ReleaseTracks;
 })(typeof window !== 'undefined' ? window : globalThis);

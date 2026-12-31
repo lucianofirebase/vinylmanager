@@ -74,7 +74,7 @@
         "thresholds": {},
         "mediaCondition": "M",
         "mediaCondClass": "M",
-        "sleeveCondition": "VG",
+        "sleeveCondition": null,
         "listingUrl": "https://www.discogs.com/sell/item/900003",
         "listingId": "900003"
       }
@@ -84,9 +84,34 @@
     "unshippableLocations": [
       "United Kingdom"
     ],
-    "isBlockedByShipping": true,
-    "hasShippingBlockNotice": true,
+    "isBlockedByShipping": false,
+    "hasShippingBlockNotice": false,
     "worldCountExact": false,
+    "reading": {
+      "rows": 4,
+      "unshippable": 1,
+      "noShop": 0,
+      "failed": 0,
+      "offers": [
+        {
+          "id": "900001",
+          "issues": {}
+        },
+        {
+          "id": "900002",
+          "issues": {}
+        },
+        {
+          "id": "900003",
+          "issues": {
+            "sleeve": {
+              "status": "empty",
+              "text": ""
+            }
+          }
+        }
+      ]
+    },
     "communityStats": {
       "haveCount": 1204,
       "wantCount": 2310,
@@ -173,7 +198,7 @@
         "thresholds": {},
         "mediaCondition": "M",
         "mediaCondClass": "M",
-        "sleeveCondition": "VG",
+        "sleeveCondition": null,
         "listingUrl": "https://www.discogs.com/sell/item/900003",
         "listingId": "900003"
       }
@@ -183,9 +208,34 @@
     "unshippableLocations": [
       "United Kingdom"
     ],
-    "isBlockedByShipping": true,
-    "hasShippingBlockNotice": true,
+    "isBlockedByShipping": false,
+    "hasShippingBlockNotice": false,
     "worldCountExact": false,
+    "reading": {
+      "rows": 4,
+      "unshippable": 1,
+      "noShop": 0,
+      "failed": 0,
+      "offers": [
+        {
+          "id": "900001",
+          "issues": {}
+        },
+        {
+          "id": "900002",
+          "issues": {}
+        },
+        {
+          "id": "900003",
+          "issues": {
+            "sleeve": {
+              "status": "empty",
+              "text": ""
+            }
+          }
+        }
+      ]
+    },
     "communityStats": {
       "haveCount": 1204,
       "wantCount": 2310,

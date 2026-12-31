@@ -1,4 +1,4 @@
-# Discogs Wishlist Matcher (Extensión de Navegador)
+# Wishlist Matcher for Discogs (Extensión de Navegador)
 
 ¡Hola! Esta extensión está diseñada para coleccionistas de vinilos que quieren comprar en el Marketplace de Discogs de forma inteligente. Te ayuda a encontrar vendedores que tengan en stock **múltiples discos de tu lista de deseos (Wantlist)**, permitiéndote agrupar compras para ahorrar muchísimo dinero en envíos combinados.
 
@@ -45,7 +45,7 @@ Dado que es una extensión personalizada que no está subida a la tienda públic
 ## Cómo Utilizar la Extensión
 
 1.  Asegúrate de estar logueado en tu cuenta en **[discogs.com](https://www.discogs.com)** en una pestaña del navegador.
-2.  Haz clic en el ícono de **Discogs Matcher** en tu barra de extensiones y presiona **"Abrir Dashboard"**.
+2.  Haz clic en el ícono de **Wishlist Matcher for Discogs** en tu barra de extensiones y presiona **"Abrir Dashboard"**.
 3.  El panel de control interactivo te guiará en 3 sencillos pasos:
     *   **Paso 1:** Detecta tu cuenta activa de Discogs. Si tu perfil es privado o no lo detecta, escribe tu usuario en la casilla que aparecerá y dale a "Sincronizar".
     *   **Paso 2:** Selecciona tu país de destino (ej: *Uruguay*, *España*, etc.) para calcular los envíos.

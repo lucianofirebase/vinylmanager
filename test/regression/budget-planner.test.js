@@ -77,6 +77,30 @@ describe('presupuesto', () => {
     assert.strictEqual(await ctx.page.inputValue('#budget-amount'), '45');
   });
 
+  test('cada opción va en su recuadro y dice cuál es; lo que sigue tiene título y no se llama "Opción"', async () => {
+    await type('80'); // con "Combinar", que quedó elegido
+    const look = () => ctx.page.evaluate(() => {
+      const others = document.querySelector('.budget-others');
+      if (others) others.open = true;
+      const heading = document.querySelector('#smart-purchase-card .smart-heading');
+      return {
+        ranks: [...document.querySelectorAll('.budget-plan')].map(p => p.querySelector('.budget-plan__rank').innerText.trim()),
+        boxed: [...document.querySelectorAll('.budget-plan')].every(p => ['Top', 'Right', 'Bottom', 'Left'].every(side => parseFloat(getComputedStyle(p)[`border${side}Width`]) > 0)
+          && [...p.querySelectorAll('.budget-store')].every(s => s.getBoundingClientRect().left > p.getBoundingClientRect().left && s.getBoundingClientRect().bottom < p.getBoundingClientRect().bottom)),
+        heading: heading.offsetHeight ? heading.textContent.trim() : null,
+        labels: [...document.querySelectorAll('#smart-purchase-card .smart-label')].map(l => l.textContent.trim())
+      };
+    });
+    const r = await look();
+    assert.ok(r.ranks.length > 1, 'hay más de una opción');
+    assert.deepStrictEqual(r.ranks, r.ranks.map((_, i) => `Opción ${i + 1} de ${r.ranks.length}`));
+    assert.strictEqual(r.boxed, true);
+    assert.strictEqual(r.heading, 'Lo que más conviene sin mirar el monto');
+    assert.ok(r.labels.length && r.labels.every(l => !/^Opción/.test(l)), r.labels.join(' | '));
+    await ctx.page.click('[data-budget-clear]');
+    assert.strictEqual((await look()).heading, null, 'sin monto no hace falta el título');
+  });
+
   test('"Ver la tienda" pone primero y resalta los discos de esa compra', async () => {
     await type('40');
     const r = await ctx.page.evaluate(async () => {

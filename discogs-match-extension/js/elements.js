@@ -24,11 +24,7 @@ const progressPercent = document.getElementById('progress-percent');
 const cancelScanBtn = document.getElementById('cancel-scan-btn');
 const scanningArtist = document.getElementById('scanning-artist');
 const scanningTitle = document.getElementById('scanning-title');
-const scanningBadgeStep = document.getElementById('scanning-badge-step');
-const scanningOffersBadge = document.getElementById('scanning-offers-badge');
 const scanningEtaBadge = document.getElementById('scanning-eta-badge');
-const scanningPriorityTag = document.getElementById('scanning-priority-tag');
-const scanningFormatBadge = document.getElementById('scanning-format-badge');
 const emptyState = document.getElementById('empty-state');
 const resultsGrid = document.getElementById('results-grid');
 const noResultsState = document.getElementById('no-results-state');
@@ -83,6 +79,7 @@ const sortBy = document.getElementById('sort-by');
 const filterPriorityOnly = document.getElementById('filter-priority-only');
 const filterHasShipping = document.getElementById('filter-has-shipping');
 const filterFreeShipping = document.getElementById('filter-free-shipping');
+const filterBargains = document.getElementById('filter-bargains');
 const filterMinCondition = document.getElementById('filter-min-condition');
 
 // Registro de diagnóstico: solo en la consola, que está en silencio salvo con vsm_debug (js/core/quiet-console.js).

@@ -111,7 +111,7 @@ describe('idioma de la interfaz', () => {
     })()`);
     assert.strictEqual(r.html, 'es');
     assert.deepStrictEqual(r.sample, []);
-    assert.strictEqual(r.header, 'DESCONECTADO');
+    assert.strictEqual(r.header, 'Desconectado');
   });
 
   test('sin errores de página', () => {

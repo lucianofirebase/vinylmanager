@@ -23,7 +23,7 @@ async function enrichWantlistStats() {
 // 1) wantsForSale (at least 1 copy shipping to destination)
 // 2) wantsBlockedByShipping (copies exist worldwide, but none ship to destination)
 // 3) wantsTrulyUnavailable (scanned: 0 copies worldwide in all Discogs)
-// 4) wantsUnverified (not scanned yet, or the scan failed: unknown, never shown as sold out)
+// 4) wantsUnverified (not scanned yet, the scan failed, or no price could be read: unknown, never shown as sold out)
 function classifyWantlistAvailability(allWants = [], allListings = [], buyerCountryVal = '') {
   const wants = (allWants || []).filter(w => w && w.id != null);
   const listings = (allListings || []).filter(l => l && l.releaseId != null);
@@ -31,7 +31,7 @@ function classifyWantlistAvailability(allWants = [], allListings = [], buyerCoun
   // Fast lookup set of release IDs that have at least one valid listing
   const releasesWithListings = new Set(
     listings
-      .filter(l => (typeof l.priceVal === 'number' ? l.priceVal : parseFloat(l.priceVal) || 0) > 0)
+      .filter(l => ListingPrice.isUsable(l))
       .map(l => String(l.releaseId))
   );
   
@@ -71,8 +71,9 @@ function classifyWantlistAvailability(allWants = [], allListings = [], buyerCoun
     return isBlocked(w) ? 1 : 0;
   };
 
-  // Sin datos de escaneo (o escaneo fallido): no se sabe si hay copias, así que no es "agotado".
-  const isUnverified = (w) => !!w.scanFailed || (typeof w.totalWorldListings !== 'number' && !isBlocked(w));
+  // Sin datos de escaneo, con el escaneo fallido, o con copias cuyo precio no se leyó: no es "agotado" ni "no envía".
+  const releasesSeen = new Set(listings.map(l => String(l.releaseId)));
+  const isUnverified = (w) => !!w.scanFailed || releasesSeen.has(String(w.id)) || (typeof w.totalWorldListings !== 'number' && !isBlocked(w));
 
   const wantsUnverified = wantsNotForSale.filter(w => isUnverified(w));
   const wantsBlockedByShipping = wantsNotForSale.filter(w => !isUnverified(w) && isBlocked(w));
@@ -93,6 +94,12 @@ function classifyWantlistAvailability(allWants = [], allListings = [], buyerCoun
 
 if (typeof window !== 'undefined') {
   window.classifyWantlistAvailability = classifyWantlistAvailability;
+}
+
+// La tapa de un disco como fondo. JSON.stringify le pone comillas y escapa las de adentro (igual que disc-crate.js): dentro
+// de url('…') no alcanza con escapeHTML, porque una comilla simple en la dirección lo cerraba y agregaba estilos ajenos.
+function statsCoverStyle(want) {
+  return escapeHTML(`background-image: url(${JSON.stringify((want && want.image) || '')}); background-size: cover; background-position: center;`);
 }
 
 // Calculate and render all wantlist & marketplace statistics
@@ -149,17 +156,17 @@ function calculateAndRenderStats() {
            </div>`;
 
       const discogsBtn = (isBlocked || isUnverified)
-        ? `<a href="https://www.discogs.com/sell/release/${w ? w.id : ''}?limit=100" target="_blank" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1 shadow-2xs" title="${t('nfs.otherCountriesTip')}"><span>${t('nfs.listings')} (${!isUnverified && worldCount > 0 ? worldCount : '↗'})</span><span class="material-symbols-outlined text-[12px]">open_in_new</span></a>`
-        : `<a href="https://www.discogs.com/release/${w ? w.id : ''}" target="_blank" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1 shadow-2xs" title="${t('nfs.releaseTip')}"><span>${t('nfs.release')}</span><span class="material-symbols-outlined text-[12px]">open_in_new</span></a>`;
+        ? `<a href="https://www.discogs.com/sell/release/${w ? encodeURIComponent(w.id) : ''}?limit=100" target="_blank" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1 shadow-2xs" title="${t('nfs.otherCountriesTip')}"><span>${t('nfs.listings')} (${!isUnverified && worldCount > 0 ? worldCount : '↗'})</span><span class="material-symbols-outlined text-[16px]">open_in_new</span></a>`
+        : `<a href="https://www.discogs.com/release/${w ? encodeURIComponent(w.id) : ''}" target="_blank" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1 shadow-2xs" title="${t('nfs.releaseTip')}"><span>${t('nfs.release')}</span><span class="material-symbols-outlined text-[16px]">open_in_new</span></a>`;
 
       return `
         <div class="not-for-sale-row shrink-0 flex items-center justify-between p-3 border border-hairline-light bg-pure-white hover:border-pitch-black transition-all shadow-2xs font-mono" data-category="${isUnverified ? 'pending' : (isBlocked ? 'blocked' : 'zero')}" data-release-id="${w ? escapeHTML(String(w.id)) : ''}">
           <div class="not-for-sale-info flex items-center gap-3 min-w-0 flex-1">
-            <div class="not-for-sale-cover w-11 h-11 border border-hairline-dark bg-bone shrink-0 overflow-hidden relative shadow-2xs" style="background-image: url('${(w && w.image) ? w.image : ''}'); background-size: cover; background-position: center;">
+            <div class="not-for-sale-cover w-11 h-11 border border-hairline-dark bg-bone shrink-0 overflow-hidden relative shadow-2xs" style="${statsCoverStyle(w)}">
               ${(!w || !w.image) ? `<span class="flex items-center justify-center h-full text-muted-graphite"><span class="material-symbols-outlined text-lg">album</span></span>` : ''}
             </div>
             <div class="not-for-sale-text text-left min-w-0 flex-1">
-              <span class="not-for-sale-title font-sans font-extrabold text-xs uppercase tracking-tight text-pitch-black block truncate" title="${escapeHTML(w ? w.title : '')}">${escapeHTML(w ? w.title : t('common.unknown'))}</span>
+              <button type="button" ${discInspectAttrs(w ? w.id : '')} class="st-open not-for-sale-title font-sans font-extrabold text-xs uppercase tracking-tight text-pitch-black block truncate" title="${escapeHTML(w ? w.title : '')}">${escapeHTML(w ? w.title : t('common.unknown'))}</button>
               <span class="not-for-sale-artist text-[10px] text-muted-graphite uppercase tracking-wider block truncate mt-0.5" title="${escapeHTML(w ? w.artist : '')}">${escapeHTML(w ? w.artist : t('common.unknown'))}</span>
               ${badgeHtml}
               <div class="stock-check-slot mt-1"></div>
@@ -173,13 +180,7 @@ function calculateAndRenderStats() {
       `;
     };
     
-    // Números del resumen (función pura, js/domain/wantlist-stats.js). Mismo criterio de precio que antes:
-    // las copias en JPY con valores chicos vienen de un caché viejo que ya estaba en USD.
-    const listingToUSD = (l) => {
-      const priceVal = typeof l.priceVal === 'number' ? l.priceVal : (parseFloat(l.priceVal) || 0);
-      const rate = (l.currency === 'JPY' && priceVal < 100) ? 1.0 : (CURRENCY_MAP[l.currency]?.rate || 1.0);
-      return priceVal * rate;
-    };
+    // Números del resumen (función pura, js/domain/wantlist-stats.js).
     // Precios con el filtro de estado (como el ranking de tiendas): sin él, la copia más barata podía ser una
     // Poor o "solo la funda" a US$0,50. La tienda con más discos cuenta las mismas copias y recalcula su envío.
     const minCondVal = typeof filterMinCondition !== 'undefined' && filterMinCondition ? filterMinCondition.value : 'any';
@@ -191,7 +192,7 @@ function calculateAndRenderStats() {
       const subtotal = listings.reduce((sum, l) => sum + (Number(l.priceVal) || 0), 0);
       return { ...s, listings, subtotal, estimatedShipping: listings.length ? calculateSellerShipping(s, listings) : 0 };
     });
-    const stats = WantlistStats.compute({ wants: allWants, listings: allListings, sellers: statsSellers, toUSD: listingToUSD, acceptsCopy });
+    const stats = WantlistStats.compute({ wants: allWants, listings: allListings, sellers: statsSellers, toUSD: listingPriceUSD, acceptsCopy });
 
     // Todos los discos con copias, de la copia más barata a la más cara (lista "Más accesibles").
     const allCheapestReleases = stats.releases;
@@ -206,7 +207,6 @@ function calculateAndRenderStats() {
           
           <!-- CHEAPEST VINYL (ACCESIBLES RANKING CON PAGINACIÓN E INFINITO) -->
           <div class="stats-card-rich relative shadow-[4px_4px_0px_rgba(0,0,0,0.04)]" id="card-cheapest-ranking">
-            <div class="absolute top-0 left-0 right-0 h-1 bg-prada-emerald"></div>
             <div class="stats-card-badge text-prada-emerald bg-emerald-50 border-prada-emerald/30">${t('cheap.badge')}</div>
             
             <div class="mb-3 pr-28">
@@ -249,7 +249,6 @@ function calculateAndRenderStats() {
         <!-- COLUMN 2: NOT FOR SALE / RESTRICTED SHIPPING -->
         <div id="stats-col-2" class="flex flex-col gap-6 min-h-0">
           <div id="stats-not-for-sale-card" class="stats-card-rich flex flex-col relative shadow-[4px_4px_0px_rgba(0,0,0,0.04)] min-h-0">
-            <div class="absolute top-0 left-0 right-0 h-1 bg-amber-500"></div>
             <div class="mb-4 shrink-0">
               <h3 class="font-sans font-extrabold text-base uppercase tracking-tight text-pitch-black"> ${t('nfs.title', { n: wantsNotForSale.length })}</h3>
               <p class="font-mono text-xs text-muted-graphite mt-1 leading-relaxed">
@@ -473,13 +472,13 @@ function calculateAndRenderStats() {
         const w = x.want || allWants.find(item => String(item.id) === String(l.releaseId)) || { title: 'Unknown', artist: 'Unknown', image: '' };
         rowsHtml += `
           <div class="stats-album-layout flex items-center justify-between py-2 border-b border-hairline-light font-mono hover:bg-ivory-warm/70 px-1.5 transition-colors">
-            <div class="stats-album-cover w-11 h-11 border border-hairline-dark bg-bone shrink-0 shadow-2xs" style="background-image: url('${(w && w.image) ? w.image : ''}'); background-size: cover; background-position: center;"></div>
+            <div class="stats-album-cover w-11 h-11 border border-hairline-dark bg-bone shrink-0 shadow-2xs" style="${statsCoverStyle(w)}"></div>
             <div class="stats-album-info ml-3 flex-1 min-w-0 text-left">
-              <span class="font-sans font-bold text-xs uppercase tracking-tight text-pitch-black block truncate" title="${escapeHTML(w ? w.title : '')}">${globalRank}. ${escapeHTML(w ? w.title : t('common.unknown'))}</span>
+              <button type="button" ${discInspectAttrs(l.releaseId, l)} class="st-open font-sans font-bold text-xs uppercase tracking-tight text-pitch-black block truncate" title="${escapeHTML(w ? w.title : '')}">${globalRank}. ${escapeHTML(w ? w.title : t('common.unknown'))}</button>
               <span class="text-[10px] text-muted-graphite uppercase tracking-wider block truncate mt-0.5" title="${escapeHTML(w ? w.artist : '')}">${escapeHTML(w ? w.artist : t('common.unknown'))}</span>
               <div class="flex items-center justify-between mt-1 flex-wrap gap-2">
                 <span class="font-mono font-bold text-xs text-emerald-700">${formatPrice(l.priceVal, l.currency)}</span>
-                <span class="text-[9px] text-muted-graphite uppercase"> ${escapeHTML(l.sellerName || t('common.seller'))} (${escapeHTML(l.shipsFrom || 'N/A')})</span>
+                <span class="text-[9px] text-muted-graphite uppercase"> ${escapeHTML(l.sellerName || t('common.seller'))} (${escapeHTML(I18n.countryName(l.shipsFrom) || 'N/A')})</span>
                 <a href="${escapeHTML(discogsOfferUrl(l))}" target="_blank" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black text-[9px] font-mono font-bold uppercase px-2 py-0.5 transition-colors shadow-2xs"
                   data-tooltip="${t('cheap.openTip')}" data-tooltip-pos="left">${t('cheap.open')}</a>
               </div>
@@ -563,8 +562,8 @@ function calculateAndRenderStats() {
     statsView.innerHTML = `
       <div class="stats-card-rich" style="text-align: center; padding: 40px;">
         <span class="material-symbols-outlined text-4xl text-amber-500 mb-2">bar_chart</span>
-        <h3 style="font-size: 16px; font-weight: 700; color: var(--on-surface);">${t('stats.error')}</h3>
-        <p style="font-size: 12px; color: var(--tertiary); margin: 8px 0 16px;">${t('stats.errorDetail', { msg: escapeHTML(err.message) })}</p>
+        <h3 style="font-size: var(--size-text); font-weight: 700; color: var(--on-surface);">${t('stats.error')}</h3>
+        <p style="font-size: var(--size-note); color: var(--tertiary); margin: 8px 0 16px;">${t('stats.errorDetail', { msg: escapeHTML(err.message) })}</p>
       </div>
     `;
   }

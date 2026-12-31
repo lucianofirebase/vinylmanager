@@ -60,7 +60,8 @@
   function applyScanResult(item, result) {
     const listings = result.listings;
     const effectiveWorld = effectiveWorldCount(item, result);
-    const noneShippable = effectiveWorld > 0 && (!listings || listings.length === 0);
+    // Una lectura fallida no dice nada de los envíos: sin verificar, no "no envía".
+    const noneShippable = !result.scanFailed && effectiveWorld > 0 && (!listings || listings.length === 0);
 
     item.totalWorldListings = effectiveWorld;
     item.unshippableCount = result.unshippableCount || (noneShippable ? effectiveWorld : 0);
@@ -82,6 +83,27 @@
       COMMUNITY_TRUTHY_FIELDS.forEach(k => { if (stats[k]) item[k] = stats[k]; });
     }
     return item;
+  }
+
+  const SCAN_RESULT_FIELDS = ['totalWorldListings', 'unshippableCount', 'unshippableLocations', 'hasShippingBlockNotice',
+    'isBlockedByShipping', 'forSaleCount', 'scanFailed', 'scanPartial', 'lowPrice', 'highPrice', 'ratingValue'];
+
+  /** El disco sin lo que le dejó un análisis (ver applyScanResult): queda "sin verificar". No toca lo que viene de la lista. */
+  function withoutScanResult(item) {
+    if (!item) return item;
+    const clean = Object.assign({}, item);
+    SCAN_RESULT_FIELDS.forEach(k => { delete clean[k]; });
+    return clean;
+  }
+
+  /**
+   * Ofertas después de volver a leer un disco: las nuevas en lugar de las que tenía. null si hay que dejar las que había:
+   * no se pudo leer, o faltó una página y ya había ofertas (lo leído a medias no reemplaza a una lista completa).
+   */
+  function listingsAfterRescan(allListings, releaseId, result) {
+    const own = (l) => String(l.releaseId) === String(releaseId);
+    if (result.scanFailed || (result.pageFailed && allListings.some(own))) return null;
+    return allListings.filter(l => !own(l)).concat(result.listings);
   }
 
   // Copias en venta de un disco: Discogs muestra hasta 250 por página (limit=250) y pagina con page=N.
@@ -140,7 +162,7 @@
 
   const ScanPlan = {
     DEFAULT_BATCH_SIZE, COOLDOWN_ITEMS, RELEASE_PAGE_SIZE, MAX_RELEASE_PAGES,
-    nextBatchSize, estimateRemainingText, effectiveWorldCount, applyScanResult,
+    nextBatchSize, estimateRemainingText, effectiveWorldCount, applyScanResult, withoutScanResult, listingsAfterRescan,
     releasePageUrl, remainingReleasePages, mergeReleasePages
   };
 

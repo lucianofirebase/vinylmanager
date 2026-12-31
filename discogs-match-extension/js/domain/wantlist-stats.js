@@ -51,7 +51,14 @@
     (wants || []).forEach(w => { if (w && w.id != null) wantById.set(String(w.id), w); });
 
     // Copias válidas de discos de la lista, agrupadas por disco.
-    const valid = (listings || []).filter(l => l && l.releaseId != null && num(l.priceVal) > 0 && wantById.has(String(l.releaseId)));
+    const known = (listings || []).filter(l => l && l.releaseId != null && wantById.has(String(l.releaseId)));
+    const valid = known.filter(l => global.ListingPrice.isUsable(l));
+    // Cuántas copias hay de cada disco: también las que no tienen precio leído (si no, "una sola copia" sería falso).
+    const copiesOf = new Map();
+    known.forEach(l => {
+      const key = String(l.releaseId);
+      if (!acceptsCopy || acceptsCopy(l)) copiesOf.set(key, (copiesOf.get(key) || 0) + 1);
+    });
     const byRelease = new Map();
     valid.forEach(l => {
       const key = String(l.releaseId);
@@ -69,8 +76,7 @@
         const usd = toUSD(l);
         if (usd > 0 && usd < cheapestUSD) { cheapestUSD = usd; cheapest = l; }
       });
-      const copies = acceptsCopy ? ls.filter(acceptsCopy).length : ls.length;
-      if (cheapest) releases.push({ want: wantById.get(key), listing: cheapest, priceUSD: cheapestUSD, copies });
+      if (cheapest) releases.push({ want: wantById.get(key), listing: cheapest, priceUSD: cheapestUSD, copies: copiesOf.get(key) });
     });
     releases.sort((a, b) => a.priceUSD - b.priceUSD);
 
@@ -141,7 +147,8 @@
         count: topSeller.listings.length,
         currency: topSeller.currency || 'USD',
         subtotal: num(topSeller.subtotal),
-        shipping: num(topSeller.estimatedShipping)
+        shipping: num(topSeller.estimatedShipping),
+        listings: topSeller.listings
       } : null
     };
   }

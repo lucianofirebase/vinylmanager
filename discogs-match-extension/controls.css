@@ -2,23 +2,20 @@
    (js/ui/select-popover.js), diálogos (js/ui/app-dialog.js), checkbox, radio, scrollbars,
    número y archivo. Escrito a mano; usa las variables de tema, así Noir se adapta solo. */
 
-/* ── Tema claro: fondo de papel (#EEEBE4) para que las tarjetas blancas se despeguen; antes era #F8F7F4,
-   casi blanco. Noir define --bone en html[data-theme="noir"], que gana por especificidad. ── */
-:root { --bone: #EEEBE4; }
 
 /* ── Desplegable de selects ── */
 #select-popover {
   position: fixed; left: 0; top: 0; z-index: 2147482000; display: none;
-  max-width: 340px; max-height: 320px; overflow-y: auto; padding: 5px;
+  max-width: 340px; max-height: 320px; overflow-y: auto; padding: 4px;
   background: var(--pure-white); border: 1px solid var(--hairline-light);
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.14);
-  font-family: "Hanken Grotesk", system-ui, sans-serif;
+  font-family: var(--font-read);
 }
 #select-popover.is-open { display: block; animation: selectPopIn .14s cubic-bezier(0.16, 1, 0.3, 1); }
 @keyframes selectPopIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
 .select-popover__item {
-  position: relative; padding: 8px 30px 8px 12px; cursor: pointer; white-space: nowrap;
-  font-size: 13px; color: var(--pitch-black); border-radius: 2px;
+  position: relative; padding: 8px 32px 8px 12px; cursor: pointer; white-space: nowrap;
+  font-size: var(--size-note); color: var(--pitch-black); border-radius: 2px;
 }
 .select-popover__item.is-active { background: var(--surface-low); }
 .select-popover__item[aria-selected="true"] { font-weight: 700; }
@@ -28,8 +25,7 @@
 }
 .select-popover__item[aria-disabled] { color: var(--soft-stone); cursor: default; }
 .select-popover__group {
-  padding: 9px 12px 4px; font-family: "JetBrains Mono", monospace; font-size: 10px; font-weight: 600;
-  letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted-graphite);
+  padding: 8px 12px 4px; font-family: var(--font-read); font-size: var(--size-note); font-weight: 600; color: var(--muted-graphite);
 }
 .is-select-open.hdr-chip { border-color: var(--pitch-black); }
 
@@ -40,39 +36,39 @@
 }
 .app-dialog-backdrop.is-open { opacity: 1; }
 .app-dialog {
-  width: min(440px, 100%); padding: 24px 24px 18px; background: var(--pure-white);
+  width: min(440px, 100%); padding: 24px 24px 20px; background: var(--pure-white);
   border: 1px solid var(--hairline-light); border-top: 3px solid var(--prada-red);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.2);
   transform: translateY(6px); transition: transform .16s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .app-dialog-backdrop.is-open .app-dialog { transform: none; }
 .app-dialog__text {
-  margin: 0 0 20px; white-space: pre-line; font-size: 14px; line-height: 1.55; color: var(--pitch-black);
-  font-family: "Hanken Grotesk", system-ui, sans-serif;
+  margin: 0 0 20px; white-space: pre-line; font-size: var(--size-note); line-height: 1.55; color: var(--pitch-black);
+  font-family: var(--font-read);
 }
 .app-dialog__actions { display: flex; justify-content: flex-end; gap: 8px; }
 .app-dialog__btn {
   height: 36px; padding: 0 16px; cursor: pointer; border: 1px solid var(--hairline-light); background: var(--pure-white);
-  color: var(--pitch-black); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--pitch-black); font-size: var(--size-note); font-weight: 700;
 }
 .app-dialog__btn:hover { border-color: var(--pitch-black); }
 .app-dialog__btn--primary { background: var(--pitch-black); border-color: var(--pitch-black); color: var(--pure-white); }
-.app-dialog__btn--primary:hover { background: var(--prada-red); border-color: var(--prada-red); color: #fff; }
-.app-dialog__btn--primary.is-danger { background: var(--prada-red); border-color: var(--prada-red); color: #fff; }
+.app-dialog__btn--primary:hover { background: var(--prada-red); border-color: var(--prada-red); color: var(--pure-white); }
+.app-dialog__btn--primary.is-danger { background: var(--danger); border-color: var(--danger); color: var(--pure-white); }
 html[data-theme="noir"] .app-dialog-backdrop { background: rgba(0, 0, 0, 0.55); }
 html[data-theme="noir"] .app-dialog__btn--primary:not(.is-danger) { background: var(--noir-elevated); border-color: var(--noir-ink-soft); color: var(--noir-ink); }
 
 /* Aviso de propina (js/ui/tip-reminder.js) */
 .tip-dialog { width: min(480px, 100%); }
 .tip-dialog__title {
-  margin: 0 0 8px; font-size: 18px; font-weight: 700; line-height: 1.3; color: var(--pitch-black);
-  font-family: "Hanken Grotesk", system-ui, sans-serif;
+  margin: 0 0 8px; font-size: var(--size-lead); font-weight: 700; line-height: 1.3; color: var(--pitch-black);
+  font-family: var(--font-read);
 }
 .tip-dialog .app-dialog__actions { flex-wrap: wrap; align-items: center; }
 .tip-dialog a.app-dialog__btn { display: inline-flex; align-items: center; text-decoration: none; }
 .tip-dialog__never {
   margin-right: auto; padding: 8px 0; cursor: pointer; border: 0; background: none; color: var(--muted-graphite);
-  font-size: 12px; text-decoration: underline; text-underline-offset: 3px;
+  font-size: var(--size-note); text-decoration: underline; text-underline-offset: 3px;
 }
 .tip-dialog__never:hover { color: var(--pitch-black); }
 .tip-dialog [data-tip]:focus-visible { outline: 2px solid var(--prada-red); outline-offset: 2px; }
@@ -92,6 +88,9 @@ input[type="checkbox"]:not(.hidden):not(.sr-only):checked {
 input[type="checkbox"]:not(.hidden):not(.sr-only):checked::before {
   content: ""; width: 4px; height: 8px; margin-top: -2px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg);
 }
+/* A medias ("Todos", con algunos discos sin marcar) */
+input[type="checkbox"]:not(.hidden):not(.sr-only):indeterminate { background: var(--prada-red); border-color: var(--prada-red); }
+input[type="checkbox"]:not(.hidden):not(.sr-only):indeterminate::before { content: ""; width: 8px; height: 2px; background: #fff; }
 input[type="radio"]:not(.hidden):not(.sr-only):checked { border-color: var(--prada-red); }
 input[type="radio"]:not(.hidden):not(.sr-only):checked::before {
   content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--prada-red);
@@ -106,9 +105,9 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 
 /* ── Archivo: el botón "Elegir archivo" con el estilo de la app ── */
 input[type="file"]::file-selector-button {
-  margin-right: 10px; padding: 7px 12px; cursor: pointer;
+  margin-right: 12px; padding: 8px 12px; cursor: pointer;
   border: 1px solid var(--pitch-black); background: var(--pure-white); color: var(--pitch-black);
-  font: 700 11px "JetBrains Mono", monospace; letter-spacing: 0.06em; text-transform: uppercase;
+  font: 700 var(--size-note) var(--font-read);
 }
 input[type="file"]::file-selector-button:hover { background: var(--pitch-black); color: var(--pure-white); }
 
@@ -128,7 +127,7 @@ html[data-theme="noir"] * { scrollbar-color: var(--noir-line-strong) transparent
 /* ── Selects sueltos (ajustes, colección, planillas): flechita propia, así no parecen campos de texto ── */
 select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
   appearance: none; -webkit-appearance: none; cursor: pointer;
-  padding-right: 30px !important;
+  padding-right: 32px !important;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238E8C86' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 10px center; background-size: 12px;
 }
@@ -138,90 +137,81 @@ select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
 .stock-check-badge.is-available { color: var(--color-green); border-color: color-mix(in srgb, var(--color-green) 45%, transparent); background: color-mix(in srgb, var(--color-green) 8%, transparent); }
 
 /* Conectar con Discogs por OAuth (js/ui/discogs-connect.js) */
-.discogs-connect { display: flex; flex-direction: column; gap: 0.5rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.discogs-connect { display: flex; flex-direction: column; gap: 0.5rem; }
 .discogs-connect__btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; height: 42px;
   border: 1px solid var(--pitch-black); background: var(--pitch-black); color: var(--pure-white);
-  font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer;
+  font: inherit; font-size: var(--size-note); font-weight: 700; cursor: pointer;
   transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 .discogs-connect__btn:hover:not(:disabled) { background: var(--prada-red); border-color: var(--prada-red); }
 .discogs-connect__btn:disabled { opacity: 0.7; cursor: wait; }
 .discogs-connect__btn:focus-visible, .discogs-connect__link:focus-visible { outline: 2px solid var(--prada-red); outline-offset: 2px; }
 .discogs-connect__btn .material-symbols-outlined { font-size: 18px; }
-.discogs-connect__hint { margin: 0; color: var(--muted-graphite); font-size: 12.5px; line-height: 1.5; }
-.discogs-connect__error { margin: 0; padding: 0.5rem 0.65rem; border: 1px solid color-mix(in srgb, var(--prada-red) 40%, transparent); background: var(--prada-red-bg); color: var(--prada-red); font-size: 10.5px; line-height: 1.45; }
-.discogs-connect.is-connected { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 0.5rem; padding: 0.6rem 0.75rem; border: 1px solid var(--hairline-light, #E5E3DC); background: var(--pure-white); font-size: 11px; color: var(--pitch-black); }
+.discogs-connect__hint { margin: 0; color: var(--muted-graphite); font-size: var(--size-note); line-height: 1.5; }
+.discogs-connect__error { margin: 0; padding: 0.5rem 0.65rem; border: 1px solid color-mix(in srgb, var(--prada-red) 40%, transparent); background: var(--prada-red-bg); color: var(--prada-red); font-size: var(--size-note); line-height: 1.45; }
+.discogs-connect.is-connected { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 0.5rem; padding: 0.6rem 0.75rem; border: 1px solid var(--hairline-light, #E5E3DC); background: var(--pure-white); font-size: var(--size-note); color: var(--pitch-black); }
 .discogs-connect__icon { font-size: 18px; color: var(--color-green); }
 .discogs-connect__text { flex: 1; min-width: 0; }
-.discogs-connect__link { border: 0; border-bottom: 1px solid currentColor; background: none; padding: 0; color: var(--muted-graphite); font: inherit; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; cursor: pointer; }
+.discogs-connect__link { border: 0; border-bottom: 1px solid currentColor; background: none; padding: 0; color: var(--muted-graphite); font: inherit; font-size: var(--size-note); font-weight: 700; cursor: pointer; }
 .discogs-connect__link:hover { color: var(--prada-red); }
 
 /* Etiqueta de envío al país elegido en la tarjeta del vendedor (js/ui/shipping-policy-renderer.js) */
-.ship-status { border: 1px solid; line-height: 1.3; }
-.ship-status--loading { color: #5C5B57; border-color: #D4D2CB; background: #F5F4F0; }
+.ship-status { border: 0; border-radius: 4px; line-height: 1.3; }
+.ship-status--loading { color: var(--muted-graphite); background: var(--surface-low); }
 .ship-status--ships { color: var(--color-green); border-color: color-mix(in srgb, var(--color-green) 45%, transparent); background: color-mix(in srgb, var(--color-green) 8%, transparent); }
-.ship-status--no-ships { color: #A3231A; border-color: color-mix(in srgb, #A3231A 40%, transparent); background: color-mix(in srgb, #A3231A 7%, transparent); }
-.ship-status--unknown { color: #7A5A0E; border-color: color-mix(in srgb, var(--color-amber) 50%, transparent); background: color-mix(in srgb, var(--color-amber) 10%, transparent); }
+.ship-status--no-ships { color: var(--danger); background: var(--danger-bg); }
+.ship-status--unknown { color: var(--warn-ink); background: var(--warn-tint); }
 
 /* Diálogo de modo de análisis: mientras falta el país (paso "¿A qué país te lo mandan?"), los modos esperan. */
 #scan-cache-modal .is-waiting-country { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
 #scan-cache-modal .scan-country-field:focus-within { outline: 2px solid var(--prada-red); outline-offset: 1px; }
 
-/* Tarjeta de vendedor: el bloque del nombre no baja de 260 px. Sin esto, entre ~900 y ~1000 px de ancho los
-   números y los botones se quedaban con todo y el nombre del vendedor desaparecía (ancho 0); ahora, cuando no
-   entra todo en una fila, los números pasan a la fila de abajo (el contenedor ya tiene flex-wrap). */
-.seller-card .seller-card-identity { flex: 1 1 260px; min-width: 260px; }
-@media (max-width: 400px) { .seller-card .seller-card-identity { min-width: 0; } }
-
 /* ── Historial de ventas (js/ui/sales-history-renderer.js) ──
-   Marca en la fila de una oferta (precio frente a la mediana de ventas) y sección del detalle del disco. */
+   Marca en la fila de una oferta (precio frente a la mediana de ventas). La sección del detalle: record-detail.css. */
 .sales-badge-slot { display: block; min-height: 0; }
 .sales-badge {
   display: inline-block; margin-top: 4px; padding: 1px 6px; border: 1px solid currentColor;
-  font-size: 10px; font-weight: 700; white-space: nowrap;
+  font-size: var(--size-note); font-weight: 700; white-space: nowrap;
 }
 .sales-badge--deal { color: var(--prada-emerald); }
 .sales-badge--fair { color: var(--muted-graphite); }
-.sales-badge--high { color: var(--prada-red); }
-
-.sales-box { border: 1px solid var(--hairline-dark); background: var(--pure-white); padding: 14px 16px; }
-.sales-box[hidden] { display: none; }
-.sales-box__title { margin: 0 0 8px; font-size: 13px; font-weight: 800; color: var(--pitch-black); }
-.sales-box__verdict { margin: 0 0 10px; font-weight: 700; font-size: 13px; }
-.sales-box__verdict--deal { color: var(--prada-emerald); }
-.sales-box__verdict--fair { color: var(--pitch-black); }
-.sales-box__verdict--high { color: var(--prada-red); }
-.sales-box__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
-.sales-box__stat { display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--hairline-light); padding: 6px 8px; }
-.sales-box__stat span { font-size: 11px; color: var(--muted-graphite); }
-.sales-box__stat b { font-size: 14px; color: var(--pitch-black); }
-.sales-box__note { margin: 0 0 8px; font-size: 12px; color: var(--muted-graphite); }
-.sales-box__recent { list-style: none; margin: 0 0 8px; padding: 0; font-size: 12px; }
-.sales-box__recent li { display: grid; grid-template-columns: 6.5em 1fr auto; gap: 8px; padding: 3px 0; border-top: 1px solid var(--hairline-light); }
-.sales-box__recent li span:nth-child(2) { color: var(--muted-graphite); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sales-box__link { font-size: 12px; font-weight: 700; color: var(--prada-blue); }
+.sales-badge--high { color: var(--warn-ink); }
 
 /* ── Avisos (showToast en renderers.js) ──
    No tenían estilo: se agregaban como texto suelto al final de la página. Abajo a la derecha, apilados;
    en celular, a lo ancho y por encima de #mobile-action-bar. La entrada y salida están en motion.css. */
 .toast-container {
   position: fixed; right: 20px; bottom: 20px; z-index: 2147482500;
-  display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
-  max-width: min(420px, calc(100vw - 40px)); pointer-events: none;
+  width: min(380px, calc(100vw - 40px)); pointer-events: none;
 }
 /* Como las tarjetas de la app: borde fino, sin sombras de color; el tipo lo dice una marca cuadrada. */
 .toast-item {
   --toast-mark: var(--muted-graphite);
-  pointer-events: auto; display: flex; align-items: flex-start; gap: 11px;
-  padding: 12px 16px 12px 14px; background: var(--pure-white); color: var(--pitch-black);
+  position: absolute; left: 0; right: 0; bottom: 0; transform-origin: 50% 0;
+  pointer-events: auto; display: flex; align-items: flex-start; gap: 12px; border-radius: var(--r);
+  padding: 12px 16px; background: var(--pure-white); color: var(--pitch-black);
   border: 1px solid var(--hairline-dark);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
-  font-family: var(--font-read); font-size: 13px; line-height: 1.45;
+  font-family: var(--font-read); font-size: var(--size-note); line-height: 1.45;
 }
+.toast-item__action { flex: none; margin: -8px -8px -8px auto; min-height: 36px; padding: 0 12px; border-radius: var(--r); font-weight: 700; color: var(--prada-red); cursor: pointer; }
+.toast-item__action:hover { background: var(--prada-red-bg); }
+/* Mecha (js/ui/fuse.js): el tiempo que le queda al aviso o al botón "Deshacer". */
+.fuse { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: currentColor; transform-origin: 0 50%; pointer-events: none; }
+.toast-item > .fuse { left: var(--r); right: var(--r); height: 2px; background: var(--toast-mark); }
+.undo-fuse { position: relative; overflow: hidden; min-height: 36px; padding: 0 16px; border-radius: var(--r); font-size: var(--size-note); font-weight: 700; color: var(--prada-red); background: var(--prada-red-bg); cursor: pointer; }
+.undo-fuse:hover { text-decoration: underline; text-underline-offset: 3px; }
+.undo-fuse.is-wide { flex: 1; min-height: 44px; }
+#btn-reset-default-settings[hidden] { display: none !important; } /* gana a .flex (dashboard.css) */
+@media (prefers-reduced-motion: reduce) { .fuse { visibility: hidden; } }
 .toast-item.success { --toast-mark: var(--prada-emerald); }
 .toast-item.warning { --toast-mark: var(--prada-ochre); }
-.toast-item.error { --toast-mark: var(--prada-red); }
+.toast-item.error { --toast-mark: var(--danger); }
+/* Pila (js/ui/toast-stack.js): de los de atrás se ve solo el borde de arriba. */
+.toast-container.is-piled .toast-item:not(:last-child) { overflow: hidden; }
+.toast-container.is-piled .toast-item:not(:last-child) > * { opacity: 0; }
+.toast-container:not(.is-piled) .toast-item::before { content: ""; position: absolute; inset: 100% 0 auto; height: 8px; } /* el mouse no se cae entre dos avisos */
 .toast-item .toast-icon { flex-shrink: 0; width: 7px; height: 7px; margin-top: 6px; background: var(--toast-mark); }
 /* Éxito: en vez del cuadradito, un tilde (se dibuja en motion.css). */
 .toast-item.success .toast-icon { position: relative; width: 16px; height: 16px; margin-top: 1px; }
@@ -232,22 +222,19 @@ select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
 }
 #btn-save-settings.is-saved { background: var(--prada-emerald) !important; color: var(--pure-white) !important; } /* gana a .bg-pitch-black (dashboard.css) */
 
-/* Zonas de clic más grandes que el dibujo: los botones chicos de cada tienda y la casilla de cada disco (errarle a
-   la casilla abría el detalle). El encabezado entero de la tienda la abre (js/renderers.js: bindResultsGridEvents). */
-.seller-card button, .seller-listing-row a, .seller-listing-row input[type="checkbox"] { position: relative; }
-.seller-card .btn-collapse::after, .seller-card .btn-rescan-seller::after, .seller-card .btn-add-to-cart::after,
-.seller-pagination button::after, .seller-listing-row button::after, .seller-listing-row a::after { content: ""; position: absolute; inset: -6px -3px; }
-.seller-listing-row input[type="checkbox"]::after { content: ""; position: absolute; inset: -14px -10px; }
-.seller-card [id^="header-strip-"], .seller-card [id^="header-strip-"] .cursor-help { cursor: pointer; }
+/* Zonas de clic más grandes que el dibujo: los botones chicos de cada tienda y las casillas de los discos (errarles
+   por poco abría el detalle). El encabezado entero de la tienda la abre (js/renderers.js: bindResultsGridEvents). */
+.seller-card button, .shop-rows input[type="checkbox"] { position: relative; }
+.seller-card .btn-collapse::after,
+.seller-pagination button::after, .seller-listing-row button::after { content: ""; position: absolute; inset: -6px -3px; }
+.shop-rows input[type="checkbox"]::after { content: ""; position: absolute; inset: -14px -10px; }
 
 @media (max-width: 767px) {
-  .toast-container { left: 12px; right: 12px; bottom: 84px; max-width: none; align-items: stretch; }
+  .toast-container { left: 12px; right: 12px; bottom: 84px; width: auto; }
 }
 
-/* "Ya en el carrito" (js/ui/cart-button.js): deshabilitado pero legible, en verde (no con la opacidad de
-   disabled:opacity-50, que lo hacía parecer roto). */
-.btn-add-to-cart.is-in-cart:disabled {
-  opacity: 1; cursor: default;
+/* "Ya en el carrito" (js/ui/cart-button.js): en verde; al tocarlo abre el carrito de Discogs. */
+.btn-add-to-cart.is-in-cart {
   color: var(--prada-emerald); border-color: var(--prada-emerald);
   background: var(--prada-emerald-bg);
 }
@@ -257,64 +244,35 @@ select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
 .smart-actions { flex-wrap: wrap; }
 @media (max-width: 639px) {
   .smart-actions > .btn-scroll-to-seller { flex: 1 1 100%; }
-  .smart-actions > :not(.btn-scroll-to-seller) { flex: 1 1 0%; justify-content: center; min-width: 0; padding-left: 10px; padding-right: 10px; white-space: nowrap; }
+  .smart-actions > :not(.btn-scroll-to-seller) { flex: 1 1 0%; justify-content: center; min-width: 0; padding-left: 12px; padding-right: 12px; white-space: nowrap; }
 }
 
 /* Origen de la cotización en Ajustes (js/modals.js: renderRateSource) */
-.settings-rate-auto { display: block; margin-top: 2px; font-size: 10px; color: var(--prada-emerald); }
+.settings-rate-auto { display: block; margin-top: 2px; font-size: var(--size-note); color: var(--prada-emerald); }
 .settings-rate-auto[hidden] { display: none; }
 .settings-rate-auto__btn {
   margin-left: 4px; padding: 0; border: 0; background: none; cursor: pointer;
   font: inherit; font-weight: 700; color: var(--prada-blue); text-decoration: underline; text-underline-offset: 2px;
 }
 
-/* Lista de temas en el inspector de disco (js/modals.js: renderInspectorTracklist). Colores con las variables
-   de dashboard.css, que el tema oscuro reasigna. */
-.tracklist-box { border: 1px solid var(--hairline-light); background: var(--pure-white); padding: 14px 16px; }
-.tracklist-box[hidden] { display: none; }
-.tracklist-box__title {
-  margin: 0 0 8px; padding-bottom: 8px; border-bottom: 1px solid var(--hairline-light);
-  font: 700 10px/1.2 "JetBrains Mono", monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pitch-black);
-}
-.tracklist-box__count { color: var(--muted-graphite); }
-.tracklist-box__list { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; scrollbar-width: thin; }
-.tracklist-box__heading {
-  margin-top: 8px; padding: 4px 6px; font: 700 9px/1.2 "JetBrains Mono", monospace; letter-spacing: 0.1em;
-  text-transform: uppercase; color: var(--muted-graphite);
-}
-.tracklist-box__row {
-  display: grid; grid-template-columns: 18px 34px 1fr auto; align-items: center; gap: 6px;
-  width: 100%; padding: 5px 6px; border: 0; border-left: 2px solid transparent; background: none;
-  text-align: left; font: inherit; color: var(--pitch-black);
-}
-button.tracklist-box__row { cursor: pointer; }
-button.tracklist-box__row:hover, button.tracklist-box__row:focus-visible { background: var(--surface-low); border-left-color: var(--prada-red); }
-.tracklist-box__row.is-playing { background: var(--prada-red-bg); border-left-color: var(--prada-red); }
-.tracklist-box__row.is-playing .tracklist-box__name { color: var(--prada-red); }
-.tracklist-box__row.is-sub { padding-left: 22px; }
-div.tracklist-box__row .tracklist-box__name { color: var(--muted-graphite); }
-.tracklist-box__icon { font-size: 16px; color: var(--prada-red); }
-.tracklist-box__icon.is-off { font-size: 14px; color: var(--soft-stone); }
-.tracklist-box__pos { font: 700 10px/1.2 "JetBrains Mono", monospace; color: var(--muted-graphite); }
-.tracklist-box__name { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tracklist-box__dur { font: 10px/1.2 "JetBrains Mono", monospace; color: var(--muted-graphite); }
-/* Tema sin video que se escucha con el adelanto de Apple Music */
-.tracklist-box__row:has(.tracklist-box__apple) { grid-template-columns: 18px 34px 1fr auto auto; }
-.tracklist-box__apple {
-  padding: 1px 5px; border: 1px solid var(--hairline-dark); color: var(--muted-graphite);
-  font: 700 8px/1.3 "JetBrains Mono", monospace; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
-}
-
 /* Nota junto a un envío (js/ui/cart-button.js: shippingNoteHTML): exacto del carrito o estimado. */
 .ship-note {
-  display: inline-block; margin-left: 6px; padding: 1px 5px; border: 1px solid currentColor; cursor: help;
-  font: 700 9px/1.3 "JetBrains Mono", monospace; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; vertical-align: middle;
+  display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; cursor: help;
+  font: 600 var(--size-note)/1.5 var(--font-read); white-space: nowrap; vertical-align: middle;
 }
+/* En "Tu compra" y en el presupuesto la separa un espacio: si baja de renglón, queda alineada con el texto. */
+:is(.buy-line, .budget-store) .ship-note { margin-left: 0; }
 .ship-note.is-exact { color: var(--prada-emerald); background: var(--prada-emerald-bg); }
-.ship-note.is-est { color: var(--muted-graphite); border-style: dashed; }
+.ship-note.is-est { color: var(--muted-graphite); background: var(--surface-low); }
 
 /* "En tu carrito: N discos de esta tienda, envío X" (js/ui/shipping-notes.js: cartOrderLineHTML). */
 .ship-cart {
-  display: block; margin-top: 3px; color: var(--prada-emerald); cursor: help; white-space: normal;
-  font: 600 10px/1.35 "JetBrains Mono", monospace; letter-spacing: 0.02em;
+  display: block; margin-top: 4px; color: var(--prada-emerald); cursor: help; white-space: normal;
+  font: 600 var(--size-note)/1.35 var(--font-read);
 }
+
+/* Cuánto falta para el envío gratis de la tienda (js/ui/shipping-notes.js: freeShippingGapHTML) */
+.ship-gap { margin: 0; padding: 8px 12px; border-radius: var(--r); font-size: var(--size-note); line-height: 1.4; background: var(--surface-low); color: var(--pitch-black); }
+.ship-gap.is-worth { background: var(--warn-tint); color: var(--warn-ink); }
+.ship-gap a { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+

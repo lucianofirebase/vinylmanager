@@ -45,6 +45,7 @@
   function onConnected(username) {
     lastError = '';
     setLoggedInUser(username);
+    retryFailedShippingPolicies();
     showToast(t('connect.toast', { user: username }), 'success', 3500);
   }
 

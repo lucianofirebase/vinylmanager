@@ -1,0 +1,140 @@
+/* components.css — Piezas comunes del diseño nuevo que no son clases de Tailwind (base.css): página, ventanas,
+   disco de la lista, análisis en curso, estadísticas y barra del celular. Se carga al final. */
+body { font-family: var(--font-read); background: var(--bone); color: var(--pitch-black); font-variant-numeric: tabular-nums; }
+button, input, select, textarea { font-family: inherit; }
+:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible { outline: 3px solid var(--prada-red); outline-offset: 2px; }
+/* Todo lo que tiene borde completo lleva las mismas esquinas; :where para que cualquier componente las cambie. */
+:where(button, input, select, textarea, a[class*="bg-"], .border, .border-2) { border-radius: var(--r); }
+:where(input[type="radio"], .rounded-full) { border-radius: 999px; }
+/* clip y no hidden: con hidden, lo fijo al desplazar (filtros, compra) no se fija. */
+.main-content { overflow-x: clip; }
+h1, h2, h3, h4 { text-wrap: balance; }
+.custom-scrollbar { scrollbar-width: thin; }
+.hidden { display: none; }
+
+input[type="checkbox"] { border-radius: 4px; }
+
+/* Acciones que borran o cortan algo: rojo, no el verde de las acciones normales. */
+#btn-disconnect-session, #btn-settings-clear-cache, #btn-clear-cache-settings {
+  color: var(--danger); background: var(--danger-bg); border-color: transparent;
+}
+:is(#btn-disconnect-session, #btn-settings-clear-cache, #btn-clear-cache-settings):hover { color: var(--pure-white); background: var(--danger); }
+
+/* Textos que coinciden con la búsqueda y tiendas con envío gratis */
+.highlight-matched-text { background: none; color: inherit; }
+.is-search-hit .highlight-matched-text { background: var(--sun); color: var(--sun-ink); border-radius: 3px; padding: 0 2px; }
+.seller-listing-row.is-search-hit { background: var(--warn-tint); }
+
+/* Hojas: lista de deseos, sin resultados, primer uso */
+.wantlist-manager, .no-results-state, .empty-state, #cache-restoration-loading-screen {
+  background: var(--pure-white); border: 0; border-radius: var(--r-lg); box-shadow: none;
+}
+.empty-state .border-2 { border: 0; padding: 0; }
+
+/* Ventanas */
+.modal-overlay { position: fixed; inset: 0; z-index: 10000; align-items: center; justify-content: center; background: rgba(6, 22, 29, 0.6); }
+.modal-content {
+  background: var(--pure-white); border: 0; border-radius: var(--r-lg); box-shadow: var(--shadow-pop);
+  max-height: calc(100dvh - 32px); overflow-y: auto;
+}
+.input-fallback {
+  position: fixed; z-index: 9999; width: 320px; max-width: calc(100vw - 28px);
+  background: var(--pure-white); border: 0; border-radius: var(--r-lg); box-shadow: var(--shadow-pop);
+}
+
+/* Lista de deseos */
+.wantlist-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 0 20px; }
+.wantlist-search-wrapper {
+  display: flex; align-items: center; flex: 1 1 280px; max-width: 440px; height: 44px; padding: 0 16px;
+  background: var(--surface-low); border-radius: var(--r);
+}
+.wantlist-search-wrapper:focus-within { outline: 3px solid var(--prada-red); }
+.wantlist-search-wrapper input { outline: none; font-size: var(--size-text); }
+.wantlist-actions-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+.wants-list-grid { display: grid; gap: 20px 16px; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); }
+.wants-list-grid.density-compact { gap: 16px 12px; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
+.record-card { padding: 0; border: 0; background: none; box-shadow: none; border-radius: var(--r-sm); }
+.record-card:hover, .record-card-animated:hover { box-shadow: none; }
+.record-card .record-cover-wrapper { position: relative; border: 0; border-radius: var(--r-sm); background: var(--surface-low); }
+.record-card.active-priority .record-cover-wrapper { box-shadow: 0 0 0 3px var(--sun); }
+.record-card .text-center { text-align: left; }
+.record-card-top-actions { position: absolute; top: 6px; right: 6px; z-index: 40; }
+.record-star-btn {
+  position: relative; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; cursor: pointer;
+  border-radius: 50%; background: rgba(6, 22, 29, 0.62); color: #fff;
+}
+.record-star-btn .star-icon { font-size: 20px; color: inherit; pointer-events: none; }
+.record-star-btn:hover { background: rgba(6, 22, 29, 0.9); }
+.record-star-btn.active { background: var(--sun); color: var(--sun-ink); }
+.star-pop-anim { animation: starPop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+@keyframes starPop { 40% { transform: scale(1.3); } }
+.star-burst { position: absolute; inset: 0; z-index: 25; pointer-events: none; }
+.record-hover-tooltip { display: none; }
+
+#cache-restoration-loading-screen .h-2 { height: 10px; border: 0; border-radius: 5px; background: var(--surface-mid); }
+
+/* Estadísticas */
+.stats-view-container { display: flex; flex-direction: column; gap: 20px; }
+.stats-card-rich { position: relative; padding: 20px; background: var(--pure-white); border: 0; border-radius: var(--r-lg); }
+.stats-card-badge { position: absolute; top: 18px; right: 18px; font-size: var(--size-note); color: var(--muted-graphite); }
+.stats-album-layout { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--hairline-light); }
+.stats-album-cover, .not-for-sale-cover { width: 44px; height: 44px; flex-shrink: 0; border: 0; border-radius: 4px; background-size: cover; background-position: center; background-color: var(--surface-low); }
+.not-for-sale-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.not-for-sale-tab-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border: 0; background: var(--surface-low); color: var(--pitch-black); font-size: var(--size-note); font-weight: 600; cursor: pointer; }
+.not-for-sale-tab-btn:hover { background: var(--surface-mid); }
+.not-for-sale-tab-btn.active { background: var(--pitch-black); color: var(--pure-white); }
+.not-for-sale-row { flex-shrink: 0; border-width: 0 0 1px; border-radius: 0; }
+.not-for-sale-row.is-hidden { display: none; }
+@media (max-width: 560px) { .not-for-sale-row .truncate { white-space: normal; } }
+.not-for-sale-list.is-expanded { overflow-y: visible; max-height: none; flex: none; }
+@media (max-width: 1023px) { .not-for-sale-list:not(.is-expanded) { max-height: 560px; } }
+.badge-shipping-blocked, .badge-truly-unavailable, .badge-unverified { display: inline-flex; align-items: center; border: 0; border-radius: 4px; }
+.badge-truly-unavailable { background: var(--danger-bg); color: var(--danger); }
+
+/* "Datos provistos por Discogs", al lado de los datos (js/ui/data-credit.js): se lee, pero no compite con ellos. */
+.data-credit {
+  display: flex; align-items: center; width: fit-content; min-height: 32px; font-size: var(--size-note); color: var(--muted-graphite);
+  text-decoration: underline; text-decoration-color: var(--hairline-dark); text-underline-offset: 3px;
+}
+.data-credit:hover { text-decoration-color: currentColor; }
+.listings-details > .data-credit { margin: -12px 20px 12px; }
+.st-hero > .data-credit { margin: 8px 0 -8px; }
+
+/* Celular */
+#mobile-action-bar {
+  position: fixed; inset: auto 0 0; z-index: 9999; display: flex; align-items: center; gap: 8px;
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px)); background: var(--top);
+}
+#mobile-load-wants-btn { background: var(--top-raise); color: var(--top-ink); }
+#mobile-start-scan-btn { background: var(--sun); color: var(--sun-ink); }
+body:is(.has-results, .is-scan-locked) #mobile-start-scan-btn { background: var(--top-raise); color: var(--top-ink); }
+#mobile-bar-spacer { display: block; height: calc(64px + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 1024px) { #mobile-action-bar, #mobile-bar-spacer { display: none !important; } }
+@media (max-width: 640px) {
+  .modal-content { width: calc(100vw - 20px); max-width: calc(100vw - 20px); padding: 16px; }
+  .input-fallback { left: 14px !important; right: 14px !important; width: auto; }
+  .wantlist-manager { padding: 16px; }
+  .wantlist-toolbar { flex-direction: column; align-items: stretch; }
+  .wantlist-search-wrapper { flex: none; max-width: none; }
+  .wantlist-actions-group { margin-left: 0; }
+  .wantlist-actions-group button { flex: 1 1 calc(50% - 4px); justify-content: center; }
+}
+
+
+/* Superficies oscuras en los dos temas (en el oscuro, --pitch-black pasa a ser claro) */
+.app-footer { background: var(--top); color: var(--top-ink); }
+.app-footer .text-neutral-400 { color: var(--top-muted); }
+.app-footer a, .app-footer .text-pure-white { color: var(--top-ink); }
+/* Avisos que piden los términos de la API de Discogs: en una fila si entran, uno debajo del otro si no. */
+.app-footer__notices {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-top: 12px;
+  font-size: var(--size-note); line-height: 1.5; color: var(--top-muted);
+}
+.app-footer__notices p { text-wrap: pretty; }
+/* Al llegar al final, lo que queda fijo abajo (acciones del celular y total de la compra) no tapa el pie. */
+@media (max-width: 1023px) {
+  .app-footer { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+  body:has(#purchase-bar:not([hidden])) .app-footer { padding-bottom: calc(144px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (min-width: 1024px) and (max-width: 1179px) { body:has(#purchase-bar:not([hidden])) .app-footer { padding-bottom: 80px; } }
+

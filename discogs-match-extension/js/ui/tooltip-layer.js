@@ -8,11 +8,13 @@
  */
 (function () {
   const SHOW_DELAY_MS = 320;
+  const WARM_MS = 300; // recién se veía otro: al pasar de un botón al de al lado, el siguiente sale al instante
   const GAP = 8;
   const MARGIN = 6;
   let layer = null;
   let current = null;
   let timer = null;
+  let warmUntil = 0;
 
   function ensureLayer() {
     if (layer) return layer;
@@ -64,7 +66,10 @@
     el.classList.add('is-visible');
   }
 
-  function hide() {
+  // warm: se pasó a otro lado (no fue un clic, un scroll ni Escape).
+  function hide(warm) {
+    if (warm !== true) warmUntil = 0;
+    else if (layer && layer.classList.contains('is-visible')) warmUntil = Date.now() + WARM_MS;
     clearTimeout(timer);
     timer = null;
     current = null;
@@ -92,9 +97,12 @@
     if (e.type === 'focusin' && e.target.matches && !e.target.matches(':focus-visible')) return;
     const target = e.target && e.target.closest ? e.target.closest('[data-tooltip]') : null;
     if (target === current) return;
-    hide();
+    hide(true);
     if (!target) return;
     current = target;
+    const warm = Date.now() < warmUntil;
+    ensureLayer().classList.toggle('is-warm', warm);
+    if (warm) { place(target); return; }
     timer = setTimeout(() => { if (current === target && target.isConnected) place(target); }, SHOW_DELAY_MS);
   }
 
@@ -102,14 +110,14 @@
     if (!current) return;
     const to = e.relatedTarget;
     if (to && current.contains(to)) return;
-    hide();
+    hide(true);
   }
 
   document.documentElement.classList.add('js-tooltips');
   document.addEventListener('mouseover', onEnter);
   document.addEventListener('mouseout', onLeave);
   document.addEventListener('focusin', onEnter);
-  document.addEventListener('focusout', hide);
+  document.addEventListener('focusout', () => hide(true));
   document.addEventListener('mousedown', hide, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
   window.addEventListener('scroll', hide, true);

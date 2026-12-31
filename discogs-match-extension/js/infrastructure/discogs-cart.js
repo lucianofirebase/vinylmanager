@@ -13,6 +13,8 @@
  *                                       reconocieran los enlaces "/es/sell/item/…"): hay que volver a leerlos.
  * addListings(ids, opts)  → { status: 'ok'|'login'|'error', added: [ids], failed: [ids] }
  *                           opts.onProgress(i, total) antes de cada uno; opts.onItem(id, ok) después.
+ * removeListings(ids, opts) → { status, removed, failed }: saca esas ofertas. Una cuenta como sacada solo si Discogs
+ *                           devuelve el carrito y ya no está. opts.onProgress(i, total) antes de cada una.
  * Qué ya está en el carrito (para no volver a agregarlo; se guarda en localStorage, CART_MEMORY_DAYS):
  * addedIds(storage)        → Set de ids de oferta
  * rememberAdded(ids)       suma los que se agregaron
@@ -61,7 +63,8 @@
     return (releaseIds || []).map(String).filter(id => !withId.has(id));
   }
 
-  const looksLikeLogin = (html) => /name=["']?password|\/login\?|id=["']?login/i.test(html) && !/sell\/cart\/\?remove=/i.test(html);
+  // Con sesión, la página tiene el enlace para salir: un carrito vacío no se confunde con la página de ingreso.
+  const looksLikeLogin = (html) => !/\/logout\b/i.test(html) && /name=["']?password|\/login\?|id=["']?login/i.test(html) && !/sell\/cart\/\?remove=/i.test(html);
 
   async function addListings(ids, opts = {}) {
     const fetchText = opts.fetchText || global.fetchThroughTab;
@@ -85,6 +88,31 @@
     }
     if (opts.onProgress) opts.onProgress(ids.length, ids.length);
     return { status: added.length ? 'ok' : 'error', added, failed };
+  }
+
+  // Una página casi vacía es un error, no un carrito vacío.
+  const isCartPage = (html) => html.length >= 2000 || /sell\/cart/i.test(html);
+
+  async function removeListings(ids, opts = {}) {
+    const fetchText = opts.fetchText || global.fetchThroughTab;
+    const pause = opts.pause != null ? opts.pause : PAUSE_MS;
+    const wait = opts.wait || (ms => new Promise(res => setTimeout(res, ms)));
+    const removed = [];
+    const failed = [];
+    for (let i = 0; i < ids.length; i++) {
+      const id = String(ids[i]);
+      if (opts.onProgress) opts.onProgress(i, ids.length);
+      try {
+        const html = String(await fetchText(`${CART_URL}?remove=${encodeURIComponent(id)}`) || '');
+        if (looksLikeLogin(html)) return { status: 'login', removed, failed: failed.concat(ids.slice(i).map(String)) };
+        if (isCartPage(html) && !new RegExp(`\\?remove=${id}(?!\\d)`).test(html)) removed.push(id);
+        else failed.push(id);
+      } catch (e) {
+        failed.push(id);
+      }
+      if (i < ids.length - 1 && pause > 0) await wait(pause);
+    }
+    return { status: removed.length ? 'ok' : 'error', removed, failed };
   }
 
   const storageOf = (storage) => storage || (typeof global.localStorage !== 'undefined' ? global.localStorage : null);
@@ -119,8 +147,7 @@
     try {
       const html = String(await fetchText(CART_URL) || '');
       if (looksLikeLogin(html)) return { status: 'login', ids: [], orders: [] };
-      // Una página casi vacía es un error, no un carrito vacío: no se borra lo recordado.
-      if (html.length < 2000 && !/sell\/cart/i.test(html)) return { status: 'error', ids: [], orders: [] };
+      if (!isCartPage(html)) return { status: 'error', ids: [], orders: [] };
       const orders = global.CartOrders ? global.CartOrders.parseCartOrders(html) : [];
       const account = global.DiscogsAccountCountry;
       const country = account ? (account.remember(html) || account.remembered()) : '';
@@ -130,7 +157,7 @@
     }
   }
 
-  const DiscogsCart = { CART_URL, CART_MEMORY_KEY, listingIdOf, addedIds, rememberAdded, replaceAdded, readCart, bestCopies, pickListings, releasesOf, releasesWithoutId, addListings };
+  const DiscogsCart = { CART_URL, CART_MEMORY_KEY, listingIdOf, addedIds, rememberAdded, replaceAdded, readCart, bestCopies, pickListings, releasesOf, releasesWithoutId, addListings, removeListings };
   global.DiscogsCart = DiscogsCart;
   if (typeof module !== 'undefined' && module.exports) module.exports = DiscogsCart;
 })(typeof window !== 'undefined' ? window : globalThis);

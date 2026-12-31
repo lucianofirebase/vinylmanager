@@ -137,9 +137,9 @@ describe('conectar con Discogs (OAuth, la extensión hace los pedidos)', () => {
       manualUser: document.querySelectorAll('#wizard-manual-username, #manual-username, #wizard-detection-status').length,
       syncDisabled: document.getElementById('wizard-sync-btn').disabled,
       user: state.username,
-      header: document.getElementById('username-display') ? document.getElementById('username-display').textContent : 'SIN CUENTA'
+      header: document.getElementById('username-display') ? document.getElementById('username-display').textContent : 'Sin cuenta'
     }));
-    assert.deepStrictEqual(r, { tokenFields: 0, manualUser: 0, syncDisabled: true, user: '', header: 'SIN CUENTA' });
+    assert.deepStrictEqual(r, { tokenFields: 0, manualUser: 0, syncDisabled: true, user: '', header: 'Sin cuenta' });
   });
 
   test('conectar: Discogs recibe los pedidos desde la app, firmados por el Worker, y vuelve conectado', async () => {

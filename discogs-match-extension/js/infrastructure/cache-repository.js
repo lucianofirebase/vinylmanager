@@ -9,6 +9,78 @@ class CacheRepository {
     this.ASP_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
     this.PRIORITY_IDS_PREFIX = 'discogs_priority_ids_';
     this.DEFAULT_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+    // Versión de lo leído en Discogs (análisis, copias de cada disco, fotos). Subirla descarta lo que guardó la anterior.
+    // 7: lo que Discogs no dice queda "sin dato"; antes se guardaba un valor inventado (VG+, 100 %, envío 0).
+    // 8: cada copia trae la mediana de ventas de su disco (filtro "Gangas"); con lo anterior, no aparecería ninguna.
+    this.SCAN_DATA_VERSION = 8;
+    // Los términos de la API de Discogs piden no mostrar datos con más de 6 horas de atraso.
+    this.SCAN_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+  }
+
+  // --- Lo que guardó una versión anterior de la app ---
+  isCurrentScanData(data) {
+    return Boolean(data) && data.version === this.SCAN_DATA_VERSION;
+  }
+
+  /** Cuándo se leyó el dato más viejo de un análisis guardado (los de antes de contarlo traen solo cuándo se guardaron). */
+  scanReadAt(data) {
+    return data.readAt || data.timestamp || 0;
+  }
+
+  /** ¿Lo leído en esa fecha todavía vale? Sin fecha, no. */
+  isFreshReading(readAt) {
+    return Date.now() - (readAt || 0) < this.SCAN_MAX_AGE_MS;
+  }
+
+  /** Un análisis guardado, terminado o cortado, que todavía se puede volver a mostrar. */
+  isFreshScanData(data) {
+    return this.isCurrentScanData(data) && this.isFreshReading(this.scanReadAt(data));
+  }
+
+  // --- Cuándo se leyó en Discogs la lista de deseos guardada (null: no se sabe) ---
+  _wantsReadAtKey(username) {
+    return `discogs_wants_read_at_${String(username || 'user').toLowerCase()}`;
+  }
+
+  getWantsReadAt(username) {
+    return Number(localStorage.getItem(this._wantsReadAtKey(username))) || null;
+  }
+
+  saveWantsReadAt(username, readAt) {
+    localStorage.setItem(this._wantsReadAtKey(username), String(readAt || 0));
+  }
+
+  /**
+   * La primera vez que se abre una versión nueva: borra lo leído por la anterior, de todas las cuentas. Favoritos, ajustes,
+   * listas y conexión quedan. Las lecturas ya ignoran lo viejo, así que no hace falta esperarla.
+   * @returns {Promise<boolean>} true si había un análisis (terminado o a medias) que ya no sirve.
+   */
+  async discardOldScanData() {
+    const doneKey = 'scan_data_version';
+    const isScan = (k) => k === 'scan_session' || k.startsWith('discogs_completed_scan_');
+    const isOld = (k, read) => (isScan(k) || /^release_\d+_/.test(k) || k.startsWith('discogs_scan_snapshots_')) && !this.isCurrentScanData(read());
+    try {
+      if (localStorage.getItem(doneKey) === String(this.SCAN_DATA_VERSION)) return false;
+      const parse = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+      const keys = Object.keys(localStorage);
+      let old = keys.filter(k => isOld(k, () => parse(k)));
+      old.concat(keys.filter(k => k.startsWith('shippingPolicy:') || k.startsWith('discogs_asp_banner_'))).forEach(k => localStorage.removeItem(k));
+      keys.filter(k => k.startsWith('discogs_wants_cache_')).forEach(k => {
+        const wants = parse(k);
+        if (Array.isArray(wants)) localStorage.setItem(k, JSON.stringify(wants.map(ScanPlan.withoutScanResult)));
+      });
+      if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+        const saved = await new Promise(resolve => chrome.storage.local.get(null, r => resolve(r || {})));
+        const stale = Object.keys(saved).filter(k => isOld(k, () => saved[k]));
+        if (stale.length) await new Promise(resolve => chrome.storage.local.remove(stale, resolve));
+        old = old.concat(stale);
+      }
+      localStorage.setItem(doneKey, String(this.SCAN_DATA_VERSION));
+      return old.some(isScan);
+    } catch (e) {
+      console.warn('[CacheRepository] No se pudo borrar lo guardado por la versión anterior:', e);
+      return false;
+    }
   }
 
   // --- ASP Shipping Policies Cache (formato v12: clave en minúsculas, 24 h) ---
@@ -92,19 +164,21 @@ class CacheRepository {
   }
 
   // --- Completed Scan Results Persistence ---
+  /** El de la cuenta (o el último, si la cuenta no tiene). null si no hay o si lo guardó una versión anterior. */
   getCompletedScan(username) {
+    const current = (data) => (this.isCurrentScanData(data) ? data : null);
     return new Promise((resolve) => {
       const uKey = (username || 'default').toLowerCase();
       const storageKey = `discogs_completed_scan_${encodeURIComponent(uKey)}`;
       if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
         chrome.storage.local.get([storageKey, 'discogs_completed_scan_last'], (res) => {
           const data = res ? (res[storageKey] || res['discogs_completed_scan_last']) : null;
-          resolve(data || null);
+          resolve(current(data));
         });
       } else {
         try {
           const raw = localStorage.getItem(storageKey) || localStorage.getItem('discogs_completed_scan_last');
-          resolve(raw ? JSON.parse(raw) : null);
+          resolve(raw ? current(JSON.parse(raw)) : null);
         } catch (e) {
           resolve(null);
         }
@@ -119,7 +193,8 @@ class CacheRepository {
       const payload = {
         timestamp: Date.now(),
         username: uKey,
-        ...scanPayload
+        ...scanPayload,
+        version: this.SCAN_DATA_VERSION
       };
       if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
         chrome.storage.local.set({
@@ -143,14 +218,16 @@ class CacheRepository {
 
   getScanSnapshots(username) {
     const key = this._snapshotsKey(username);
+    const current = (data) => (this.isCurrentScanData(data) ? data : null); // con una lectura vieja compararía la corrección, no el mercado
     if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-      return new Promise(resolve => chrome.storage.local.get([key], res => resolve((res && res[key]) || null)));
+      return new Promise(resolve => chrome.storage.local.get([key], res => resolve(current(res && res[key]))));
     }
-    try { return Promise.resolve(JSON.parse(localStorage.getItem(key))); } catch (e) { return Promise.resolve(null); }
+    try { return Promise.resolve(current(JSON.parse(localStorage.getItem(key)))); } catch (e) { return Promise.resolve(null); }
   }
 
-  saveScanSnapshots(username, snapshots) {
+  saveScanSnapshots(username, photos) {
     const key = this._snapshotsKey(username);
+    const snapshots = { ...photos, version: this.SCAN_DATA_VERSION };
     if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
       return new Promise(resolve => chrome.storage.local.set({ [key]: snapshots }, () => resolve(true)));
     }

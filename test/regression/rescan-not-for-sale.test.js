@@ -38,13 +38,13 @@ describe('reescanear solo los discos sin stock directo', () => {
       const zeroTab = document.querySelector('.not-for-sale-tab-btn[data-filter="zero"]').textContent.replace(/\s+/g, ' ').trim();
       return { label, calls, zeroTab, keptListings: state.allListings.map(l => l.releaseId) };
     });
-    assert.match(r.label, /REESCANEAR \(1\)/);
+    assert.match(r.label, /Reescanear \(1\)/);
     assert.deepStrictEqual(r.calls, [{ id: 2, forceLive: true }]);
-    assert.match(r.zeroTab, /AGOTADOS MUNDIALMENTE \(1\)/);
+    assert.match(r.zeroTab, /Agotados mundialmente \(1\)/);
     assert.deepStrictEqual(r.keptListings, [1]);
   });
 
-  test('↻ de un disco y reescaneo de un vendedor: solo sus discos, en vivo', async () => {
+  test('"Actualizar este disco" (en el detalle) y reescaneo de un vendedor: solo sus discos, en vivo', async () => {
     const r = await ctx.page.evaluate(async () => {
       window.saveCompletedScanResults = () => {};
       const L = (releaseId, sellerName) => ({ releaseId, sellerName, shipsFrom: 'Germany', currency: 'EUR', priceVal: 20, shippingVal: 5,
@@ -67,9 +67,11 @@ describe('reescanear solo los discos sin stock directo', () => {
       sellerBtn.click();
       await wait();
       const sellerCalls = calls.splice(0);
+      openQuickInspector('otra_tienda', 3, '3otra_tienda');
       const releaseBtns = document.querySelectorAll('.btn-rescan-release[data-release-id="3"]').length;
       document.querySelector('.btn-rescan-release[data-release-id="3"]').click();
       await wait();
+      closeQuickInspector();
       return {
         sellerCalls, releaseCalls: calls, releaseBtns,
         sellers: state.groupedSellers.map(s => s.name + ':' + s.listings.map(l => l.releaseId).join(',')).sort()
@@ -106,7 +108,7 @@ describe('reescanear solo los discos sin stock directo', () => {
     });
     assert.deepStrictEqual(r.visible, ['vinylhaus']);
     assert.deepStrictEqual(r.calls, [{ id: 1, forceLive: true }, { id: 2, forceLive: true }]);
-    assert.match(r.label, /ACTUALIZAR ESTAS TIENDAS$/);
+    assert.match(r.label, /Actualizar estas tiendas$/);
     assert.strictEqual(r.disabled, false);
   });
 });

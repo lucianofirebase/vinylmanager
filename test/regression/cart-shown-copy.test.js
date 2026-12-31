@@ -1,6 +1,7 @@
 /**
  * "Al carrito" lleva la copia que muestra la tarjeta. Una tienda puede tener dos copias del mismo disco: con "VG+ o
- * superior" se ve la de VG+, y el carrito agregaba la más barata, en peor estado.
+ * superior" se ve la de VG+, y el carrito agregaba la más barata, en peor estado. Con todo agregado, el botón pasa a
+ * "Ya en el carrito": sigue activo, y tocarlo abre el carrito sin agregar nada de nuevo.
  */
 const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert');
@@ -31,14 +32,22 @@ describe('el carrito lleva la copia que se muestra', () => {
     };
     await addSellerToCart(document.querySelector(sel));
     await new Promise(r => setTimeout(r, 200));
-    return { asked: asked.sort(), done: document.querySelector(sel).disabled };
+    const btn = document.querySelector(sel);
+    const inCart = btn.classList.contains('is-in-cart');
+    const opened = [];
+    Object.assign(chrome.tabs, { query: async () => [], create: (o) => opened.push(o.url) });
+    btn.click();
+    for (const end = Date.now() + 3000; !opened.length && Date.now() < end;) await new Promise(r => setTimeout(r, 20));
+    return { asked: asked.sort(), inCart, opened };
   }, selector);
 
-  test('desde la tarjeta de la tienda, y queda como "Ya en el carrito"', async () => {
-    assert.deepStrictEqual(await addFrom('#seller-card-mixta [data-action="add-to-cart"]'), { asked: ['102', '201'], done: true });
+  const expected = { asked: ['102', '201'], inCart: true, opened: ['https://www.discogs.com/sell/cart/'] };
+
+  test('desde la tarjeta de la tienda, y "Ya en el carrito" abre el carrito', async () => {
+    assert.deepStrictEqual(await addFrom('#seller-card-mixta [data-action="add-to-cart"]'), expected);
   });
 
   test('desde las opciones de compra', async () => {
-    assert.deepStrictEqual(await addFrom('#smart-purchase-card [data-action="add-to-cart"]'), { asked: ['102', '201'], done: true });
+    assert.deepStrictEqual(await addFrom('#smart-purchase-card [data-action="add-to-cart"]'), expected);
   });
 });

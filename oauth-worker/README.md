@@ -64,14 +64,16 @@ es atómico y un borrado vale al instante en todas partes. Se crean solos al pub
   no puede conectarte a una cuenta ajena. El código viaja en el fragmento (`#`), que no llega a ningún servidor,
   y la app lo borra de la barra al leerlo.
 - **CORS y orígenes**: solo `ALLOWED_ORIGINS` recibe permisos de CORS, y un `Origin` ajeno se rechaza (403) en
-  todas las rutas de la app. Un pedido pendiente no se puede pisar (409). Solo se firman **GET** a
-  `api.discogs.com` (no rutas `/oauth/`, no `oauth_*` en la consulta, sin `?token=`): con una sesión robada no
-  se puede modificar la cuenta.
+  todas las rutas de la app. Un pedido pendiente no se puede pisar (409). Se firman **GET** solo a
+  las rutas que usa la app (`READ_PATHS` en `worker.js`: perfil, lista de deseos, colección, búsqueda, discos,
+  estadísticas de venta y políticas de envío; ni pedidos, ni mensajes, ni inventario; sin `oauth_*` en la consulta ni
+  `?token=`) y **PUT/DELETE** solo de `/users/{usuario}/wants/{id}`: con una sesión robada, lo único que se podría
+  modificar es la lista de deseos. Si la app va a leer algo nuevo, primero se suma ahí y se publica el Worker.
 - **Registros**: si algo falla queda la ruta y el motivo (Observability), sin tokens, secretos ni direcciones completas; los errores devuelven "Error interno" sin detalles y las
   respuestas llevan `Cache-Control: no-store`.
 
 Riesgos que quedan (aceptados): la sesión se guarda en el `localStorage` de la app, así que un fallo de XSS en
-la app podría leerla (solo da lectura, y se corta con "Desconectar" o revocando en Discogs). El plan gratuito
+la app podría leerla (da esas lecturas, incluido el perfil propio con el email, y cambios en la lista de deseos; se corta con "Desconectar" o revocando en Discogs). El plan gratuito
 de Cloudflare permite 100.000 pedidos por día al Worker (y a los Durable Objects): cada pedido a la API es una
 firma, así que alcanza para varios usuarios escaneando por día.
 

@@ -14,8 +14,7 @@ function closeAllModals() {
     document.getElementById('private-wantlist-modal'),
     document.getElementById('resume-modal'),
     document.getElementById('scan-cache-modal'),
-    document.getElementById('settings-modal'),
-    document.getElementById('quick-inspector-modal')
+    document.getElementById('settings-modal')
   ];
   let closedAny = false;
   modals.forEach(m => {
@@ -25,9 +24,8 @@ function closeAllModals() {
     }
   });
 
-  // Stop YouTube iframe audio playback immediately on modal close
-  const ytIframe = document.getElementById('inspector-youtube-iframe');
-  if (ytIframe) ytIframe.src = '';
+  if (document.getElementById('quick-inspector-modal').style.display === 'flex') closedAny = true;
+  closeQuickInspector();
 
   return closedAny;
 }
@@ -36,7 +34,8 @@ function closeAllModals() {
 // EXPORT FOR GOOGLE SHEETS / EXCEL FUNCTIONS
 // ==========================================
 
-function openExportSheetsModal() {
+// scope 'offers': desde el listado de tiendas, viene marcado exportar las ofertas.
+function openExportSheetsModal(scope) {
   const exportSheetsModal = document.getElementById('export-sheets-modal');
   if (!exportSheetsModal) return;
   
@@ -63,6 +62,9 @@ function openExportSheetsModal() {
       exportScopeOffersLabel.style.opacity = '0.5';
     }
   }
+  
+  const wanted = scope === 'offers' && offersCount > 0 ? 'offers' : 'all';
+  document.querySelectorAll('input[name="export-scope"]').forEach(r => { r.checked = r.value === wanted; });
   
   const toastMsg = document.getElementById('export-toast-msg');
   if (toastMsg) toastMsg.style.display = 'none';
@@ -277,7 +279,20 @@ async function clearScanCacheAction() {
   if (await appConfirm(t('cache.confirm'), { confirmLabel: t('cache.confirmYes'), danger: true })) clearScanCache();
 }
 
+// Rehace los resultados con los ajustes de ahora (al restablecerlos o deshacerlo).
+function repaintAfterSettings() {
+  if (state.allListings && state.allListings.length > 0) {
+    groupListingsBySeller();
+    saveCompletedScanResults();
+  }
+  if (state.groupedSellers && state.groupedSellers.length > 0) {
+    renderResults();
+    calculateAndRenderStats();
+  }
+}
+
 function resetDefaultSettingsAction() {
+  const restore = snapshotSettings(); // js/ui/settings-undo.js
   localStorage.removeItem('use_scan_cache');
   localStorage.removeItem('remember_scan_cache_choice');
   localStorage.removeItem('filter_min_matches');
@@ -330,15 +345,8 @@ function resetDefaultSettingsAction() {
 
   setGridDensity('compact');
 
-  if (typeof state !== 'undefined' && state.allListings && state.allListings.length > 0) {
-    if (typeof groupListingsBySeller === 'function') groupListingsBySeller();
-    if (typeof saveCompletedScanResults === 'function') saveCompletedScanResults();
-  }
-  if (typeof state !== 'undefined' && state.groupedSellers && state.groupedSellers.length > 0) {
-    if (typeof renderResults === 'function') renderResults();
-    if (typeof calculateAndRenderStats === 'function') calculateAndRenderStats();
-  }
-
+  repaintAfterSettings();
+  offerSettingsUndo(restore);
   showToast(t('settings.reset'), 'info');
 }
 
@@ -406,10 +414,11 @@ function offerExportRows(listings = (state.allListings || [])) {
   const rows = listings.map(l => {
     const want = wantsById.get(String(l.releaseId)) || {};
     const shipping = l.isShippingEstimated ? '' : money(l.shippingVal);
+    const { rating, ratingCount } = FilterEngine.shopRating(l);
     return [
-      l.sellerName || '', l.shipsFrom || '', Number.isFinite(Number(l.rating)) && l.rating !== '' ? `${l.rating}%` : '',
+      l.sellerName || '', l.shipsFrom || '', rating !== null ? `${rating}%` : ratingCount === 0 ? t('shop.noRatings') : '',
       want.artist || '', want.title || l.title || '', l.mediaCondition || '', l.sleeveCondition || '',
-      money(l.priceVal), shipping, l.currency || '', discogsOfferUrl(l)
+      ListingPrice.isUsable(l) ? money(l.priceVal) : '', shipping, l.currency || '', discogsOfferUrl(l)
     ];
   });
   return { headers, rows };
@@ -457,7 +466,7 @@ function handleDownloadCsvAction() {
   const scope = scopeRadio ? scopeRadio.value : 'all';
   
   const usernameStr = state.username ? state.username : 'discogs';
-  const dateStr = new Date().toISOString().slice(0, 10);
+  const dateStr = new Date().toLocaleDateString('sv-SE'); // AAAA-MM-DD con la fecha de acá, no la de Greenwich
   
   if (scope === 'offers' && state.allListings && state.allListings.length > 0) {
     const csvData = generateOffersCSV(state.allListings);
@@ -604,40 +613,33 @@ window.closeAllModals = closeAllModals;
 // QUICK INSPECTOR & YOUTUBE AUDIO PREVIEW
 // ==========================================
 
-// Clave de traducción de cada estado Goldmine (textos en js/locales: grade.*).
-const GOLDMINE_DESCRIPTIONS = {
-  'M': 'grade.M', 'NM': 'grade.NM', 'VG+': 'grade.VGp', 'VG': 'grade.VG', 'G+': 'grade.Gp', 'G': 'grade.G',
-  'F': 'grade.F', 'P': 'grade.P', 'GENERIC': 'grade.generic', 'NO_COVER': 'grade.noCover', 'NOT_GRADED': 'grade.notGraded'
-};
+// Clave de traducción de cada estado Goldmine (textos en js/locales: grade.* para el disco, grade.sleeve.* para la funda;
+// resumen de la guía de Discogs: support.discogs.com, "How To Grade Items").
+const GOLDMINE_DESCRIPTIONS = { 'M': 'M', 'NM': 'NM', 'VG+': 'VGp', 'VG': 'VG', 'G+': 'Gp', 'G': 'G', 'F': 'F', 'P': 'P' };
 
 // Descripción de un estado de Discogs ("Near Mint (NM or M-)", "Generic", ...). El grado sale de
 // DiscogsParser.gradeFromText (el mismo que usa el escaneo): antes se buscaban letras sueltas en el texto y
 // "Near Mint" caía en Mint (por la M) y una funda "Generic" en Good (por la G).
-function goldmineDescription(cond) {
+function goldmineDescription(cond, isSleeve = false) {
   const text = String(cond || '');
-  if (/Generic/i.test(text)) return t(GOLDMINE_DESCRIPTIONS.GENERIC);
-  if (/No Cover/i.test(text)) return t(GOLDMINE_DESCRIPTIONS.NO_COVER);
-  if (/Not Graded/i.test(text)) return t(GOLDMINE_DESCRIPTIONS.NOT_GRADED);
-  const grade = DiscogsParser.gradeFromText(text);
-  return (grade && GOLDMINE_DESCRIPTIONS[grade]) ? t(GOLDMINE_DESCRIPTIONS[grade]) : t('grade.reported', { text });
+  if (/Generic/i.test(text)) return t('grade.generic');
+  if (/No Cover/i.test(text)) return t('grade.noCover');
+  if (/Not Graded/i.test(text)) return t('grade.notGraded');
+  const grade = GOLDMINE_DESCRIPTIONS[DiscogsParser.gradeFromText(text)];
+  return grade ? t((isSleeve ? 'grade.sleeve.' : 'grade.') + grade) : t('grade.reported', { text });
 }
 
 const inspectorReleaseCache = new Map();
 
+
 async function openQuickInspector(sellerName, releaseId, listingId = null) {
   const modal = document.getElementById('quick-inspector-modal');
   if (!modal) return;
+  if (modal.style.display !== 'flex') rememberRecordOrigin(document.activeElement); // js/ui/record-origin.js
 
-  // 1. Look up seller and listing
-  const seller = (state.groupedSellers || []).find(s => s.name === sellerName);
-  // La copia exacta que se tocó; sin número de publicación (o si ya no está), la de ese disco en la tienda.
-  let listing = (listingId && (state.allListings || []).find(l => l && l.sellerName === sellerName && String(l.listingId) === String(listingId))) || null;
-  if (!listing && seller && seller.listings) {
-    listing = seller.listings.find(l => (listingId && String(l.listingId) === String(listingId)) || String(l.releaseId) === String(releaseId));
-  }
-  if (!listing && state.allListings) {
-    listing = state.allListings.find(l => (listingId && String(l.listingId) === String(listingId)) || String(l.releaseId) === String(releaseId));
-  }
+  // 1. La copia que se muestra (js/ui/inspector-copy.js); null si nadie lo vende
+  const copy = inspectorCopy(sellerName, releaseId, listingId);
+  const listing = copy && copy.listing;
 
   // 2. Look up wantlist metadata
   const wantInfo = (state.wants || []).find(w => String(w.id) === String(releaseId)) || {};
@@ -647,119 +649,40 @@ async function openQuickInspector(sellerName, releaseId, listingId = null) {
   const artist = wantInfo.artist || listing?.releaseArtist || listing?.artist || t('inspector.unknownArtist');
   const rawCover = wantInfo.image || wantInfo.cover || listing?.image || '';
   const coverUrl = typeof upgradeDiscogsImageUrl === 'function' ? upgradeDiscogsImageUrl(rawCover) : rawCover;
-  const year = wantInfo.year || listing?.year || '—';
-  const formats = wantInfo.formats || t('smart.vinylFallback');
-  const labels = wantInfo.labels || [wantInfo.label, wantInfo.catno].filter(Boolean).join(' • ') || 'Marketplace Item';
+  const year = wantInfo.year || listing?.year || '';
+  const formats = wantInfo.formats || '';
+  const labels = (wantInfo.labels || [wantInfo.label, wantInfo.catno].filter(Boolean).join(' ')).replace(/ • /g, ', ');
 
   // Populate basic header
-  const titleEl = document.getElementById('inspector-release-title');
-  const artistEl = document.getElementById('inspector-release-artist');
   const coverEl = document.getElementById('inspector-cover-img');
-  const yearEl = document.getElementById('inspector-year-badge');
-  const formatEl = document.getElementById('inspector-format-badge');
-  const labelEl = document.getElementById('inspector-release-label');
+  document.getElementById('inspector-release-title').textContent = title;
+  document.getElementById('inspector-release-artist').textContent = artist;
+  document.getElementById('inspector-release-meta').textContent = [year, formats, labels].filter(Boolean).join(', ');
+  coverEl.src = coverUrl;
+  coverEl.style.display = coverUrl ? 'block' : 'none';
+  document.getElementById('inspector-cover-placeholder').style.display = coverUrl ? 'none' : 'flex';
 
-  if (titleEl) titleEl.textContent = title;
-  if (artistEl) artistEl.textContent = artist;
-  if (coverEl) {
-    coverEl.src = coverUrl;
-    coverEl.style.display = coverUrl ? 'block' : 'none';
-    if (coverEl.nextElementSibling) coverEl.nextElementSibling.style.display = coverUrl ? 'none' : 'flex';
-  }
-  if (yearEl) yearEl.textContent = year;
-  if (formatEl) formatEl.textContent = formats;
-  if (labelEl) labelEl.textContent = labels;
-
-  // Goldmine condition
-  const mediaCond = (listing?.mediaCondition || 'VG+').toUpperCase();
-  const sleeveCond = (listing?.sleeveCondition || 'Generic').toUpperCase();
-  const mediaGradeEl = document.getElementById('inspector-media-grade');
-  const sleeveGradeEl = document.getElementById('inspector-sleeve-grade');
-  const mediaDescEl = document.getElementById('inspector-media-desc');
-  const sleeveDescEl = document.getElementById('inspector-sleeve-desc');
-
-  if (mediaGradeEl && typeof renderGoldmineTag === 'function') {
-    mediaGradeEl.innerHTML = renderGoldmineTag(mediaCond, false);
-  }
-  if (sleeveGradeEl && typeof renderGoldmineTag === 'function') {
-    sleeveGradeEl.innerHTML = renderGoldmineTag(sleeveCond, true);
-  }
-
-  if (mediaDescEl) mediaDescEl.textContent = goldmineDescription(mediaCond);
-  if (sleeveDescEl) sleeveDescEl.textContent = goldmineDescription(sleeveCond);
-
-  // Seller comments
-  const commentsBox = document.getElementById('inspector-comments-box');
-  if (commentsBox) {
-    const rawComments = (listing?.comments || '').trim();
-    if (rawComments) {
-      commentsBox.innerHTML = `“${escapeHTML(rawComments)}”`;
-      commentsBox.classList.remove('text-muted-graphite', 'italic');
-      commentsBox.classList.add('text-pitch-black');
-    } else {
-      commentsBox.innerHTML = `<em>${t('inspector.noNotes')}</em>`;
-      commentsBox.classList.remove('text-pitch-black');
-      commentsBox.classList.add('text-muted-graphite', 'italic');
-    }
-  }
-
-  // Seller offer & pricing
-  const sellerNameEl = document.getElementById('inspector-seller-name');
-  const sellerMetaEl = document.getElementById('inspector-seller-meta');
-  const itemPriceEl = document.getElementById('inspector-item-price');
-  const btnOffer = document.getElementById('inspector-btn-discogs-offer');
-
-  const sName = sellerName || listing?.sellerName || 'Tienda';
-  const shipsFrom = seller?.shipsFrom || listing?.shipsFrom || t('inspector.international');
-  const rating = seller?.rating !== undefined ? seller.rating : (listing?.rating || 100);
-  const ratingCount = seller?.ratingCount || listing?.ratingCount || 0;
-
-  if (sellerNameEl) sellerNameEl.textContent = sName;
-  if (sellerMetaEl) sellerMetaEl.textContent = t('inspector.sellerMeta', { from: shipsFrom, rating, votes: I18n.formatNumber(ratingCount) });
-  if (itemPriceEl && listing) {
-    itemPriceEl.textContent = formatPrice(listing.priceVal, listing.currency);
-  }
-  if (btnOffer) {
-    const targetUrl = discogsOfferUrl(listing || { releaseId });
-    btnOffer.href = targetUrl;
-  }
+  showInspectorCopy(releaseId, copy);
   showInspectorSalesHistory(releaseId, listing);
-
-  // YouTube search button fallback
-  const ytSearchBtn = document.getElementById('inspector-yt-search-btn');
-  if (ytSearchBtn) {
-    ytSearchBtn.href = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${artist} ${title} vinyl`)}`;
-  }
+  showInspectorSellers(releaseId, listing);
 
   // Render initial Genres & Styles from wantInfo if already present
   renderInspectorGenres(wantInfo.genres, wantInfo.styles);
-
-  // Prepare YouTube Player state
-  const iframe = document.getElementById('inspector-youtube-iframe');
-  const placeholder = document.getElementById('inspector-player-placeholder');
-  const nowPlaying = document.getElementById('inspector-now-playing');
-  const videoCountEl = document.getElementById('inspector-video-count');
-  const videosList = document.getElementById('inspector-videos-list');
-
-  if (iframe) iframe.src = '';
-  if (placeholder) {
-    placeholder.style.display = 'flex';
-    placeholder.innerHTML = `
-      <span class="material-symbols-outlined text-4xl text-prada-red animate-pulse">headphones</span>
-      <span id="inspector-player-status" class="text-xs uppercase font-mono font-bold tracking-wider">${t('h.cargando_pistas_de_audio')}</span>
-    `;
-  }
-  if (nowPlaying) nowPlaying.textContent = t('inspector.searchingTracks');
-  if (videoCountEl) videoCountEl.textContent = '0';
-  if (videosList) videosList.innerHTML = `<p class="text-[10px] text-muted-graphite p-2 font-mono">${t('inspector.searchingDiscogs')}</p>`;
+  showInspectorPlayerNote('headphones', t('inspector.searchingTracks'));
+  document.getElementById('inspector-videos').hidden = true;
+  document.getElementById('inspector-videos').open = false;
+  document.getElementById('inspector-yt-search-btn').href = ReleaseTracks.searchLinks({ releaseId, artist, title }).youtube;
 
   // La lista de temas es la del disco anterior hasta que llegan los detalles de este.
   const tracklistBox = document.getElementById('inspector-tracklist');
+  document.getElementById('inspector-artists').textContent = '';
   if (tracklistBox) { tracklistBox.hidden = true; tracklistBox.dataset.releaseId = ''; }
-  stopInspectorAudio();
+  InspectorPlayer.open(releaseId);
 
-  // Open modal smoothly
+  // Se abre desde arriba y con el foco adentro
   modal.style.display = 'flex';
+  modal.querySelector('.record__body').scrollTop = 0;
+  modal.querySelector('.record').focus({ preventScroll: true });
 
   // Fetch full release details asynchronously (cached)
   loadReleaseAudioAndGenres(releaseId, artist, title);
@@ -783,54 +706,6 @@ function buildYouTubeEmbedUrl(videoId, protocol = location.protocol) {
   return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&enablejsapi=1&playsinline=1&rel=0&origin=${encodeURIComponent(location.origin)}`;
 }
 
-function playInspectorVideo(videoId, title) {
-  const iframe = document.getElementById('inspector-youtube-iframe');
-  const placeholder = document.getElementById('inspector-player-placeholder');
-  const nowPlaying = document.getElementById('inspector-now-playing');
-
-  if (nowPlaying) nowPlaying.textContent = title;
-  if (placeholder) placeholder.style.display = 'none';
-  stopInspectorAudio();
-
-  if (iframe && videoId) {
-    iframe.src = buildYouTubeEmbedUrl(videoId);
-  }
-  markInspectorTrack(row => !!videoId && row.dataset.videoId === videoId);
-}
-
-function markInspectorTrack(isCurrent) {
-  document.querySelectorAll('#inspector-tracklist .tracklist-box__row').forEach(row => {
-    row.classList.toggle('is-playing', isCurrent(row));
-  });
-}
-
-// Adelanto de Apple Music (30 s) de un tema sin video: suena con un <audio>; el reproductor de YouTube se
-// vacía y su recuadro avisa qué se está escuchando.
-let inspectorAudio = null;
-function playInspectorAudio(url, title) {
-  const iframe = document.getElementById('inspector-youtube-iframe');
-  const placeholder = document.getElementById('inspector-player-placeholder');
-  const nowPlaying = document.getElementById('inspector-now-playing');
-  if (iframe) iframe.src = '';
-  if (placeholder) {
-    placeholder.style.display = 'flex';
-    placeholder.innerHTML = `
-      <span class="material-symbols-outlined text-4xl text-prada-red">graphic_eq</span>
-      <span class="text-xs uppercase font-mono font-bold tracking-wider">${escapeHTML(title)}</span>
-      <span class="text-[10px] text-muted-graphite font-sans">${escapeHTML(t('player.applePreview'))}</span>`;
-  }
-  if (nowPlaying) nowPlaying.textContent = title + ' · ' + t('player.applePreview');
-  if (window.PreviewPlayer) window.PreviewPlayer.pause();
-  if (!inspectorAudio) inspectorAudio = new Audio();
-  inspectorAudio.src = url;
-  const p = inspectorAudio.play();
-  if (p && p.catch) p.catch(() => {});
-  markInspectorTrack(row => row.dataset.audio === url);
-}
-function stopInspectorAudio() {
-  if (inspectorAudio) { inspectorAudio.pause(); inspectorAudio.removeAttribute('src'); }
-}
-
 // Lista de temas del disco: qué trae de verdad, aunque no todos tengan video para escuchar.
 // Los que tienen video se pueden tocar para escucharlos en el inspector.
 function renderInspectorTracklist(releaseData, apple = []) {
@@ -842,50 +717,49 @@ function renderInspectorTracklist(releaseData, apple = []) {
   box.querySelector('.tracklist-box__count').textContent = '(' + I18n.formatNumber(tracks.length) + ')';
   box.querySelector('.tracklist-box__list').innerHTML = rows.map(r => {
     if (r.heading) return `<li class="tracklist-box__heading">${escapeHTML(r.heading)}</li>`;
-    const label = [r.position, r.title].filter(Boolean).join(' ');
+    const label = [r.position, [r.artist, r.title].filter(Boolean).join(' - ')].filter(Boolean).join(' ');
     const inner = `<span class="tracklist-box__pos">${escapeHTML(r.position)}</span>
-        <span class="tracklist-box__name">${escapeHTML(r.title)}</span>
+        <span class="tracklist-box__name">${escapeHTML(r.title)}${r.artist ? `<span class="tracklist-box__by">${escapeHTML(r.artist)}</span>` : ''}</span>
         <span class="tracklist-box__dur">${escapeHTML(r.duration)}</span>`;
     const cls = 'tracklist-box__row' + (r.sub ? ' is-sub' : '');
+    const li = r.sub ? '<li class="is-part">' : '<li>';
+    const copy = trackCopyButtonHTML(r);
     if (r.apple) {
-      return `<li><button type="button" class="${cls}" data-audio="${escapeHTML(r.apple)}" data-video-title="${escapeHTML(label)}" aria-label="${escapeHTML(t('tracklist.playApple', { track: label }))}" data-tooltip="${escapeHTML(t('tracklist.appleTip'))}" data-tooltip-pos="top">
-        <span class="material-symbols-outlined tracklist-box__icon" aria-hidden="true">play_arrow</span>${inner}<span class="tracklist-box__apple">${escapeHTML(t('player.appleTag'))}</span></button></li>`;
+      return `${li}<button type="button" class="${cls}" data-audio="${escapeHTML(r.apple)}" data-video-title="${escapeHTML(label)}" aria-label="${escapeHTML(t('tracklist.playApple', { track: label }))}" data-tooltip="${escapeHTML(t('tracklist.appleTip'))}" data-tooltip-pos="top">
+        <span class="material-symbols-outlined tracklist-box__icon" aria-hidden="true">play_arrow</span>${inner}<span class="tracklist-box__apple">${escapeHTML(t('player.appleTag'))}</span></button>${copy}</li>`;
     }
     if (!r.videoId) {
-      return `<li><div class="${cls}" data-tooltip="${escapeHTML(t('tracklist.noVideo'))}" data-tooltip-pos="top">
-        <span class="material-symbols-outlined tracklist-box__icon is-off" aria-hidden="true">music_off</span>${inner}</div></li>`;
+      return `${li}<div class="${cls}" data-tooltip="${escapeHTML(t('tracklist.noVideo'))}" data-tooltip-pos="top">
+        <span class="material-symbols-outlined tracklist-box__icon is-off" aria-hidden="true">music_off</span>${inner}</div>${copy}</li>`;
     }
-    return `<li><button type="button" class="${cls}" data-video-id="${escapeHTML(r.videoId)}" data-video-title="${escapeHTML(label)}" aria-label="${escapeHTML(t('tracklist.play', { track: label }))}">
-        <span class="material-symbols-outlined tracklist-box__icon" aria-hidden="true">play_arrow</span>${inner}</button></li>`;
+    return `${li}<button type="button" class="${cls}" data-video-id="${escapeHTML(r.videoId)}" data-video-title="${escapeHTML(label)}" aria-label="${escapeHTML(t('tracklist.play', { track: label }))}">
+        <span class="material-symbols-outlined tracklist-box__icon" aria-hidden="true">play_arrow</span>${inner}</button>${copy}</li>`;
   }).join('');
   box.hidden = false;
+  InspectorPlayer.markTrack();
 }
 
 document.addEventListener('click', (e) => {
-  const row = e.target.closest('#inspector-tracklist button.tracklist-box__row');
-  if (row && row.dataset.audio) playInspectorAudio(row.dataset.audio, row.dataset.videoTitle);
-  else if (row) playInspectorVideo(row.dataset.videoId, row.dataset.videoTitle);
+  const row = e.target.closest('#inspector-tracklist button.tracklist-box__row, #inspector-videos-list button');
+  if (row && row.dataset.audio) InspectorPlayer.playAudio(row.dataset.audio, row.dataset.videoTitle);
+  else if (row) InspectorPlayer.playVideo(row.dataset.videoId, row.dataset.videoTitle);
 });
 
 function renderInspectorGenres(genres = [], styles = []) {
-  const container = document.getElementById('inspector-genres-container');
-  if (!container) return;
+  document.getElementById('inspector-genres-container').textContent = [genres, styles].filter(Array.isArray).flat().join(', ');
+}
 
-  const allTags = [
-    ...(Array.isArray(genres) ? genres : []),
-    ...(Array.isArray(styles) ? styles : [])
-  ];
+// Lo que dice el recuadro del video cuando no hay video sonando. Los textos vienen de t() o ya escapados.
+function showInspectorPlayerNote(icon, message, more = '') {
+  const placeholder = document.getElementById('inspector-player-placeholder');
+  placeholder.style.display = 'flex';
+  placeholder.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">${icon}</span><b>${message}</b>${more}`;
+}
 
-  if (allTags.length === 0) {
-    container.innerHTML = `<span class="text-[9px] text-muted-graphite font-mono uppercase px-1">${t('inspector.noGenre')}</span>`;
-    return;
-  }
-
-  container.innerHTML = allTags.map(tag => `
-    <span class="px-2 py-0.5 bg-pure-white border border-hairline-dark text-pitch-black text-[9px] font-mono font-bold uppercase tracking-wider shadow-2xs hover:border-prada-red transition-colors cursor-default">
-      ${escapeHTML(tag)}
-    </span>
-  `).join('');
+function inspectorVideoRowHTML(v, i) {
+  const title = escapeHTML(v.title || t('inspector.trackN', { i: i + 1 }));
+  const duration = v.duration ? `<span>${Math.floor(v.duration / 60)}:${String(v.duration % 60).padStart(2, '0')}</span>` : '';
+  return `<li><button type="button" class="btn-select-video" data-video-id="${escapeHTML(extractYouTubeId(v.uri))}" data-video-title="${title}"><span>${title}</span>${duration}</button></li>`;
 }
 
 // Detalles de un release desde la API de Discogs (videos, géneros, tracklist), con caché en memoria.
@@ -936,10 +810,12 @@ async function loadReleaseAudioAndGenres(releaseId, artist, title) {
   if (!releaseId) return;
 
   const releaseData = await getReleaseDetails(releaseId);
+  if (!InspectorPlayer.isOpen(releaseId)) return; // se cerró, o se abrió otro disco, mientras llegaban los datos
 
   // Update Genres & Styles from release
   if (releaseData) {
     renderInspectorGenres(releaseData.genres, releaseData.styles);
+    document.getElementById('inspector-artists').textContent = trackArtistsText(releaseData); // js/ui/track-copy.js
   }
   renderInspectorTracklist(releaseData);
   // Los temas sin video se buscan en Apple Music; al llegar, la lista se vuelve a dibujar (si sigue este disco).
@@ -951,88 +827,31 @@ async function loadReleaseAudioAndGenres(releaseId, artist, title) {
     });
   }
 
-  // Process Videos
-  const iframe = document.getElementById('inspector-youtube-iframe');
-  const placeholder = document.getElementById('inspector-player-placeholder');
-  const nowPlaying = document.getElementById('inspector-now-playing');
-  const videoCountEl = document.getElementById('inspector-video-count');
-  const videosList = document.getElementById('inspector-videos-list');
-
   const videos = (releaseData && Array.isArray(releaseData.videos)) ? releaseData.videos : [];
-  if (videoCountEl) videoCountEl.textContent = String(videos.length);
-
+  document.getElementById('inspector-videos').hidden = videos.length === 0;
   if (videos.length > 0) {
-    // Populate video list
-    if (videosList) {
-      videosList.innerHTML = videos.map((v, i) => {
-        const vId = extractYouTubeId(v.uri);
-        const vTitle = v.title || t('inspector.trackN', { i: i + 1 });
-        const durationStr = v.duration ? `${Math.floor(v.duration / 60)}:${String(v.duration % 60).padStart(2, '0')}` : '';
-        return `
-          <button type="button" class="btn-select-video w-full text-left p-2 border border-hairline-light bg-pure-white hover:border-prada-red hover:bg-red-50/30 flex items-center justify-between gap-2 transition-colors cursor-pointer group" data-video-id="${escapeHTML(vId)}" data-video-title="${escapeHTML(vTitle)}">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="material-symbols-outlined text-[15px] text-muted-graphite group-hover:text-prada-red shrink-0">play_circle</span>
-              <span class="text-[11px] font-sans text-pitch-black truncate group-hover:text-prada-red font-semibold">${escapeHTML(vTitle)}</span>
-            </div>
-            ${durationStr ? `<span class="text-[9px] font-mono text-muted-graphite shrink-0">${durationStr}</span>` : ''}
-          </button>
-        `;
-      }).join('');
-
-      // Add click listeners to video items
-      videosList.querySelectorAll('.btn-select-video').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const vId = btn.getAttribute('data-video-id');
-          const vTitle = btn.getAttribute('data-video-title');
-          playInspectorVideo(vId, vTitle);
-          videosList.querySelectorAll('.btn-select-video').forEach(b => b.classList.remove('border-prada-red', 'bg-red-50/50'));
-          btn.classList.add('border-prada-red', 'bg-red-50/50');
-        });
-      });
-    }
-
-    // Play first video automatically
-    const firstVid = videos[0];
-    const firstVidId = extractYouTubeId(firstVid.uri);
-    if (firstVidId) {
-      playInspectorVideo(firstVidId, firstVid.title || `${artist} - ${title}`);
-      const firstBtn = videosList?.querySelector('.btn-select-video');
-      if (firstBtn) firstBtn.classList.add('border-prada-red', 'bg-red-50/50');
-    }
+    // Plegada si los temas ya se escuchan desde su lista; si ninguno tiene video y hay para elegir, abierta.
+    const box = document.getElementById('inspector-videos');
+    box.open = videos.length > 1 && !document.querySelector('#inspector-tracklist [data-video-id]');
+    box.querySelector('summary span').textContent = t('inspector.videos', { n: videos.length });
+    document.getElementById('inspector-videos-list').innerHTML = videos.map(inspectorVideoRowHTML).join('');
   } else {
     // Sin videos, o Discogs no respondió (no es lo mismo: lo segundo se arregla reintentando).
     const failed = !releaseData;
-    const message = failed ? t('inspector.discogsFailed') : t('player.noVideos');
-    const links = ReleaseTracks.searchLinks({ releaseId, artist, title });
-    if (placeholder) {
-      placeholder.style.display = 'flex';
-      placeholder.innerHTML = `
-        <span class="material-symbols-outlined text-3xl text-muted-graphite">${failed ? 'cloud_off' : 'music_off'}</span>
-        <span class="text-xs uppercase font-mono font-bold text-pure-white">${message}</span>
-        <span class="text-[10px] text-muted-graphite font-sans text-center max-w-[280px]">${failed ? t('inspector.checkConnection') : t('inspector.noVideosEdition')}</span>
-        <a href="${escapeHTML(links.youtube)}" target="_blank" rel="noopener noreferrer" class="mt-2 px-3 py-1.5 bg-prada-red hover:bg-prada-red-dark text-pure-white text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 shadow-2xs">
-          <span>${t('inspector.searchYoutube')}</span>
-          <span class="material-symbols-outlined text-[13px]">open_in_new</span>
-        </a>
-      `;
-    }
-    if (nowPlaying) nowPlaying.textContent = message;
-    if (videosList) videosList.innerHTML = `<p class="text-[10px] text-muted-graphite p-3 font-mono text-center">${failed ? t('inspector.videosFailed') : t('inspector.noVideosLinked')}</p>`;
+    showInspectorPlayerNote(failed ? 'cloud_off' : 'music_off', t(failed ? 'inspector.discogsFailed' : 'player.noVideos'),
+      `<span>${t(failed ? 'inspector.checkConnection' : 'inspector.noVideosEdition')}</span>`);
   }
+  InspectorPlayer.autoplay(videos, `${artist} - ${title}`);
 }
 
-function closeQuickInspector() {
+// point: false si al cerrarlo te vas a otro lado.
+function closeQuickInspector({ point = true } = {}) {
   const modal = document.getElementById('quick-inspector-modal');
   if (modal) {
     modal.style.display = 'none';
   }
-  // Stop YouTube audio immediately
-  stopInspectorAudio();
-  const iframe = document.getElementById('inspector-youtube-iframe');
-  if (iframe) {
-    iframe.src = '';
-  }
+  returnToRecordOrigin(point);
+  InspectorPlayer.close();
 }
 window.closeQuickInspector = closeQuickInspector;
 window.openQuickInspector = openQuickInspector;
@@ -1040,11 +859,9 @@ window.openQuickInspector = openQuickInspector;
 // Initialize Inspector Close Handlers
 document.addEventListener('DOMContentLoaded', () => {
   const btnCloseInspector = document.getElementById('btn-close-inspector-modal');
-  const btnCloseInspectorBottom = document.getElementById('btn-close-inspector-modal-bottom');
   const inspectorModal = document.getElementById('quick-inspector-modal');
 
   if (btnCloseInspector) btnCloseInspector.addEventListener('click', closeQuickInspector);
-  if (btnCloseInspectorBottom) btnCloseInspectorBottom.addEventListener('click', closeQuickInspector);
 
   if (inspectorModal) {
     inspectorModal.addEventListener('click', (e) => {
@@ -1054,13 +871,15 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      const inspectorModal = document.getElementById('quick-inspector-modal');
-      if (inspectorModal && inspectorModal.style.display !== 'none') {
-        closeQuickInspector();
-      }
-    }
+  // Escape lo cierra closeAllModals (bindings-navigation.js). Tab da la vuelta adentro del detalle.
+  inspectorModal.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const stops = [...inspectorModal.querySelectorAll('button:not(:disabled), a[href], input, summary')].filter(el => el.checkVisibility());
+    const first = stops[0], last = stops[stops.length - 1];
+    const atEdge = e.shiftKey ? e.target === first || e.target.matches('.record') : e.target === last;
+    if (!atEdge) return;
+    e.preventDefault();
+    (e.shiftKey ? last : first).focus();
   });
 });
 

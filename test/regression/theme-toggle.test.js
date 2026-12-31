@@ -15,7 +15,8 @@ describe('tema claro / noir', () => {
     const r = await ctx.page.evaluate(async () => {
       const root = document.documentElement;
       const btn = document.getElementById('btn-theme-toggle');
-      const bg = () => getComputedStyle(document.body).backgroundColor;
+      // El navegador puede escribirlo como rgb() o como color(srgb …): se compara pintado.
+      const bg = () => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = getComputedStyle(document.body).backgroundColor; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3).join(','); };
       const out = { initial: root.getAttribute('data-theme'), initialBg: bg() };
       btn.click();
       await new Promise(res => setTimeout(res, 800)); // el body tiene transición de color
@@ -27,8 +28,8 @@ describe('tema claro / noir', () => {
       return out;
     });
     assert.deepStrictEqual(r, {
-      initial: null, initialBg: 'rgb(238, 235, 228)',
-      afterClick: 'noir', saved: 'noir', pressed: 'true', noirBg: 'rgb(20, 20, 19)',
+      initial: null, initialBg: '233,239,244',
+      afterClick: 'noir', saved: 'noir', pressed: 'true', noirBg: '10,30,39',
       afterSecond: null, savedSecond: 'light'
     });
     await ctx.page.reload();

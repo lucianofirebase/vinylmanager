@@ -44,6 +44,17 @@
 
   // "Sin gastos de envío adicionales" (la tienda ya tiene un pedido tuyo en el carrito), en los idiomas de Discogs.
   const NO_EXTRA_SHIPPING = /sin gastos de env[ií]o adicionales|no (?:additional|extra) shipping|keine zus[äa]tzlichen versandkosten|sans frais (?:de port|d['’]exp[ée]dition|de livraison) suppl[ée]mentaires/i;
+  // "Gratis" junto a un número: el número es la compra mínima, no lo que cuesta el envío.
+  const FREE_WORD = /free|gr[aá]tis|gratuit|kostenlos|frei\b/i;
+
+  // Funda: además de los grados, Discogs admite "Generic", "No Cover" y "Not Graded". Cada uno es un dato distinto.
+  function sleeveFromText(text) {
+    if (GRADE_CODE.test(text)) return gradeFromText(text);
+    if (/Generic/i.test(text)) return 'Generic';
+    if (/No Cover|Sin funda/i.test(text)) return 'No Cover';
+    if (/Not Graded|(?:no|sin) calific/i.test(text)) return 'Not Graded';
+    return gradeFromText(text);
+  }
 
   const DiscogsParser = {
     gradeFromText,
@@ -52,9 +63,9 @@
      * Condición del disco y de la funda desde el texto de la oferta. Formatos:
      * "Media: Near Mint (NM or M-) Sleeve: Very Good Plus (VG+)" o "Very Good (VG) / Good Plus (G+)".
      * sleeveOverride: texto del elemento de funda si la página lo trae aparte.
-     * Sin dato de funda: 'VG' (valor por defecto histórico). Funda Generic / No Cover / Not Graded: 'Generic'.
+     * Devuelve también el texto de cada parte. Lo que no se pudo leer queda en null: no se supone ningún estado.
      */
-    parseConditionText(text, sleeveOverride = null) {
+    readConditionText(text, sleeveOverride = null) {
       const full = String(text || '').trim();
       let mediaText = full;
       let sleeveText = null;
@@ -70,12 +81,8 @@
       if (sleeveOverride != null && String(sleeveOverride).trim()) sleeveText = String(sleeveOverride);
       mediaText = mediaText.replace(/Media(?:\s+Condition)?\s*:/i, '');
 
-      const mediaCondition = gradeFromText(mediaText) || 'VG+';
-      let sleeveCondition = 'VG';
-      if (sleeveText != null) {
-        sleeveCondition = /Generic|No Cover|Not Graded/i.test(sleeveText) ? 'Generic' : (gradeFromText(sleeveText) || 'VG');
-      }
-      return { mediaCondition, sleeveCondition };
+      sleeveText = sleeveText || '';
+      return { media: gradeFromText(mediaText), mediaText, sleeve: sleeveFromText(sleeveText), sleeveText };
     },
 
     upgradeDiscogsImageUrl,
@@ -254,6 +261,15 @@
       return Number.isNaN(n) ? null : n;
     },
 
+    /** ¿Es la última página de un listado? "801 – 884 de 884" → true, "1 – 100 de 884" → false, null si no lo dice. */
+    paginationAtEnd(html) {
+      const el = new DOMParser().parseFromString(String(html || ''), 'text/html').querySelector('.pagination_total');
+      const m = el && el.textContent.replace(/\s+/g, ' ').match(/([\d.,]+) ?(?:de|of) ([\d.,]+) ?$/i);
+      if (!m) return null;
+      const [to, total] = [m[1], m[2]].map(n => parseInt(n.replace(/\D/g, ''), 10));
+      return to >= total;
+    },
+
     /**
      * País de envío de la cuenta con la que se pidió la página: Discogs lo pone en la configuración que
      * acompaña cada página ("buyer_shipping_country":"Uruguay"). null si no está (sin sesión).
@@ -261,6 +277,16 @@
     accountShippingCountry(html) {
       const m = String(html || '').match(/"buyer_shipping_country"\s*:\s*"([^"\\<>]{1,60})"/);
       return m ? m[1].trim() || null : null;
+    },
+
+    // El texto de un elemento sin el de los que se dejan afuera.
+    textOutside(root, excluded) {
+      const out = new Set(excluded);
+      const nodes = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+        node => (out.has(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
+      let text = '';
+      while (nodes.nextNode()) text += nodes.currentNode.nodeType === Node.TEXT_NODE ? nodes.currentNode.data : '';
+      return text;
     },
 
     parseReleaseHTML(html, releaseId, buyerCountryVal = '', cacheRepo = null) {
@@ -405,14 +431,19 @@
       }
 
       const rawRowsCount = rows.length;
+      const reading = global.ReadingReport.newPage(rawRowsCount); // qué no se pudo leer; no cambia las ofertas
       const pageTotal = DiscogsParser.parsePaginationTotal(doc);
+      const soldMedian = global.SalesHistory.readSoldMedian(doc);
       let unshippableCount = 0;
       const unshippableLocations = [];
 
       rows.forEach(row => {
         try {
-          const rowTextLower = row.textContent.toLowerCase();
+          // Discogs marca con "unavailable" las copias que no llegan a tu país, en cualquier idioma. Las frases quedan por si
+          // deja de hacerlo, sin la celda donde escribe el vendedor: su nota puede decir lo mismo de otro país.
+          const rowTextLower = DiscogsParser.textOutside(row, row.querySelectorAll('.item_description')).toLowerCase();
           if (
+            row.classList.contains('unavailable') ||
             rowTextLower.includes('no disponible en') ||
             rowTextLower.includes('does not ship') ||
             rowTextLower.includes('not available in') ||
@@ -421,6 +452,7 @@
             rowTextLower.includes('no envía a')
           ) {
             unshippableCount++;
+            reading.unshippable++;
             const sellerInfoText = row.querySelector('.seller_info')?.textContent || '';
             let shipsFrom = '';
             if (sellerInfoText.toLowerCase().includes('ships from:') || sellerInfoText.toLowerCase().includes('desde:')) {
@@ -430,7 +462,7 @@
               }
             } else {
               const locationEl = row.querySelector('.seller_info li:nth-child(3), .seller_info span:nth-child(3)');
-              if (locationEl) shipsFrom = locationEl.textContent.trim();
+              if (locationEl) shipsFrom = locationEl.textContent.split(':').pop().trim(); // "Versand aus:Germany"
             }
             if (shipsFrom) {
               shipsFrom = shipsFrom.replace(/[\n\r]/g, '').trim();
@@ -442,7 +474,7 @@
           }
 
           const sellerLink = row.querySelector('.seller_info a, a[href^="/user/"], [class*="seller"] a');
-          if (!sellerLink) return;
+          if (!sellerLink) { reading.noShop++; return; }
 
           let sellerName = '';
           const href = sellerLink.getAttribute('href') || '';
@@ -457,7 +489,7 @@
             sellerName = sellerLink.textContent.trim();
           }
 
-          if (!sellerName || sellerName.toLowerCase() === 'view seller profile' || sellerName.toLowerCase() === 'vendedor') return;
+          if (!sellerName || sellerName.toLowerCase() === 'view seller profile' || sellerName.toLowerCase() === 'vendedor') { reading.noShop++; return; }
 
           const sellerIdAttr = row.querySelector('[data-seller-id], .show-shipping-methods, [data-seller-uid]')?.getAttribute('data-seller-id') ||
                                row.querySelector('[data-seller-uid]')?.getAttribute('data-seller-uid') ||
@@ -466,36 +498,6 @@
 
           const sellerInfoEl = row.querySelector('.seller_info, [class*="seller_info"], [class*="seller-info"]');
           const sellerInfoText = sellerInfoEl?.textContent || row.textContent || '';
-          let rating = 100;
-          let ratingCount = 0;
-
-          const ratingMatch = sellerInfoText.match(/(\d+(?:\.\d+)?)\%/);
-          if (ratingMatch) rating = parseFloat(ratingMatch[1]);
-
-          const reviewLink = row.querySelector('a[href*="/history"], a[href*="/reviews"], a[href*="/feedback"]');
-          if (reviewLink) {
-            const matchNum = reviewLink.textContent.match(/([\d.,]+)/);
-            if (matchNum) {
-              const cleanNum = matchNum[1].replace(/[.,]/g, '');
-              if (cleanNum && !isNaN(cleanNum)) ratingCount = parseInt(cleanNum, 10);
-            }
-          }
-
-          if (!ratingCount) {
-            const countMatch = sellerInfoText.match(/\(([\d.,]+)\s*(?:ratings?|valoraciones|calificaciones|evaluaciones|bewertungen)?\)/i);
-            if (countMatch) {
-              const cleanNum = countMatch[1].replace(/[.,]/g, '');
-              if (cleanNum && !isNaN(cleanNum)) ratingCount = parseInt(cleanNum, 10);
-            } else {
-              const altCount = sellerInfoText.match(/(?:%[,\s]+|ratings?|valoraciones|calificaciones|evaluaciones)[:\s]*([\d.,]+)/i) ||
-                               sellerInfoText.match(/([\d.,]+)\s*(?:ratings?|valoraciones|calificaciones|evaluaciones|bewertungen)/i);
-              if (altCount) {
-                const cleanNum = altCount[1].replace(/[.,]/g, '');
-                if (cleanNum && !isNaN(cleanNum)) ratingCount = parseInt(cleanNum, 10);
-              }
-            }
-          }
-
           let shipsFrom = 'Unknown';
           const shipsFromText = sellerInfoText.toLowerCase();
           if (shipsFromText.includes('ships from:') || shipsFromText.includes('desde:')) {
@@ -509,6 +511,39 @@
           }
           shipsFrom = shipsFrom.replace(/[\n\r]/g, '').trim();
 
+          // Del texto de la tienda, sin su nombre ni su país: "100%vinilo" es un nombre, no una calificación.
+          const country = shipsFrom === 'Unknown' ? '' : shipsFrom;
+          const place = /[\d%]/.test(country) ? '' : country; // sin el país escrito, la tercera celda puede ser la calificación
+          const aboutSeller = global.ReadingReport.textWithout(sellerInfoText, [sellerLink.textContent.trim(), place]);
+          let rating = global.FilterEngine.knownRating((aboutSeller.match(/\d+(?:[.,]\d+)?\s*%/) || [])[0]);
+          let ratingCount = null;
+
+          const reviewLink = row.querySelector('a[href*="/history"], a[href*="/reviews"], a[href*="/feedback"]');
+          if (reviewLink) {
+            const matchNum = reviewLink.textContent.match(/([\d.,]+)/);
+            if (matchNum) {
+              const cleanNum = matchNum[1].replace(/[.,]/g, '');
+              if (cleanNum && !isNaN(cleanNum)) ratingCount = parseInt(cleanNum, 10);
+            }
+          }
+
+          if (!ratingCount) {
+            const countMatch = aboutSeller.match(/\(([\d.,]+)\s*(?:ratings?|valoraciones|calificaciones|evaluaciones|bewertungen)?\)/i);
+            if (countMatch) {
+              const cleanNum = countMatch[1].replace(/[.,]/g, '');
+              if (cleanNum && !isNaN(cleanNum)) ratingCount = parseInt(cleanNum, 10);
+            } else {
+              const altCount = aboutSeller.match(/(?:%[,\s]+|ratings?|valoraciones|calificaciones|evaluaciones)[:\s]*([\d.,]+)/i) ||
+                               aboutSeller.match(/([\d.,]+)\s*(?:ratings?|valoraciones|calificaciones|evaluaciones|bewertungen)/i);
+              if (altCount) {
+                const cleanNum = altCount[1].replace(/[.,]/g, '');
+                if (cleanNum && !isNaN(cleanNum)) ratingCount = parseInt(cleanNum, 10);
+              }
+            }
+          }
+          // Cero calificaciones, aunque Discogs ponga un porcentaje al lado: no tiene.
+          if (ratingCount === 0 || (!ratingCount && global.ReadingReport.statusOf('rating', { text: aboutSeller }) === 'none')) { rating = null; ratingCount = 0; }
+
           const priceEl = row.querySelector('.price, .item_price, .price_value');
           let priceText = '';
           if (priceEl) {
@@ -517,16 +552,16 @@
             priceText = priceClone.textContent.trim();
           }
 
-          let priceVal = 0;
-          let currency = 'USD';
+          let priceVal = null; // sin precio leído: nunca 0
+          let currency = null; // sin moneda reconocida: no se supone ninguna
           const upperPrice = priceText.toUpperCase();
-          if (upperPrice.includes('R$') || upperPrice.includes('BRL')) currency = 'BRL';
+          if (/(?:^|[^A-Z])R\$/.test(upperPrice) || upperPrice.includes('BRL')) currency = 'BRL';
           else if (upperPrice.includes('€') || upperPrice.includes('EUR')) currency = 'EUR';
           else if (upperPrice.includes('£') || upperPrice.includes('GBP')) currency = 'GBP';
           else if (upperPrice.includes('¥') || upperPrice.includes('JPY')) currency = 'JPY';
           else if (upperPrice.includes('MEX$') || upperPrice.includes('MX$') || upperPrice.includes('MXN')) currency = 'MXN';
           else if (upperPrice.includes('CA$') || upperPrice.includes('C$') || upperPrice.includes('CAD')) currency = 'CAD';
-          else if (upperPrice.includes('A$') || upperPrice.includes('AUD')) currency = 'AUD';
+          else if (upperPrice.includes('A$') || upperPrice.includes('AU$') || upperPrice.includes('AUD')) currency = 'AUD';
           else if (upperPrice.includes('NZ$') || upperPrice.includes('NZD')) currency = 'NZD';
           else if (upperPrice.includes('CLP')) currency = 'CLP';
           else if (upperPrice.includes('COP')) currency = 'COP';
@@ -537,21 +572,22 @@
           else if (upperPrice.includes('DKK')) currency = 'DKK';
           else if (upperPrice.includes('CHF')) currency = 'CHF';
           else if (upperPrice.includes('ZAR')) currency = 'ZAR';
-          else if (upperPrice.includes('USD') || upperPrice.includes('$')) currency = 'USD';
+          // "$" solo o "US$" es dólar estadounidense; con otras letras adelante ("HK$") es una moneda que no conocemos.
+          else if (upperPrice.includes('USD') || /(?:^|[^A-Z])(?:US)?\$/.test(upperPrice)) currency = 'USD';
 
           const priceValAttr = priceEl?.getAttribute('data-pricevalue');
           if (priceValAttr) {
-            priceVal = parseFloat(priceValAttr) || 0;
+            priceVal = parseFloat(priceValAttr) || null;
           } else if (priceText) {
             const cleanText = priceText.split(/(?:\+tax|\+envío|\+shipping|envío|shipping|Es posible|sobre|about|\()/i)[0].trim();
             const cleanPrice = cleanText.replace(/[^\d.,]/g, '');
-            priceVal = DiscogsParser.parseLocalePrice(cleanPrice, currency);
+            priceVal = DiscogsParser.parseLocalePrice(cleanPrice, currency) || null;
           }
 
           if (currency === 'JPY' && priceText) {
             const cleanText = priceText.split(/(?:\+tax|\+envío|\+shipping|envío|shipping|Es posible|sobre|about|\()/i)[0].trim();
             const digitsOnly = cleanText.replace(/[^\d]/g, '');
-            if (digitsOnly) priceVal = parseInt(digitsOnly, 10) || 0;
+            if (digitsOnly) priceVal = parseInt(digitsOnly, 10) || null;
           }
 
           const shippingEl = row.querySelector('.item_shipping, .shipping');
@@ -562,8 +598,8 @@
             shippingText = shippingClone.textContent.trim();
           }
 
-          let shippingVal = 0;
-          let isShippingEstimated = false;
+          // null = sin dato. 0 solo si Discogs dice que es gratis o que va en el pedido que ya está en el carrito.
+          let shippingVal = null;
           let isDirectFree = false;
           // Con discos de esa tienda en el carrito, Discogs muestra "+sin gastos de envío adicionales" en vez del
           // envío: la tienda envía y el costo va en ese pedido. No es "envío desconocido" (antes la tienda entera
@@ -574,30 +610,20 @@
             shippingVal = 0;
           } else if (shippingText) {
             const upperShipping = shippingText.toUpperCase();
-            const hasDigits = /\d/.test(shippingText);
             const hasCondition = /(?:pedidos|orders|over|ab\s+\d|desde|partir|compras|solo|nur|only|domestic|innerhalb)/i.test(shippingText);
             isDirectFree = !hasCondition && /^\s*(?:\+\s*)?(?:free\s+shipping|env[íi]o\s+(?:gratis|gratuito)|gratis|free|kostenloser\s+versand|livraison\s+gratuite)\s*$/i.test(shippingText.trim());
+            const cleanText = shippingText.split(/\(|(?:\+tax|\+envío|\+shipping|envío|shipping|Es posible)/i)[0].trim();
 
             if (isDirectFree) {
               shippingVal = 0;
-              isShippingEstimated = false;
-            } else if (!hasDigits) {
-              isShippingEstimated = true;
-              shippingVal = 0;
-            } else {
-              const cleanText = shippingText.split(/\(|(?:\+tax|\+envío|\+shipping|envío|shipping|Es posible)/i)[0].trim();
-              if (currency === 'JPY' || upperShipping.includes('JPY') || upperShipping.includes('¥')) {
-                const digitsOnly = cleanText.replace(/[^\d]/g, '');
-                shippingVal = parseInt(digitsOnly, 10) || 0;
-              } else {
-                const cleanShipping = cleanText.replace(/[^\d.,]/g, '');
-                shippingVal = DiscogsParser.parseLocalePrice(cleanShipping, currency);
-              }
+            } else if (!hasCondition && !FREE_WORD.test(cleanText) && /\d/.test(cleanText)) {
+              // "Gratis en pedidos de más de €50" tiene un número, pero no es el costo del envío: queda sin dato.
+              shippingVal = currency === 'JPY' || upperShipping.includes('JPY') || upperShipping.includes('¥')
+                ? parseInt(cleanText.replace(/[^\d]/g, ''), 10)
+                : DiscogsParser.parseLocalePrice(cleanText.replace(/[^\d.,]/g, ''), currency);
             }
-          } else {
-            isShippingEstimated = true;
-            shippingVal = 0;
           }
+          const isShippingEstimated = shippingVal === null;
 
           const parsedThresholds = {};
           if (sellerName && pageAspBanners[sellerName.toLowerCase()]) {
@@ -616,10 +642,11 @@
 
           const conditionEl = row.querySelector('.item_condition, .condition');
           const sleeveEl = row.querySelector('.item_sleeve_condition');
-          const { mediaCondition, sleeveCondition } = DiscogsParser.parseConditionText(
+          const condition = DiscogsParser.readConditionText(
             conditionEl ? conditionEl.textContent : '',
             sleeveEl ? sleeveEl.textContent : null
           );
+          const { media: mediaCondition, sleeve: sleeveCondition } = condition;
 
           let mediaCondClass = mediaCondition;
           if (mediaCondClass === 'VG+') mediaCondClass = 'VGplus';
@@ -650,38 +677,52 @@
             mediaCondClass,
             sleeveCondition,
             listingUrl,
-            listingId
+            listingId,
+            ...(soldMedian ? { soldMedian } : {}) // sin ventas registradas o sin poder leerlas: no está
           });
-        } catch (e) {}
+
+          reading.offers.push(global.ReadingReport.readOffer(listingId, {
+            media: { value: condition.media, text: condition.mediaText },
+            sleeve: { value: condition.sleeve, text: condition.sleeveText },
+            rating: { value: rating, text: aboutSeller },
+            price: { value: priceVal > 0 ? priceVal : null, text: priceText },
+            currency: { value: currency, text: priceText },
+            shipping: { value: shippingVal, text: shippingText },
+            country: { value: place || null, text: country }
+          }));
+        } catch (e) {
+          reading.failed++;
+        }
       });
 
       const bodyText = doc.body ? doc.body.textContent : html;
-      const bodyTextLower = bodyText.toLowerCase();
+      // El aviso es de la página: sin las filas, porque un vendedor puede escribir lo mismo en la nota de su oferta.
+      const noticeText = (doc.body ? DiscogsParser.textOutside(doc.body, rows) : html).toLowerCase();
 
       // Si la página dice exactamente 0 copias ("0 – 0 de 0"), no hay nada bloqueado: el aviso
       // genérico "no hay artículos que se envíen a..." no debe inventar una copia.
       const exactZero = pageTotal === 0 && rawRowsCount === 0;
       const hasShippingBlockNotice = !exactZero && (
-        bodyTextLower.includes('no hay artículos disponibles a la venta que se envíen a') ||
-        bodyTextLower.includes('no hay articulos disponibles a la venta que se envien a') ||
-        bodyTextLower.includes('no hay copias disponibles a la venta que se envíen a') ||
-        bodyTextLower.includes('no hay copias disponibles a la venta que se envien a') ||
-        bodyTextLower.includes('no hay artículos disponibles para enviar a') ||
-        bodyTextLower.includes('no hay articulos disponibles para enviar a') ||
-        bodyTextLower.includes('no se encontraron artículos que se envíen a') ||
-        bodyTextLower.includes('no se encontraron articulos que se envien a') ||
-        bodyTextLower.includes('no items found that ship to') ||
-        bodyTextLower.includes('no items currently available for sale that ship to') ||
-        bodyTextLower.includes('no items for sale that ship to') ||
-        bodyTextLower.includes('no copies available that ship to') ||
-        bodyTextLower.includes('no sellers currently ship to') ||
-        bodyTextLower.includes('does not ship to your location') ||
-        bodyTextLower.includes('does not ship to your country') ||
-        bodyTextLower.includes('items available from other countries') ||
-        bodyTextLower.includes('copias disponibles de otros países') ||
-        bodyTextLower.includes('copias disponibles de otros paises') ||
-        bodyTextLower.includes('artículos disponibles de otros países') ||
-        bodyTextLower.includes('articulos disponibles de otros paises'));
+        noticeText.includes('no hay artículos disponibles a la venta que se envíen a') ||
+        noticeText.includes('no hay articulos disponibles a la venta que se envien a') ||
+        noticeText.includes('no hay copias disponibles a la venta que se envíen a') ||
+        noticeText.includes('no hay copias disponibles a la venta que se envien a') ||
+        noticeText.includes('no hay artículos disponibles para enviar a') ||
+        noticeText.includes('no hay articulos disponibles para enviar a') ||
+        noticeText.includes('no se encontraron artículos que se envíen a') ||
+        noticeText.includes('no se encontraron articulos que se envien a') ||
+        noticeText.includes('no items found that ship to') ||
+        noticeText.includes('no items currently available for sale that ship to') ||
+        noticeText.includes('no items for sale that ship to') ||
+        noticeText.includes('no copies available that ship to') ||
+        noticeText.includes('no sellers currently ship to') ||
+        noticeText.includes('does not ship to your location') ||
+        noticeText.includes('does not ship to your country') ||
+        noticeText.includes('items available from other countries') ||
+        noticeText.includes('copias disponibles de otros países') ||
+        noticeText.includes('copias disponibles de otros paises') ||
+        noticeText.includes('artículos disponibles de otros países') ||
+        noticeText.includes('articulos disponibles de otros paises'));
 
       let textOffersCount = 0;
       const textMatches = [
@@ -791,6 +832,7 @@
         isBlockedByShipping: isBlocked,
         hasShippingBlockNotice: hasShippingBlockNotice,
         worldCountExact: pageTotal !== null,
+        reading,
         communityStats: {
           haveCount,
           wantCount,

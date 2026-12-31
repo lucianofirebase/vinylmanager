@@ -17,27 +17,49 @@ function shippingCountryLabel(country) {
   return (option && option.textContent.replace(/\s*\([A-Z]{2,3}\)\s*$/, '').trim()) || value;
 }
 
+// La política que le sirve al comprador: pasar a buscar el pedido a otro país no es un envío (js/domain/shipping-table.js).
+// El costo publicado en las ofertas es del país con el que se analizó: con otro país elegido no dice nada.
+function buyerShippingPolicy(policy, seller, country) {
+  const sameCountry = !state.scanCountry || state.scanCountry.trim().toLowerCase() === String(country || '').trim().toLowerCase();
+  return ShippingTable.forBuyer(policy, {
+    domestic: ShippingEngine.isDomesticSeller(seller.shipsFrom, country),
+    publishesCost: sameCountry && (seller.allCopies || seller.listings || []).some(l => l && l.shippingVal > 0)
+  });
+}
+
 // Política del vendedor para el país pedido: la que ya tiene o, si no, la guardada en caché
 // (al reagrupar o refrescar un vendedor se crean objetos nuevos y la tarjeta no debe volver a "Consultando").
 // No modifica al vendedor: loadSellerShippingPolicies aplica después la política (umbral de envío gratis).
 function resolveSellerShippingPolicy(seller, country) {
   if (!seller) return null;
   const target = String(country || '').trim();
-  if (seller.shippingPolicy && seller.shippingPolicy.country === target) return seller.shippingPolicy;
+  if (seller.shippingPolicy && seller.shippingPolicy.country === target) return buyerShippingPolicy(seller.shippingPolicy, seller, target);
   const service = getShippingPolicyService();
   if (target && seller.sellerId && service && typeof service.getFromCache === 'function') {
     const cached = service.getFromCache(Number(seller.sellerId) || seller.sellerId, target);
-    if (cached) return cached;
+    if (cached) return buyerShippingPolicy(cached, seller, target);
   }
   return seller.shippingPolicy || null;
 }
 
-// Estado que ve el usuario: consultando | envía | no envía | a consultar (la política no lo dice o falló).
+// Desde qué monto la tienda envía gratis, según su política para el país; null si no lo ofrece.
+function policyFreeShippingThreshold(policy) {
+  if (!policy || !policy.freeShipping || policy.freeShippingMinimum == null) return null;
+  return {
+    amount: policy.freeShippingMinimum,
+    currency: policy.currency || 'USD',
+    scope: 'asp_banner',
+    raw: t('ship.freeFrom', { amount: policy.formattedFreeShippingMinimum || policy.freeShippingMinimum })
+  };
+}
+
+// Estado que ve el usuario: consultando | envía | no envía | a consultar (la política no lo dice, o no se pudo leer).
 function shippingPolicyState(policy, country) {
   if (!policy || policy.status === 'loading') return 'loading';
   const target = String(country || '').trim();
   if (policy.country && target && policy.country !== target) return 'loading';
   if (policy.status === 'error') return 'unknown';
+  if (target === 'Other') return 'unknown'; // "Otro (Internacional)" no es un país: no hay con qué comparar la política
   if (policy.status === 'not_shippable' || (policy.status === 'success' && policy.shipsToCountry === false)) return 'no_ships';
   if (policy.shipsToCountry === true) return 'ships';
   return 'unknown';
@@ -48,6 +70,7 @@ function shippingPolicyState(policy, country) {
 function cheapestShippingMethod(policy) {
   const priced = (policy && Array.isArray(policy.methods) ? policy.methods : [])
     .filter(m => m && typeof m.price === 'number' && isFinite(m.price) && m.price >= 0)
+    .filter(m => m.price * getCurrencyRate(m.currency || policy.currency) < ShippingTable.MAX_SHIPPING_USD)
     .filter(m => !(m.formatIds && m.formatIds.length) && m.constraintType !== 'lt' && !(m.constraintType === 'gte' && m.constraintPrice > 0));
   if (priced.length === 0) return null;
   return priced.reduce((min, m) => (m.price < min.price ? m : min));
@@ -72,10 +95,13 @@ function buildShippingPolicyBadgeHtml(policy, buyerCountryVal) {
       t('ship.noShipsTip'));
   }
 
+  if (policy.status === 'error') {
+    return shippingStatusChip('unknown', `<span aria-hidden="true">?</span><span>${t('ship.failed', { country })}</span>`,
+      t(policy.httpStatus === 401 ? 'ship.unknown401' : 'ship.failedTip'));
+  }
+
   if (state === 'unknown') {
-    const reason = policy.httpStatus === 401
-      ? t('ship.unknown401')
-      : t('ship.unknownTip', { error: policy.error ? ` (${policy.error})` : '' });
+    const reason = t(buyerCountryVal === 'Other' ? 'ship.pickCountry' : 'ship.unknownTip');
     return shippingStatusChip('unknown', `<span aria-hidden="true">?</span><span>${t('ship.unknown', { country })}</span>`, reason);
   }
 
@@ -90,7 +116,7 @@ function buildShippingPolicyBadgeHtml(policy, buyerCountryVal) {
     const formatted = policy.formattedFreeShippingMinimum || `${policy.currency || 'EUR'} ${policy.freeShippingMinimum}`;
     return `<span class="inline-flex items-center gap-1.5 flex-wrap">
       ${shipsChip}
-      <span class="inline-flex items-center gap-1 border border-emerald-400 bg-emerald-50 text-emerald-900 px-2 py-0.5 text-[9.5px] font-mono uppercase font-bold shadow-2xs" data-tooltip="${t('ship.freeTip')}" data-tooltip-pos="top">
+      <span class="ship-free inline-flex items-center gap-1 border border-emerald-400 bg-emerald-50 text-emerald-900 px-2 py-0.5 text-[9.5px] font-mono uppercase font-bold shadow-2xs" data-tooltip="${t('ship.freeTip')}" data-tooltip-pos="top">
         <span> ${t('ship.freeFrom', { amount: escapeHTML(formatted) })}</span>
       </span>
     </span>`;
@@ -99,11 +125,24 @@ function buildShippingPolicyBadgeHtml(policy, buyerCountryVal) {
   return shipsChip;
 }
 
+// La respuesta puede cambiar el total (no te envía, envío gratis) y no solo la etiqueta: se rehacen el renglón y la cuenta.
 function updateSellerShippingBadgeInDOM(sellerName, policy, country) {
   const badgeEl = document.getElementById(`shipping-policy-badge-${sellerName}`);
-  if (badgeEl) {
-    badgeEl.innerHTML = buildShippingPolicyBadgeHtml(policy, country);
-  }
+  if (!badgeEl) return;
+  const seller = (state.visibleSellers || []).find(s => s.name === sellerName);
+  if (seller && policy && seller.shippingPolicy === policy && !badgeEl.closest('.is-refreshing')) refreshSellerCardSummary(seller);
+  else badgeEl.innerHTML = buildShippingPolicyBadgeHtml(policy, country);
+}
+
+// El número de la tienda en Discogs: sin él no se puede preguntar su política. Se anota también en sus ofertas, porque
+// las tiendas se vuelven a armar a partir de ellas (parser.js).
+async function ensureSellerId(seller) {
+  if (seller.sellerId) return seller.sellerId;
+  const id = await resolveSellerId(seller.name).catch(() => null);
+  if (!id) return null;
+  seller.sellerId = id;
+  (seller.allCopies || seller.listings || []).forEach(l => { if (!l.sellerId) l.sellerId = id; });
+  return id;
 }
 
 let isPolicyBatchLoading = false;
@@ -144,6 +183,7 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
 
   isPolicyBatchLoading = true;
   let updatedFreeShipping = false;
+  let foundNoShips = false; // la tienda que no envía sale de la lista (con "Envía a mi país") o deja de mostrar un total con envío
   let gotShippingTable = false; // una tabla de envío nueva cambia los envíos estimados (js/domain/shipping-table.js)
   // Si el país cambia a mitad del lote, se corta: sus respuestas ya no corresponden a las tarjetas.
   const countryChanged = () => { const now = activePolicyCountry(); return Boolean(now) && now !== targetCountry; };
@@ -159,13 +199,8 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
 
     for (const seller of batch) {
       if (countryChanged()) break;
-      let sId = seller.sellerId;
-      if (!sId && typeof resolveSellerId === 'function') {
-        try {
-          sId = await resolveSellerId(seller.name);
-          if (sId) seller.sellerId = sId;
-        } catch (e) {}
-      }
+      const stateBefore = shippingPolicyState(resolveSellerShippingPolicy(seller, targetCountry), targetCountry);
+      const sId = await ensureSellerId(seller);
 
       if (!sId) {
         seller.shippingPolicy = {
@@ -182,19 +217,15 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
 
       const fromCache = typeof policyService.getFromCache === 'function' && Boolean(policyService.getFromCache(Number(sId) || sId, targetCountry));
       try {
-        const policy = await policyService.getSellerShippingPolicy(sId, targetCountry);
+        const policy = buyerShippingPolicy(await policyService.getSellerShippingPolicy(sId, targetCountry), seller, targetCountry);
         if (countryChanged()) break;
         seller.shippingPolicy = policy;
         if (!fromCache && policy && Array.isArray(policy.methods) && policy.methods.some(m => m.ranges && m.ranges.length)) gotShippingTable = true;
+        if (stateBefore !== 'no_ships' && shippingPolicyState(policy, targetCountry) === 'no_ships') foundNoShips = true;
 
         // If free shipping is officially confirmed, link to seller properties for threshold math
         if (policy && policy.freeShipping && policy.freeShippingMinimum != null) {
-          seller.aspBannerThreshold = {
-            amount: policy.freeShippingMinimum,
-            currency: policy.currency || 'USD',
-            scope: 'asp_banner',
-            raw: t('ship.freeFrom', { amount: policy.formattedFreeShippingMinimum || policy.freeShippingMinimum })
-          };
+          seller.aspBannerThreshold = policyFreeShippingThreshold(policy);
           seller.freeShippingThreshold = seller.aspBannerThreshold;
           let thresholdInSellerCurrency = seller.freeShippingThreshold.amount;
           if (seller.freeShippingThreshold.currency && seller.currency && seller.freeShippingThreshold.currency !== seller.currency && typeof CURRENCY_MAP !== 'undefined') {
@@ -204,6 +235,7 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
           }
           seller.hasFreeShippingUnlocked = (seller.subtotal || 0) >= thresholdInSellerCurrency;
           updatedFreeShipping = true;
+          if (!fromCache) gotShippingTable = true; // también cambia los totales
         } else if (policy && (policy.shipsToCountry === false || policy.freeShipping === false)) {
           if (!seller.freeShippingThreshold || seller.freeShippingThreshold.scope === 'asp_banner') {
             seller.aspBannerThreshold = null;
@@ -233,9 +265,9 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
     }
   } finally {
     isPolicyBatchLoading = false;
-    // Con tablas nuevas se recalculan los totales de cada tienda y se vuelve a dibujar (las que ya estaban en
-    // caché se usan desde el primer dibujo, así que esto no se repite en bucle).
-    if (gotShippingTable && !countryChanged() && typeof renderResults === 'function') {
+    // Con tablas nuevas se recalculan los totales de cada tienda y se vuelve a dibujar; también si apareció una que
+    // no envía. Lo que ya estaba en caché se usa desde el primer dibujo, así que esto no se repite en bucle.
+    if ((gotShippingTable || foundNoShips) && !countryChanged() && typeof renderResults === 'function') {
       scheduleTableRedraw();
     } else if (updatedFreeShipping && typeof filterFreeShipping !== 'undefined' && filterFreeShipping && filterFreeShipping.checked && typeof renderResults === 'function') {
       renderResults();
@@ -248,6 +280,17 @@ async function loadSellerShippingPolicies(sellers, buyerCountryVal) {
   }
 }
 
+// Se conectó la cuenta: se vuelve a preguntar por las tiendas cuya política no se había podido leer.
+function retryFailedShippingPolicies() {
+  getShippingPolicyService().resetAuthorization();
+  const failed = (state.groupedSellers || []).filter(s => s.shippingPolicy && s.shippingPolicy.status === 'error');
+  if (!failed.length) return;
+  const country = resolveBuyerCountry();
+  failed.forEach(s => { s.shippingPolicy = null; updateSellerShippingBadgeInDOM(s.name, null, country); });
+  loadSellerShippingPolicies(failed, country);
+  watchShippingPolicyBadges(document.querySelectorAll('.seller-card')); // las que no entran en el lote, al verse
+}
+
 // Llegaron tablas de envío nuevas: se recalculan los totales y se redibuja UNA vez, cuando dejan de llegar
 // (al bajar por la lista llegan de a tandas; sin esto se redibujaría todo por cada tanda).
 let tableRedrawTimer = null;
@@ -255,7 +298,9 @@ function scheduleTableRedraw() {
   clearTimeout(tableRedrawTimer);
   tableRedrawTimer = setTimeout(() => {
     tableRedrawTimer = null;
-    if (isPolicyBatchLoading) return scheduleTableRedraw();
+    if (!(state.groupedSellers || []).length) return;
+    // Con un lote en curso, o fuera de los resultados (dibujarlos te sacaría de la lista de deseos), espera.
+    if (isPolicyBatchLoading || !currentAppView.startsWith('results')) return scheduleTableRedraw();
     if (state.resultsOnHold) return; // hay un escaneo en curso: al terminar recalcula y dibuja todo
     if (typeof groupListingsBySeller === 'function') groupListingsBySeller();
     renderResults();
@@ -275,7 +320,7 @@ function onShippingBadgesVisible(entries) {
     if (!entry.isIntersecting) continue;
     shippingBadgeObserver.unobserve(entry.target);
     if (entry.target.isConnected && entry.target.querySelector('[data-ship-state="loading"]')) {
-      names.add(entry.target.id.replace('shipping-policy-badge-', ''));
+      names.add(entry.target.id.replace('seller-card-', ''));
     }
   }
   requestSellerShippingPolicies(names);
@@ -297,7 +342,7 @@ function watchShippingPolicyBadges(cards) {
   if (!shippingBadgeObserver) shippingBadgeObserver = new IntersectionObserver(onShippingBadgesVisible, { rootMargin: '300px 0px' });
   for (const card of cards || []) {
     const badge = card && card.querySelector && card.querySelector('.seller-shipping-policy-badge-wrapper');
-    if (badge && badge.querySelector('[data-ship-state="loading"]')) shippingBadgeObserver.observe(badge);
+    if (badge && badge.querySelector('[data-ship-state="loading"]')) shippingBadgeObserver.observe(card); // la etiqueta no se ve con la tienda cerrada
   }
 }
 
@@ -370,7 +415,7 @@ async function verifyDisplayedSellersAsp(displayedSellers) {
           seller.aspBannerThreshold = thresh;
           seller.freeShippingThreshold = thresh;
           
-          const activeListings = seller.displayListings || seller.listings || [];
+          const activeListings = FilterEngine.buyable(seller);
           const activeSubtotal = activeListings.reduce((sum, item) => sum + (item.priceVal || 0), 0);
           seller.estimatedShipping = calculateSellerShipping(seller, activeListings);
           seller.totalPrice = activeSubtotal + seller.estimatedShipping;
@@ -393,7 +438,7 @@ async function verifyDisplayedSellersAsp(displayedSellers) {
             seller.aspBannerThreshold = null;
             seller.freeShippingThreshold = null;
             seller.hasFreeShippingUnlocked = false;
-            const activeListings = seller.displayListings || seller.listings || [];
+            const activeListings = FilterEngine.buyable(seller);
             const activeSubtotal = activeListings.reduce((sum, item) => sum + (item.priceVal || 0), 0);
             seller.estimatedShipping = calculateSellerShipping(seller, activeListings);
             seller.totalPrice = activeSubtotal + seller.estimatedShipping;

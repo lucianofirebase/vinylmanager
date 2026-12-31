@@ -13,7 +13,6 @@
       global.CurrencyService.formatPrice(amount, currency, displayCurrency);
     global.getCurrencyRate = (curr) => global.CurrencyService.getCurrencyRate(curr);
     global.convertPrice = (amount, from, to) => global.CurrencyService.convertPrice(amount, from, to);
-    global.getCountryFlag = (country) => global.CurrencyService.getCountryFlag(country);
     global.detectCurrencyInContext = (text, fallback) => global.CurrencyService.detectCurrencyInContext(text, fallback);
   }
 
@@ -48,6 +47,13 @@
         ? global.resolveSellerShippingPolicy(seller, appCountry()) : seller.shippingPolicy;
       return policy && policy.status === 'success' && String(policy.country || '') === String(appCountry()) ? policy : null;
     };
+    const pickupNames = (sellerName) => {
+      const name = String(sellerName || '').toLowerCase();
+      const seller = (state.groupedSellers || []).find(s => s.name && s.name.toLowerCase() === name);
+      const policy = seller ? countryPolicy(seller) : null;
+      return (policy && policy.pickups) || [];
+    };
+    if (global.CartExact) global.CartExact.configure({ pickupNames });
     const tableShipping = (seller, list) => {
       if (!global.ShippingTable || !seller || !list || list.length < 1) return null;
       const policy = countryPolicy(seller);
@@ -56,7 +62,8 @@
       const toPolicy = (seller.currency && policy.currency && seller.currency !== policy.currency)
         ? rate(seller.currency) / rate(policy.currency) : 1;
       const subtotal = list.reduce((s, l) => s + (Number(l.priceVal) || 0), 0) * toPolicy;
-      const result = global.ShippingTable.estimate(policy, list.map(l => mediaOfRelease(l.releaseId)), subtotal);
+      const result = global.ShippingTable.estimate(policy, list.map(l => mediaOfRelease(l.releaseId)), subtotal,
+        global.ShippingTable.MAX_SHIPPING_USD / rate(policy.currency));
       return result ? result.amount / toPolicy : null;
     };
     global.calculateSellerShipping = (seller, listingsList) => {

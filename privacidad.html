@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Discogs Wishlist Matcher · Política de privacidad</title>
-  <meta name="description" content="Qué datos usa la extensión Discogs Wishlist Matcher, dónde quedan y cómo borrarlos.">
+  <title>Wishlist Matcher for Discogs · Política de privacidad</title>
+  <meta name="description" content="Qué datos usa la extensión Wishlist Matcher for Discogs, dónde quedan y cómo borrarlos.">
   <link rel="icon" href="discogs-match-extension/icons/icon48.png">
   <!-- Política de privacidad para la ficha de la Chrome Web Store. Si cambia qué datos usa la extensión
        (servicios externos, qué se guarda, permisos), actualizar esta página en el mismo commit. -->
@@ -18,6 +18,7 @@
     h1 { font-size: clamp(28px, 5vw, 38px); line-height: 1.15; margin: 6px 0 8px; letter-spacing: -.02em; }
     h2 { font-size: 20px; margin: 36px 0 10px; letter-spacing: -.01em; }
     .updated { color: var(--muted); font-size: 14px; margin: 0 0 24px; }
+    .notice { color: var(--muted); font-size: 14px; margin: 24px 0 0; }
     .summary { border: 1px solid var(--ink); background: #fff; padding: 16px 20px; }
     .summary p { margin: 0; }
     ul { padding-left: 20px; } li { margin: 6px 0; }
@@ -29,9 +30,9 @@
 <body>
   <div class="top-rule"></div>
   <main>
-    <span class="label">Discogs Wishlist Matcher</span>
+    <span class="label">Wishlist Matcher for Discogs</span>
     <h1>Política de privacidad</h1>
-    <p class="updated">Vigente desde el 22 de diciembre de 2026.</p>
+    <p class="updated">Vigente desde el 31 de diciembre de 2026.</p>
 
     <div class="summary">
       <p><strong>En resumen:</strong> la extensión lee tu lista de deseos y el marketplace de Discogs para buscar
@@ -46,13 +47,15 @@
         Sirve para leer tu lista de deseos. La extensión nunca ve tu contraseña: la escribís en discogs.com.</li>
       <li><strong>Datos públicos de Discogs:</strong> los discos de tu lista, las ofertas del marketplace, los vendedores,
         sus precios, envíos y reputación.</li>
-      <li><strong>Historial de ventas de un disco</strong> (lo que se pagó por él en Discogs), solo cuando abrís un disco o
-        lo pedís en Estadísticas. Discogs solo lo muestra con tu sesión de discogs.com iniciada: la extensión lee esa
+      <li><strong>Historial de ventas de un disco</strong> (lo que se pagó por él en Discogs), solo cuando abrís un disco,
+        volvés a consultar un disco o una tienda, o lo pedís en Estadísticas. Discogs solo lo muestra con tu sesión de discogs.com iniciada: la extensión lee esa
         página desde una pestaña de discogs.com, como si la abrieras vos, y no ve ni guarda tus datos de sesión.</li>
-      <li><strong>Tu carrito de Discogs</strong>, solo cuando tocás "Al carrito": la extensión agrega esas ofertas a tu
-        carrito con tu sesión de discogs.com, como si tocaras "Añadir al carrito" en cada una. Nunca compra: el pedido lo
-        confirmás vos en Discogs.</li>
-      <li><strong>Tus preferencias:</strong> país de envío, moneda, filtros, el presupuesto que escribas, tema claro u oscuro, cuánto rato usaste la app (solo para saber cuándo mostrar el aviso de propina) y los discos que marcás
+      <li><strong>Tu carrito de Discogs</strong>: con tu sesión de discogs.com, la extensión lo lee para marcar qué ya
+        agregaste y mostrarte el envío que calcula Discogs. Lo hace al mostrarte los resultados, al volver a la app y
+        cuando tocás "Actualizar carrito". Solo lo cambia si se lo pedís: con "Al carrito" agrega esas ofertas, como si
+        tocaras "Añadir al carrito" en cada una, y también saca las que elijas sacar. Nunca compra: el pedido lo confirmás
+        vos en Discogs.</li>
+      <li><strong>Tus preferencias:</strong> país de envío, moneda, filtros, el presupuesto que escribas, tema claro u oscuro, cuánto rato usaste la app (solo para saber cuándo mostrar el aviso de propina), si ya viste la guía de primer uso y los discos que marcás
         como prioritarios.</li>
       <li>Opcional: una <strong>planilla</strong> (Excel o CSV) que elijas cargar para comparar con tu stock. Se lee en tu
         navegador y no se envía a ningún lado.</li>
@@ -61,11 +64,12 @@
     <h2>Dónde quedan</h2>
     <ul>
       <li><strong>En tu navegador</strong> (almacenamiento local de la extensión): la lista de deseos, el último análisis, un resumen de las copias y precios del anterior (para mostrarte qué cambió),
-        el historial de ventas consultado (3 semanas), el país de envío de tu cuenta de Discogs (para analizar con ese país), tus preferencias y un identificador de sesión al azar.</li>
+        el historial de ventas consultado (3 semanas), lo último que se leyó de tu carrito, el país de envío de tu cuenta de Discogs (para analizar con ese país), tus preferencias y un identificador de sesión al azar.</li>
       <li><strong>En el servidor de conexión</strong> (un Cloudflare Worker del proyecto): el token de acceso de Discogs,
-        cifrado y asociado a ese identificador de sesión. El servidor solo <em>firma</em> los pedidos de lectura que la
-        extensión le hace a Discogs, porque el protocolo OAuth 1.0a necesita un secreto que no puede ir dentro de la
-        extensión. No recibe tu lista de deseos ni los resultados, y no guarda registros con tokens.</li>
+        cifrado y asociado a ese identificador de sesión. El servidor solo <em>firma</em> los pedidos que la extensión le
+        hace a Discogs, porque el protocolo OAuth 1.0a necesita un secreto que no puede ir dentro de la extensión. Esta
+        versión solo le pide lecturas; el servidor también puede firmar que se agregue o se saque un disco de la lista
+        de deseos, algo que esta versión no hace. No recibe tu lista de deseos ni los resultados, y no guarda registros con tokens.</li>
     </ul>
 
     <h2>Con quién se comparte</h2>
@@ -100,7 +104,8 @@
       <li><code>storage</code>, <code>unlimitedStorage</code>: guardar tu lista y el último análisis en tu navegador.</li>
       <li><code>identity</code>: abrir la ventana de autorización de Discogs.</li>
       <li><code>scripting</code> y acceso a discogs.com (hasta la versión 1.1.0, también <code>tabs</code>): leer las
-        páginas del marketplace de Discogs desde una pestaña de discogs.com, que es donde está esa información.</li>
+        páginas del marketplace de Discogs y tu carrito desde una pestaña de discogs.com, que es donde está esa
+        información.</li>
       <li><code>declarativeNetRequestWithHostAccess</code> (hasta la 1.1.0, <code>declarativeNetRequest</code>): enviar a Discogs el encabezado <code>Referer</code> de discogs.com en esos
         pedidos.</li>
     </ul>
@@ -108,21 +113,24 @@
     <h2>Contacto</h2>
     <p>Preguntas o pedidos sobre tus datos: <a href="https://github.com/lucianofirebase/vinylmanager/issues">abrí un
       issue en GitHub</a>. Si esta política cambia, se actualiza esta página y su fecha.</p>
+    <p class="notice">Esta aplicación usa la API de Discogs, pero no está afiliada a Discogs ni cuenta con su patrocinio o aval. «Discogs» es una marca de Zink Media, LLC.</p>
 
     <hr>
     <h2 lang="en">Summary in English</h2>
     <div lang="en">
-      <p>Discogs Wishlist Matcher reads your Discogs wantlist and the public Discogs marketplace to find sellers who have
-        the most records from your list. When you open a record (or ask for it in Stats), it also reads that record's
+      <p>Wishlist Matcher for Discogs reads your Discogs wantlist and the public Discogs marketplace to find sellers who have
+        the most records from your list. When you open a record, refresh a record or a shop, or ask for it in Stats, it also reads that record's
         Discogs sales history, which Discogs only shows while you are signed in to discogs.com; it is kept for 3 weeks in
-        your browser. It also reads your Discogs account's shipping country, to scan for that country. When you press "To cart", it adds those listings to your Discogs cart with your discogs.com session; it never places an order. Results, your wantlist copy and your settings stay in your browser. To connect
+        your browser. It also reads your Discogs account's shipping country, to scan for that country. With your discogs.com session, it reads your Discogs cart when it shows results and when you come back to the app, to mark what you already added and show the shipping Discogs calculates. It only changes the cart when you ask: "To cart" adds those listings, and it takes out the ones you choose to remove; it never places an order. Results, your wantlist copy and your settings stay in your browser. To connect
         your Discogs account (OAuth 1.0a), the project's Cloudflare Worker keeps your Discogs access token encrypted and
-        only signs read-only requests that the extension sends to Discogs; it never sees your password, wantlist or
-        results. Data is shared only with Discogs, Cloudflare (hosting), YouTube (optional previews), open.er-api.com (daily exchange rates; nothing about you is sent) and Apple (iTunes search and Apple Music previews: only the artist and title of a record with tracks without a video, when you play it or open its details).
+        only signs the requests that the extension sends to Discogs. This version only asks it to sign reads; the Worker
+        can also sign a change to a wantlist (a record added or taken out), which this version never asks for. It never sees your password,
+        wantlist or results. Data is shared only with Discogs, Cloudflare (hosting), YouTube (optional previews), open.er-api.com (daily exchange rates; nothing about you is sent) and Apple (iTunes search and Apple Music previews: only the artist and title of a record with tracks without a video, when you play it or open its details).
         The optional tip link opens Mercado Pago in a new tab; the extension sends it nothing and never sees payment data.
         No data is sold, used for advertising, analytics or tracking. Disconnecting deletes the session immediately;
         unused sessions expire after 180 days; uninstalling removes all local data. Contact: GitHub issues at
         github.com/lucianofirebase/vinylmanager.</p>
+      <p class="notice">This application uses Discogs' API but is not affiliated with, sponsored or endorsed by Discogs. 'Discogs' is a trademark of Zink Media, LLC.</p>
     </div>
   </main>
 </body>

@@ -1,0 +1,145 @@
+/* record-detail.css — Detalle de un disco (dashboard.html: #quick-inspector-modal; js/modals.js y js/ui/inspector-*.js).
+   A la izquierda la tapa y el video, que quedan fijos; a la derecha, lo que se lee. Se separa con espacio y una línea,
+   sin recuadros. Texto para leer de 14 px o más. */
+.modal-content.record {
+  --fit: calc(100dvh - 112px); /* alto libre para lo que queda fijo a la izquierda */
+  position: relative; display: flex; flex-direction: column; width: min(1080px, 100vw - 48px); max-height: calc(100dvh - 48px); padding: 0;
+  overflow: hidden; outline: none; font-family: var(--font-read); font-size: var(--size-note); line-height: 1.5; color: var(--pitch-black);
+}
+.record p { margin: 0; }
+.record a:not(.shop-act, .data-credit), .record summary { font-weight: 600; color: var(--prada-red); cursor: pointer; }
+.record :is(a, summary):hover { text-decoration: underline; text-underline-offset: 3px; }
+.record__close { position: absolute; z-index: 1; top: 20px; right: 16px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--r); background: var(--pure-white); cursor: pointer; }
+.record__close:hover { background: var(--surface-low); }
+.record__body {
+  display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 40px; align-items: start; min-height: 0;
+  padding: 32px 72px 32px 32px; overflow-y: auto; scrollbar-width: thin;
+}
+
+/* Tapa y video */
+.record__media { position: sticky; top: 0; display: grid; gap: 12px; max-height: var(--fit); overflow-y: auto; scrollbar-width: none; }
+/* La tapa es lo que se achica si no entra todo: el video no puede quedar fuera de la vista. */
+.record__cover { --side: clamp(96px, var(--fit) - 344px, 340px); width: var(--side); height: var(--side); overflow: hidden; border-radius: var(--r-sm); background: var(--surface-low); }
+.record__cover img { width: 100%; height: 100%; object-fit: cover; }
+#inspector-cover-placeholder { width: 100%; height: 100%; display: none; align-items: center; justify-content: center; color: var(--muted-graphite); }
+#inspector-cover-placeholder .material-symbols-outlined { font-size: 48px; }
+/* Oscuro en los dos temas, como el video. 200 px es el alto mínimo que pide YouTube. */
+.record__video { position: relative; height: 200px; overflow: hidden; border-radius: var(--r-sm); background: var(--top); color: var(--top-ink); }
+.record__video iframe { display: block; width: 100%; height: 100%; border: 0; }
+#inspector-player-placeholder { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 16px; text-align: center; background: var(--top); }
+#inspector-player-placeholder .material-symbols-outlined { font-size: 32px; color: var(--top-muted); }
+#inspector-player-placeholder span:not(.material-symbols-outlined) { color: var(--top-muted); }
+.record__now { font-weight: 700; overflow-wrap: anywhere; }
+.record__now:empty { display: none; }
+.record__media .inspector-volume { margin: -8px 0; }
+.record__links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
+.record__videos[hidden] { display: none; }
+.record__links > a, .record__videos summary { display: flex; align-items: center; min-height: 32px; }
+.record__videos summary { list-style: none; }
+.record__videos summary .material-symbols-outlined { font-size: 18px; }
+.record__videos[open] summary .material-symbols-outlined { transform: rotate(180deg); }
+.record__videos[open] { flex-basis: 100%; }
+@media (min-width: 861px) { .record__media:has(.record__videos[open]) .record__cover { --side: clamp(72px, var(--fit) - 520px, 340px); } }
+.record__videos ul { max-height: 176px; overflow-y: auto; margin: 0; padding: 0; list-style: none; scrollbar-width: thin; }
+.record__videos li { border-top: 1px solid var(--hairline-light); }
+.record__videos button { display: flex; justify-content: space-between; gap: 12px; width: 100%; min-height: 40px; padding: 8px; text-align: left; cursor: pointer; }
+.record__videos button:hover { background: var(--surface-low); }
+.record__videos button.is-playing { background: var(--prada-red-bg); font-weight: 700; color: var(--prada-red); }
+.record__videos button span:first-child { overflow-wrap: anywhere; }
+
+/* El disco, su precio y su estado */
+.record__info, .record__copy { display: grid; gap: 24px; min-width: 0; }
+.record__copy[hidden], .record__none[hidden] { display: none; }
+.record__head, .record__shop, .record__grades, .record__note { color: var(--muted-graphite); }
+.record__head h3 { margin: 0; font-size: var(--size-hero); line-height: 1.1; font-weight: 800; letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: anywhere; color: var(--pitch-black); }
+.record__head p.record__artist { margin: 6px 0 4px; font-size: var(--size-lead); font-weight: 600; color: var(--pitch-black); }
+.record__head p.record__artists { margin-bottom: 8px; color: var(--pitch-black); }
+.record__head p:empty { display: none; }
+.record__buy { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 24px; padding: 16px 0; border-top: 2px solid var(--pitch-black); border-bottom: 1px solid var(--hairline-light); }
+.record__price { color: var(--muted-graphite); }
+.record__price strong { margin-right: 4px; font-size: var(--size-head); line-height: 1.1; font-weight: 800; color: var(--pitch-black); }
+.record__price .is-off { font-weight: 600; color: var(--danger); }
+.record__shop { margin-top: 4px; }
+.record__shop b { color: var(--pitch-black); }
+.record__shop button { min-height: 32px; font-weight: 600; color: var(--prada-red); cursor: pointer; }
+.record__shop button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.record__shop button[hidden] { display: none; }
+.record__shop a { white-space: nowrap; margin-right: 12px; }
+.record__cart { min-height: 48px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--r); background: var(--sun); color: var(--sun-ink); font-size: var(--size-text); font-weight: 700; cursor: pointer; }
+.record__cart:hover:not(:disabled) { filter: brightness(0.96); }
+.record__cart:disabled { opacity: 0.7; cursor: default; }
+.record__cart .material-symbols-outlined { font-size: 20px; }
+.record__grades { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.record__grades strong { display: block; margin: 2px 0; font-size: var(--size-title); line-height: 1.2; font-weight: 800; color: var(--pitch-black); }
+.record__none { padding: 16px 0; border-top: 2px solid var(--pitch-black); border-bottom: 1px solid var(--hairline-light); }
+.record__none a { display: inline-flex; align-items: center; min-height: 32px; }
+
+/* Temas, quién lo vende y ventas recientes */
+.record section[hidden] { display: none; }
+.record h4 { display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; margin: 0 0 4px; font-size: var(--size-lead); line-height: 1.3; font-weight: 800; }
+.record :is(.tracklist-box__count, .sellers-box__count) { font-size: var(--size-note); font-weight: 400; color: var(--muted-graphite); }
+.tracklist-box__copy { margin-left: auto; min-height: 32px; font-size: var(--size-note); font-weight: 600; color: var(--prada-red); cursor: pointer; }
+.tracklist-box__copy:hover { text-decoration: underline; text-underline-offset: 3px; }
+.tracklist-box__list, .sellers-box ul, .sales-box__recent { list-style: none; margin: 0; padding: 0; }
+.tracklist-box__list > li:not(.tracklist-box__heading) { display: flex; align-items: center; border-top: 1px solid var(--hairline-light); }
+.tracklist-box__heading { padding: 12px 8px 4px; font-weight: 700; color: var(--muted-graphite); }
+.tracklist-box__row { flex: 1; display: grid; grid-template-columns: 20px 32px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 4px 8px; border-radius: var(--r-sm); text-align: left; }
+.tracklist-box__row:has(.tracklist-box__apple) { grid-template-columns: 20px 32px minmax(0, 1fr) auto auto; }
+.tracklist-box__row.is-sub { padding-left: 32px; }
+button.tracklist-box__row { cursor: pointer; }
+button.tracklist-box__row:hover { background: var(--surface-low); }
+button.tracklist-box__row.is-playing { background: var(--prada-red-bg); }
+.is-playing .tracklist-box__name { font-weight: 700; color: var(--prada-red); }
+.tracklist-box__name { font-size: var(--size-text); font-weight: 500; overflow-wrap: anywhere; }
+.tracklist-box__by { display: block; font-size: var(--size-note); font-weight: 400; color: var(--muted-graphite); }
+div.tracklist-box__row .tracklist-box__name, .tracklist-box__pos, .tracklist-box__dur, .tracklist-box__apple { color: var(--muted-graphite); }
+.tracklist-box__icon { font-size: 20px; color: var(--prada-red); }
+.tracklist-box__icon.is-off { font-size: 16px; color: var(--soft-stone); }
+/* Copiar el nombre de un tema (js/ui/track-copy.js) */
+.track-copy { flex: none; display: grid; place-items: center; width: 32px; height: 40px; border-radius: var(--r); color: var(--muted-graphite); cursor: pointer; }
+.track-copy:hover { background: var(--surface-low); color: var(--pitch-black); }
+.track-copy .material-symbols-outlined { font-size: 16px; }
+
+.sellers-box__row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto auto; gap: 4px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--hairline-light); }
+.sellers-box__who { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; color: var(--muted-graphite); }
+.sellers-box__who button { font-size: var(--size-text); font-weight: 700; text-align: left; overflow-wrap: anywhere; color: var(--pitch-black); cursor: pointer; }
+.sellers-box__who button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sellers-box__grades { display: inline-flex; gap: 4px; }
+.sellers-box__cost { text-align: right; color: var(--muted-graphite); }
+.sellers-box__cost strong { display: block; font-size: var(--size-text); color: var(--pitch-black); }
+.sellers-box__acts { display: flex; justify-content: flex-end; min-width: 80px; }
+.sellers-box__row.is-off .sellers-box__cost strong { font-weight: 600; color: var(--muted-graphite); }
+.sellers-box summary { min-height: 40px; display: flex; align-items: center; list-style: none; border-top: 1px solid var(--hairline-light); }
+
+.sales-box__verdict { font-weight: 700; }
+.sales-box__verdict--deal { color: var(--prada-emerald); }
+.sales-box__verdict--high { color: var(--warn-ink); }
+.sales-box__stats { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 8px 0; }
+.sales-box__stat { display: grid; color: var(--muted-graphite); }
+.sales-box__stat b { font-size: var(--size-lead); font-weight: 800; color: var(--pitch-black); }
+.sales-box__note { color: var(--muted-graphite); }
+.sales-box__recent { margin: 8px 0; }
+.sales-box__recent li { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) auto; gap: 8px; padding: 4px 0; border-top: 1px solid var(--hairline-light); }
+.sales-box__recent li span:nth-child(2) { color: var(--muted-graphite); }
+.sales-box__link { display: inline-flex; align-items: center; min-height: 32px; }
+
+/* Ventana angosta: una sola columna, y el disco con su precio antes que el video */
+@media (max-width: 860px) {
+  .modal-content.record { width: calc(100vw - 20px); }
+  .record__body { grid-template-columns: 96px minmax(0, 1fr); gap: 20px 16px; padding: 20px 16px; }
+  .record__info, .record__media { display: contents; }
+  :is(.record__info, .record__media) > * { grid-column: 1 / -1; }
+  .record__close { top: 8px; right: 6px; }
+  .record__media .record__cover { --side: 96px; order: -3; grid-column: 1; }
+  .record__info .record__head { order: -2; grid-column: 2; padding-right: 32px; }
+  .record__head h3 { font-size: var(--size-head); }
+  .record__copy, .record__none { order: -1; }
+  .record__buy { grid-template-columns: minmax(0, 1fr); }
+  .record__cart { width: 100%; }
+}
+@media (max-width: 560px) {
+  .record__grades { gap: 16px; }
+  .sellers-box__row { grid-template-columns: 28px minmax(0, 1fr) auto; }
+  .sellers-box__cost { grid-column: 2; text-align: left; }
+  .sellers-box__acts { grid-area: 1 / 3 / 3; flex-direction: column; min-width: 0; }
+}

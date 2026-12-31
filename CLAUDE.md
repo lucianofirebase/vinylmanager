@@ -1,6 +1,6 @@
 # Vinyl Stock Manager
 
-Extensión MV3 "Discogs Wishlist Matcher" (`discogs-match-extension/`) + auditor Python independiente (`scripts/`).
+Extensión MV3 "Wishlist Matcher for Discogs" (`discogs-match-extension/`) + auditor Python independiente (`scripts/`).
 La extensión corre en **dos modos**: como extensión (con `chrome.storage`) y como web estática
 (GitHub Pages / iPhone: `index.html` → `dashboard.html`, sin objeto `chrome`, todo en `localStorage`).
 Se usa **solo la extensión** (decisión del usuario, 2026-12-15): la web no puede conectar una cuenta de Discogs.
@@ -30,10 +30,10 @@ Sí se usan, como librerías: `ShippingEngine`, `DiscogsParser`, `CurrencyServic
 ## Comandos
 - `npm test` → unit + chequeo de globales + smoke + caracterización (todo).
 - `npm run test:unit` · `npm run smoke` · `npm run check:globals` · `npm run check:syntax`
-- `npm run build:css-gaps` → regenera `utility-gaps.css` (clases de Tailwind que usa el código y faltan en `dashboard.css`). Correrlo al usar una clase nueva; `test/css-utilities.test.js` lo exige.
+- `npm run build:css` → regenera `base.css` (clases de Tailwind que usa el código, con los colores de `tokens.css`). Correrlo al usar una clase nueva; `test/css-utilities.test.js` lo exige.
 - `npm run snapshots:update` solo si un cambio de salida es **intencional**; revisar el diff de `test/characterization/__snapshots__/`.
 - `node tools/build-fonts.js` → regenera `fonts/` (tipografías e íconos dentro de la extensión, sin Google Fonts). Correrlo al usar un ícono nuevo; `test/fonts-local.test.js` lo exige.
-- `node tools/capture-store.js [carpeta]` → regenera las capturas de la tienda (`store-assets/`) con datos inventados.
+- `node tools/capture-store.js [carpeta]` → regenera las imágenes de la tienda (`store-assets/`: capturas y mosaico) con datos inventados (`tools/store-demo.js`).
 - `node tools/compare-styles.js dump|diff` → compara el estilo computado de toda la app antes/después de tocar CSS (criterio: 0 diferencias).
 - `node tools/build-store-zip.js [--first-upload]` → zip para la Chrome Web Store en `dist/`. Pasos y textos de la ficha: `docs/chrome-web-store.md`; política: `privacidad.html` (actualizarla si cambia qué datos se usan).
 - Smoke y caracterización usan Chrome/Edge instalados vía `playwright-core` (sin red, `chrome` simulado).
@@ -46,7 +46,7 @@ Sí se usan, como librerías: `ShippingEngine`, `DiscogsParser`, `CurrencyServic
 - No buscar con lecturas completas de `dashboard.html` (150 KB) ni `xlsx.full.min.js`: usar `grep`.
 - Una tarea = un objetivo. Listar los archivos a tocar antes de editar.
 - Prohibido editar: `*.zip`, `xlsx.full.min.js`, `_metadata/`, `scripts/config.json`.
-- `dashboard.css` es **CSS legacy protegido**, no un archivo generado: se compiló una vez con Tailwind 3.4.19 y después
+- `dashboard.css` (en la rama `rediseno` ya no se carga) es **CSS legacy protegido**, no un archivo generado: se compiló una vez con Tailwind 3.4.19 y después
   se editó a mano (36 commits, ~1100 `!important`); no se puede regenerar sin perder estilos. Modificarlo requiere
   **autorización explícita del usuario** en cada caso (el hook `guard-protected.js` lo bloquea). Ver `.claude/rules/ui.md`
   y la propuesta de limpieza en `docs/propuesta-limpieza-dashboard-css.md`.

@@ -1,5 +1,6 @@
 /**
- * Volumen de la pre-escucha (js/ui/preview-player.js): botón de silencio + barra que se arrastra.
+ * Volumen de la pre-escucha: botón de silencio + barra que se arrastra. Es uno solo y se puede mostrar en varios lados
+ * (mount): la barra de abajo (js/ui/preview-player.js) y el detalle de un disco (js/ui/inspector-player.js).
  * Se recuerda entre sesiones (localStorage, sirve en la extensión y en la web) y se manda a YouTube
  * con setVolume / mute / unMute cada vez que carga un video, porque cada video arranca con el suyo.
  */
@@ -18,7 +19,7 @@
   // sendCommand(func, args): manda un comando al reproductor de YouTube.
   function createPreviewVolume(sendCommand) {
     const vol = load();
-    let root = null;
+    let roots = [];
 
     const markup = `
       <div class="preview-player__volume">
@@ -27,8 +28,9 @@
           aria-valuemin="0" aria-valuemax="100" tabindex="0"><div class="preview-player__vol-fill"></div></div>
       </div>`;
 
-    function paint() {
-      if (!root) return;
+    const paint = () => roots.forEach(paintOne);
+
+    function paintOne(root) {
       const silent = vol.muted || vol.level === 0;
       root.querySelector('[data-pp-vol="mute"] .material-symbols-outlined').textContent =
         silent ? 'volume_off' : (vol.level < 50 ? 'volume_down' : 'volume_up');
@@ -37,7 +39,7 @@
       root.querySelector('.preview-player__vol-fill').style.width = `${silent ? 0 : vol.level}%`;
       const slider = root.querySelector('[data-pp-vol="slider"]');
       slider.setAttribute('aria-valuenow', String(silent ? 0 : vol.level));
-      slider.setAttribute('aria-valuetext', silent ? 'Silenciado' : `${vol.level}%`);
+      slider.setAttribute('aria-valuetext', `${silent ? 0 : vol.level}%`);
     }
 
     function apply() {
@@ -50,11 +52,23 @@
       try { localStorage.setItem(KEY, JSON.stringify(vol)); } catch { /* sin almacenamiento: dura la sesión */ }
     }
 
+    // Cambio del usuario en la barra: también le llega al video del inspector (inspector-player.js).
+    const announce = () => document.dispatchEvent(new CustomEvent('vsm:preview-volume'));
+
+    // Cambio hecho en el video del inspector: se guarda y vale para la barra.
+    function adopt(level, muted) {
+      vol.level = clamp(level);
+      vol.muted = Boolean(muted);
+      save();
+      apply();
+    }
+
     function set(level) {
       vol.level = clamp(level);
       vol.muted = vol.level === 0;
       save();
       apply();
+      announce();
     }
 
     function toggleMute() {
@@ -66,10 +80,12 @@
       }
       save();
       apply();
+      announce();
     }
 
     function mount(el) {
-      root = el.querySelector('.preview-player__volume');
+      const root = el.querySelector('.preview-player__volume');
+      roots = [...roots.filter(r => r.isConnected), root]; // la barra se arma de nuevo cada vez que se abre
       const slider = root.querySelector('[data-pp-vol="slider"]');
       const fromPointer = (e) => {
         const r = slider.getBoundingClientRect();
@@ -93,7 +109,7 @@
       paint();
     }
 
-    return { markup, mount, apply, set, toggleMute, get state() { return { ...vol }; } };
+    return { markup, mount, apply, set, adopt, toggleMute, get state() { return { ...vol }; } };
   }
 
   window.createPreviewVolume = createPreviewVolume;

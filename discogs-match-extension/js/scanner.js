@@ -12,10 +12,13 @@ function saveScanSession(currentIndex) {
   if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
     chrome.storage.local.set({
       'scan_session': {
+        version: cacheRepository.SCAN_DATA_VERSION,
         timestamp: Date.now(),
+        readAt: state.scanReadAt,
         username: state.username,
         currentIndex: currentIndex,
         allListings: state.allListings,
+        wantsReadAt: state.wantsReadAt,
         wants: state.wants
       }
     });
@@ -35,33 +38,29 @@ function persistWantsCache(username = state.username || localStorage.getItem('di
   if (!username || !state.wants || !state.wants.length) return;
   try {
     localStorage.setItem(`discogs_wants_cache_${username.toLowerCase()}`, JSON.stringify(state.wants));
+    cacheRepository.saveWantsReadAt(username, state.wantsReadAt);
   } catch (e) {}
 }
 
 function saveCompletedScanResults() {
+  if (state.scanUnfinished) return; // pisaría el último completo (al cambiar de país, restablecer ajustes o releer una tienda)
   if (!state.groupedSellers || state.groupedSellers.length === 0) return;
   const username = state.username || localStorage.getItem('discogs_username') || 'default';
-  const repo = typeof cacheRepository !== 'undefined' ? cacheRepository : (window.cacheRepository || null);
   const payload = {
+    timestamp: state.scanFinishedAt || Date.now(), // volver a guardarlo no lo hace más nuevo
+    readAt: state.scanReadAt || state.scanFinishedAt || Date.now(),
     allListings: state.allListings,
     groupedSellers: state.groupedSellers,
     buyerCountry: state.buyerCountry || resolveBuyerCountry(),
     scanCountry: state.scanCountry || null,
     wantsCount: state.wants ? state.wants.length : 0,
+    wantsReadAt: state.wantsReadAt,
     wants: state.wants || []
   };
 
   persistWantsCache(username);
 
-  if (repo && typeof repo.saveCompletedScan === 'function') {
-    repo.saveCompletedScan(username, payload);
-  } else if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-    const storageKey = `discogs_completed_scan_${encodeURIComponent(username.toLowerCase())}`;
-    chrome.storage.local.set({
-      [storageKey]: { timestamp: Date.now(), username, ...payload },
-      'discogs_completed_scan_last': { timestamp: Date.now(), username, ...payload }
-    });
-  }
+  cacheRepository.saveCompletedScan(username, payload);
 }
 window.saveCompletedScanResults = saveCompletedScanResults;
 
@@ -70,11 +69,10 @@ function checkScanSession() {
   if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
     chrome.storage.local.get(['scan_session'], (result) => {
       const session = result.scan_session;
-      if (session) {
-        const now = Date.now();
-        const ageHours = (now - session.timestamp) / (1000 * 60 * 60);
-        // Session must be less than 12 hours old and not fully completed
-        if (ageHours < 12 && session.currentIndex < session.wants.length - 1 && session.allListings.length > 0) {
+      if (cacheRepository.isCurrentScanData(session)) { // el de una versión anterior no se retoma
+        const unfinished = session.currentIndex < session.wants.length - 1 && session.allListings.length > 0;
+        if (unfinished && !cacheRepository.isFreshScanData(session)) tellScanExpired(session);
+        else if (unfinished) {
           const resumeModal = document.getElementById('resume-modal');
           const resumeUsername = document.getElementById('resume-username');
           const resumeProgress = document.getElementById('resume-progress');
@@ -106,10 +104,12 @@ function checkScanSession() {
             newDiscardBtn.addEventListener('click', () => {
               resumeModal.style.display = 'none';
               clearScanSession();
+              WantlistAutoRefresh.start();
             });
           }
         }
       }
+      WantlistAutoRefresh.start(); // si se ofreció seguir uno, espera a que se descarte
     });
   }
 }
@@ -118,7 +118,9 @@ function checkScanSession() {
 function restoreSessionAndResume(session) {
   state.username = session.username;
   state.wants = cacheRepository.restorePriorityFlags(state.username, session.wants);
+  state.wantsReadAt = session.wantsReadAt || null;
   state.allListings = session.allListings;
+  state.scanReadAt = cacheRepository.scanReadAt(session);
   
   // Set UI elements
   usernameDisplay.textContent = state.username || 'Usuario';
@@ -137,12 +139,35 @@ function restoreSessionAndResume(session) {
   startMarketplaceScan(session.currentIndex + 1);
 }
 
-// Batea del análisis (js/ui/scan-crate.js): vacía al empezar y al terminar.
-function startScanCrate() { ScanCrate.reset(); }
-function stopScanCrate() { ScanCrate.reset(); }
+// Descarga la lista entera (js/infrastructure/wantlist-reader.js). Mientras tanto no se puede analizar.
+// Si en el medio se desconecta o cambia la cuenta, lo leído se descarta: error.wantlist = 'stale'.
+async function downloadWantlist(hooks) {
+  const user = state.username;
+  const checkAccount = () => { if (state.username !== user) throw Object.assign(new Error('account changed'), { wantlist: 'stale' }); };
+  state.wantsLoading = user;
+  try {
+    const wants = await WantlistReader.read(user, { ...hooks, onPage: (...args) => { checkAccount(); hooks.onPage(...args); } });
+    checkAccount();
+    return wants;
+  } catch (e) {
+    checkAccount();
+    throw e;
+  } finally {
+    if (state.wantsLoading === user) state.wantsLoading = null;
+  }
+}
+
+// Avisa, además de contestar, si se está descargando la lista de la cuenta actual.
+function isWantlistLoading() {
+  const loading = Boolean(state.username) && state.wantsLoading === state.username;
+  if (loading) showToast(t('wants.stillLoading'), 'info', 3500);
+  return loading;
+}
 
 // Step 1: Load Wants List from Discogs API
 async function loadWantlist() {
+  if (isWantlistLoading()) return;
+  if (state.isScanning) { showToast(t('rescan.busy'), 'info', 3000); return; }
   if (!state.username) {
     loadWantsBtn.disabled = false;
     loadWantsBtn.innerHTML = loadWantsBtnHtml();
@@ -169,131 +194,30 @@ async function loadWantlist() {
   log(t('wants.loadingFor', { user: state.username }));
   
   try {
-    // Clear previous runs
-    state.wants = [];
+    const loadedWants = await downloadWantlist({
+      fetchPage: async (url) => {
+        try {
+          return await fetchThroughTab(url);
+        } catch (eProxy) {
+          if (eProxy.retriesExhausted) throw eProxy; // ya se reintentó: sigue por la web
+          return fetchDirect(url);
+        }
+      },
+      onPage: (source, page, n) => {
+        const web = source === 'web';
+        log(web ? t('wants.loadingWebPage', { page, n }) : t('wants.loadingApiPage', { page }));
+        if (wizardSyncText) wizardSyncText.textContent = web ? t('wants.loadingPageWeb', { page, n }) : t('wants.loadingPageApi', { page });
+      },
+      onLoaded: (n, total) => { loadWantsBtn.textContent = WantlistSync.progressText(n, total); },
+      onFallback: (e) => log(t('wants.apiFallback', { msg: e.message }), 'warning')
+    });
+    log(t('wants.loadedApi', { n: loadedWants.length }), 'success');
+
+    // Recién con la lista completa se dejan los resultados de antes.
     state.allListings = [];
     state.groupedSellers = [];
-    
-    let loadedWants = [];
-    
-    // Method A: JSON API through tab proxy with pagination
-    try {
-      console.log(`[WantlistAPI] Iniciando carga de Wantlist de '${state.username}' a través de la API de Discogs...`);
-      let page = 1;
-      let totalPages = 1;
-      
-      do {
-        console.log(`[WantlistAPI] Solicitando página ${page} de ${totalPages}...`);
-        log(t('wants.loadingApiPage', { page }));
-        if (wizardSyncText) wizardSyncText.textContent = t('wants.loadingPageApi', { page });
-        
-        let jsonText = '';
-        try {
-          console.log(`[WantlistAPI] Solicitando API vía tab proxy...`);
-          jsonText = await fetchThroughTab(`https://api.discogs.com/users/${state.username}/wants?page=${page}&per_page=100`);
-        } catch (eProxy) {
-          console.log(`[WantlistAPI] Tab proxy devolvió error, intentando fetchDirect...`, eProxy.message);
-          jsonText = await fetchDirect(`https://api.discogs.com/users/${state.username}/wants?page=${page}&per_page=100`);
-        }
-        
-        console.log(`[WantlistAPI] Respuesta recibida para página ${page}. Parseando JSON...`);
-        const data = JSON.parse(jsonText);
-        
-        if (data && data.wants && data.wants.length > 0) {
-          console.log(`[WantlistAPI] Página ${page} parseada con éxito. Encontrados ${data.wants.length} vinilos deseados.`);
-          const pageWants = data.wants.map(WantlistSync.fromApiItem);
-          
-          loadedWants.push(...pageWants);
-          totalPages = data.pagination ? data.pagination.pages : 1;
-          loadWantsBtn.textContent = WantlistSync.progressText(loadedWants.length, data.pagination ? data.pagination.items : 0);
-          page++;
-          
-          // Polite delay to avoid rate limits
-          if (page <= totalPages) {
-            console.log(`[WantlistAPI] Esperando 1.2s antes de solicitar la página ${page}...`);
-            await new Promise(r => setTimeout(r, 1200));
-          }
-        } else {
-          break;
-        }
-      } while (page <= totalPages);
-      
-      log(t('wants.loadedApi', { n: loadedWants.length }), 'success');
-    } catch (apiError) {
-      log(t('wants.apiFallback', { msg: apiError.message }), 'warning');
-      
-      let page = 1;
-      let hasMore = true;
-      loadedWants = []; // Reset to ensure no partial API items mixed
-      const seenIds = new Set();
-      
-      do {
-        log(t('wants.loadingWebPage', { page, n: loadedWants.length }));
-        if (wizardSyncText) wizardSyncText.textContent = t('wants.loadingPageWeb', { page, n: loadedWants.length });
-        
-        let html = '';
-        const limitParam = 'limit=100';
-        const userTrimmed = encodeURIComponent(state.username.trim());
-        const candidateUrls = [
-          `https://www.discogs.com/wantlist?user=${userTrimmed}&${limitParam}&page=${page}`,
-          `https://www.discogs.com/users/${userTrimmed}/wants?${limitParam}&page=${page}`,
-          `https://www.discogs.com/user/${userTrimmed}/wants?${limitParam}&page=${page}`
-        ];
-
-        for (const candidateUrl of candidateUrls) {
-          try {
-            html = await fetchThroughTab(candidateUrl);
-            if (html && html.length > 500 && !html.includes('HTTP Error 404') && !html.includes('Page Not Found')) {
-              break;
-            }
-          } catch (tabErr) {
-            console.warn(`[WantlistScrape] Falló URL ${candidateUrl}:`, tabErr.message);
-          }
-        }
-
-        if (html && (html.includes('is private') || html.includes('es privada') || html.includes('private wantlist'))) {
-          log(t('wants.privateLog', { user: state.username }), 'error');
-          const privateModal = document.getElementById('private-wantlist-modal');
-          if (privateModal) privateModal.style.display = 'flex';
-          break;
-        }
-        
-        const pageWants = parseWantlistHTML(html);
-        let newItemsAdded = 0;
-        
-        if (pageWants.length > 0) {
-          pageWants.forEach(item => {
-            if (!seenIds.has(item.id)) {
-              seenIds.add(item.id);
-              loadedWants.push(item);
-              newItemsAdded++;
-            }
-          });
-          
-          log(t('wants.pageAdded', { page, added: newItemsAdded, n: loadedWants.length }));
-          metricWantsCount.textContent = loadedWants.length;
-          loadWantsBtn.textContent = WantlistSync.progressText(loadedWants.length, 0);
-          
-          if (newItemsAdded === 0) {
-            hasMore = false;
-          } else {
-            page++;
-            // Pequeña pausa cortés entre páginas
-            await new Promise(r => setTimeout(r, 600));
-          }
-        } else {
-          hasMore = false;
-        }
-      } while (hasMore && page <= 100);
-      
-      if (loadedWants.length > 0) {
-        log(t('wants.loadedAll', { n: loadedWants.length }), 'success');
-      } else {
-        throw new Error(t('wants.noneFound'));
-      }
-    }
-    
     state.wants = cacheRepository.restorePriorityFlags(state.username, loadedWants);
+    state.wantsReadAt = Date.now();
     metricWantsCount.textContent = state.wants.length;
 
     // Persist wants to localStorage to survive mobile Safari memory drops / reloads
@@ -321,6 +245,7 @@ async function loadWantlist() {
         ratingValue: w.ratingValue || null
       }));
       localStorage.setItem(`discogs_wants_cache_${(state.username || 'user').toLowerCase()}`, JSON.stringify(compact));
+      cacheRepository.saveWantsReadAt(state.username, state.wantsReadAt);
     } catch (cacheErr) {
       console.warn('Could not cache wants in localStorage:', cacheErr);
     }
@@ -348,11 +273,14 @@ async function loadWantlist() {
     
   } catch (error) {
     log(t('wants.loadError', { msg: error.message }), 'error');
-    const privateModal = document.getElementById('private-wantlist-modal');
-    if (privateModal) {
-      privateModal.style.display = 'flex';
+    if (error.wantlist === 'stale') {
+      if (state.wantsLoading) return; // los botones ya son de la descarga de la otra cuenta
+    } else if (error.wantlist === 'private') {
+      log(t('wants.privateLog', { user: state.username }), 'error');
+      document.getElementById('private-wantlist-modal').style.display = 'flex';
     } else {
-      alert(t('wants.loadFailedAlert'));
+      const kept = state.wants.length > 0;
+      showToast(t(kept ? 'wants.keptPrevious' : 'wants.readFailed'), kept ? 'warning' : 'error', 8000);
     }
     loadWantsBtn.innerHTML = loadWantsBtnHtml();
     loadWantsBtn.disabled = false;
@@ -366,6 +294,12 @@ async function loadWantlist() {
   }
 }
 
+async function fetchReleasePage(releaseId, page) {
+  const html = await fetchThroughTab(ScanPlan.releasePageUrl(releaseId, page));
+  if (!html) throw new Error('Respuesta vacía'); // no es una página sin ofertas: no se leyó
+  return html;
+}
+
 // Si un disco tiene más copias en venta de las que entran en una página, lee las páginas siguientes
 // y las junta con la primera (ScanPlan decide cuántas y cómo se combinan). Si una página falla, se
 // queda con lo leído hasta ahí; una sesión vencida corta el escaneo como en la primera página.
@@ -374,15 +308,19 @@ async function readRemainingReleasePages(item, firstResult, buyerCountryVal) {
   if (pages.length === 0) return firstResult;
   log(t('scan.morePages', { release: `${item.artist} - ${item.title}`, n: firstResult.totalWorldListings, pages: pages.length }));
   const rest = [];
+  const readings = [firstResult.reading];
+  let pageFailed = false;
   for (const page of pages) {
     try {
-      const html = await fetchThroughTab(ScanPlan.releasePageUrl(item.id, page));
+      const html = await fetchReleasePage(item.id, page);
       const pageResult = parseReleaseHTML(html, item.id, buyerCountryVal, 0);
+      readings.push(pageResult.reading);
       if (!pageResult.listings.length && !pageResult.unshippableCount) break;
       rest.push(pageResult);
     } catch (e) {
       if (e && (e.isSessionExpired || (e.message && (e.message.includes('401') || e.message.toLowerCase().includes('session expired'))))) throw e;
       if (e && (e.isRateLimited || (e.message && e.message.includes('429')))) state.rateLimitTriggered = true;
+      pageFailed = true;
       log(t('scan.pageError', { page, release: `${item.artist} - ${item.title}`, msg: e.message }), 'warning');
       break;
     }
@@ -390,73 +328,22 @@ async function readRemainingReleasePages(item, firstResult, buyerCountryVal) {
   const merged = ScanPlan.mergeReleasePages(firstResult, rest);
   // ¿Quedaron copias sin leer? (falló una página, vino vacía o el disco pasa el tope de páginas)
   merged.partial = rest.length < pages.length || firstResult.totalWorldListings > ScanPlan.RELEASE_PAGE_SIZE * ScanPlan.MAX_RELEASE_PAGES;
+  merged.reading = ReadingReport.joinPages(readings);
+  merged.pageFailed = pageFailed; // se muestra lo leído, pero no se guarda: la próxima vez se vuelve a leer
   return merged;
 }
 
 // Step 2: Scan Single Release (Utility)
 async function scanSingleRelease(item, index, totalWants, timeEstText = '', options = {}) {
   const buyerCountryVal = resolveBuyerCountry().toLowerCase();
-  const progress = Math.round(((index + 1) / totalWants) * 100);
-  
-  // Título y artista para mostrar (WantlistSync.displayNames, compartido con la lista de deseos)
-  let { title: displayTitle, artist: displayArtist } = WantlistSync.displayNames(item);
-  if (!displayTitle) {
-    displayTitle = displayArtist || t('wants.recordN', { id: item.id });
-    displayArtist = '';
-  }
-  
-  let labelPart = '';
-  const parenMatch = displayTitle.match(/\s*\(([^)]+)\)\s*$/) || displayArtist.match(/\s*\(([^)]+)\)\s*$/);
-  if (parenMatch) {
-    labelPart = parenMatch[1].trim();
-    displayTitle = displayTitle.replace(/\s*\(([^)]+)\)\s*$/, '').trim();
+
+  // Un disco suelto (↻) se relee sin el panel del análisis.
+  if (!options.forceLive) {
+    const { title, artist } = WantlistSync.displayNames(item);
+    showScanStep(index, totalWants, timeEstText);
+    ScanCrate.show({ id: item.id, title: title || artist || t('wants.recordN', { id: item.id }), artist: title ? artist : '', image: item.image });
   }
 
-  // Update UI Progress & Hero Artwork
-  statusTitle.textContent = t('scan.status', { n: index + 1, total: totalWants });
-  if (scanningEtaBadge) {
-    const cleanEta = (timeEstText || '').replace(/^[ ·]+/, '').trim();
-    scanningEtaBadge.textContent = cleanEta || t('h.calculando_tiempo');
-  }
-  progressBar.style.width = `${progress}%`;
-  progressText.textContent = t('scan.analyzing', { release: `${displayArtist ? displayArtist + ' - ' : ''}${displayTitle}` });
-  progressPercent.textContent = `${progress}%`;
-
-  // Update Hero Metadata Info
-  if (scanningTitle) scanningTitle.textContent = displayTitle || t('inspector.untitled');
-  if (scanningArtist) {
-    scanningArtist.textContent = labelPart ? `${displayArtist || t('h.artista')} • ${labelPart}` : (displayArtist || t('h.artista'));
-  }
-  if (scanningBadgeStep) scanningBadgeStep.textContent = t('scan.step', { n: index + 1, total: totalWants });
-  if (scanningPriorityTag) scanningPriorityTag.style.display = item.isPriority ? 'flex' : 'none';
-  if (scanningOffersBadge) {
-    scanningOffersBadge.textContent = t('h.buscando_ofertas');
-    scanningOffersBadge.className = 'text-[11px] font-semibold bg-primary/10 text-primary border border-primary/25 px-2.5 py-0.5 rounded-full';
-  }
-
-  // Update Cover Art Preview with high resolution image
-  const highResImage = upgradeDiscogsImageUrl(item.image || '');
-  ScanCrate.show(highResImage);
-
-  // Helper to update live offers badge once listings are known
-  const updateOffersDisplay = (list) => {
-    if (scanningOffersBadge) {
-      if (list && list.length > 0) {
-        const prices = list.map(l => l.priceNum).filter(p => !isNaN(p) && p > 0);
-        let minPriceStr = '';
-        if (prices.length > 0) {
-          const minP = Math.min(...prices);
-          minPriceStr = t('stock.from', { price: formatPrice(minP, list[0].currencyCode || 'USD') });
-        }
-        scanningOffersBadge.textContent = t('nfs.forSaleN', { n: list.length }) + minPriceStr;
-        scanningOffersBadge.className = 'text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 px-2.5 py-0.5 rounded-full';
-      } else {
-        scanningOffersBadge.textContent = t('scan.noCopies');
-        scanningOffersBadge.className = 'text-[11px] font-semibold bg-surface-container text-tertiary border border-outline-variant/30 px-2.5 py-0.5 rounded-full';
-      }
-    }
-  };
-  
   let parsedListings = null;
   let isFromCache = false;
   let cacheAgeHours = 0;
@@ -485,12 +372,11 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
         }
       }
       
-      // Versión 6: el estado de los discos se lee bien en Discogs en español (antes un VG podía quedar como Mint) y
-      // "sin gastos de envío adicionales" no marca el envío como desconocido; lo anterior se vuelve a leer.
+      // Lo que leyó una versión anterior de la app se vuelve a leer (CacheRepository.SCAN_DATA_VERSION).
       // Ofertas guardadas sin id (leídas antes de reconocer los enlaces "/es/sell/item/…"): se vuelven a leer,
       // porque sin id no hay "Al carrito" ni enlace a la oferta.
       const missingIds = cacheData && Array.isArray(cacheData.listings) && cacheData.listings.some(l => l && !l.listingId);
-      if (cacheData && !missingIds && cacheData.version === 6) {
+      if (cacheRepository.isCurrentScanData(cacheData) && !missingIds) {
         const now = Date.now();
         cacheAgeHours = (now - cacheData.timestamp) / (1000 * 60 * 60);
         
@@ -505,6 +391,7 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
           unshippableLocations = cacheData.unshippableLocations || [];
           cachedWorldCountExact = !!cacheData.worldCountExact;
           cachedPartial = cacheData.partial;
+          state.scanReadAt = Math.min(state.scanReadAt || now, cacheData.timestamp); // el análisis es tan viejo como su dato más viejo
           isFromCache = true;
         }
       }
@@ -516,7 +403,6 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
   if (isFromCache && parsedListings) {
     const priorityTag = item.isPriority ? t('scan.priorityTag') : '';
     log(t('scan.fromCache', { tag: priorityTag, n: parsedListings.length, h: Math.round(cacheAgeHours * 10) / 10 }), 'success');
-    updateOffersDisplay(parsedListings);
     return { 
       listings: parsedListings, 
       communityStats: communityStats, 
@@ -533,7 +419,7 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
   log(t('scan.live', { n: index + 1, total: totalWants, eta: timeEstText, release: `${item.artist} - ${item.title}` }));
   
   try {
-    const html = await fetchThroughTab(ScanPlan.releasePageUrl(item.id));
+    const html = await fetchReleasePage(item.id);
     DiscogsAccountCountry.remember(html);
     const result = await readRemainingReleasePages(item, parseReleaseHTML(html, item.id, buyerCountryVal, item.forSaleCount), buyerCountryVal);
     parsedListings = result.listings;
@@ -543,12 +429,10 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
     unshippableCount = result.unshippableCount || (totalWorldListings > 0 && (!parsedListings || parsedListings.length === 0) ? totalWorldListings : 0);
     unshippableLocations = result.unshippableLocations || [];
     const isBlocked = !!result.isBlockedByShipping || (totalWorldListings > 0 && (!parsedListings || parsedListings.length === 0));
-    updateOffersDisplay(parsedListings);
     
-    // Save to cache with version 4 tag
     const cacheObj = {
       timestamp: Date.now(),
-      version: 6,
+      version: cacheRepository.SCAN_DATA_VERSION,
       listings: parsedListings,
       communityStats: communityStats,
       totalWorldListings: totalWorldListings,
@@ -559,7 +443,9 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
       partial: !!result.partial
     };
     const cacheKey = `release_${item.id}_${buyerCountryVal}`;
-    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+    if (result.pageFailed) {
+      // Faltó una página: no se guarda.
+    } else if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
       chrome.storage.local.set({ [cacheKey]: cacheObj });
     } else {
       try {
@@ -576,7 +462,9 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
       unshippableLocations: unshippableLocations,
       isBlockedByShipping: isBlocked,
       worldCountExact: worldCountExact,
-      partial: !!result.partial
+      partial: !!result.partial,
+      pageFailed: !!result.pageFailed,
+      reading: result.reading
     };
   } catch (e) {
     // If Discogs session is expired or requires human verification, bubble up immediately
@@ -588,7 +476,6 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
       state.rateLimitTriggered = true;
     }
     log(t('scan.releaseError', { id: item.id, msg: e.message }), 'error');
-    updateOffersDisplay([]);
     return { 
       listings: [], 
       communityStats: null, 
@@ -639,71 +526,31 @@ function announceScanStart(startIndex) {
   if (startIndex === 0) {
     // Si el usuario cancela este análisis, vuelven los resultados completos anteriores (ver restorePreviousScanIfCancelled).
     state.previousScanResults = state.groupedSellers && state.groupedSellers.length > 0
-      ? { allListings: state.allListings, groupedSellers: state.groupedSellers, scanCountry: state.scanCountry || null }
+      ? { allListings: state.allListings, groupedSellers: state.groupedSellers, scanCountry: state.scanCountry || null, finishedAt: state.scanFinishedAt, readAt: state.scanReadAt, readingReport: state.readingReport, unfinished: state.scanUnfinished, country: resolveBuyerCountry() }
       : null;
     state.allListings = [];
     state.groupedSellers = [];
+    state.readingReport = ReadingReport.newReport();
+    state.scanReadAt = Date.now();
     log(t('scan.starting'));
   } else {
+    state.readingReport = state.readingReport || ReadingReport.newReport(); // al reabrir la app: cuenta desde acá
     log(t('scan.resuming', { n: startIndex + 1 }), 'info');
   }
+  state.scanUnfinished = true;
   
 }
 
-// Bloquea botones, muestra la tarjeta de progreso y el radar, y oculta las vistas de resultados.
+// Bloquea botones y abre el panel del rincón (js/ui/scan-panel.js); atrás, la lista de tiendas empieza vacía.
 function showScanProgressUI() {
-  if (cancelScanBtn.dataset.label) cancelScanBtn.innerHTML = cancelScanBtn.dataset.label; // quedaba "Cancelando..."
   startScanBtn.disabled = true;
   loadWantsBtn.disabled = true;
   const refreshWantsBtn = document.getElementById('refresh-wants-btn');
   if (refreshWantsBtn) refreshWantsBtn.disabled = true;
   if (logoVinyl) logoVinyl.classList.add('spinning');
-  
-  // Panel de progreso con la batea vacía
-  startScanCrate();
-  if (window.Motion) {
-    window.Motion.showScanCard();
-  } else {
-    statusCard.style.display = 'block';
-  }
-  
-  // Textos del panel
-  if (scanningArtist) scanningArtist.textContent = t('h.iniciando_analisis');
-  if (scanningTitle) scanningTitle.textContent = t('scan.preparing');
-  if (scanningBadgeStep) scanningBadgeStep.textContent = t('scan.nOfTotal', { n: 0, total: state.wants.length });
-  if (scanningOffersBadge) scanningOffersBadge.textContent = t('scan.preparingShort');
-  if (scanningPriorityTag) scanningPriorityTag.style.display = 'none';
-  
-  emptyState.style.display = 'none';
-  wantlistManager.style.display = 'none';
-  resultsGrid.style.display = 'none';
-  noResultsState.style.display = 'none';
-
-  const resultsViewWrapper = document.getElementById('results-view-wrapper');
-  if (resultsViewWrapper) resultsViewWrapper.style.display = 'none';
-  const smartPurchaseCard = document.getElementById('smart-purchase-card');
-  if (smartPurchaseCard) smartPurchaseCard.style.display = 'none';
-  const localView = document.getElementById('local-view');
-  if (localView) localView.style.display = 'none';
-  
-  const headerNavRow = document.getElementById('header-nav-row');
-  if (headerNavRow) headerNavRow.style.display = 'none';
-  const tabNavigation = document.getElementById('tab-navigation');
-  if (tabNavigation) tabNavigation.style.display = 'none';
-  const filterToolbar = document.getElementById('filter-toolbar');
-  if (filterToolbar) filterToolbar.style.display = 'none';
-  const statsView = document.getElementById('stats-view');
-  if (statsView) statsView.style.display = 'none';
-  const tabBtnSellers = document.getElementById('tab-btn-sellers');
-  const tabBtnStats = document.getElementById('tab-btn-stats');
-  if (tabBtnSellers && tabBtnStats) {
-    tabBtnSellers.classList.add('active');
-    tabBtnStats.classList.remove('active');
-  }
-
-  // Scroll to top immediately to prevent the split page artifact with prior results
+  openScanPanel();
+  ScanLive.start();
   window.scrollTo({ top: 0, behavior: 'instant' });
-  
 }
 
 // Contadores de vendedores y ofertas durante el escaneo.
@@ -712,11 +559,6 @@ function updateLiveScanMetrics() {
   const uniqueSellers = new Set(state.allListings.map(l => l.sellerName));
   if (metricSellersCount) metricSellersCount.textContent = uniqueSellers.size;
   if (metricMatchesCount) metricMatchesCount.textContent = state.allListings.length;
-  const liveTickerSellers = document.getElementById('ticker-sellers-count');
-  if (liveTickerSellers) liveTickerSellers.textContent = I18n.formatNumber(uniqueSellers.size);
-  const liveTickerMatches = document.getElementById('ticker-matches-count');
-  if (liveTickerMatches) liveTickerMatches.textContent = I18n.formatNumber(state.allListings.length);
-  
 }
 
 // Sesión de Discogs expirada (pide reanudar) u otro error crítico.
@@ -739,6 +581,7 @@ function showPartialScanResults() {
   if (!state.allListings || state.allListings.length === 0) return;
   log(t('scan.partial', { n: state.allListings.length }), 'info');
   state.resultsOnHold = false;
+  ScanLive.stop();
   groupListingsBySeller();
   renderResults();
 }
@@ -755,10 +598,11 @@ function finishScanUI(interrupted = false) {
   const refreshWantsBtn = document.getElementById('refresh-wants-btn');
   if (refreshWantsBtn) refreshWantsBtn.disabled = false;
   if (logoVinyl) logoVinyl.classList.remove('spinning');
-  stopScanCrate();
-  // Cierre suave: si terminó bien, el panel muestra "Análisis completo" un momento y después entran los resultados.
+  ScanCrate.stop();
+  ScanLive.stop();
+  // Si terminó bien, el panel deja leer "Análisis completo" antes de irse.
   const completedOk = !interrupted && !state.cancelRequested && state.groupedSellers.length > 0;
-  closeScanPanelSmoothly({ hold: completedOk, reveal: true });
+  closeScanPanel({ hold: completedOk });
   
   // Enable filters back if results exist
   if (state.allListings.length > 0 && state.groupedSellers.length > 0) {
@@ -777,7 +621,9 @@ function finishScanUI(interrupted = false) {
     }
 
     if (typeof showToast === 'function' && !state.cancelRequested && !interrupted) {
-      if (!IS_EXTENSION) {
+      if (state.allListings.length > 0) { // hay ofertas, pero ninguna con precio
+        showToast(t('scan.pricesUnread'), 'warning', 8000);
+      } else if (!IS_EXTENSION) {
         showToast(t('scan.webCors'), 'info', 6000);
       } else {
         showToast(t('scan.noneFound'), 'info', 4000);
@@ -794,7 +640,7 @@ function finishScanUI(interrupted = false) {
 // Escaneo terminado: agrupa por vendedor, verifica políticas oficiales de envío de las 30 mejores tiendas, cierra pestañas proxy, dibuja y guarda.
 async function finalizeScanResults() {
   log(t('scan.completed'), 'success');
-  setScanPanelPhase('verifying', t('scan.verifyingShipping'));
+  setScanPanelPhase('verifying', 'scan.verifyingShipping');
   
   // País con el que se leyeron ofertas y envíos de Discogs (onLocationChange avisa si después cambia).
   state.scanCountry = state.buyerCountry || buyerCountry.value || null;
@@ -824,13 +670,17 @@ async function finalizeScanResults() {
   }
 
   await rememberFinishedScan(); // antes de guardar: compara con el análisis anterior
-  holdResultsBehindScanPanel();
   state.resultsOnHold = false;
+  ScanLive.stop();
   renderResults();
+  revealScanChanges();
+  state.scanUnfinished = false;
+  state.scanFinishedAt = Date.now();
   saveCompletedScanResults();
   dismissScanNotice();
   const offers = state.groupedSellers.reduce((n, s) => n + (s.listings ? s.listings.length : 0), 0);
-  setScanPanelPhase('done', `${t('common.shops', { n: state.groupedSellers.length })} · ${t('common.listings', { n: offers })}`);
+  setScanPanelPhase('done');
+  showScanTally(state.groupedSellers.length, offers);
 }
 
 async function startMarketplaceScan(startIndex = 0) {
@@ -838,7 +688,8 @@ async function startMarketplaceScan(startIndex = 0) {
   if (typeof startIndex !== 'number') {
     startIndex = 0;
   }
-  if (state.wants.length === 0) return;
+  if (!await WantlistAutoRefresh.beforeScan()) return;
+  if (state.wants.length === 0 || isWantlistLoading()) return;
 
   // El análisis se hace con el país de la cuenta de Discogs, que es el que Discogs usa para decidir qué te envían.
   if (DiscogsOAuth.isConnected()) await adoptDiscogsAccountCountry();
@@ -846,7 +697,7 @@ async function startMarketplaceScan(startIndex = 0) {
 
   state.isScanning = true;
   state.resultsOnHold = true;
-  state.cancelRequested = false;
+  state.cancelRequested = state.scanDiscarded = false;
   state.rateLimitTriggered = false;
   
   // Lock filters dynamically while scanning
@@ -854,8 +705,6 @@ async function startMarketplaceScan(startIndex = 0) {
   dismissScanNotice();
   
   announceScanStart(startIndex);
-  
-  showScanProgressUI();
   
   // Sort wants so priority/starred items are scanned FIRST
   state.wants.sort((a, b) => (b.isPriority ? 1 : 0) - (a.isPriority ? 1 : 0));
@@ -867,6 +716,7 @@ async function startMarketplaceScan(startIndex = 0) {
   let scanInterrupted = false;
   
   try {
+    showScanProgressUI();
     for (let i = startIndex; i < state.wants.length; i += currentBatchSize) {
       if (state.cancelRequested) {
         log(t('scan.canceled'), 'error');
@@ -889,6 +739,7 @@ async function startMarketplaceScan(startIndex = 0) {
       const results = await Promise.all(
         batchItems.map((item, bIdx) => scanSingleRelease(item, i + bIdx, state.wants.length, timeEstText))
       );
+      if (state.scanDiscarded) return; // se desconectó la cuenta
       
       let hasLiveFetch = false;
       results.forEach((result, bIdx) => {
@@ -899,9 +750,11 @@ async function startMarketplaceScan(startIndex = 0) {
         }
         state.allListings.push(...result.listings);
         ScanPlan.applyScanResult(item, result);
+        ReadingReport.addRecord(state.readingReport, result);
       });
       
       updateLiveScanMetrics();
+      ScanLive.update();
       
       // Save scan session progress
       saveScanSession(Math.min(i + currentBatchSize - 1, state.wants.length - 1));
@@ -953,7 +806,7 @@ async function fillMissingWantMedia() {
 }
 
 async function refreshWantlistIncremental() {
-  if (state.isScanning) return;
+  if (state.isScanning || isWantlistLoading()) return;
   
   const refreshWantsBtn = document.getElementById('refresh-wants-btn');
   if (!refreshWantsBtn) return;
@@ -963,47 +816,12 @@ async function refreshWantlistIncremental() {
   log(t('refresh.starting'), 'info');
   
   try {
-    let newWants = [];
-    let page = 1;
-    let totalPages = 1;
-    
-    try {
-      do {
-        log(t('refresh.loadingPage', { page }));
-        const jsonText = await fetchDirect(`https://api.discogs.com/users/${state.username}/wants?page=${page}&per_page=100`);
-        const data = JSON.parse(jsonText);
-        
-        if (data && data.wants && data.wants.length > 0) {
-          const pageWants = data.wants.map(WantlistSync.fromApiItem);
-          newWants.push(...pageWants);
-          totalPages = data.pagination.pages;
-          page++;
-          
-          if (page <= totalPages) {
-            await new Promise(r => setTimeout(r, 1200));
-          }
-        } else {
-          break;
-        }
-      } while (page <= totalPages);
-      
-    } catch (apiError) {
-      log(t('refresh.apiFallback', { msg: apiError.message }), 'warning');
-      let page = 1;
-      newWants = [];
-      let hasMore = true;
-      do {
-        const html = await fetchThroughTab(`https://www.discogs.com/wantlist?user=${state.username}&limit=250&page=${page}`);
-        const pageWants = parseWantlistHTML(html);
-        if (pageWants && pageWants.length > 0) {
-          newWants.push(...pageWants);
-          page++;
-          await new Promise(r => setTimeout(r, 1200));
-        } else {
-          hasMore = false;
-        }
-      } while (hasMore);
-    }
+    const newWants = await downloadWantlist({
+      fetchPage: (url) => fetchDirect(url),
+      onPage: (source, page) => log(t('refresh.loadingPage', { page })),
+      onLoaded: () => {},
+      onFallback: (e) => log(t('refresh.apiFallback', { msg: e.message }), 'warning')
+    });
     
     if (newWants.length === 0) {
       log(t('refresh.empty'), 'error');
@@ -1016,6 +834,7 @@ async function refreshWantlistIncremental() {
     const { added: newlyAddedWants, removed: removedWants } = WantlistSync.diff(previousWants, newWants);
     WantlistSync.fillDatesAdded(state.wants, newWants);
     persistWantsCache(); // las fechas y formatos completados quedan guardados
+    if (newlyAddedWants.length || removedWants.length) state.readingReport = null; // medía la lista de antes
     
     log(t('refresh.diff', { added: newlyAddedWants.length, removed: removedWants.length }), 'info');
     
@@ -1028,44 +847,29 @@ async function refreshWantlistIncremental() {
     
     if (newlyAddedWants.length > 0) {
       state.isScanning = true;
-      state.cancelRequested = false;
+      state.cancelRequested = state.scanDiscarded = false;
       
       state.wants.push(...cacheRepository.restorePriorityFlags(state.username, newlyAddedWants));
       metricWantsCount.textContent = state.wants.length;
       
-      const resultsViewWrapper = document.getElementById('results-view-wrapper');
-      if (resultsViewWrapper) resultsViewWrapper.style.display = 'none';
-      const smartPurchaseCard = document.getElementById('smart-purchase-card');
-      if (smartPurchaseCard) smartPurchaseCard.style.display = 'none';
-      const localView = document.getElementById('local-view');
-      if (localView) localView.style.display = 'none';
-      const headerNavRow = document.getElementById('header-nav-row');
-      if (headerNavRow) headerNavRow.style.display = 'none';
-      const tabNavigation = document.getElementById('tab-navigation');
-      if (tabNavigation) tabNavigation.style.display = 'none';
-      const filterToolbar = document.getElementById('filter-toolbar');
-      if (filterToolbar) filterToolbar.style.display = 'none';
-      const statsView = document.getElementById('stats-view');
-      if (statsView) statsView.style.display = 'none';
-
       state.resultsOnHold = true;
-      statusCard.style.display = 'block';
-      startScanCrate();
+      openScanPanel('scan.onlyNew');
+      ScanLive.lock(); // lo que estabas mirando queda a la vista
       if (logoVinyl) logoVinyl.classList.add('spinning');
-      window.scrollTo({ top: 0, behavior: 'instant' });
       
       log(t('refresh.scanningNew', { n: newlyAddedWants.length }));
       
-      for (let i = 0; i < newlyAddedWants.length; i += BATCH_SIZE) {
+      for (let i = 0; i < newlyAddedWants.length; i += ScanPlan.DEFAULT_BATCH_SIZE) {
         if (state.cancelRequested) {
           log(t('refresh.canceled'), 'error');
           break;
         }
         
-        const batchItems = newlyAddedWants.slice(i, i + BATCH_SIZE);
+        const batchItems = newlyAddedWants.slice(i, i + ScanPlan.DEFAULT_BATCH_SIZE);
         const results = await Promise.all(
           batchItems.map((item, bIdx) => scanSingleRelease(item, i + bIdx, newlyAddedWants.length))
         );
+        if (state.scanDiscarded) return; // se desconectó la cuenta
         
         let hasLiveFetch = false;
         results.forEach((result, bIdx) => {
@@ -1108,13 +912,15 @@ async function refreshWantlistIncremental() {
     
   } catch (error) {
     log(t('refresh.errorLog', { msg: error.message }), 'error');
-    alert(t('refresh.errorAlert', { msg: error.message }));
+    if (error.wantlist) {
+      if (error.wantlist !== 'stale') showToast(t('wants.keptPrevious'), 'warning', 8000);
+    } else alert(t('refresh.errorAlert', { msg: error.message }));
   } finally {
     state.isScanning = false;
     state.resultsOnHold = false;
     if (logoVinyl) logoVinyl.classList.remove('spinning');
-    statusCard.style.display = 'none';
-    stopScanCrate();
+    ScanLive.stop();
+    closeScanPanel();
     
     refreshWantsBtn.disabled = false;
     refreshWantsBtn.classList.remove('spinning-btn');
@@ -1122,39 +928,48 @@ async function refreshWantlistIncremental() {
 }
 
 // Reescanea en vivo (sin caché) solo los discos indicados y actualiza ofertas, vendedores y resultados.
-// Devuelve cuántos discos se escanearon. onProgress(hechos, total) se llama después de cada lote.
+// Devuelve cuántos discos se pudieron leer: los demás quedan como estaban (también si la sesión vence en el medio, que
+// además lanza el error, con esa cuenta en error.read). onProgress(hechos, total) se llama después de cada lote.
 async function rescanReleases(items, onProgress = null) {
   if (state.isScanning || !Array.isArray(items) || items.length === 0) return 0;
   state.isScanning = true;
   state.cancelRequested = false;
-  const ids = new Set(items.map(w => String(w.id)));
   const batchSize = ScanPlan.DEFAULT_BATCH_SIZE;
   let done = 0;
+  let read = 0;
   try {
     log(t('rescan.liveLog', { n: items.length }), 'action');
-    state.allListings = state.allListings.filter(l => !ids.has(String(l.releaseId)));
     for (let i = 0; i < items.length && !state.cancelRequested; i += batchSize) {
       const batchItems = items.slice(i, i + batchSize);
       const results = await Promise.all(
         batchItems.map((item, b) => scanSingleRelease(item, i + b, items.length, '', { forceLive: true }))
       );
       results.forEach((result, b) => {
-        state.allListings.push(...result.listings);
+        const listings = ScanPlan.listingsAfterRescan(state.allListings, batchItems[b].id, result);
+        if (!listings) return;
+        state.allListings = listings;
         ScanPlan.applyScanResult(batchItems[b], result);
+        read++;
       });
       done += batchItems.length;
       if (onProgress) onProgress(done, items.length);
       if (i + batchSize < items.length) await new Promise(r => setTimeout(r, 600));
     }
+  } catch (e) {
+    e.read = read;
+    throw e;
   } finally {
     if (typeof closeAllProxyTabs === 'function') closeAllProxyTabs();
     state.isScanning = false;
+    if (read > 0) {
+      state.readingReport = null; // medía las ofertas de antes
+      groupListingsBySeller();
+      renderResults();
+      saveCompletedScanResults();
+      log(t('rescan.doneLog', { n: read }), 'success');
+    }
   }
-  groupListingsBySeller();
-  renderResults();
-  saveCompletedScanResults();
-  log(t('rescan.doneLog', { n: done }), 'success');
-  return done;
+  return read;
 }
 window.rescanReleases = rescanReleases;
 
@@ -1167,9 +982,19 @@ function restorePreviousScanIfCancelled() {
   state.allListings = previous.allListings;
   state.groupedSellers = previous.groupedSellers;
   state.scanCountry = previous.scanCountry;
+  state.scanFinishedAt = previous.finishedAt;
+  state.scanReadAt = previous.readAt;
+  state.readingReport = previous.readingReport;
+  state.scanUnfinished = previous.unfinished;
+  if (resolveBuyerCountry() !== previous.country) { // se cambió mientras analizaba: se recalcula y se guarda con el nuevo
+    groupListingsBySeller();
+    saveCompletedScanResults();
+  }
   clearScanSession();
   if (typeof closeAllProxyTabs === 'function') closeAllProxyTabs();
   state.resultsOnHold = false;
+  ScanLive.stop();
+  populateCountryFilter(); // mientras se analizaba tenía solo los países encontrados hasta ahí
   renderResults();
   showToast(t('scan.canceledKeepResults'), 'info', 5000);
   return true;
@@ -1177,7 +1002,6 @@ function restorePreviousScanIfCancelled() {
 
 function cancelScan() {
   state.cancelRequested = true;
-  if (!cancelScanBtn.dataset.label) cancelScanBtn.dataset.label = cancelScanBtn.innerHTML;
   cancelScanBtn.textContent = t('scan.canceling');
   log(t('scan.cancelRequested'));
 }
@@ -1196,9 +1020,6 @@ async function clearScanCache() {
   } catch (e) {}
 
   // Clear in-memory caches
-  if (typeof shopApiClient !== 'undefined' && shopApiClient._shippingCache) {
-    shopApiClient._shippingCache.clear();
-  }
   if (typeof state !== 'undefined' && state) {
     state.verifiedShipping = {};
   }
@@ -1239,85 +1060,5 @@ async function clearScanCache() {
 }
 window.clearScanCache = clearScanCache;
 
-async function verifyOfficialSellerShipping(sellerName) {
-  if (!sellerName) return null;
-  const clean = sellerName.trim();
-  const seller = (state.groupedSellers || []).find(s => s && s.name && s.name.toLowerCase() === clean.toLowerCase());
-  if (!seller) return null;
-  
-  if (typeof log === 'function') {
-    log(t('rate.checkingLog', { seller: seller.name }), 'action');
-  }
-
-  if (typeof shopApiClient !== 'undefined' && typeof shopApiClient.fetchSellerShipping === 'function') {
-    try {
-      const official = await shopApiClient.fetchSellerShipping(seller.name, seller.sellerId);
-      if (official && official.isOfficial) {
-        seller.isShippingOfficial = true;
-        seller.officialShippingPrice = official.shippingPrice;
-        seller.officialShippingCurrency = official.currency;
-        seller.isShippingEstimated = false;
-        if (!state.verifiedShipping) state.verifiedShipping = {};
-        state.verifiedShipping[clean.toLowerCase()] = official;
-        if (typeof showToast === 'function') {
-          showToast(t('rate.official', { seller: seller.name, price: `${official.shippingPrice} ${official.currency}` }), 'success', 4000);
-        }
-        if (typeof groupListingsBySeller === 'function') groupListingsBySeller();
-        if (typeof renderResults === 'function') renderResults();
-        return official;
-      } else {
-        if (typeof showToast === 'function') {
-          showToast(t('rate.none', { seller: seller.name }), 'info', 4000);
-        }
-      }
-    } catch (e) {
-      console.warn(`[verifyOfficialSellerShipping] Error para ${seller.name}:`, e.message);
-    }
-  }
-  return null;
-}
-
-async function checkManualSellerShipping(sellerName, sellerId = null, shipsFrom = '') {
-  if (!sellerName) return;
-  const clean = sellerName.trim();
-  const seller = (state.groupedSellers || []).find(s => s && s.name && s.name.toLowerCase() === clean.toLowerCase());
-  if (!seller) return;
-
-  if (typeof showToast === 'function') {
-    showToast(t('rate.checking', { seller: clean }), 'info', 2500);
-  }
-
-  let official = null;
-  if (typeof shopApiClient !== 'undefined' && typeof shopApiClient.fetchSellerShipping === 'function') {
-    try {
-      official = await shopApiClient.fetchSellerShipping(clean, sellerId || seller.sellerId);
-    } catch (e) {
-      console.warn(`[checkManualSellerShipping] Error consultando shipping:`, e);
-    }
-  }
-
-  if (official && official.isOfficial) {
-    seller.isShippingOfficial = true;
-    seller.officialShippingPrice = official.shippingPrice;
-    seller.officialShippingCurrency = official.currency;
-    seller.isShippingEstimated = false;
-    if (!state.verifiedShipping) state.verifiedShipping = {};
-    state.verifiedShipping[clean.toLowerCase()] = official;
-    if (typeof showToast === 'function') {
-      showToast(t('rate.confirmed', { seller: clean, price: `${official.shippingPrice} ${official.currency}` }), 'success', 5000);
-    }
-    if (typeof groupListingsBySeller === 'function') groupListingsBySeller();
-    if (typeof renderResults === 'function') renderResults();
-  } else {
-    const origin = shipsFrom || seller.shipsFrom || t('rate.abroad');
-    const destination = shippingCountryLabel(state.buyerCountry || buyerCountry.value);
-    const estimate = formatPrice(seller.estimatedShipping || 0, seller.currency);
-    showToast(t('rate.noFixed', { seller: clean, country: destination, estimate, origin }), 'warning', 7500);
-    console.info(`[Shipping Verification] ${clean} no tiene política ASP automatizada hacia ${destination} en Discogs.`);
-  }
-}
-
-window.checkManualSellerShipping = checkManualSellerShipping;
-window.verifyOfficialSellerShipping = verifyOfficialSellerShipping;
 window.startMarketplaceScan = startMarketplaceScan;
 window.loadWantlist = loadWantlist;

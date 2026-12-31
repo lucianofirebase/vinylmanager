@@ -5,15 +5,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="referrer" content="no-referrer">
-  <title data-i18n="h.discogs_matcher_crate_digging_inteligente">DISCOGS MATCHER - Crate Digging Inteligente</title>
+  <title data-i18n="h.nombre_de_la_app">Wishlist Matcher for Discogs</title>
 
   <link rel="stylesheet" href="fonts/fonts.css">
 
-  <link rel="stylesheet" href="dashboard.css">
-  <link rel="stylesheet" href="utility-gaps.css">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="base.css">
   <link rel="stylesheet" href="motion.css">
-  <link rel="stylesheet" href="scan-crate.css">
-  <link rel="stylesheet" href="type-scale.css">
   <link rel="stylesheet" href="header.css">
   <link rel="stylesheet" href="controls.css">
   <link rel="stylesheet" href="player.css">
@@ -21,7 +19,11 @@
   <link rel="stylesheet" href="budget.css">
   <link rel="stylesheet" href="stats.css">
   <link rel="stylesheet" href="scan-changes.css">
-  <link rel="stylesheet" href="theme-noir.css">
+  <link rel="stylesheet" href="components.css">
+  <link rel="stylesheet" href="record-detail.css">
+  <link rel="stylesheet" href="shops.css">
+  <link rel="stylesheet" href="purchase.css">
+  <link rel="stylesheet" href="tour.css">
   <script src="js/core/quiet-console.js"></script>
   <script src="js/core/i18n.js"></script>
   <script src="js/locales/es-static.js"></script>
@@ -36,6 +38,7 @@
   <script src="js/ui/preview-empty.js" defer></script>
   <script src="js/ui/preview-audio.js" defer></script>
   <script src="js/ui/preview-player.js" defer></script>
+  <script src="js/ui/inspector-player.js" defer></script>
   <script src="js/ui/app-footer.js" defer></script>
   <script src="js/ui/app-dialog.js"></script>
 </head>
@@ -52,10 +55,10 @@
         </button>
         <a class="hdr-brand" href="#">
           <span id="logo-vinyl" class="hdr-logo">D</span>
-          <span class="hdr-wordmark">DISCOGS MATCHER</span>
+          <span class="hdr-wordmark">Wishlist Matcher <span class="hdr-wordmark__for">for Discogs</span></span>
         </a>
         <div class="hdr-stats" aria-label="Resumen" data-i18n-aria-label="h.resumen">
-          <span><b id="ticker-wants-count" data-i18n="h.0_discos">0 DISCOS</b></span>
+          <span><b id="ticker-wants-count" data-i18n="h.0_discos">0 discos</b></span>
           <span data-i18n-nodes="h.tiendas"><b id="ticker-sellers-count">0</b> tiendas</span>
           <span class="hdr-stats__hot" data-i18n-nodes="h.coincidencias"><b id="ticker-matches-count">0</b> coincidencias</span>
         </div>
@@ -167,7 +170,7 @@
               <div class="hdr-menu__row" id="user-card" role="menuitem" tabindex="0" title="Gestionar cuenta de Discogs" data-i18n-title="h.gestionar_cuenta_de_discogs">
                 <span class="hdr-dot" id="connection-status-dot"></span>
                 <span id="username-display" class="hdr-user">—</span>
-                <small id="connection-status" data-i18n="h.activo">ACTIVO</small>
+                <small id="connection-status" data-i18n="h.activo">Activo</small>
                 <div id="user-avatar" style="display: none;">?</div>
               </div>
             </div>
@@ -179,6 +182,10 @@
             <button id="btn-open-settings" type="button" class="hdr-menu__row" role="menuitem" title="Personalización y Configuración" data-i18n-title="h.personalizacion_y_configuracion">
               <span class="material-symbols-outlined" aria-hidden="true">tune</span>
               <span data-i18n="h.personalizacion">Personalización</span>
+            </button>
+            <button type="button" class="hdr-menu__row" role="menuitem" data-tour-open hidden>
+              <span class="material-symbols-outlined" aria-hidden="true">help</span>
+              <span data-i18n="h.ver_la_guia">Ver la guía</span>
             </button>
             <div class="hdr-menu__sep"></div>
             <button id="clear-cache-btn" type="button" class="hdr-menu__row hdr-menu__row--danger" role="menuitem">
@@ -194,11 +201,9 @@
       <div
         class="input-fallback p-5 bg-pure-white border border-hairline-dark font-mono"
         id="input-fallback" style="display: none;">
-        <!-- Prada Linea Rossa Accent Stripe -->
-        <div class="absolute top-0 left-0 right-0 h-1 bg-prada-red"></div>
 
         <div class="flex items-center justify-between pb-3 mb-3 border-b border-hairline-light">
-          <span class="text-[10px] font-bold tracking-widest text-prada-red uppercase" data-i18n="h.cuenta_sesion">[ CUENTA &amp; SESIÓN ]</span>
+          <span class="text-[10px] font-bold tracking-widest text-prada-red uppercase" data-i18n="h.cuenta_sesion">Cuenta &amp; sesión</span>
           <button id="btn-close-user-dropdown" type="button" class="w-5 h-5 flex items-center justify-center text-muted-graphite hover:text-pitch-black cursor-pointer text-sm font-bold"
             data-tooltip="Cerrar menú de cuenta" data-tooltip-pos="left" data-i18n-tooltip="h.cerrar_menu_de_cuenta">✕</button>
         </div>
@@ -206,9 +211,9 @@
         <!-- Current Session Info Card -->
         <div class="bg-ivory-warm p-3 border border-hairline-light mb-3">
           <div class="flex items-center justify-between mb-1.5">
-            <span class="text-[9px] uppercase tracking-wider text-muted-graphite font-bold" data-i18n="h.estado_actual">ESTADO ACTUAL:</span>
+            <span class="text-[9px] uppercase tracking-wider text-muted-graphite font-bold" data-i18n="h.estado_actual">Estado actual:</span>
             <span id="user-dropdown-status-badge" class="text-[9px] px-1.5 py-0.5 font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-300" data-i18n="h.conectado">
-              CONECTADO
+              Conectado
             </span>
           </div>
           <div class="flex items-center gap-2">
@@ -228,7 +233,7 @@
             class="w-full border border-prada-red/40 bg-prada-red-bg text-prada-red hover:bg-prada-red hover:text-pure-white py-2 px-3 text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-1.5"
             data-tooltip="Desconectar tu cuenta de Discogs y volver al inicio" data-tooltip-pos="top" data-i18n-tooltip="h.desconectar_tu_cuenta_de_discogs">
             <span class="material-symbols-outlined text-[14px]">logout</span>
-            <span data-i18n="h.desconectar_cuenta_de_discogs">DESCONECTAR CUENTA DE DISCOGS</span>
+            <span data-i18n="h.desconectar_cuenta_de_discogs">Desconectar cuenta de Discogs</span>
           </button>
 
           <button id="btn-connect-session" type="button"
@@ -236,7 +241,7 @@
             style="display: none;"
             data-tooltip="Autorizar el acceso a tu cuenta en la página oficial de Discogs" data-tooltip-pos="top" data-i18n-tooltip="h.autorizar_el_acceso_a_tu">
             <span class="material-symbols-outlined text-[14px]">link</span>
-            <span data-i18n="h.conectar_con_discogs">CONECTAR CON DISCOGS</span>
+            <span data-i18n="h.conectar_con_discogs">Conectar con Discogs</span>
           </button>
         </div>
       </div>
@@ -261,28 +266,63 @@
           Lista de deseos
         </button>
       </nav>
-      <div class="hdr-filters__end">
-        <label class="hdr-chip hdr-chip--sort" data-fit-select for="sort-by"
-          data-tooltip="Criterio de ordenación de los resultados de vendedores" data-tooltip-pos="bottom" data-i18n-tooltip="h.criterio_de_ordenacion_de_los">
-          <span class="material-symbols-outlined hdr-chip__icon" aria-hidden="true">swap_vert</span>
-          <select id="sort-by" aria-label="Criterio de ordenación de resultados" data-i18n-aria-label="h.criterio_de_ordenacion_de_resultados">
-            <option value="matches-desc" selected data-i18n="h.mayor_coincidencia">Mayor coincidencia</option>
-            <option value="price-asc" data-i18n="h.menor_precio_promedio">Menor precio promedio</option>
-            <option value="rating-desc" data-i18n="h.mejor_calificacion">Mejor calificación</option>
-            <option value="free-unlocked" hidden data-i18n="h.envio_gratis_desbloqueado">Envío gratis desbloqueado</option>
-          </select>
-          <span class="material-symbols-outlined hdr-chip__caret" aria-hidden="true">expand_more</span>
-        </label>
+    </div>
+
+  </header>
+
+
+
+
+  <!-- Preserved Metric Counter Elements (kept for JS animated counters) -->
+  <div style="display: none;">
+    <span id="metric-wants-count">0</span>
+    <span id="metric-sellers-count">0</span>
+    <span id="metric-matches-count">0</span>
+  </div>
+
+  <!-- Main Content Area -->
+  <main class="main-content w-full flex-1 flex flex-col">
+    <!-- Canvas Wrapper -->
+    <div class="flex-1 px-3 sm:px-6 py-4 sm:py-6 max-w-[1780px] mx-auto w-full flex flex-col gap-6">
+
+      <!-- Panel del análisis (js/ui/scan-panel.js): abajo a la izquierda, como el de "Al carrito". Estilos: cart-panel.css -->
+      <section id="status-card" class="scan-panel" style="display: none;" aria-label="Progreso del análisis" data-i18n-aria-label="h.progreso_del_analisis">
+        <button type="button" class="cart-panel__pill" data-scan-panel="expand" aria-label="Ver el progreso del análisis" data-i18n-aria-label="h.ver_progreso_del_analisis">
+          <span class="cp-mini-vinyl" aria-hidden="true"></span>
+          <span id="scan-pill-text" class="cart-panel__pill-text"></span>
+          <span id="scan-pill-bar" class="cart-panel__pill-bar" aria-hidden="true"></span>
+        </button>
+        <div class="cart-panel__card">
+          <div class="cart-panel__head">
+            <strong id="status-title" class="cart-panel__heading cart-panel__title"></strong>
+            <button type="button" class="cart-panel__icon-btn" data-scan-panel="min" aria-label="Minimizar" data-i18n-aria-label="cart.panel.minimize" data-tooltip="Minimizar" data-tooltip-pos="top" data-i18n-tooltip="cart.panel.minimize">
+              <span class="material-symbols-outlined" aria-hidden="true">remove</span>
+            </button>
+          </div>
+          <div id="scan-stage" class="cart-panel__stage" aria-hidden="true"></div>
+          <div class="cart-panel__now">
+            <span id="scanning-title" class="cart-panel__now-title"></span>
+            <span id="scanning-artist" class="cart-panel__now-artist"></span>
+          </div>
+          <div class="cart-panel__meter"><span id="progress-percent" class="cart-panel__count"></span><span id="scanning-eta-badge"></span></div>
+          <div class="cart-panel__track"><span id="progress-bar" class="cart-panel__bar"></span></div>
+          <p id="scan-tally" class="cart-panel__hint"></p>
+          <p id="progress-text" class="cart-panel__hint" aria-live="polite"></p>
+          <div class="cart-panel__actions">
+            <button type="button" id="cancel-scan-btn" class="cart-panel__secondary" data-i18n="h.cancelar">Cancelar</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RESULTS CONTAINER -->
+      <div class="results-container">
+    <!-- Filtros: neutros; se marcan los que cambiaste de su valor inicial -->
+    <section id="filter-toolbar" class="hdr-filters" style="display: none;">
+      <div class="hdr-filters__row">
         <label class="hdr-search" for="filter-search-release">
           <span class="material-symbols-outlined" aria-hidden="true">search</span>
           <input id="filter-search-release" type="text" placeholder="Buscar disco o artista…" aria-label="Buscar disco o artista" data-i18n-placeholder="h.buscar_disco_o_artista" data-i18n-aria-label="h.buscar_disco_o_artista_2">
         </label>
-      </div>
-    </div>
-
-    <!-- Filtros: neutros; se marcan los que cambiaste de su valor inicial -->
-    <section id="filter-toolbar" class="hdr-filters" style="display: none;">
-      <div class="hdr-filters__row">
         <label class="hdr-chip" data-filter-chip for="filter-min-matches"
           data-tooltip="Mostrar solo tiendas que tengan como mínimo esta cantidad de tus vinilos" data-tooltip-pos="bottom" data-i18n-tooltip="h.mostrar_solo_tiendas_que_tengan">
           <span class="hdr-chip__label" data-i18n="h.lote">Lote</span>
@@ -348,6 +388,12 @@
           <span class="material-symbols-outlined hdr-chip__check hdr-chip__check--tick" aria-hidden="true">check</span>
           <span data-i18n="h.envio_gratis">Envío gratis</span>
         </label>
+        <label class="hdr-chip hdr-chip--toggle"
+          data-tooltip="Solo los discos que cuestan menos que la mediana de sus ventas en Discogs, sin contar el envío" data-tooltip-pos="bottom" data-i18n-tooltip="h.solo_los_discos_que_cuestan">
+          <input id="filter-bargains" type="checkbox" />
+          <span class="material-symbols-outlined hdr-chip__check hdr-chip__check--tick" aria-hidden="true">check</span>
+          <span data-i18n="h.gangas">Gangas</span>
+        </label>
         <label id="label-filter-priority" class="hdr-chip hdr-chip--toggle"
           data-tooltip="Mostrar únicamente tiendas con discos prioritarios ★" data-tooltip-pos="bottom" data-i18n-tooltip="h.mostrar_unicamente_tiendas_con_discos">
           <input id="filter-priority-only" type="checkbox" />
@@ -360,121 +406,12 @@
 
       </div>
     </section>
-  </header>
+        <div class="results-main flex flex-col min-w-0">
 
-
-
-
-  <!-- Preserved Metric Counter Elements (kept for JS animated counters) -->
-  <div style="display: none;">
-    <span id="metric-wants-count">0</span>
-    <span id="metric-sellers-count">0</span>
-    <span id="metric-matches-count">0</span>
-  </div>
-
-  <!-- Main Content Area -->
-  <main class="main-content w-full flex-1 flex flex-col h-full overflow-y-auto">
-    <!-- Canvas Wrapper -->
-    <div class="flex-1 px-3 sm:px-6 py-4 sm:py-6 max-w-[1780px] mx-auto w-full flex flex-col gap-6">
-
-      <!-- PROGRESS / STATUS CARD: Spacious Centered Vinyl Digging Station -->
-      <div class="scan-station-card" id="status-card" style="display: none;">
-        <div class="relative z-10 flex flex-col items-center text-center">
-
-          <!-- Top Header of Card: Live Step & ETA & Cancel Button -->
-          <div class="w-full flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 pb-4 mb-2 border-b border-hairline-light font-mono">
-            <div class="flex items-center gap-2.5">
-              <span class="relative flex h-2.5 w-2.5">
-                <span class="animate-ping absolute inline-flex h-full w-full bg-prada-red opacity-75"></span>
-                <span class="relative inline-flex h-2.5 w-2.5 bg-prada-red"></span>
-              </span>
-              <h3 class="font-sans font-black text-pitch-black text-sm md:text-base uppercase tracking-tight flex items-center gap-2"
-                id="status-title" data-i18n="h.escaneando_marketplace">
-                Escaneando Marketplace...
-              </h3>
-            </div>
-            <div class="flex items-center gap-2.5">
-              <span id="scanning-eta-badge"
-                class="text-[11px] text-muted-graphite font-mono font-bold uppercase bg-pure-white px-2.5 py-1 border border-hairline-dark flex items-center gap-1.5 shadow-xs" data-i18n-nodes="h.calculando_tiempo">
-                <span class="material-symbols-outlined text-[13px] text-prada-red">schedule</span> Calculando tiempo...
-              </span>
-              <button id="cancel-scan-btn"
-                class="text-[11px] font-mono font-bold uppercase tracking-wider text-prada-red bg-prada-red-bg border border-prada-red/40 hover:bg-prada-red hover:text-pure-white px-3 py-1 transition-colors cursor-pointer flex items-center gap-1"
-                data-tooltip="Detener inmediatamente el escaneo y conservar los resultados analizados hasta ahora" data-tooltip-pos="bottom" data-i18n-tooltip="h.detener_inmediatamente_el_escaneo_y" data-i18n-nodes="h.cancelar">
-                <span class="material-symbols-outlined text-[14px]">cancel</span> Cancelar
-              </button>
-            </div>
-          </div>
-
-          <!-- CENTERPIECE: la batea con el disco que se analiza al frente -->
-          <div class="scan-centerpiece">
-
-            <!-- Batea (js/ui/scan-crate.js): analizados a la izquierda, los que faltan a la derecha -->
-            <div id="scan-crate-filed" class="scan-crate-filed" aria-hidden="true"></div>
-            <div class="scan-crate-next" aria-hidden="true">
-              <div class="scan-crate-card is-next" style="--slot: 1"></div>
-              <div class="scan-crate-card is-next" style="--slot: 2"></div>
-              <div class="scan-crate-card is-next" style="--slot: 3"></div>
-            </div>
-
-            <!-- Front Album Sleeve (Large Cover Art: 240px x 240px) -->
-            <div class="scan-sleeve">
-              <!-- Cover image element -->
-              <div id="scanning-cover-art" class="scan-cover-image">
-                <span id="cover-placeholder" class="material-symbols-outlined text-6xl text-white/30">album</span>
-              </div>
-              <!-- Glossy Sleeve Sheen Effect -->
-              <div class="scan-sleeve-sheen"></div>
-              <!-- Priority Bookmark Tag (if priority) -->
-              <div id="scanning-priority-tag"
-                class="absolute top-2.5 right-2.5 bg-pitch-black text-pure-white border border-prada-red font-mono uppercase text-[9px] font-bold px-2 py-0.5 shadow-xs flex items-center gap-1 z-20"
-                style="display: none;" data-i18n-nodes="h.favorito">
-                <span class="text-prada-red">★</span> FAVORITO
-              </div>
-            </div>
-
-          </div>
-
-          <!-- Centered Release Information Block with Clean Hierarchy -->
-          <div class="scan-info-block mt-4 max-w-md mx-auto font-mono">
-            <h4 id="scanning-title" class="font-sans font-extrabold text-lg uppercase tracking-tight text-pitch-black truncate w-full" data-i18n="h.titulo_del_disco">
-              Título del Disco
-            </h4>
-            <p id="scanning-artist" class="text-xs text-muted-graphite uppercase tracking-wider truncate w-full mt-1" data-i18n="h.artista_sello">
-              Artista • Sello
-            </p>
-
-            <!-- Metadata & Offers Badges -->
-            <div class="flex items-center justify-center gap-2 pt-2.5 text-xs">
-              <span id="scanning-badge-step" class="font-mono text-[11px] font-bold uppercase text-pitch-black bg-ivory-warm border border-hairline-dark px-2 py-0.5 shadow-2xs" data-i18n="h.disco_de">
-                Disco -- de --
-              </span>
-              <span class="text-hairline-dark select-none">/</span>
-              <span id="scanning-offers-badge" class="font-mono text-[11px] font-bold uppercase text-emerald-800 bg-emerald-50 border border-emerald-300/60 px-2 py-0.5 shadow-2xs" data-i18n="h.buscando_ofertas">
-                Buscando ofertas...
-              </span>
-              <span id="scanning-format-badge" style="display: none;">LP</span>
-            </div>
-          </div>
-
-          <!-- Slim Elegant Progress Bar & ETA -->
-          <div class="scan-progress-box w-full max-w-md mx-auto mt-4 font-mono">
-            <div class="w-full bg-ivory-warm border border-hairline-dark h-2 overflow-hidden shadow-xs">
-              <div id="progress-bar"
-                class="bg-prada-red h-full transition-all duration-300"
-                style="width: 0%;"></div>
-            </div>
-            <div class="flex justify-between items-center text-[11px] text-muted-graphite font-mono mt-2 px-0.5">
-              <span id="progress-text" class="truncate max-w-[280px] font-bold text-pitch-black uppercase" data-i18n="h.iniciando_analisis">Iniciando análisis...</span>
-              <span id="progress-percent" class="font-bold text-prada-red text-xs">0%</span>
-            </div>
-          </div>
-
-        </div>
-      </div>
-
-      <!-- RESULTS CONTAINER -->
-      <div class="results-container flex-1 flex flex-col">
+        <!-- Tiendas que "Lote" esconde al buscar (js/ui/sort-tabs.js) -->
+        <p id="lot-notice" class="lot-notice" role="status" hidden></p>
+        <p id="rating-notice" class="lot-notice" role="status" hidden></p>
+        <p id="bargain-notice" class="lot-notice" role="status" hidden></p>
 
         <!-- Línea fija del análisis restaurado de caché (reemplaza al banner flotante y al toast) -->
         <div id="restored-scan-strip" class="restored-scan-strip" role="status" style="display: none;">
@@ -497,7 +434,6 @@
         <section id="restore-offer-strip" class="restore-offer" aria-labelledby="restore-offer-title" style="display: none;">
           <div class="restore-offer__icon" aria-hidden="true"><span class="material-symbols-outlined">history</span></div>
           <div class="restore-offer__body">
-            <span class="restore-offer__eyebrow" data-i18n="h.analisis_guardado">Análisis guardado</span>
             <h2 id="restore-offer-title" class="restore-offer__title" data-i18n="h.retoma_tu_ultimo_analisis">Retomá tu último análisis</h2>
             <p class="restore-offer__meta" data-i18n-nodes="h.hace"><span data-offer="date">—</span> · hace <span data-offer="age">—</span></p>
           </div>
@@ -516,17 +452,14 @@
 
         <!-- CACHE RESTORATION LOADING STATION (Smooth loading transition when resuming saved scan) -->
         <div id="cache-restoration-loading-screen" class="border border-hairline-dark bg-pure-white p-8 sm:p-12 w-full max-w-2xl mx-auto my-12 shadow-[4px_4px_0px_rgba(0,0,0,0.06)] relative flex flex-col items-center text-center font-mono transition-opacity duration-300" style="display: none;">
-          <!-- Prada Linea Rossa Accent Stripe -->
-          <div class="absolute top-0 left-0 right-0 h-1.5 bg-prada-red"></div>
 
           <div class="mb-6 flex flex-col items-center">
-            <div class="w-16 h-16 bg-pitch-black text-pure-white flex items-center justify-center mb-4 shadow-sm relative">
+            <div class="w-16 h-16 rounded-full bg-prada-red-bg text-prada-red flex items-center justify-center mb-4 shadow-sm relative">
               <span class="material-symbols-outlined text-3xl animate-spin" style="animation-duration: 2.2s;">album</span>
               <div class="absolute -bottom-1 -right-1 w-5 h-5 bg-prada-red text-white flex items-center justify-center text-[10px] font-bold">
                 ✓
               </div>
             </div>
-            <span class="text-[10px] font-bold tracking-widest text-prada-red uppercase mb-1.5" data-i18n="h.memoria_local_cache_activa">[ MEMORIA LOCAL / CACHÉ ACTIVA ]</span>
             <h2 class="font-sans font-black text-2xl uppercase tracking-tight text-pitch-black" data-i18n="h.restaurando_analisis_previo">Restaurando análisis previo</h2>
             <p class="text-xs text-muted-graphite font-mono mt-1" id="cache-restore-age-subtitle" data-i18n="h.cargando_resultados_guardados_recientemente">
               Cargando resultados guardados recientemente...
@@ -536,15 +469,15 @@
           <!-- Info pill with scan metrics -->
           <div class="w-full bg-ivory-warm border border-hairline-dark p-4 mb-6 text-left grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
             <div>
-              <span class="text-[9px] uppercase tracking-wider text-muted-graphite block font-semibold" data-i18n="h.tiendas_con_stock">TIENDAS CON STOCK:</span>
+              <span class="text-[9px] uppercase tracking-wider text-muted-graphite block font-semibold" data-i18n="h.tiendas_con_stock">Tiendas con stock:</span>
               <span class="text-base font-bold text-pitch-black" id="cache-restore-sellers-metric">—</span>
             </div>
             <div>
-              <span class="text-[9px] uppercase tracking-wider text-muted-graphite block font-semibold" data-i18n="h.ofertas_en_stock">OFERTAS EN STOCK:</span>
+              <span class="text-[9px] uppercase tracking-wider text-muted-graphite block font-semibold" data-i18n="h.ofertas_en_stock">Ofertas en stock:</span>
               <span class="text-base font-bold text-prada-blue" id="cache-restore-matches-metric">—</span>
             </div>
             <div>
-              <span class="text-[9px] uppercase tracking-wider text-muted-graphite block font-semibold" data-i18n="h.guardado_hace">GUARDADO HACE:</span>
+              <span class="text-[9px] uppercase tracking-wider text-muted-graphite block font-semibold" data-i18n="h.guardado_hace">Guardado hace:</span>
               <span class="text-base font-bold text-prada-red" id="cache-restore-time-metric">—</span>
             </div>
           </div>
@@ -565,7 +498,7 @@
               <span id="cache-restore-status-text" class="font-bold text-pitch-black uppercase truncate" data-i18n="h.reconstruyendo_ranking_y_calculando_consolidacion">Reconstruyendo ranking y calculando consolidación...</span>
               <span class="text-emerald-700 font-bold uppercase text-[9px] flex items-center gap-1 shrink-0 ml-2" data-i18n-nodes="h.restaurando">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
-                RESTAURANDO
+                Restaurando
               </span>
             </div>
           </div>
@@ -575,13 +508,11 @@
         <div
           class="empty-state border border-hairline-dark bg-pure-white p-6 sm:p-10 w-full max-w-4xl relative flex flex-col items-center text-center mx-auto my-6 shadow-[4px_4px_0px_rgba(0,0,0,0.05)]"
           id="empty-state">
-          <!-- Prada Linea Rossa Accent Stripe -->
-          <div class="absolute top-0 left-0 right-0 h-1 bg-prada-red"></div>
 
           <!-- STEP 2A: ACTION PANE DISCOGS -->
           <div id="onboard-pane-discogs" class="w-full max-w-xl mx-auto text-left font-mono">
             <div class="text-center mb-6">
-              <div class="w-12 h-12 bg-pitch-black text-pure-white flex items-center justify-center mx-auto mb-3 shadow-xs">
+              <div class="w-12 h-12 rounded-full bg-prada-red-bg text-prada-red flex items-center justify-center mx-auto mb-3 shadow-xs">
                 <span class="material-symbols-outlined text-2xl">album</span>
               </div>
               <h3 class="font-sans font-black text-xl uppercase tracking-tight text-pitch-black" data-i18n="h.conectar_con_discogs_2">Conectar con Discogs</h3>
@@ -591,12 +522,12 @@
             <div class="border-2 border-prada-red bg-pure-white p-6 shadow-sm mb-6 space-y-4">
               <!-- Paso 1: Conectar con Discogs por OAuth (js/ui/discogs-connect.js) -->
               <div>
-                <span class="text-[9px] font-bold uppercase tracking-wider text-muted-graphite block mb-1" data-i18n="h.1_tu_cuenta_de_discogs">1 · TU CUENTA DE DISCOGS:</span>
+                <span class="text-[9px] font-bold uppercase tracking-wider text-muted-graphite block mb-1" data-i18n="h.1_tu_cuenta_de_discogs">1. Tu cuenta de Discogs:</span>
                 <div data-discogs-connect="wizard" hidden></div>
               </div>
               <!-- Shipping destination country -->
               <div>
-                <label for="wizard-buyer-country" class="text-[9px] font-bold uppercase tracking-wider text-muted-graphite block mb-1 cursor-pointer" data-i18n="h.2_pais_de_destino_calcular">2 · PAÍS DE DESTINO (CALCULAR ENVÍO COMBINADO):</label>
+                <label for="wizard-buyer-country" class="text-[9px] font-bold uppercase tracking-wider text-muted-graphite block mb-1 cursor-pointer" data-i18n="h.2_pais_de_destino_calcular">2. País de destino (calcular envío combinado):</label>
                 <div class="relative border border-hairline-dark bg-pure-white px-2.5 py-2 flex items-center justify-between"
                   data-tooltip="Elegí el país de destino para calcular envío combinado y aduanas" data-tooltip-pos="top" data-i18n-tooltip="h.elige_el_pais_de_destino">
                   <div class="flex items-center gap-2 w-full">
@@ -624,18 +555,17 @@
                       <option value="Other" data-i18n="h.otro_internacional">Otro (Internacional)</option>
                     </select>
                   </div>
-                  <span class="material-symbols-outlined text-[16px] pointer-events-none text-pitch-black shrink-0">expand_more</span>
                 </div>
               </div>
 
               <!-- Paso 3: cargar la lista (se habilita con la cuenta conectada) -->
               <div class="pt-2 flex flex-col gap-2">
-                <span class="text-[9px] font-bold uppercase tracking-wider text-muted-graphite block" data-i18n="h.3_cargar_tu_lista_de">3 · CARGAR TU LISTA DE DESEOS:</span>
+                <span class="text-[9px] font-bold uppercase tracking-wider text-muted-graphite block" data-i18n="h.3_cargar_tu_lista_de">3. Cargar tu lista de deseos:</span>
                 <button id="wizard-sync-btn" type="button"
                   class="w-full bg-prada-red hover:bg-prada-red-dark text-pure-white font-mono text-xs font-bold uppercase tracking-widest py-3 px-4 transition-colors shadow-sm cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                   data-tooltip="Descargar carátulas, precios y lista completa de deseos desde Discogs" data-tooltip-pos="top" data-i18n-tooltip="h.descargar_caratulas_precios_y_lista">
                   <span class="material-symbols-outlined text-[16px]">sync</span>
-                  <span data-i18n="h.sincronizar_y_cargar_discos">SINCRONIZAR Y CARGAR DISCOS</span>
+                  <span data-i18n="h.sincronizar_y_cargar_discos">Sincronizar y cargar discos</span>
                 </button>
 
                 <div id="wizard-sync-loader" class="flex items-center justify-center gap-2 py-2 text-xs font-bold text-prada-red" style="display: none;">
@@ -659,8 +589,6 @@
         <div
           class="wantlist-manager border border-hairline-dark bg-pure-white p-6 shadow-[3px_3px_0px_rgba(0,0,0,0.04)] mb-8 relative"
           id="wantlist-manager" style="display: none;">
-          <!-- Prada Linea Rossa Accent Stripe -->
-          <div class="absolute top-0 left-0 right-0 h-1 bg-prada-red"></div>
 
           <!-- TOP UTILITY ROW: Back/Forward on Left, Density Controls on Top-Right Corner -->
           <div class="flex items-center justify-between gap-3 pb-3.5 border-b border-hairline-light font-mono text-xs">
@@ -671,31 +599,25 @@
                 <span class="material-symbols-outlined text-[15px]">swap_horiz</span>
                 <span data-i18n="h.cambiar_origen">Cambiar origen</span>
               </button>
-              <button id="btn-forward-to-results"
-                class="px-3.5 py-1.5 border border-hairline-dark text-pitch-black font-bold uppercase tracking-wider hover:bg-surface-low flex items-center gap-1.5 transition-colors cursor-pointer"
-                style="display: none;" data-tooltip="Ir a los resultados del último análisis" data-tooltip-pos="bottom" data-i18n-tooltip="h.ir_a_los_resultados_del">
-                <span data-i18n="h.ver_resultados">Ver resultados</span>
-                <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
-              </button>
             </div>
 
             <!-- Corner Grid Density Controls (Compact vs Standard) -->
             <div class="flex items-center gap-2.5">
               <span
-                class="hidden md:inline font-mono text-[10px] uppercase tracking-wider text-muted-graphite font-medium" data-i18n="h.vista">VISTA:</span>
+                class="hidden md:inline font-mono text-[10px] uppercase tracking-wider text-muted-graphite font-medium" data-i18n="h.vista">Vista:</span>
               <div class="flex items-center border border-hairline-dark bg-pure-white p-0.5 shadow-xs"
                 id="grid-density-controls">
                 <button id="btn-density-compact"
                   class="px-2.5 py-1 bg-pitch-black text-pure-white font-bold uppercase text-[10px] flex items-center gap-1 cursor-pointer transition-colors"
                   data-tooltip="Vista compacta: más discos por pantalla" data-tooltip-pos="bottom" data-i18n-tooltip="h.vista_compacta_mas_discos_por">
                   <span class="material-symbols-outlined text-[14px]">grid_view</span>
-                  <span class="hidden sm:inline" data-i18n="h.compacto">COMPACTO</span>
+                  <span class="hidden sm:inline" data-i18n="h.compacto">Compacto</span>
                 </button>
                 <button id="btn-density-standard"
                   class="px-2.5 py-1 text-muted-graphite hover:text-pitch-black font-semibold uppercase text-[10px] flex items-center gap-1 cursor-pointer transition-colors"
                   data-tooltip="Vista estándar: carátulas grandes con detalles" data-tooltip-pos="bottom" data-i18n-tooltip="h.vista_estandar_caratulas_grandes_con">
                   <span class="material-symbols-outlined text-[14px]">window</span>
-                  <span class="hidden sm:inline" data-i18n="h.estandar">ESTÁNDAR</span>
+                  <span class="hidden sm:inline" data-i18n="h.estandar">Estándar</span>
                 </button>
               </div>
             </div>
@@ -717,7 +639,7 @@
             <div class="wantlist-search-wrapper" data-tooltip="Filtrar por artista, título o formato" data-tooltip-pos="bottom" data-i18n-tooltip="h.filtrar_por_artista_titulo_o">
               <label for="wants-search-input" class="sr-only" data-i18n="h.buscar_disco_o_artista_en">Buscar disco o artista en la lista de deseos</label>
               <span class="material-symbols-outlined text-[17px] text-prada-red mr-2.5 shrink-0">search</span>
-              <input type="text" id="wants-search-input" placeholder="BUSCAR DISCO O ARTISTA..." aria-label="Buscar disco o artista en la lista de deseos" class="bg-transparent font-mono text-xs uppercase text-pitch-black focus:outline-none w-full placeholder:text-muted-graphite tracking-wide leading-normal" data-i18n-placeholder="h.buscar_disco_o_artista_3" data-i18n-aria-label="h.buscar_disco_o_artista_en">
+              <input type="text" id="wants-search-input" placeholder="Buscar disco o artista..." aria-label="Buscar disco o artista en la lista de deseos" class="bg-transparent font-mono text-xs uppercase text-pitch-black focus:outline-none w-full placeholder:text-muted-graphite tracking-wide leading-normal" data-i18n-placeholder="h.buscar_disco_o_artista_3" data-i18n-aria-label="h.buscar_disco_o_artista_en">
             </div>
 
             <label class="hdr-chip hdr-chip--sort wants-sort-chip" for="wants-sort"
@@ -736,19 +658,19 @@
                 class="wants-tool-narrow flex items-center gap-1.5 px-3.5 py-2 border border-hairline-dark text-pitch-black hover:border-pitch-black font-mono text-xs uppercase font-semibold bg-pure-white cursor-pointer transition-colors shadow-xs"
                 data-tooltip="Exportar tu catálogo a archivo Excel / CSV" data-tooltip-pos="top" data-i18n-tooltip="h.exportar_tu_catalogo_a_archivo">
                 <span class="material-symbols-outlined text-muted-graphite text-[15px]">grid_on</span>
-                <span data-i18n="h.exportar_corto">EXPORTAR</span>
+                <span data-i18n="h.exportar_corto">Exportar</span>
               </button>
               <button id="import-local-sheet-manager-btn"
                 class="wants-tool-narrow flex items-center gap-1.5 px-3.5 py-2 border border-hairline-dark text-pitch-black hover:border-pitch-black font-mono text-xs uppercase font-semibold bg-pure-white cursor-pointer transition-colors shadow-xs"
                 data-tooltip="Comparar con planillas Drive de tiendas físicas" data-tooltip-pos="top" data-i18n-tooltip="h.comparar_con_planillas_drive_de">
                 <span class="material-symbols-outlined text-muted-graphite text-[15px]">cloud_download</span>
-                <span data-i18n="h.comparar_tiendas_corto">COMPARAR CON TIENDAS</span>
+                <span data-i18n="h.comparar_tiendas_corto">Comparar con tiendas</span>
               </button>
               <button id="manager-start-scan-top-btn"
                 class="bg-prada-red hover:bg-prada-red-dark text-pure-white font-mono text-xs font-bold uppercase tracking-wider py-2 px-5 shadow-sm flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
                 data-tooltip="Iniciar radar de búsqueda para cruzar tu lista de deseos con el Marketplace de Discogs" data-tooltip-pos="top" data-i18n-tooltip="h.iniciar_radar_de_busqueda_para">
                 <span class="material-symbols-outlined text-[16px]">radar</span>
-                <span data-i18n="h.iniciar_analisis_2">INICIAR ANÁLISIS</span>
+                <span data-i18n="h.iniciar_analisis_2">Iniciar análisis</span>
               </button>
             </div>
           </div>
@@ -759,90 +681,82 @@
           </div>
 
           <!-- Archival Pagination Bar for Wantlist Grid (Prada Linea Rossa Style) -->
-          <div id="wants-pagination-bar" class="w-full mb-8"></div>
+          <div id="wants-pagination-bar" class="w-full mb-4"></div>
+          <div id="wants-data-credit"></div>
 
         </div>
 
         <!-- RESULTS RUNWAY WRAPPER (Stitch Runway Editorial Spread) -->
         <div id="results-view-wrapper" class="w-full flex flex-col gap-10 mb-8" style="display: none;">
 
-          <!-- Qué cambió desde el último escaneo (js/ui/scan-changes-ui.js) -->
-          <section id="scan-changes" class="scan-changes" hidden></section>
+          <div class="results-cols">
+            <!-- Qué cambió desde el último escaneo (js/ui/scan-changes-ui.js) -->
+            <section id="scan-changes" class="scan-changes" hidden></section>
 
-          <!-- SECTION 1: CRATE OPTIMIZER / RUNWAY BENTO (High-End Editorial Consolidation) -->
-          <section class="flex flex-col gap-4">
-            <div class="flex flex-wrap items-end justify-between gap-3 border-b-2 border-pitch-black pb-3">
-              <div class="flex items-start gap-3 min-w-0">
-                <span class="inline-flex items-center justify-center w-8 h-8 shrink-0 mt-0.5 bg-pitch-black text-pure-white font-mono font-bold text-sm" aria-hidden="true">1</span>
-                <div class="flex flex-col gap-1 min-w-0">
-                  <h1 class="font-sans font-extrabold text-2xl text-pitch-black" data-i18n="h.donde_te_conviene_comprar">Dónde te conviene comprar</h1>
-                  <p class="text-sm text-muted-graphite" data-i18n="h.las_tiendas_donde_conseguis_mas">Las tiendas donde conseguís más discos de tu lista por menos plata, con el envío incluido.</p>
+            <!-- Columna de la compra: lo que elegís, tu presupuesto y lo que más te conviene -->
+            <aside class="buy-col" aria-label="Tu compra" data-i18n-aria-label="buy.title">
+              <button id="buy-toggle" type="button" class="buy-toggle" aria-expanded="false" aria-controls="buy-col-in">
+                <span data-i18n="buy.toggle">Tu compra y presupuesto</span>
+                <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+              </button>
+              <p class="buy-wait" data-i18n="scan.live.buy">Cuando termine el análisis, acá vas a ver qué te conviene comprar y en qué tienda.</p>
+              <div id="buy-col-in" class="buy-col__in">
+                <section id="purchase-panel" class="purchase-panel" aria-live="polite"></section>
+                <div class="buy-advice-row">
+                  <h1 class="buy-advice" data-i18n="h.donde_te_conviene_comprar">Dónde te conviene comprar</h1>
+                  <button type="button" class="buy-refresh" data-refresh-cart data-tooltip="Vuelve a leer tu carrito de Discogs y rehace la cuenta" data-tooltip-pos="left" data-i18n-tooltip="cart.refreshTip"><span class="material-symbols-outlined" aria-hidden="true">refresh</span><span data-i18n="cart.refresh">Actualizar carrito</span></button>
                 </div>
+                <div id="budget-planner" class="budget-planner" hidden></div>
+                <div class="smart-purchase-card w-full" id="smart-purchase-card" style="display: none;"></div>
               </div>
-              <div class="flex items-center gap-3">
-                <button id="btn-scroll-to-results" type="button"
-                  class="font-mono text-[11px] font-bold uppercase tracking-wider text-pitch-black hover:text-prada-red bg-pure-white border border-hairline-dark hover:border-pitch-black px-3 py-1 flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
-                  data-tooltip="Bajar a la lista de todas las tiendas" data-tooltip-pos="bottom" data-i18n-tooltip="h.bajar_a_la_lista_de">
-                  <span class="material-symbols-outlined text-[14px]">arrow_downward</span>
-                  <span data-i18n="h.ver_todas_las_tiendas">VER TODAS LAS TIENDAS</span>
-                </button>
-              </div>
-            </div>
+            </aside>
 
-            <!-- Presupuesto: "¿Cuánto querés gastar?" y las compras que entran (js/ui/budget-planner-ui.js) -->
-            <div id="budget-planner" class="budget-planner" hidden></div>
-
-            <!-- Bento Cards Grid (Dynamically Populated) -->
-            <div class="smart-purchase-card w-full" id="smart-purchase-card" style="display: none;">
-              <!-- Dynamically populated Bento Grid for Opción A & Opción B -->
-            </div>
-          </section>
-
-          <!-- SECTION 2: RANKED SELLER DIRECTORY & ACCORDION (High Fashion Architectural Table) -->
-          <section class="flex flex-col gap-4 pt-6 border-t border-hairline-dark">
-            <div class="flex flex-wrap items-end justify-between gap-3 border-b-2 border-pitch-black pb-3">
-              <div class="flex items-start gap-3 min-w-0">
-                <span class="inline-flex items-center justify-center w-8 h-8 shrink-0 mt-0.5 bg-pitch-black text-pure-white font-mono font-bold text-sm" aria-hidden="true">2</span>
-                <div class="flex flex-col gap-1 min-w-0">
-                  <h2 class="font-sans font-extrabold text-2xl text-pitch-black" data-i18n="h.todas_las_tiendas">Todas las tiendas</h2>
-                  <p class="text-sm text-muted-graphite" id="selection-sellers-summary" data-i18n="h.cada_tienda_con_los_discos">Cada tienda con los discos de tu lista que tiene a la venta.</p>
-                </div>
-              </div>
-              <div class="flex flex-wrap items-center gap-4 text-xs font-mono uppercase tracking-wider text-muted-graphite">
-                <button id="btn-rescan-results"
-                  class="text-prada-blue hover:text-pitch-black uppercase font-bold cursor-pointer flex items-center gap-1 transition-colors"
+            <!-- Listado de tiendas -->
+            <section class="shop-list">
+              <div id="sort-tabs" class="sort-tabs"></div>
+              <p class="live-note" data-i18n="scan.live.note">Las tiendas van apareciendo. Vas a poder usarlas cuando termine el análisis.</p>
+              <div class="list-head">
+                <p id="selection-sellers-summary" data-i18n="h.cada_tienda_con_los_discos">Cada tienda con los discos de tu lista que tiene a la venta.</p>
+                <div class="list-tools">
+                  <!-- Guarda el orden elegido; se elige con #sort-tabs -->
+                  <select id="sort-by" hidden aria-label="Criterio de ordenación de resultados" data-i18n-aria-label="h.criterio_de_ordenacion_de_resultados">
+            <option value="matches-desc" selected data-i18n="h.mayor_coincidencia">Mayor coincidencia</option>
+            <option value="price-asc" data-i18n="h.menor_precio_promedio">Menor precio promedio</option>
+            <option value="rating-desc" data-i18n="h.mejor_calificacion">Mejor calificación</option>
+            <option value="free-unlocked" hidden data-i18n="h.envio_gratis_desbloqueado">Envío gratis desbloqueado</option>
+          </select>
+                  <button id="btn-rescan-results"
+                  class="link-btn"
                   type="button"
                   data-tooltip="Volver a consultar Discogs solo para los discos de las tiendas que muestran tus filtros" data-tooltip-pos="top" data-i18n-tooltip="h.volver_a_consultar_discogs_sin">
                   <span class="material-symbols-outlined text-[14px]">refresh</span>
-                  <span data-progress-label data-progress-text="ACTUALIZANDO" data-i18n="h.re_analizar">ACTUALIZAR ESTAS TIENDAS</span>
+                  <span data-progress-label data-progress-text="Actualizando" data-i18n="h.re_analizar">Actualizar estas tiendas</span>
                 </button>
-                <span>|</span>
-                <button id="btn-export-results-csv"
-                  class="text-prada-red underline hover:text-prada-red-dark uppercase font-bold cursor-pointer"
+                  <button id="btn-export-results-csv"
+                  class="link-btn"
                   type="button"
-                  data-tooltip="Descargar tabla de vendedores y coincidencias en archivo CSV" data-tooltip-pos="top" data-i18n-tooltip="h.descargar_tabla_de_vendedores_y" data-i18n="h.exportar_csv">EXPORTAR CSV</button>
+                  data-tooltip="Descargar tabla de vendedores y coincidencias en archivo CSV" data-tooltip-pos="top" data-i18n-tooltip="h.descargar_tabla_de_vendedores_y" data-i18n="h.exportar_csv">Exportar CSV</button>
+                </div>
               </div>
-            </div>
-
-            <!-- Seller List / Fashion Line Layout -->
-            <div class="results-grid flex flex-col gap-3 w-full" id="results-grid" style="display: none;">
-              <!-- Dynamically populated seller cards -->
-            </div>
-          </section>
+              <!-- Qué leyó el último análisis (js/ui/reading-summary.js) -->
+              <p id="reading-summary" class="reading-summary" hidden></p>
+              <div class="shop-cols"><span data-i18n="shop.colShop">Tienda</span><span data-i18n="shop.colRecords">Discos de tu lista</span><span data-i18n="shop.colTotal">Total con envío</span></div>
+              <div class="results-grid flex flex-col gap-2 w-full" id="results-grid" style="display: none;"></div>
+            </section>
+          </div>
         </div>
 
         <!-- NO RESULTS STATE -->
         <div
           class="no-results-state border border-hairline-dark bg-pure-white p-8 md:p-12 text-center shadow-[4px_4px_0px_rgba(0,0,0,0.05)] relative font-mono max-w-2xl mx-auto my-8"
           id="no-results-state" style="display: none;">
-          <div class="absolute top-0 left-0 right-0 h-1 bg-prada-red"></div>
           
           <div class="w-16 h-16 bg-ivory-warm border border-hairline-dark flex items-center justify-center mx-auto mb-4 shadow-xs">
             <span class="material-symbols-outlined text-3xl text-prada-red">search_off</span>
           </div>
-          <span class="font-mono text-[10px] font-bold tracking-widest text-prada-red uppercase block mb-1.5" data-i18n="h.resultados_filtros">[ RESULTADOS / FILTROS ]</span>
           <h3 class="font-sans font-extrabold text-xl md:text-2xl uppercase tracking-tight text-pitch-black mb-2" data-i18n="h.no_se_encontraron_vendedores_con">No se encontraron vendedores con estos filtros</h3>
-          <p class="text-muted-graphite text-xs font-mono mb-6 max-w-md mx-auto leading-relaxed" data-i18n="h.prueba_reduciendo_la_cantidad_de">Probá reduciendo la cantidad de discos mínimos, eliminando el filtro de país o limpiando la búsqueda.</p>
+          <p class="text-muted-graphite text-xs font-mono mb-6 max-w-md mx-auto leading-relaxed" data-i18n="h.prueba_reduciendo_la_cantidad_de">Probá bajando la cantidad mínima de discos, sacando el filtro de país, destildando «Envía a mi país» o limpiando la búsqueda.</p>
+          <div class="max-w-md mx-auto"><p class="reading-summary" hidden></p></div>
           <div class="flex flex-wrap items-center justify-center gap-3">
             <button id="btn-show-all-sellers"
               class="bg-prada-red hover:bg-prada-red-dark text-pure-white px-6 py-2.5 font-mono font-bold text-xs uppercase tracking-wider transition-colors shadow-sm cursor-pointer"
@@ -867,6 +781,7 @@
         <div class="local-view-container" id="local-view" style="display: none;">
           <!-- Dynamically populated local sheet comparison -->
         </div>
+        </div>
 
 
       </div>
@@ -882,8 +797,6 @@
     id="resume-modal" style="display: none;">
     <div
       class="modal-content border border-hairline-dark bg-pure-white p-6 md:p-8 max-w-md w-full shadow-2xl relative font-mono">
-      <div class="absolute top-0 left-0 right-0 h-1 bg-prada-red"></div>
-      <span class="font-mono text-[10px] font-bold tracking-widest text-prada-red uppercase block mb-1" data-i18n="h.sesion_interrumpida">[ SESIÓN INTERRUMPIDA ]</span>
       <h2 class="font-sans font-extrabold text-xl uppercase tracking-tight text-pitch-black mb-3" data-i18n="h.busqueda_incompleta_detectada">Búsqueda incompleta detectada</h2>
       <div class="text-xs text-muted-graphite space-y-2 mb-6 bg-ivory-warm border border-hairline-dark p-3.5">
         <p data-i18n-nodes="h.se_detecto_una_sesion_previa">Se detectó una sesión previa interrumpida del usuario <strong id="resume-username"
@@ -907,13 +820,11 @@
     id="private-wantlist-modal" style="display: none;">
     <div
       class="modal-content border border-hairline-dark bg-pure-white p-4 sm:p-6 md:p-8 max-w-md w-full shadow-2xl relative font-mono">
-      <div class="absolute top-0 left-0 right-0 h-1 bg-prada-red"></div>
       <div class="flex items-center gap-3 mb-3">
         <div class="w-10 h-10 border border-hairline-dark bg-ivory-warm flex items-center justify-center text-prada-red shrink-0 shadow-xs">
           <span class="material-symbols-outlined text-2xl">lock</span>
         </div>
         <div>
-          <span class="font-mono text-[10px] font-bold tracking-widest text-prada-red uppercase block mb-0.5" data-i18n="h.privacidad_discogs">[ PRIVACIDAD DISCOGS ]</span>
           <h2 class="font-sans font-extrabold text-lg uppercase tracking-tight text-pitch-black" data-i18n="h.tu_lista_esta_en_privado">Tu lista está en privado</h2>
         </div>
       </div>
@@ -945,13 +856,11 @@
     id="export-sheets-modal" style="display: none;">
     <div
       class="modal-content border border-hairline-dark bg-pure-white p-4 sm:p-6 md:p-8 max-w-lg w-full shadow-2xl relative font-mono">
-      <div class="absolute top-0 left-0 right-0 h-1 bg-prada-red"></div>
 
       <div class="flex justify-between items-start mb-6">
         <div>
-          <span class="font-mono text-[10px] font-bold tracking-widest text-prada-red uppercase block mb-1" data-i18n="h.exportacion_tabular">[ EXPORTACIÓN TABULAR ]</span>
           <h2 class="font-sans text-xl font-extrabold uppercase tracking-tight text-pitch-black" data-i18n="h.exportar_a_sheets_excel">Exportar a Sheets / Excel</h2>
-          <p class="text-xs text-muted-graphite font-mono mt-1" data-i18n="h.exporta_tu_wantlist_para_comparar">Exportá tu Wantlist para comparar con catálogos locales o almacenar tu registro.</p>
+          <p class="text-xs text-muted-graphite font-mono mt-1" data-i18n="h.exporta_tu_wantlist_para_comparar">Exportá tu lista de deseos para comparar con catálogos locales o almacenar tu registro.</p>
         </div>
         <button id="btn-close-export-modal-top" class="w-8 h-8 border border-hairline-light hover:border-pitch-black flex items-center justify-center text-pitch-black transition-colors cursor-pointer text-lg font-mono"
           data-tooltip="Cerrar modal de exportación" data-tooltip-pos="left" data-i18n-tooltip="h.cerrar_modal_de_exportacion">&times;</button>
@@ -959,19 +868,19 @@
 
       <div class="space-y-4 mb-6">
         <div class="bg-ivory-warm p-4 border border-hairline-dark space-y-3">
-          <span id="export-scope-title" class="font-bold text-xs uppercase tracking-wider text-pitch-black block" data-i18n="h.1_alcance_de_exportacion">1. ALCANCE DE EXPORTACIÓN:</span>
+          <span id="export-scope-title" class="font-bold text-xs uppercase tracking-wider text-pitch-black block" data-i18n="h.1_alcance_de_exportacion">1. Alcance de exportación:</span>
           <div class="space-y-2 text-xs" role="radiogroup" aria-labelledby="export-scope-title">
             <label class="flex items-center gap-2 cursor-pointer" data-tooltip="Exportar todos los vinilos de tu lista de deseos actual" data-tooltip-pos="top" data-i18n-tooltip="h.exportar_todos_los_vinilos_de">
               <input type="radio" name="export-scope" value="all" checked class="accent-prada-red">
-              <span class="text-pitch-black" data-i18n-nodes="h.toda_la_wantlist|h.discos">TODA LA WANTLIST (<strong id="export-count-all" class="text-prada-red">0</strong> DISCOS)</span>
+              <span class="text-pitch-black" data-i18n-nodes="h.toda_la_wantlist|h.discos">Toda la lista de deseos (<strong id="export-count-all" class="text-prada-red">0</strong> discos)</span>
             </label>
             <label class="flex items-center gap-2 cursor-pointer" data-tooltip="Exportar únicamente los discos marcados como favoritos con estrella" data-tooltip-pos="top" data-i18n-tooltip="h.exportar_unicamente_los_discos_marcados">
               <input type="radio" name="export-scope" value="priority" class="accent-prada-red">
-              <span class="text-pitch-black" data-i18n-nodes="h.solo_favoritos|h.discos">SOLO FAVORITOS ★ (<strong id="export-count-priority" class="text-prada-red">0</strong> DISCOS)</span>
+              <span class="text-pitch-black" data-i18n-nodes="h.solo_favoritos|h.discos">Solo favoritos ★ (<strong id="export-count-priority" class="text-prada-red">0</strong> discos)</span>
             </label>
             <label id="export-scope-offers-label" class="flex items-center gap-2 cursor-pointer opacity-50" data-tooltip="Exportar los resultados de ofertas encontrados en el marketplace" data-tooltip-pos="top" data-i18n-tooltip="h.exportar_los_resultados_de_ofertas">
               <input type="radio" name="export-scope" value="offers" id="radio-export-offers" disabled class="accent-prada-red">
-              <span class="text-muted-graphite" data-i18n-nodes="h.ofertas_del_marketplace|h.ofertas_3">OFERTAS DEL MARKETPLACE (<strong id="export-count-offers" class="text-prada-blue">0</strong> OFERTAS)</span>
+              <span class="text-muted-graphite" data-i18n-nodes="h.ofertas_del_marketplace|h.ofertas_3">Ofertas del marketplace (<strong id="export-count-offers" class="text-prada-blue">0</strong> ofertas)</span>
             </label>
           </div>
         </div>
@@ -981,13 +890,13 @@
             class="flex-1 bg-prada-red hover:bg-prada-red-dark text-pure-white py-3 px-4 font-bold text-xs uppercase tracking-wider transition-colors flex items-center justify-center gap-2 shadow-xs cursor-pointer"
             data-tooltip="Copiar datos tabulares directamente para pegar con Ctrl+V en Google Sheets" data-tooltip-pos="top" data-i18n-tooltip="h.copiar_datos_tabulares_directamente_para">
             <span class="material-symbols-outlined text-[15px]">content_copy</span>
-            <span data-i18n="h.copiar_para_sheets_1_clic">COPIAR PARA SHEETS (1-CLIC)</span>
+            <span data-i18n="h.copiar_para_sheets_1_clic">Copiar para Sheets (1-clic)</span>
           </button>
           <button id="btn-download-csv-action"
             class="flex-1 border border-hairline-dark bg-pure-white hover:bg-surface-low text-pitch-black py-3 px-4 font-bold text-xs uppercase tracking-wider transition-colors flex items-center justify-center gap-2 shadow-xs cursor-pointer"
             data-tooltip="Descargar archivo en formato CSV compatible con Microsoft Excel y Apple Numbers" data-tooltip-pos="top" data-i18n-tooltip="h.descargar_archivo_en_formato_csv">
             <span class="material-symbols-outlined text-[15px]">download</span>
-            <span data-i18n="h.descargar_csv">DESCARGAR CSV</span>
+            <span data-i18n="h.descargar_csv">Descargar CSV</span>
           </button>
         </div>
         <div id="export-toast-msg"
@@ -1010,15 +919,10 @@
     id="settings-modal" style="display: none;">
     <div
       class="modal-content border border-hairline-dark bg-pure-white p-4 sm:p-6 md:p-8 max-w-xl w-full shadow-2xl relative font-mono max-h-[90vh] flex flex-col">
-      <div class="absolute top-0 left-0 right-0 h-1 bg-pitch-black"></div>
 
       <!-- Header -->
       <div class="flex justify-between items-start mb-4 pb-3 border-b border-hairline-light shrink-0">
         <div>
-          <div class="flex items-center gap-2 mb-1">
-            <span class="material-symbols-outlined text-[18px] text-pitch-black">tune</span>
-            <span class="font-mono text-[10px] font-bold tracking-widest text-prada-red uppercase" data-i18n="h.panel_de_personalizacion">[ PANEL DE PERSONALIZACIÓN ]</span>
-          </div>
           <h2 class="font-sans text-xl font-extrabold uppercase tracking-tight text-pitch-black" data-i18n="h.ajustes_preferencias">Ajustes &amp; preferencias</h2>
         </div>
         <button id="btn-close-settings-modal" class="w-8 h-8 border border-hairline-light hover:border-pitch-black flex items-center justify-center text-pitch-black transition-colors cursor-pointer text-lg font-mono"
@@ -1033,7 +937,7 @@
           <div class="flex items-center justify-between text-pitch-black font-bold uppercase text-[11px] border-b border-hairline-light pb-2">
             <span class="flex items-center gap-1.5" data-i18n-nodes="h.cuenta_de_discogs">
               <span class="material-symbols-outlined text-[16px] text-prada-blue">key</span>
-              CUENTA DE DISCOGS
+              Cuenta de Discogs
             </span>
           </div>
           <!-- Conectar con Discogs por OAuth (js/ui/discogs-connect.js) -->
@@ -1045,7 +949,7 @@
           <div class="flex items-center justify-between text-pitch-black font-bold uppercase text-[11px] border-b border-hairline-light pb-2">
             <span class="flex items-center gap-1.5" data-i18n-nodes="h.motor_de_escaneo_rendimiento">
               <span class="material-symbols-outlined text-[16px] text-prada-red">speed</span>
-              MODO DE ANÁLISIS
+              Modo de análisis
             </span>
           </div>
 
@@ -1057,7 +961,7 @@
                 data-tooltip="Más rápido: usa los precios que se consultaron hace poco" data-tooltip-pos="top" data-i18n-tooltip="h.busqueda_5x_mas_rapida_reutilizando">
                 <input type="radio" name="settings-cache-mode" value="cache" id="settings-cache-turbo" checked class="mt-0.5 accent-prada-red">
                 <div>
-                  <span class="font-bold block text-pitch-black text-[11px]" data-i18n="h.cache_turbo">USAR DATOS GUARDADOS</span>
+                  <span class="font-bold block text-pitch-black text-[11px]" data-i18n="h.cache_turbo">Usar datos guardados</span>
                   <span class="text-[10px] text-muted-graphite leading-tight block" data-i18n="h.5x_mas_veloz_usa_datos">Más rápido. Usa lo que se consultó hace poco.</span>
                 </div>
               </label>
@@ -1065,7 +969,7 @@
                 data-tooltip="Consulta directamente a Discogs para cada disco, obteniendo datos en tiempo real" data-tooltip-pos="top" data-i18n-tooltip="h.consulta_directamente_a_discogs_para">
                 <input type="radio" name="settings-cache-mode" value="live" id="settings-cache-live" class="mt-0.5 accent-prada-red">
                 <div>
-                  <span class="font-bold block text-pitch-black text-[11px]" data-i18n="h.siempre_en_vivo">SIEMPRE EN VIVO</span>
+                  <span class="font-bold block text-pitch-black text-[11px]" data-i18n="h.siempre_en_vivo">Siempre en vivo</span>
                   <span class="text-[10px] text-muted-graphite leading-tight block" data-i18n="h.consulta_discogs_directo_en_cada">Consulta Discogs directo en cada disco.</span>
                 </div>
               </label>
@@ -1084,7 +988,7 @@
           <div class="flex items-center justify-between text-pitch-black font-bold uppercase text-[11px] border-b border-hairline-light pb-2">
             <span class="flex items-center gap-1.5" data-i18n-nodes="h.moneda_localizacion">
               <span class="material-symbols-outlined text-[16px] text-prada-blue">payments</span>
-              COTIZACIÓN
+              Cotización
             </span>
           </div>
 
@@ -1109,7 +1013,7 @@
           <div class="flex items-center justify-between text-pitch-black font-bold uppercase text-[11px] border-b border-hairline-light pb-2">
             <span class="flex items-center gap-1.5" data-i18n-nodes="h.almacenamiento_mantenimiento">
               <span class="material-symbols-outlined text-[16px] text-muted-graphite">cleaning_services</span>
-              EMPEZAR DE CERO
+              Empezar de cero
             </span>
           </div>
           <div class="flex flex-col sm:flex-row gap-2.5">
@@ -1131,13 +1035,13 @@
           <button id="btn-close-settings-modal-bottom"
             class="px-4 py-2 border border-hairline-dark hover:bg-surface-low text-pitch-black font-bold uppercase tracking-wider transition-colors cursor-pointer"
             data-tooltip="Cerrar ventana sin aplicar" data-tooltip-pos="top" data-i18n-tooltip="h.cerrar_ventana_sin_aplicar" data-i18n="h.cerrar_2">
-            CERRAR
+            Cerrar
           </button>
           <button id="btn-save-settings"
             class="bg-pitch-black hover:bg-prada-red text-pure-white px-5 py-2 font-bold uppercase tracking-wider transition-colors shadow-xs cursor-pointer flex items-center gap-1.5"
             data-tooltip="Guardar todos los cambios y recalcular precios en vivo" data-tooltip-pos="top" data-i18n-tooltip="h.guardar_todos_los_cambios_y">
             <span class="material-symbols-outlined text-[15px]">check</span>
-            <span data-i18n="h.aplicar">APLICAR</span>
+            <span data-i18n="h.aplicar">Aplicar</span>
           </button>
         </div>
       </div>
@@ -1149,14 +1053,12 @@
     id="local-sheet-modal" style="display: none;">
     <div
       class="modal-content border border-hairline-dark bg-pure-white p-4 sm:p-6 md:p-8 max-w-5xl w-full shadow-2xl relative font-mono my-auto">
-      <!-- Prada Linea Rossa Accent Stripe -->
-      <div class="absolute top-0 left-0 right-0 h-1 bg-prada-red"></div>
 
       <div class="flex justify-between items-start mb-6">
         <div>
-          <span id="local-modal-badge" class="font-mono text-[10px] font-bold tracking-widest text-prada-red uppercase block mb-1" data-i18n="h.catalogo_local_sheets">[ CATÁLOGO LOCAL / SHEETS ]</span>
+          <span id="local-modal-badge" class="font-mono text-[10px] font-bold tracking-widest text-prada-red uppercase block mb-1" data-i18n="h.catalogo_local_sheets">Catálogo local / Sheets</span>
           <h2 id="local-modal-title" class="font-sans text-xl md:text-2xl font-extrabold uppercase tracking-tight text-pitch-black" data-i18n="h.cruzar_planilla_local_drive_excel">Cruzar planilla local (Drive / Excel)</h2>
-          <p id="local-modal-desc" class="text-xs text-muted-graphite font-mono mt-1" data-i18n="h.copia_el_stock_de_disquerias">Copiá el stock de disquerías locales para encontrar coincidencias inmediatas con tu Wantlist.</p>
+          <p id="local-modal-desc" class="text-xs text-muted-graphite font-mono mt-1" data-i18n="h.copia_el_stock_de_disquerias">Copiá el stock de disquerías locales para encontrar coincidencias inmediatas con tu lista de deseos.</p>
         </div>
         <button id="btn-close-local-modal-top" class="w-8 h-8 border border-hairline-light hover:border-pitch-black flex items-center justify-center text-pitch-black transition-colors cursor-pointer text-lg font-mono"
           data-tooltip="Cerrar modal" data-tooltip-pos="left" data-i18n-tooltip="h.cerrar_modal">&times;</button>
@@ -1209,8 +1111,8 @@
               class="border border-hairline-dark bg-pure-white hover:bg-surface-low text-pitch-black px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
               data-tooltip="Volver al paso de pegado de datos" data-tooltip-pos="top" data-i18n-tooltip="h.volver_al_paso_de_pegado" data-i18n="h.atras">Atrás</button>
             <button id="btn-run-local-match" class="bg-prada-red hover:bg-prada-red-dark text-pure-white px-5 py-2 text-xs font-bold uppercase tracking-wider transition-colors shadow-sm cursor-pointer"
-              data-tooltip="Ejecutar cruce inteligente entre tu Wantlist y el catálogo local" data-tooltip-pos="top" data-i18n-tooltip="h.ejecutar_cruce_inteligente_entre_tu" data-i18n="h.cruzar_con_mi_wantlist">
-               Cruzar con mi Wantlist
+              data-tooltip="Ejecutar cruce inteligente entre tu lista de deseos y el catálogo local" data-tooltip-pos="top" data-i18n-tooltip="h.ejecutar_cruce_inteligente_entre_tu" data-i18n="h.cruzar_con_mi_wantlist">
+               Cruzar con mi lista de deseos
             </button>
           </div>
         </div>
@@ -1228,12 +1130,9 @@
   <div class="modal-overlay fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
     id="scan-cache-modal" style="display: none;">
     <div class="modal-content border border-hairline-dark bg-pure-white p-4 sm:p-6 md:p-8 max-w-lg w-full shadow-2xl relative">
-      <!-- Prada Linea Rossa Accent Stripe -->
-      <div class="absolute top-0 left-0 right-0 h-1 bg-prada-red"></div>
 
       <div class="flex items-center justify-between mb-3">
-        <span class="font-mono text-[10px] font-bold tracking-widest text-prada-red uppercase" data-i18n="h.modo_de_escaneo">[ MODO DE ESCANEO
-          ]</span>
+        <span class="font-mono text-[10px] font-bold tracking-widest text-prada-red uppercase" data-i18n="h.modo_de_escaneo">Modo de escaneo</span>
         <button id="btn-close-scan-cache-modal"
           class="text-muted-graphite hover:text-pitch-black p-1 cursor-pointer transition-colors" data-tooltip="Cerrar ventana de escaneo" data-tooltip-pos="left" data-i18n-tooltip="h.cerrar_ventana_de_escaneo">
           <span class="material-symbols-outlined text-[20px]">close</span>
@@ -1273,9 +1172,9 @@
           <div class="flex-1">
             <div class="flex items-center justify-between gap-2 mb-1">
               <span
-                class="font-bold text-xs uppercase text-pitch-black tracking-wide group-hover:text-prada-red transition-colors" data-i18n="h.usar_cache_recomendado">USAR DATOS GUARDADOS (RECOMENDADO)</span>
+                class="font-bold text-xs uppercase text-pitch-black tracking-wide group-hover:text-prada-red transition-colors" data-i18n="h.usar_cache_recomendado">Usar datos guardados (recomendado)</span>
               <span
-                class="text-[9px] border border-hairline-dark text-muted-graphite px-1.5 py-0.5 font-mono font-bold uppercase" data-i18n="h.instantaneo">INSTANTÁNEO</span>
+                class="text-[9px] border border-hairline-dark text-muted-graphite px-1.5 py-0.5 font-mono font-bold uppercase" data-i18n="h.instantaneo">Instantáneo</span>
             </div>
             <p class="text-[11px] text-muted-graphite font-normal normal-case leading-normal" data-i18n="h.utiliza_datos_guardados_en_las">
               Utiliza datos guardados en las últimas 6 horas. Inicia al instante y protege tu cuenta de límites de
@@ -1294,10 +1193,10 @@
           </div>
           <div class="flex-1">
             <div class="flex items-center justify-between gap-2 mb-1">
-              <span class="font-bold text-xs uppercase text-pitch-black tracking-wide" data-i18n="h.escanear_en_vivo_discogs">ESCANEAR EN VIVO (DISCOGS)</span>
+              <span class="font-bold text-xs uppercase text-pitch-black tracking-wide" data-i18n="h.escanear_en_vivo_discogs">Escanear en vivo (Discogs)</span>
               <span
-                class="text-[9px] border border-hairline-dark text-muted-graphite px-1.5 py-0.5 font-mono font-bold uppercase" data-i18n="h.tiempo_real">TIEMPO
-                REAL</span>
+                class="text-[9px] border border-hairline-dark text-muted-graphite px-1.5 py-0.5 font-mono font-bold uppercase" data-i18n="h.tiempo_real">Tiempo
+                real</span>
             </div>
             <p class="text-[11px] text-muted-graphite font-normal normal-case leading-normal" data-i18n="h.consulta_en_tiempo_real_a">
               Consulta Discogs en el momento para obtener precios, ofertas y disponibilidad al día.
@@ -1317,211 +1216,106 @@
         <button id="btn-cancel-scan-cache-modal"
           class="px-4 py-1.5 border border-hairline-dark hover:bg-surface-low text-pitch-black font-semibold uppercase tracking-wider transition-colors cursor-pointer text-[11px]"
           data-tooltip="Cancelar y volver" data-tooltip-pos="top" data-i18n-tooltip="h.cancelar_y_volver" data-i18n="h.cancelar_2">
-          CANCELAR
+          Cancelar
         </button>
       </div>
     </div>
   </div>
 
-  <!-- QUICK INSPECTOR & AUDIO PREVIEW MODAL (Vinyl condition, seller comments, genres & YouTube player) -->
-  <div class="modal-overlay fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
-    id="quick-inspector-modal" style="display: none;">
-    <div class="modal-content border border-hairline-dark bg-pure-white max-w-4xl w-full shadow-2xl relative font-mono my-auto flex flex-col max-h-[92vh] overflow-hidden">
-      <!-- Linea Rossa Accent Stripe -->
-      <div class="absolute top-0 left-0 right-0 h-1 bg-prada-red z-10"></div>
+  <!-- DETALLE DE UN DISCO (js/modals.js: openQuickInspector; precio, tienda y estado: js/ui/inspector-copy.js; estilos: record-detail.css) -->
+  <div class="modal-overlay" id="quick-inspector-modal" style="display: none;">
+    <div class="modal-content record" role="dialog" aria-modal="true" aria-labelledby="inspector-release-title" tabindex="-1">
+      <button id="btn-close-inspector-modal" type="button" class="record__close" aria-label="Cerrar" data-i18n-aria-label="h.cerrar_2"
+        data-tooltip="Cerrar ventana (Esc)" data-tooltip-pos="left" data-i18n-tooltip="h.cerrar_ventana_esc"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
 
-      <!-- Modal Header -->
-      <div class="flex justify-between items-center px-5 py-4 border-b border-hairline-light bg-surface-low shrink-0">
-        <div class="flex items-center gap-2.5">
-          <span class="w-2.5 h-2.5 bg-prada-red"></span>
-          <div>
-            <span class="font-mono text-[9px] font-bold tracking-widest text-prada-red uppercase block leading-none" data-i18n="h.inspector_de_copia_audio">[ INSPECTOR DE COPIA &amp; AUDIO ]</span>
-            <h3 class="font-sans font-extrabold text-sm sm:text-base uppercase tracking-tight text-pitch-black mt-1" data-i18n="h.evaluacion_de_vinilo_preview_de">Evaluación de vinilo &amp; preview de audio</h3>
+      <div class="record__body">
+        <!-- Queda fija mientras se baja a leer: YouTube pide que el video esté a la vista -->
+        <div class="record__media">
+          <div class="record__cover">
+            <img id="inspector-cover-img" alt="" referrerpolicy="no-referrer" src=""/>
+            <div id="inspector-cover-placeholder"><span class="material-symbols-outlined" aria-hidden="true">album</span></div>
+          </div>
+          <div class="record__video">
+            <iframe id="inspector-youtube-iframe" src="" title="YouTube"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+            <div id="inspector-player-placeholder"></div>
+          </div>
+          <p id="inspector-now-playing" class="record__now"></p>
+          <!-- Volumen (js/ui/inspector-player.js) -->
+          <div id="inspector-volume" class="inspector-volume" hidden></div>
+          <div class="record__links">
+            <details id="inspector-videos" class="record__videos" hidden>
+              <summary><span></span><span class="material-symbols-outlined" aria-hidden="true">expand_more</span></summary>
+              <ul id="inspector-videos-list"></ul>
+            </details>
+            <a id="inspector-yt-search-btn" href="#" target="_blank" rel="noopener noreferrer" data-i18n="inspector.searchYoutube">Buscar en YouTube</a>
           </div>
         </div>
-        <button id="btn-close-inspector-modal" type="button"
-          class="w-8 h-8 border border-hairline-light hover:border-pitch-black hover:bg-pure-white flex items-center justify-center text-pitch-black transition-colors cursor-pointer text-lg font-mono"
-          data-tooltip="Cerrar inspector (Esc)" data-tooltip-pos="left" data-i18n-tooltip="h.cerrar_inspector_esc">&times;</button>
-      </div>
 
-      <!-- Modal Body: Scrollable 2-Column Grid -->
-      <div class="p-5 overflow-y-auto flex-1 space-y-6" style="scrollbar-width: thin;">
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-          
-          <!-- LEFT COLUMN (cols 1-7): Album Identity, Seller Copy & Goldmine Status -->
-          <div class="md:col-span-7 space-y-5">
-            
-            <!-- Release Identity Card -->
-            <div class="flex gap-4 items-start p-4 bg-ivory-warm/60 border border-hairline-light">
-              <div class="w-24 h-24 sm:w-28 sm:h-28 bg-bone border border-hairline-dark shrink-0 overflow-hidden relative shadow-xs">
-                <img id="inspector-cover-img" alt="Cover" referrerpolicy="no-referrer" class="w-full h-full object-cover select-none" src=""/>
-                <div id="inspector-cover-placeholder" class="w-full h-full hidden items-center justify-center bg-stone-100 text-stone-400">
-                  <span class="material-symbols-outlined text-3xl">album</span>
-                </div>
-              </div>
-              <div class="flex-1 min-w-0 font-mono">
-                <div class="flex items-center gap-2 mb-1">
-                  <span id="inspector-year-badge" class="px-1.5 py-0.5 bg-pure-white border border-hairline-dark text-[9px] font-bold text-pitch-black">1994</span>
-                  <span id="inspector-format-badge" class="text-[9px] text-muted-graphite uppercase truncate">12" VINYL</span>
-                </div>
-                <h4 id="inspector-release-title" class="font-sans font-extrabold text-base sm:text-lg text-pitch-black uppercase tracking-tight truncate leading-tight" data-i18n="h.titulo">Título</h4>
-                <p id="inspector-release-artist" class="text-xs sm:text-sm text-prada-red font-bold uppercase truncate mt-0.5" data-i18n="h.artista">Artista</p>
-                <p id="inspector-release-label" class="text-[10px] text-muted-graphite uppercase truncate mt-1" data-i18n="h.sello_catalogo">Sello • Catálogo</p>
+        <div class="record__info">
+          <header class="record__head">
+            <h3 id="inspector-release-title"></h3>
+            <p id="inspector-release-artist" class="record__artist"></p>
+            <p id="inspector-artists" class="record__artists"></p>
+            <p id="inspector-release-meta"></p>
+            <p id="inspector-genres-container"></p>
+          </header>
 
-                <!-- Genres & Styles Pills -->
-                <div id="inspector-genres-container" class="flex flex-wrap gap-1 mt-2.5">
-                  <!-- Dynamically populated genre & style pills -->
-                </div>
-              </div>
-            </div>
+          <!-- Nadie lo vende, o todavía no se analizó (js/ui/inspector-copy.js) -->
+          <div id="inspector-no-copy" class="record__none" hidden>
+            <p id="inspector-no-copy-text"></p>
+            <a id="inspector-no-copy-link" href="#" target="_blank" rel="noreferrer" data-i18n="inspector.seeInDiscogs">Ver este disco en Discogs</a>
+          </div>
 
-            <!-- Goldmine Condition Breakdown -->
-            <div class="border border-hairline-light p-4 bg-pure-white space-y-3">
-              <div class="flex items-center justify-between border-b border-hairline-light pb-2">
-                <span class="text-[10px] font-bold uppercase text-pitch-black tracking-wider flex items-center gap-1.5" data-i18n-nodes="h.estado_de_esta_copia_goldmine">
-                  <span class="material-symbols-outlined text-[15px] text-prada-blue">verified</span>
-                  ESTADO DE ESTA COPIA (GOLDMINE STANDARD)
-                </span>
-                <span class="text-[9px] text-muted-graphite font-mono" data-i18n="h.verificado">VERIFICADO</span>
-              </div>
-              <div class="grid grid-cols-2 gap-3">
-                <div class="p-2.5 bg-surface-low border border-hairline-light">
-                  <span class="text-[9px] text-muted-graphite uppercase font-bold block mb-1" data-i18n="h.vinilo_disco">VINILO / DISCO</span>
-                  <div id="inspector-media-grade" class="flex items-center gap-2">
-                    <!-- Media Goldmine Tag -->
-                  </div>
-                  <p id="inspector-media-desc" class="text-[10px] text-muted-graphite mt-1.5 leading-normal" data-i18n="h.descripcion_de_la_gradacion_del">Descripción de la gradación del disco.</p>
-                </div>
-                <div class="p-2.5 bg-surface-low border border-hairline-light">
-                  <span class="text-[9px] text-muted-graphite uppercase font-bold block mb-1" data-i18n="h.portada_funda">PORTADA / FUNDA</span>
-                  <div id="inspector-sleeve-grade" class="flex items-center gap-2">
-                    <!-- Sleeve Goldmine Tag -->
-                  </div>
-                  <p id="inspector-sleeve-desc" class="text-[10px] text-muted-graphite mt-1.5 leading-normal" data-i18n="h.descripcion_de_la_gradacion_de">Descripción de la gradación de la portada.</p>
-                </div>
-              </div>
-            </div>
-
-            <!-- Seller Comments Box -->
-            <div class="border border-hairline-light p-4 bg-surface-low space-y-2">
-              <span class="text-[10px] font-bold uppercase text-pitch-black tracking-wider flex items-center gap-1.5" data-i18n-nodes="h.notas_comentarios_del_vendedor">
-                <span class="material-symbols-outlined text-[15px] text-prada-red">format_quote</span>
-                NOTAS / COMENTARIOS DEL VENDEDOR
-              </span>
-              <div id="inspector-comments-box" class="p-3 bg-pure-white border border-hairline-light text-xs text-pitch-black leading-relaxed font-sans italic min-h-[50px]" data-i18n="h.sin_comentarios_adicionales_del_vendedor">
-                Sin comentarios adicionales del vendedor.
-              </div>
-            </div>
-
-            <!-- Seller Offer & Purchase Card -->
-            <div class="border border-hairline-dark bg-pure-white p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-2xs">
+          <!-- La copia que se está viendo: solo con una copia a la venta -->
+          <div id="inspector-copy" class="record__copy">
+            <div class="record__buy">
               <div>
-                <span class="text-[9px] text-muted-graphite uppercase font-bold block" data-i18n="h.oferta_de_la_tienda">OFERTA DE LA TIENDA</span>
-                <span id="inspector-seller-name" class="font-bold text-sm text-pitch-black uppercase block" data-i18n="h.nombre_tienda">NOMBRE TIENDA</span>
-                <span id="inspector-seller-meta" class="text-[10px] text-muted-graphite font-mono block mt-0.5" data-i18n="h.envios_desde_espana_100_positivo">Envíos desde España • 100% positivo</span>
+                <p class="record__price"><strong id="inspector-item-price"></strong> <span id="inspector-item-ship"></span></p>
+                <p class="record__shop"><b id="inspector-seller-name"></b><span id="inspector-seller-meta"></span>
+                  <a id="inspector-btn-discogs-offer" href="#" target="_blank" rel="noreferrer" data-i18n="inspector.seeOffer">Ver en Discogs</a>
+                  <button id="inspector-refresh" type="button" class="btn-rescan-release"><span data-progress-label data-i18n="inspector.refresh">Actualizar este disco</span></button></p>
               </div>
-              <div class="flex items-center gap-3 sm:text-right shrink-0">
-                <div>
-                  <span class="text-[9px] text-muted-graphite uppercase font-bold block" data-i18n="h.precio_item">PRECIO ÍTEM</span>
-                  <span id="inspector-item-price" class="font-bold text-base text-pitch-black font-mono">$ 0.00</span>
-                </div>
-                <a id="inspector-btn-discogs-offer" href="#" target="_blank"
-                  class="bg-pitch-black hover:bg-prada-red text-pure-white px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
-                  data-tooltip="Abrir esta oferta en Discogs" data-tooltip-pos="top" data-i18n-tooltip="h.abrir_esta_oferta_en_discogs">
-                  <span data-i18n="h.comprar">Comprar</span>
-                  <span class="material-symbols-outlined text-[14px]">open_in_new</span>
-                </a>
-              </div>
+              <div id="inspector-cart"></div>
             </div>
-
-            <!-- Lista de temas del disco (js/modals.js: renderInspectorTracklist; estilos en controls.css) -->
-            <section id="inspector-tracklist" class="tracklist-box" hidden>
-              <h5 class="tracklist-box__title"><span data-i18n="h.tracklist">Lista de temas</span> <span class="tracklist-box__count"></span></h5>
-              <ol class="tracklist-box__list"></ol>
-            </section>
-
-            <!-- Ventas recientes en Discogs (js/ui/sales-history-renderer.js) -->
-            <section id="inspector-sales-history" class="sales-box" hidden>
-              <h5 class="sales-box__title" data-i18n="h.ventas_recientes_en_discogs">Ventas recientes en Discogs</h5>
-              <div class="sales-box__body"></div>
-            </section>
-
+            <div class="record__grades">
+              <div><span data-i18n="inspector.media">Disco</span><strong id="inspector-media-grade"></strong><p id="inspector-media-desc"></p></div>
+              <div><span data-i18n="inspector.sleeve">Funda</span><strong id="inspector-sleeve-grade"></strong><p id="inspector-sleeve-desc"></p></div>
+            </div>
+            <p id="inspector-comments-box" class="record__note"></p>
           </div>
 
-          <!-- RIGHT COLUMN (cols 8-12): YouTube Audio Player & Track Selector -->
-          <div class="md:col-span-5 space-y-4">
-            
-            <div class="border border-hairline-dark bg-pure-white p-4 space-y-3">
-              <div class="flex items-center justify-between border-b border-hairline-light pb-2">
-                <span class="text-[10px] font-bold uppercase text-pitch-black tracking-wider flex items-center gap-1.5" data-i18n-nodes="h.preview_de_audio_youtube">
-                  <span class="material-symbols-outlined text-[16px] text-prada-red">play_circle</span>
-                  PREVIEW DE AUDIO (YOUTUBE)
-                </span>
-                <span id="inspector-audio-source" class="text-[9px] bg-red-100 text-red-800 font-bold px-1.5 py-0.5 rounded font-mono">DISCOGS AUDIO</span>
-              </div>
+          <!-- Lista de temas del disco (js/modals.js: renderInspectorTracklist) -->
+          <section id="inspector-tracklist" class="tracklist-box" hidden>
+            <h4 class="tracklist-box__title"><span data-i18n="h.tracklist">Temas</span> <span class="tracklist-box__count"></span>
+              <button type="button" class="tracklist-box__copy" data-copy-tracks data-i18n="h.copiar_nombres">Copiar todos</button></h4>
+            <ol class="tracklist-box__list"></ol>
+          </section>
 
-              <!-- YouTube Embedded Player -->
-              <div class="relative w-full aspect-video bg-pitch-black border border-hairline-dark overflow-hidden flex items-center justify-center">
-                <iframe id="inspector-youtube-iframe" class="w-full h-full"
-                  src="" frameborder="0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowfullscreen></iframe>
-                <div id="inspector-player-placeholder" class="absolute inset-0 bg-pitch-black/90 flex flex-col items-center justify-center text-center p-4 text-pure-white space-y-2">
-                  <span class="material-symbols-outlined text-4xl text-prada-red animate-pulse">headphones</span>
-                  <span id="inspector-player-status" class="text-xs uppercase font-mono font-bold tracking-wider" data-i18n="h.cargando_pistas_de_audio">Cargando pistas de audio...</span>
-                </div>
-              </div>
+          <!-- Todas las copias del último análisis (js/ui/inspector-sellers.js) -->
+          <section id="inspector-sellers" class="sellers-box" hidden>
+            <h4 class="sellers-box__title"><span data-i18n="h.quien_lo_vende">Quién lo vende</span> <span class="sellers-box__count"></span></h4>
+            <div class="sellers-box__body"></div>
+          </section>
 
-              <!-- Track Title Currently Playing -->
-              <div class="p-2.5 bg-surface-low border border-hairline-light">
-                <span class="text-[9px] text-muted-graphite font-bold uppercase block" data-i18n="h.pista_actual">PISTA ACTUAL:</span>
-                <p id="inspector-now-playing" class="text-xs font-bold text-pitch-black truncate mt-0.5 font-sans" data-i18n="h.selecciona_una_pista_para_escuchar">Elegí una pista para escuchar</p>
-              </div>
+          <!-- Ventas recientes en Discogs (js/ui/sales-history-renderer.js) -->
+          <section id="inspector-sales-history" class="sales-box" hidden>
+            <h4 class="sales-box__title" data-i18n="h.ventas_recientes_en_discogs">Ventas recientes en Discogs</h4>
+            <div class="sales-box__body"></div>
+          </section>
 
-              <!-- Playlist / Available Videos Selector -->
-              <div class="space-y-1.5">
-                <span class="text-[9px] font-bold uppercase text-muted-graphite block" data-i18n-nodes="h.pistas_videos_vinculados">PISTAS &amp; VIDEOS VINCULADOS (<span id="inspector-video-count">0</span>):</span>
-                <div id="inspector-videos-list" class="max-h-52 overflow-y-auto space-y-1 border border-hairline-light p-1 bg-surface-low/50" style="scrollbar-width: thin;">
-                  <!-- Dynamic video track buttons -->
-                </div>
-              </div>
-
-              <!-- Direct YouTube Fallback Button -->
-              <div class="pt-2 border-t border-hairline-light flex justify-between items-center text-xs">
-                <a id="inspector-yt-search-btn" href="#" target="_blank"
-                  class="text-[10px] text-muted-graphite hover:text-prada-red font-mono uppercase flex items-center gap-1 transition-colors"
-                  data-tooltip="Buscar este álbum completo en YouTube" data-tooltip-pos="top" data-i18n-tooltip="h.buscar_este_album_completo_en">
-                  <span class="material-symbols-outlined text-[13px]">search</span>
-                  <span data-i18n="h.buscar_mas_en_youtube">Buscar más en YouTube ↗</span>
-                </a>
-                <span class="text-[9px] text-muted-graphite font-mono" data-i18n="h.stream_libre">Stream libre</span>
-              </div>
-
-            </div>
-
-          </div>
-
+          <div id="inspector-data-credit"></div>
         </div>
-      </div>
-
-      <!-- Modal Footer -->
-      <div class="flex justify-end items-center px-5 py-3 border-t border-hairline-light bg-surface-low shrink-0">
-        <button id="btn-close-inspector-modal-bottom" type="button"
-          class="px-5 py-2 border border-hairline-dark bg-pure-white hover:bg-pitch-black hover:text-pure-white text-pitch-black font-bold uppercase tracking-wider text-xs transition-colors cursor-pointer"
-          data-tooltip="Cerrar ventana (Esc)" data-tooltip-pos="top" data-i18n-tooltip="h.cerrar_ventana_esc" data-i18n="h.cerrar_2">
-          CERRAR
-        </button>
       </div>
     </div>
   </div>
 
-  <!-- FOOTER: nombre, versión (la completa js/ui/app-footer.js desde el manifest) y links. -->
-  <footer class="app-footer mt-12 bg-pitch-black border-t-2 border-prada-red py-6 px-6 text-neutral-300">
+  <!-- FOOTER: nombre, versión (la completa js/ui/app-footer.js desde el manifest), links y los dos avisos que piden los términos de la API de Discogs. -->
+  <footer class="app-footer mt-12 bg-pitch-black py-6 px-6 text-neutral-300">
     <div class="max-w-[1780px] mx-auto flex flex-wrap items-center justify-between gap-4 text-xs">
       <div class="flex flex-wrap items-center gap-2">
-        <span class="text-pure-white font-bold">Discogs Wishlist Matcher</span>
+        <span class="text-pure-white font-bold">Wishlist Matcher for Discogs</span>
         <span id="app-footer-version" class="font-mono text-neutral-400" hidden></span>
-        <span class="text-neutral-400" data-i18n="h.no_es_un_producto_oficial">No es un producto oficial de Discogs.</span>
       </div>
       <nav class="flex flex-wrap items-center gap-4" aria-label="Enlaces" data-i18n-aria-label="h.enlaces">
         <a id="tip-link" class="text-pure-white font-bold underline" href="https://link.mercadopago.com.uy/euforiacds" target="_blank" rel="noopener noreferrer" title="Propina voluntaria por Mercado Pago. La app es gratis y funciona igual." data-i18n="h.tip" data-i18n-title="h.tip_detalle">Invitame un vinilo</a>
@@ -1529,29 +1323,34 @@
         <a class="text-neutral-300 hover:text-pure-white underline" href="https://github.com/lucianofirebase/vinylmanager" target="_blank" rel="noopener noreferrer">GitHub</a>
       </nav>
     </div>
+    <div class="app-footer__notices max-w-[1780px] mx-auto">
+      <p data-i18n="h.esta_aplicacion_usa_la_api">Esta aplicación usa la API de Discogs, pero no está afiliada a Discogs ni cuenta con su patrocinio o aval. «Discogs» es una marca de Zink Media, LLC.</p>
+      <a class="underline" href="https://www.discogs.com/" target="_blank" rel="noopener noreferrer" data-i18n="h.datos_provistos_por_discogs">Datos provistos por Discogs</a>
+    </div>
   </footer>
 
   <!-- MOBILE ACTION BAR — Fixed at viewport bottom on mobile/tablet screens -->
+  <button id="purchase-bar" type="button" class="purchase-bar" hidden></button>
   <div id="mobile-action-bar">
     <!-- Load wantlist -->
     <button id="mobile-load-wants-btn"
       class="flex-1 bg-pitch-black hover:bg-prada-red text-pure-white font-mono font-bold text-[11px] uppercase tracking-wider py-2.5 flex items-center justify-center gap-1.5 transition-colors shadow-xs cursor-pointer disabled:opacity-40"
       data-tooltip="Volver a descargar tu lista de deseos de Discogs" data-tooltip-pos="top" data-i18n-tooltip="h.volver_a_descargar_tu_lista">
       <span class="material-symbols-outlined text-[16px]">sync</span>
-      <span data-i18n="h.actualizar">ACTUALIZAR</span>
+      <span data-i18n="h.actualizar">Actualizar</span>
     </button>
     <!-- Start scan -->
     <button id="mobile-start-scan-btn"
       class="flex-1 bg-prada-red hover:bg-prada-red-dark text-pure-white font-mono font-bold text-[11px] uppercase tracking-wider py-2.5 flex items-center justify-center gap-1.5 transition-colors shadow-xs cursor-pointer disabled:opacity-40"
       data-tooltip="Iniciar radar de búsqueda en tiendas de Discogs" data-tooltip-pos="top" data-i18n-tooltip="h.iniciar_radar_de_busqueda_en">
       <span class="material-symbols-outlined text-[16px]">radar</span>
-      <span data-i18n="h.analizar">ANALIZAR</span>
+      <span data-i18n="h.analizar">Analizar</span>
     </button>
     <!-- User badge -->
     <div id="mobile-user-badge"
       class="shrink-0 border border-hairline-dark bg-pure-white px-2.5 py-2 flex items-center gap-1.5 cursor-pointer"
       title="Gestionar cuenta"
-      data-tooltip="Gestionar usuario y sesión activa de Discogs" data-tooltip-pos="top" data-i18n-title="h.gestionar_cuenta" data-i18n-tooltip="h.gestionar_usuario_y_sesion_activa">
+      data-tooltip="Gestionar usuario y sesión de Discogs" data-tooltip-pos="top" data-i18n-title="h.gestionar_cuenta" data-i18n-tooltip="h.gestionar_usuario_y_sesion_activa">
       <span class="w-1.5 h-1.5 bg-prada-red" id="mobile-status-dot"></span>
       <span class="font-mono text-[10px] font-bold uppercase text-pitch-black max-w-[75px] truncate" id="mobile-username">—</span>
     </div>
@@ -1587,15 +1386,20 @@
   <script src="js/infrastructure/exchange-rates.js"></script>
   <script src="js/infrastructure/apple-previews.js"></script>
   <script src="js/network.js"></script>
+  <script src="js/infrastructure/wantlist-reader.js"></script>
 
   <!-- Layer 3: Pure Domain & Business Logic (0 DOM) -->
+  <script src="js/domain/listing-price.js"></script>
   <script src="js/domain/filter-engine.js"></script>
+  <script src="js/domain/free-shipping-fill.js"></script>
   <script src="js/domain/shipping-engine.js"></script>
   <script src="js/domain/shipping-table.js"></script>
+  <script src="js/domain/reading-report.js"></script>
   <script src="js/domain/discogs-parser.js"></script>
-  <script src="js/domain/shop-api-client.js"></script>
   <script src="js/domain/optimizer-service.js"></script>
   <script src="js/domain/budget-planner.js"></script>
+  <script src="js/domain/cart-trim.js"></script>
+  <script src="js/domain/purchase-picks.js"></script>
   <script src="js/domain/cart-orders.js"></script>
   <script src="js/domain/local-matcher.js"></script>
   <script src="js/domain/scan-plan.js"></script>
@@ -1608,24 +1412,51 @@
   <!-- Layer 4: Orchestration & Domain Services -->
 
   <!-- Layer 5: UI Presentation Components -->
+  <script src="js/ui/data-credit.js"></script>
+  <script src="js/ui/disc-crate.js"></script>
   <script src="js/ui/cart-progress-panel.js"></script>
   <script src="js/ui/cart-button.js"></script>
   <script src="js/ui/shipping-notes.js"></script>
+  <script src="js/ui/go-to-shop.js"></script>
+  <script src="js/ui/record-origin.js"></script>
+  <script src="js/ui/inspector-sellers.js"></script>
+  <script src="js/ui/inspector-copy.js"></script>
+  <script src="js/ui/track-copy.js"></script>
   <script src="js/ui/smart-purchase-renderer.js"></script>
   <script src="js/ui/shipping-policy-renderer.js"></script>
+  <script src="js/ui/shipping-check.js"></script>
+  <script src="js/ui/disc-pages.js"></script>
   <script src="js/ui/sales-history-renderer.js"></script>
   <script src="js/ui/budget-planner-ui.js"></script>
+  <script src="js/ui/cart-trim-ui.js"></script>
+  <script src="js/ui/budget-swap-ui.js"></script>
+  <script src="js/ui/budget-picks.js"></script>
+  <script src="js/ui/budget-cart.js"></script>
+  <script src="js/ui/fuse.js"></script>
+  <script src="js/ui/purchase-panel.js"></script>
+  <script src="js/ui/sort-tabs.js"></script>
+  <script src="js/ui/reading-summary.js"></script>
+  <script src="js/ui/record-choice.js"></script>
+  <script src="js/ui/shop-mark.js"></script>
   <script src="js/ui/motion-polish.js"></script>
+  <script src="js/ui/settings-undo.js"></script>
+  <script src="js/ui/toast-stack.js"></script>
   <script src="js/ui/stats-insights.js"></script>
   <script src="js/ui/stats-renderer.js"></script>
+  <script src="js/ui/shop-rows.js"></script>
+  <script src="js/ui/shop-summary.js"></script>
   <script src="js/ui/seller-card-renderer.js"></script>
   <script src="js/ui/scan-crate.js"></script>
+  <script src="js/ui/scan-panel.js"></script>
+  <script src="js/ui/scan-live.js"></script>
   <script src="js/ui/rescan-controls.js"></script>
   <script src="js/ui/restore-screen.js"></script>
+  <script src="js/ui/wantlist-auto-refresh.js"></script>
   <script src="js/ui/discogs-connect.js"></script>
-  <script src="js/ui/scan-finish.js"></script>
   <script src="js/ui/scan-changes-ui.js"></script>
   <script src="js/ui/tip-reminder.js"></script>
+  <script src="js/ui/tour-steps.js"></script>
+  <script src="js/ui/first-tour.js"></script>
 
   <!-- Backward-compatible facades and legacy handlers -->
   <script src="js/parser.js"></script>

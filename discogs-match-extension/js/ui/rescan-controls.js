@@ -1,5 +1,5 @@
 /**
- * Botones de reescaneo puntual (sin caché): un disco (↻ en cada fila) o todos los discos de un vendedor.
+ * Botones de reescaneo puntual (sin caché): un disco (en su detalle y en los que nadie vende) o todos los discos de un vendedor.
  * Delega en rescanReleases (scanner.js). Usa globales de state.js / renderers en tiempo de ejecución.
  */
 
@@ -24,7 +24,7 @@ async function runRescanFromButton(btn, items, doneMessage, targets = []) {
     showToast(t('rescan.busy'), 'info', 3000);
     return;
   }
-  if (items.length === 0) return;
+  if (items.length === 0 || isWantlistLoading()) return;
   // Un botón con [data-progress-label] muestra el avance en ese texto; si no, el avance reemplaza el ícono.
   const labelEl = btn.querySelector('[data-progress-label]');
   const original = labelEl ? labelEl.textContent : btn.innerHTML;
@@ -42,15 +42,17 @@ async function runRescanFromButton(btn, items, doneMessage, targets = []) {
   btn.disabled = true;
   showProgress(0, items.length);
   try {
-    const done = await rescanReleases(items, showProgress);
-    showToast(doneMessage(done), 'success', 3500);
+    const read = await rescanReleases(items, showProgress);
+    const failed = state.cancelRequested ? 0 : items.length - read;
+    const message = [read ? doneMessage(read) : '', failed ? t('rescan.someFailed', { n: failed }) : ''].filter(Boolean).join('. ');
+    if (message) showToast(message, failed ? 'warning' : 'success', failed ? 6000 : 3500);
     // También lo que se pagó por esos discos (los que no estén guardados), para la marca "vs ventas" de cada oferta.
-    checkSalesHistory(items.map(w => w.id)).then(r => {
+    if (read) checkSalesHistory(items.map(w => w.id)).then(r => {
       if (r.status === 'login') showToast(t('sales.login'), 'info', 6000);
     });
   } catch (e) {
     log(t('rescan.errorLog', { msg: e.message }), 'error');
-    showToast(t('rescan.errorToast', { msg: e.message }), 'error', 4000);
+    showToast(e.read ? `${doneMessage(e.read)}. ${t('rescan.restKept', { msg: e.message })}` : t('rescan.errorToast', { msg: e.message }), 'error', e.read ? 7000 : 4000);
   } finally {
     refreshing.forEach(el => {
       el.classList.remove('is-refreshing');
@@ -144,7 +146,7 @@ if (typeof document !== 'undefined') {
       const id = releaseBtn.getAttribute('data-release-id');
       const want = (state.wants || []).find(w => String(w.id) === String(id));
       runRescanFromButton(releaseBtn, want ? [want] : [], () => t('rescan.releaseDone', { artist: want.artist, title: want.title }),
-        [releaseBtn.closest('.seller-listing-row, .not-for-sale-row')]);
+        [releaseBtn.closest('.record__copy, .not-for-sale-row')]).then(repaintInspectorCopy);
     } else {
       const name = sellerBtn.getAttribute('data-seller-name');
       runRescanFromButton(sellerBtn, wantsOfSeller(name), (n) => t('rescan.sellerDone', { seller: name, n }),

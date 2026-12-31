@@ -1,4 +1,4 @@
-// Discogs Matcher Pro - Popup Controller
+// Wishlist Matcher for Discogs: ventana chica de la extensión
 
 document.addEventListener('DOMContentLoaded', async () => {
   const versionTag = document.getElementById('popup-version');

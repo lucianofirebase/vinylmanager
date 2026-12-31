@@ -14,13 +14,26 @@
     'deutschland', 'de', 'es'
   ];
 
-  const OFFICIAL_ASP_BANNER_REGEX = /(?:(?!(?:ofrece|offers|bietet|offre))\b([a-zA-Z0-9_\-\.]{1,50})\s+)?(?:ofrece|offers|bietet|offre)\s+(?:env[íi]o\s+(?:gratuito|gratis)|free\s+shipping|kostenlosen?\s+versand|frais\s+de\s+port\s+gratuits?|la\s+livraison\s+gratuite|spedizione\s+gratuita)\s+(?:en\s+pedidos\s+(?:de(?:\s+m[áa]s\s+de)?|a\s+partir\s+de)?|on\s+orders\s+(?:of|over|from)|for\s+orders\s+(?:of|over)|f[üu]r\s+bestellungen\s+ab|ab|d[èe]s|pour\s+les\s+commandes\s+de|per\s+ordini\s+di)\s*(?:[€$£¥]\s*|\b(?:eur|usd|gbp|cad|aud)\b\s*)?([0-9]+(?:[.,][0-9]{1,2})?)/i;
+  // Importe de una compra mínima: con miles (1,000 · 1.250,50) o simple (80 · 12,50). Entero o nada: si le sobran cifras
+  // (1.2345) o puede seguir después de un espacio ("1 000"), no se lee un pedazo.
+  const AMOUNT = "(?<![0-9][.,\\s]?)([0-9]{1,3}(?:(?:[.,'’\\u00A0\\u2009\\u202F]|&nbsp;)[0-9]{3})+(?:[.,][0-9]{1,2})?|[0-9]+(?:[.,][0-9]{1,2})?)"
+    + '(?![.,]?[0-9]|\\s[0-9]{3}(?![0-9%]))';
+  const withAmount = (text, flags) => new RegExp(text.source + AMOUNT, flags);
+  // Tres cifras después del último punto o coma son miles, en cualquier moneda: un mínimo no tiene milésimos.
+  const minimumOf = (text) => {
+    const [, whole, cents] = String(text || '').match(/^(.*?)(?:[.,](\d{1,2}))?$/);
+    return Number(`${whole.replace(/\D/g, '')}.${cents || 0}`) || 0;
+  };
 
-  const OFFICIAL_ASP_BANNER_GLOBAL_REGEX = /(?:(?!(?:ofrece|offers|bietet|offre))\b([a-zA-Z0-9_\-\.]{1,50})\s+)?(?:ofrece|offers|bietet|offre)\s+(?:env[íi]o\s+(?:gratuito|gratis)|free\s+shipping|kostenlosen?\s+versand|frais\s+de\s+port\s+gratuits?|la\s+livraison\s+gratuite|spedizione\s+gratuita)\s+(?:en\s+pedidos\s+(?:de(?:\s+m[áa]s\s+de)?|a\s+partir\s+de)?|on\s+orders\s+(?:of|over|from)|for\s+orders\s+(?:of|over)|f[üu]r\s+bestellungen\s+ab|ab|d[èe]s|pour\s+les\s+commandes\s+de|per\s+ordini\s+di)\s*(?:[€$£¥]\s*|\b(?:eur|usd|gbp|cad|aud)\b\s*)?([0-9]+(?:[.,][0-9]{1,2})?)/gi;
+  const ASP_BANNER = /(?:(?!(?:ofrece|offers|bietet|offre))\b([a-zA-Z0-9_\-\.]{1,50})\s+)?(?:ofrece|offers|bietet|offre)\s+(?:env[íi]o\s+(?:gratuito|gratis)|free\s+shipping|kostenlosen?\s+versand|frais\s+de\s+port\s+gratuits?|la\s+livraison\s+gratuite|spedizione\s+gratuita)\s+(?:en\s+pedidos\s+(?:de(?:\s+m[áa]s\s+de)?|a\s+partir\s+de)?|on\s+orders\s+(?:of|over|from)|for\s+orders\s+(?:of|over)|f[üu]r\s+bestellungen\s+ab|ab|d[èe]s|pour\s+les\s+commandes\s+de|per\s+ordini\s+di)\s*(?:[€$£¥]\s*|\b(?:eur|usd|gbp|cad|aud)\b\s*)?/;
 
-  const OFFICIAL_MODAL_SHIPPING_REGEX = /(?:free\s+shipping|env[íi]o\s+(?:gratuito|gratis)|kostenloser\s+versand|frais\s+de\s+port\s+gratuits?|livraison\s+gratuite|spedizione\s+gratuita)\s*:\s*[\s\S]{0,100}?\b(?:subtotal|zwischensumme|sous-total|subtotale|pedido|order)\b[\s\S]{0,80}?(?:debe\s+ser|must\s+be|doit\s+[êe]tre|muss\s+mindestens|deve\s+essere|al\s+menos|at\s+least|mindestens)[\s\S]{0,40}?(?:de\s+|d'au\s+moins\s+)?(?:[€$£¥]\s*|\b(?:eur|usd|gbp|cad|aud)\b\s*)?([0-9]+(?:[.,][0-9]{1,2})?)/i;
+  const OFFICIAL_ASP_BANNER_REGEX = withAmount(ASP_BANNER, 'i');
 
-  const GENERAL_FREE_SHIP_REGEX = /(?:free\s+(?:(?:worldwide|international|domestic|airmail|standard|express)\s+)?(?:shipping|delivery|postage)|env[íi]o\s+(?:(?:internacional|dom[ée]stico|est[áa]ndar|express)\s+)?(?:gratis|gratuito)|port\s+gratuit|livraison\s+gratuite|kostenloser\s+versand|spedizione\s+gratuita)\s*(?:on\s+orders\s+over|for\s+orders\s+over|orders\s+over|orders\s+from|over|from|a\s+partir\s+de|en\s+pedidos\s+(?:de\s+m[áa]s\s+de|superiores\s+a|a\s+partir\s+de)?|superando\s+(?:los\s+)?|en\s+compras\s+mayores\s+a|ab|d[èe]s|oltre)\s*(?:[€$£¥]\s*|\b(?:eur|usd|gbp|cad|aud)\b\s*)?([0-9]+(?:[.,][0-9]{1,2})?)/i;
+  const OFFICIAL_ASP_BANNER_GLOBAL_REGEX = withAmount(ASP_BANNER, 'gi');
+
+  const OFFICIAL_MODAL_SHIPPING_REGEX = withAmount(/(?:free\s+shipping|env[íi]o\s+(?:gratuito|gratis)|kostenloser\s+versand|frais\s+de\s+port\s+gratuits?|livraison\s+gratuite|spedizione\s+gratuita)\s*:\s*[\s\S]{0,100}?\b(?:subtotal|zwischensumme|sous-total|subtotale|pedido|order)\b[\s\S]{0,80}?(?:debe\s+ser|must\s+be|doit\s+[êe]tre|muss\s+mindestens|deve\s+essere|al\s+menos|at\s+least|mindestens)[\s\S]{0,40}?(?:de\s+|d'au\s+moins\s+)?(?:[€$£¥]\s*|\b(?:eur|usd|gbp|cad|aud)\b\s*)?/, 'i');
+
+  const GENERAL_FREE_SHIP_REGEX = withAmount(/(?:free\s+(?:(?:worldwide|international|domestic|airmail|standard|express)\s+)?(?:shipping|delivery|postage)|env[íi]o\s+(?:(?:internacional|dom[ée]stico|est[áa]ndar|express)\s+)?(?:gratis|gratuito)|port\s+gratuit|livraison\s+gratuite|kostenloser\s+versand|spedizione\s+gratuita)\s*(?:on\s+orders\s+over|for\s+orders\s+over|orders\s+over|orders\s+from|over|from|a\s+partir\s+de|en\s+pedidos\s+(?:de\s+m[áa]s\s+de|superiores\s+a|a\s+partir\s+de)?|superando\s+(?:los\s+)?|en\s+compras\s+mayores\s+a|ab|d[èe]s|oltre)\s*(?:[€$£¥]\s*|\b(?:eur|usd|gbp|cad|aud)\b\s*)?/, 'i');
 
   // Regiones que las tiendas usan en sus tablas de envío ("South America", "Mercosur"): antes solo valían para Uruguay.
   const SOUTH_AMERICA = new Set(['uruguay', 'argentina', 'brazil', 'brasil', 'chile', 'paraguay', 'bolivia', 'peru', 'perú',
@@ -173,57 +186,45 @@
       // 1. Official modal box
       const modalMatch = textToMatch.match(OFFICIAL_MODAL_SHIPPING_REGEX);
       if (modalMatch) {
-        const rawVal = (modalMatch[1] || '').trim();
-        const cleanDigits = rawVal.replace(/[^\d.,]/g, '');
-        if (cleanDigits) {
+        const val = minimumOf(modalMatch[1]);
+        if (val > 0) {
           const matchIndex = modalMatch.index || 0;
           const surroundingContext = textToMatch.slice(
             Math.max(0, matchIndex - 10),
             Math.min(textToMatch.length, matchIndex + modalMatch[0].length + 25)
           );
           const threshCur = detectCurr(surroundingContext, currency || 'EUR');
-          const val = global.DiscogsParser?.parseLocalePrice
-            ? global.DiscogsParser.parseLocalePrice(cleanDigits, threshCur)
-            : parseFloat(cleanDigits.replace(',', '.')) || 0;
-          if (val > 0) {
-            return {
-              aspBannerThreshold: {
-                amount: val,
-                currency: threshCur,
-                raw: modalMatch[0].trim(),
-                scope: 'asp_banner'
-              }
-            };
-          }
+          return {
+            aspBannerThreshold: {
+              amount: val,
+              currency: threshCur,
+              raw: modalMatch[0].trim(),
+              scope: 'asp_banner'
+            }
+          };
         }
       }
 
       // 2. Official Discogs ASP Banner
       const aspMatch = textToMatch.match(OFFICIAL_ASP_BANNER_REGEX);
       if (aspMatch) {
-        const rawVal = (aspMatch[2] || '').trim();
-        const cleanDigits = rawVal.replace(/[^\d.,]/g, '');
-        if (cleanDigits) {
+        const val = minimumOf(aspMatch[2]);
+        if (val > 0) {
           const matchIndex = aspMatch.index || 0;
           const surroundingContext = textToMatch.slice(
             Math.max(0, matchIndex - 10),
             Math.min(textToMatch.length, matchIndex + aspMatch[0].length + 25)
           );
           const threshCur = detectCurr(surroundingContext, currency || 'EUR');
-          const val = global.DiscogsParser?.parseLocalePrice
-            ? global.DiscogsParser.parseLocalePrice(cleanDigits, threshCur)
-            : parseFloat(cleanDigits.replace(',', '.')) || 0;
-          if (val > 0) {
-            return {
-              aspBannerThreshold: {
-                amount: val,
-                currency: threshCur,
-                raw: aspMatch[0].trim(),
-                seller: aspMatch[1] ? aspMatch[1].trim() : null,
-                scope: 'asp_banner'
-              }
-            };
-          }
+          return {
+            aspBannerThreshold: {
+              amount: val,
+              currency: threshCur,
+              raw: aspMatch[0].trim(),
+              seller: aspMatch[1] ? aspMatch[1].trim() : null,
+              scope: 'asp_banner'
+            }
+          };
         }
       }
 
@@ -248,24 +249,18 @@
         if (matchedSection) {
           const secGenMatch = matchedSection.body.match(GENERAL_FREE_SHIP_REGEX);
           if (secGenMatch) {
-            const rawVal = (secGenMatch[1] || '').trim();
-            const cleanDigits = rawVal.replace(/[^\d.,]/g, '');
-            if (cleanDigits) {
+            const val = minimumOf(secGenMatch[1]);
+            if (val > 0) {
               const threshCur = detectCurr(matchedSection.body, currency || 'USD');
-              const val = global.DiscogsParser?.parseLocalePrice
-                ? global.DiscogsParser.parseLocalePrice(cleanDigits, threshCur)
-                : parseFloat(cleanDigits.replace(',', '.')) || 0;
-              if (val > 0) {
-                return {
-                  aspBannerThreshold: {
-                    amount: val,
-                    currency: threshCur,
-                    raw: secGenMatch[0].trim(),
-                    region: matchedSection.header,
-                    scope: 'asp_banner'
-                  }
-                };
-              }
+              return {
+                aspBannerThreshold: {
+                  amount: val,
+                  currency: threshCur,
+                  raw: secGenMatch[0].trim(),
+                  region: matchedSection.header,
+                  scope: 'asp_banner'
+                }
+              };
             }
           }
           return null;
@@ -293,23 +288,17 @@
         if (hasDomesticRestriction && !isDomestic) return null;
         if (!isDomestic && !hasWorldwideExplicit && !hasBuyerMention) return null;
 
-        const rawVal = (genMatch[1] || '').trim();
-        const cleanDigits = rawVal.replace(/[^\d.,]/g, '');
-        if (cleanDigits) {
+        const val = minimumOf(genMatch[1]);
+        if (val > 0) {
           const threshCur = detectCurr(surroundingContext, currency || 'EUR');
-          const val = global.DiscogsParser?.parseLocalePrice
-            ? global.DiscogsParser.parseLocalePrice(cleanDigits, threshCur)
-            : parseFloat(cleanDigits.replace(',', '.')) || 0;
-          if (val > 0) {
-            return {
-              aspBannerThreshold: {
-                amount: val,
-                currency: threshCur,
-                raw: genMatch[0].trim(),
-                scope: 'asp_banner'
-              }
-            };
-          }
+          return {
+            aspBannerThreshold: {
+              amount: val,
+              currency: threshCur,
+              raw: genMatch[0].trim(),
+              scope: 'asp_banner'
+            }
+          };
         }
       }
 
@@ -321,28 +310,23 @@
       const banners = {};
       const textToScan = htmlOrText.includes('<') ? htmlOrText.replace(/<[^>]+>/g, ' ') : htmlOrText;
       const detectCurr = global.CurrencyService?.detectCurrencyInContext || ((text, fb) => fb || 'EUR');
-      const parsePrice = global.DiscogsParser?.parseLocalePrice || ((p) => parseFloat(p) || 0);
 
       OFFICIAL_ASP_BANNER_GLOBAL_REGEX.lastIndex = 0;
       let bMatch;
       while ((bMatch = OFFICIAL_ASP_BANNER_GLOBAL_REGEX.exec(textToScan)) !== null) {
         const sellerKey = (bMatch[1] || '').trim();
-        const rawVal = (bMatch[2] || '').trim();
-        const cleanDigits = rawVal.replace(/[^\d.,]/g, '');
-        if (cleanDigits) {
+        const val = minimumOf(bMatch[2]);
+        if (val > 0) {
           const cur = detectCurr(bMatch[0], 'EUR');
-          const val = parsePrice(cleanDigits, cur);
-          if (val > 0) {
-            const bannerObj = {
-              amount: val,
-              currency: cur,
-              raw: bMatch[0].trim(),
-              seller: sellerKey || null,
-              scope: 'asp_banner'
-            };
-            if (sellerKey) {
-              banners[sellerKey.toLowerCase()] = bannerObj;
-            }
+          const bannerObj = {
+            amount: val,
+            currency: cur,
+            raw: bMatch[0].trim(),
+            seller: sellerKey || null,
+            scope: 'asp_banner'
+          };
+          if (sellerKey) {
+            banners[sellerKey.toLowerCase()] = bannerObj;
           }
         }
       }

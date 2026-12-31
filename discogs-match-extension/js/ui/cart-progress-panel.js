@@ -3,7 +3,7 @@
  * cart-button.js agrega los discos de a uno (uno o dos segundos cada uno). Mientras tanto, un panel flotante abajo
  * a la izquierda muestra un cajón de discos en 3D: el disco que se está agregando flota sobre el cajón, con el vinilo
  * girando, y cae adentro cuando Discogs lo confirma (o rebota si no se pudo). No bloquea la app y se minimiza a una
- * pastilla. Al terminar no abre Discogs solo: ofrece "Abrir carrito", así el usuario decide cuándo salir de la app.
+ * pastilla. El cajón: disc-crate.js. Al terminar no abre Discogs solo: ofrece "Abrir carrito", así el usuario decide cuándo salir de la app.
  * Estilos: cart-panel.css (colores de Noir en theme-noir.css). Con movimiento reducido no hay animación.
  *
  * const panel = CartProgressPanel.open({ seller, total });
@@ -15,29 +15,6 @@
  * panel.finish({ added, failed, message })   estado final; panel.close() lo saca
  */
 const CartProgressPanel = (() => {
-  const MAX_STACK = 10;      // discos visibles dentro del cajón; los más viejos se van
-  const SLAB_GAP = 8;        // separación (px) entre discos dentro del cajón
-  const BACK_Z = -36;        // posición del primer disco (fondo del cajón)
-  const CONFETTI = ['--cp-accent', '--cp-ok', '--cp-bad', '--cp-warn', '--cp-ink'];
-
-  const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const hueOf = (seed) => { let h = 0; for (const c of String(seed)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
-  const initials = (info) => String((info && (info.artist || info.title)) || '♪')
-    .split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
-
-  // Tapa del disco: la imagen de la wantlist (solo https) o un degradé con las iniciales.
-  function paintCover(el, info) {
-    el.textContent = '';
-    const img = info && /^https:\/\//.test(info.image || '') ? info.image : '';
-    if (img) {
-      el.style.backgroundImage = `url(${JSON.stringify(img)})`;
-    } else {
-      const h = hueOf((info && (info.title || info.id)) || '?');
-      el.style.backgroundImage = `linear-gradient(135deg, hsl(${h} 55% 48%), hsl(${(h + 50) % 360} 60% 28%))`;
-      el.textContent = initials(info);
-    }
-  }
-
   function template() {
     return `
       <button type="button" class="cart-panel__pill" data-cp="expand" aria-label="${escapeHTML(t('cart.panel.expand'))}">
@@ -58,24 +35,7 @@ const CartProgressPanel = (() => {
             <span class="material-symbols-outlined" aria-hidden="true">close</span>
           </button>
         </div>
-        <div class="cart-panel__stage" aria-hidden="true">
-          <div class="cp-rig">
-            <div class="cp-shadow"></div>
-            <div class="cp-crate">
-              <div class="cp-face cp-face--back"></div>
-              <div class="cp-face cp-face--bottom"></div>
-              <div class="cp-face cp-face--left"></div>
-              <div class="cp-face cp-face--right"></div>
-              <div class="cp-stack"></div>
-              <div class="cp-flyer">
-                <div class="cp-vinyl"><div class="cp-vinyl__disc"></div></div>
-                <div class="cp-cover cp-flyer__sleeve"></div>
-              </div>
-              <div class="cp-face cp-face--front"><span>VINYL</span></div>
-            </div>
-          </div>
-          <div class="cp-confetti"></div>
-        </div>
+        <div class="cart-panel__stage" aria-hidden="true"></div>
         <div class="cart-panel__now">
           <span class="cart-panel__now-title"></span>
           <span class="cart-panel__now-artist"></span>
@@ -108,10 +68,10 @@ const CartProgressPanel = (() => {
       title: $('.cart-panel__title'), count: $('.cart-panel__count'), eta: $('.cart-panel__eta'),
       bar: $('.cart-panel__bar'), pillText: $('.cart-panel__pill-text'), pillBar: $('.cart-panel__pill-bar'),
       ok: $('.cart-panel__tally .is-ok'), bad: $('.cart-panel__tally .is-bad'), now: $('.cart-panel__now'),
-      nowTitle: $('.cart-panel__now-title'), nowArtist: $('.cart-panel__now-artist'), rig: $('.cp-rig'),
-      stack: $('.cp-stack'), flyer: $('.cp-flyer'), sleeve: $('.cp-flyer__sleeve'), hint: $('.cart-panel__hint'),
-      actions: $('.cart-panel__actions'), confetti: $('.cp-confetti')
+      nowTitle: $('.cart-panel__now-title'), nowArtist: $('.cart-panel__now-artist'), hint: $('.cart-panel__hint'),
+      actions: $('.cart-panel__actions')
     };
+    const crate = DiscCrate.mount($('.cart-panel__stage'));
     const st = { total, done: 0, ok: 0, bad: 0, skipped: 0, started: 0, item: null, finished: false, timer: null };
 
     panel.addEventListener('click', (e) => {
@@ -147,56 +107,15 @@ const CartProgressPanel = (() => {
       void el.now.offsetWidth;
       el.now.classList.add('is-swap');
     };
-    const nextZ = () => BACK_Z + Math.min(el.stack.children.length, MAX_STACK - 1) * SLAB_GAP;
-    // El disco flotando sobre el cajón; si ya está ese mismo, no se reinicia la animación.
-    const hoverWith = (info, i) => {
-      const key = String((info && info.id) || i);
-      if (el.flyer.dataset.key === key && el.flyer.classList.contains('is-hover')) return;
-      el.flyer.dataset.key = key;
-      paintCover(el.sleeve, info);
-      el.flyer.style.setProperty('--z', `${nextZ()}px`);
-      el.flyer.style.setProperty('--label', `hsl(${hueOf((info && info.title) || i)} 70% 55%)`);
-      flyerTo('is-hover');
-    };
     // Disco i en pantalla: número, título y el disco flotando. Se llama al caer el anterior (con la cola) y otra
     // vez cuando de verdad empieza (item); la segunda vez no repite nada.
     const present = (i, info) => {
       const key = String((info && info.id) || i);
-      if (el.flyer.dataset.key === key && el.flyer.classList.contains('is-hover')) return;
+      if (crate.isHovering(key)) return;
       el.count.textContent = t('cart.progressCount', { n: i + 1, total: st.total });
       el.pillText.textContent = t('cart.panel.pill', { n: i + 1, total: st.total });
       showNow(info);
-      hoverWith(info, i);
-    };
-    const flyerTo = (state) => {
-      el.flyer.classList.remove('is-hover', 'is-drop', 'is-fail');
-      void el.flyer.offsetWidth;
-      if (state) el.flyer.classList.add(state);
-    };
-    const addSlab = (info) => {
-      const slab = document.createElement('div');
-      slab.className = 'cp-cover cp-slab';
-      paintCover(slab, info);
-      el.stack.appendChild(slab);
-      while (el.stack.children.length > MAX_STACK) el.stack.firstElementChild.remove();
-      [...el.stack.children].forEach((s, i) => s.style.setProperty('--z', `${BACK_Z + i * SLAB_GAP}px`));
-      const h = hueOf((info && info.title) || el.stack.children.length);
-      slab.style.setProperty('--dy', `${(h % 13) - 10}px`);
-      slab.style.setProperty('--tilt', `${-6 - (h % 7)}deg`);
-      slab.style.setProperty('--rz', `${((h % 9) - 4) * 1.2}deg`);
-      el.rig.classList.remove('is-bump');
-      void el.rig.offsetWidth;
-      el.rig.classList.add('is-bump');
-    };
-    const burst = () => {
-      if (reduced()) return;
-      const pieces = Array.from({ length: 22 }, (_, i) => {
-        const angle = (Math.PI * 2 * i) / 22 + Math.random() * 0.4;
-        const dist = 60 + Math.random() * 70;
-        const c = CONFETTI[i % CONFETTI.length];
-        return `<i style="--dx:${Math.round(Math.cos(angle) * dist)}px;--dy:${Math.round(Math.sin(angle) * dist * 0.7 - 40)}px;--r:${Math.round(Math.random() * 720 - 360)}deg;--d:${(Math.random() * 0.15).toFixed(2)}s;--c:var(${c})"></i>`;
-      });
-      el.confetti.innerHTML = pieces.join('');
+      crate.hover(info, key);
     };
 
     const api = {
@@ -206,7 +125,7 @@ const CartProgressPanel = (() => {
         el.count.textContent = t('cart.refreshCount', { n: Math.min(done, all), total: all });
         el.pillText.textContent = t('cart.refreshCount', { n: Math.min(done, all), total: all });
         setProgress(done, all);
-        if (!el.flyer.classList.contains('is-hover')) { paintCover(el.sleeve, null); flyerTo('is-hover'); }
+        crate.wait();
       },
       start(all, skipped = 0, queue = []) {
         panel.classList.remove('is-refreshing');
@@ -228,22 +147,15 @@ const CartProgressPanel = (() => {
         setProgress(st.done, st.total);
         setTally();
         setEta();
-        const info = st.item;
-        if (reduced()) { flyerTo(null); if (ok) addSlab(info); return; }
-        el.flyer.dataset.key = '';
-        flyerTo(ok ? 'is-drop' : 'is-fail');
-        st.timer = setTimeout(() => {
-          flyerTo(null);
-          if (ok) addSlab(info);
+        st.timer = crate.drop(ok, st.item, () => {
           const next = st.queue && st.queue[st.done];
           if (next && st.done < st.total) present(st.done, next);
-        }, ok ? 640 : 720);
+        });
       },
       finish({ added, failed, message }) {
         st.finished = true;
         clearTimeout(st.timer);
-        if (st.item && el.flyer.classList.contains('is-drop')) addSlab(st.item);
-        flyerTo(null);
+        crate.settle(st.item);
         panel.classList.remove('is-refreshing');
         panel.classList.add('is-done');
         if (failed) panel.classList.add('is-partial');
@@ -258,14 +170,14 @@ const CartProgressPanel = (() => {
         el.actions.hidden = false;
         panel.querySelector('[data-cp="min"]').hidden = true;
         panel.querySelector('.cart-panel__head [data-cp="close"]').hidden = false;
-        burst();
+        crate.burst();
       },
       close() {
         clearTimeout(st.timer);
         panel.classList.remove('is-in');
         panel.classList.add('is-out');
         document.body.classList.remove('has-cart-panel');
-        setTimeout(() => panel.remove(), reduced() ? 0 : 320);
+        setTimeout(() => panel.remove(), DiscCrate.reduced() ? 0 : 320);
       }
     };
     return api;

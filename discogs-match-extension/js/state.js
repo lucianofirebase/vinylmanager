@@ -16,8 +16,16 @@ let state = {
   visibleSellers: [], // tiendas que pasan los filtros actuales (las que muestra renderResults)
   isScanning: false,
   previousSnapshot: null, // foto del escaneo anterior: contra qué se compara "Qué cambió" (js/ui/scan-changes-ui.js)
+  readingReport: null, // qué datos no se pudieron leer en el último análisis completo (js/domain/reading-report.js).
+                       // Al releer discos o cambiar la lista se borra. No se guarda.
+  wantsReadAt: null, // cuándo se leyó en Discogs la lista de deseos que se ve (null: no se sabe)
+  wantsLoading: null, // usuario cuya lista de deseos se está descargando: hasta que termine vale la de antes
   resultsOnHold: false, // con el panel de escaneo a la vista no se dibujan resultados: serían parciales (renderResults)
+  scanFinishedAt: null, // cuándo terminó el análisis que se ve
+  scanReadAt: null, // cuándo se leyó su dato más viejo: desde ahí se cuentan las 6 horas (CacheRepository.SCAN_MAX_AGE_MS)
+  scanUnfinished: false, // las ofertas en memoria son de un análisis en marcha o cortado: no se guardan como terminado
   cancelRequested: false,
+  scanDiscarded: false, // se desconectó la cuenta en el medio: lo leído no se usa
   proxyTabId: null,
   localSheetRows: [],
   localMatches: [],
@@ -128,6 +136,16 @@ function discogsOfferUrl(listing) {
 }
 
 
+// La sigla de un estado de Discogs ("Near Mint (NM or M-)" → "NM"); sin sigla, qué es ("Genérica", "Sin dato").
+function goldminePlain(c) {
+  return !c ? 'common.noData' : c.includes('GENERIC') ? 'grade.genericShort'
+    : c.includes('NO COVER') ? 'grade.noCoverShort' : c.includes('NOT GRADED') ? 'grade.notGradedShort' : null;
+}
+function goldmineShort(cond) {
+  const c = (cond || '').toUpperCase().trim(), plain = goldminePlain(c);
+  return plain ? t(plain) : (/\(([^)\s]+)/.exec(c) || [])[1] || c;
+}
+
 function renderGoldmineTag(cond, isSleeve) {
   const c = (cond || '').toUpperCase().trim();
   let bg = 'border-prada-ochre/50 bg-prada-ochre-bg text-amber-950';
@@ -139,13 +157,15 @@ function renderGoldmineTag(cond, isSleeve) {
     bg = 'border-prada-ochre/50 bg-prada-ochre-bg text-amber-950 font-bold';
   }
   let displayCond = c;
-  if (c.includes('GENERIC')) {
+  const plain = goldminePlain(c);
+  if (plain) {
     bg = 'border-hairline-light bg-stone-100 text-muted-graphite';
-    displayCond = t('grade.genericShort');
+    displayCond = t(plain);
   }
-  const val = displayCond || (isSleeve ? t('grade.genericShort') : 'VG+');
-  const tooltipText = t(isSleeve ? 'grade.tipSleeve' : 'grade.tipMedia', { val });
-  return `<span class="border ${bg} px-2 py-0.5 text-[9px] font-mono uppercase shadow-2xs cursor-help" data-tooltip="${escapeHTML(tooltipText)}" data-tooltip-pos="top">${escapeHTML(val)}</span>`;
+  // En la fila va la sigla; el nombre completo queda en la ayuda.
+  const tooltipText = !c ? t(isSleeve ? 'grade.noDataSleeve' : 'grade.noDataMedia')
+    : t(isSleeve ? 'grade.tipSleeve' : 'grade.tipMedia', { val: displayCond });
+  return `<span class="border ${bg} px-2 py-0.5 text-[9px] font-mono uppercase shadow-2xs cursor-help" data-tooltip="${escapeHTML(tooltipText)}" data-tooltip-pos="top">${escapeHTML(goldmineShort(c))}</span>`;
 }
 
 // Expose on global window for clean cross-module access

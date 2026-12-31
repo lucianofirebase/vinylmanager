@@ -29,7 +29,7 @@ test('ninguna página de la extensión pide fuentes a Google', () => {
 test('cada archivo que nombra fonts.css existe', () => {
   const css = read('fonts/fonts.css');
   const files = [...css.matchAll(/url\(([^)]+)\)/g)].map(m => m[1]);
-  assert.ok(files.length >= 10);
+  assert.ok(files.length >= 3);
   for (const f of files) assert.ok(fs.existsSync(path.join(EXT, 'fonts', f)), f);
 });
 

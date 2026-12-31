@@ -34,7 +34,7 @@ Genera `dist/discogs-match-extension-store-v<versión>-first-upload.zip`.
 
 - **Idioma:** Español (Latinoamérica).
 - **Categoría:** Compras (Shopping).
-- **Nombre:** sale del manifest (Discogs Wishlist Matcher).
+- **Nombre:** sale del manifest (Wishlist Matcher for Discogs).
 - **Descripción breve:** sale del manifest. Tope de 132 caracteres.
 
 **Descripción:**
@@ -52,11 +52,12 @@ Qué podés hacer
 • Compra inteligente: combinaciones de vendedores que cubren más discos por menos plata.
 • Presupuesto: decís cuánto querés gastar y te arma las compras que entran, con el envío incluido.
 • Filtros por estado del disco (escala Goldmine), país, reputación y cantidad mínima de coincidencias.
+• Gangas: solo los discos que hoy cuestan menos que la mediana de sus ventas en Discogs.
 • Marcar discos prioritarios para que pesen más en el ranking.
 • Inspector de cada copia: estado del disco y de la funda, comentarios del vendedor y pre-escucha.
 • Estadísticas de tu lista y comparación con una planilla de stock (Excel o CSV) que cargues vos.
 • Guardado del último análisis para retomarlo sin volver a escanear.
-• Qué cambió desde el último escaneo: copias nuevas, rebajas y discos que volvieron a conseguirse (desde 1.2.0).
+• Qué cambió desde el último escaneo: copias nuevas, rebajas y discos que volvieron a conseguirse.
 • Tema claro y oscuro.
 
 Privacidad
@@ -65,15 +66,15 @@ Política completa: https://lucianofirebase.github.io/vinylmanager/privacidad.ht
 
 Es gratis. Si te sirve, hay un link para dejar una propina voluntaria por Mercado Pago: la recibe el autor (no Google), se paga en el sitio de Mercado Pago y no desbloquea ninguna función.
 
-No es un producto oficial de Discogs.
+Esta aplicación usa la API de Discogs, pero no está afiliada a Discogs ni cuenta con su patrocinio o aval. «Discogs» es una marca de Zink Media, LLC.
 ```
 
 **Imágenes (en `store-assets/`):**
 
 - Ícono 128×128: `discogs-match-extension/icons/icon128.png`.
-- Capturas 1280×800: `store-assets/captura-*.png`. Mínimo 1, máximo 5. Se regeneran con
-  `node tools/capture-store.js` (datos inventados); rehacerlas si cambia el aspecto de la app.
+- Capturas 1280×800: `store-assets/captura-*.png`. Mínimo 1, máximo 5. Rehacerlas si cambia el aspecto de la app.
 - Mosaico promocional pequeño 440×280: `store-assets/promo-440x280.png`.
+- Las capturas y el mosaico se regeneran juntos con `node tools/capture-store.js`, con datos inventados (`tools/store-demo.js`).
 
 ## 3. Prácticas de privacidad (pestaña "Privacidad")
 
@@ -92,7 +93,7 @@ Comparar la lista de deseos de Discogs del usuario con el marketplace de Discogs
 | `identity` | Abrir la ventana de autorización OAuth de Discogs (`chrome.identity.launchWebAuthFlow`) para conectar la cuenta. |
 | `scripting` | Inyectar en esa pestaña de discogs.com el script que pide las páginas del marketplace, si el content script todavía no cargó. |
 | `declarativeNetRequestWithHostAccess` (reemplaza a `declarativeNetRequest` desde 1.1.1) | Enviar el encabezado `Referer: https://www.discogs.com/` en los pedidos de la extensión a discogs.com (imágenes y páginas), que Discogs exige. Regla fija en `rules.json`, limitada a los pedidos que hace la propia extensión. |
-| Permiso de host `*.discogs.com`, `api.discogs.com` | Leer la lista de deseos (API de Discogs) y las ofertas, vendedores y envíos del marketplace de Discogs. |
+| Permiso de host `*.discogs.com`, `api.discogs.com` | Leer la lista de deseos (API de Discogs), las ofertas, vendedores y envíos del marketplace de Discogs y el carrito del usuario; agregar o quitar del carrito las ofertas que el usuario elige. |
 | Permiso de host `itunes.apple.com` (nuevo en 1.1.0) | Buscar en el buscador público de iTunes el adelanto de 30 segundos de los temas que no tienen video en Discogs (solo se envían el artista y el título del disco). El buscador no admite pedidos desde una extensión sin este permiso. |
 
 **Código remoto:**
@@ -104,7 +105,7 @@ Comparar la lista de deseos de Discogs del usuario con el marketplace de Discogs
 **Uso de datos (marcar):**
 
 - ✔ **Información de autenticación:** el token OAuth de Discogs, guardado cifrado en el servidor de conexión.
-- ✔ **Contenido del sitio web:** las páginas y datos del marketplace de Discogs que se leen para el análisis.
+- ✔ **Contenido del sitio web:** las páginas y datos del marketplace de Discogs que se leen para el análisis, y el carrito de Discogs del usuario.
 - Lo demás, sin marcar:
   - información personal identificable;
   - salud;

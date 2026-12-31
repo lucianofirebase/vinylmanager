@@ -7,6 +7,13 @@
     "isBlockedByShipping": true,
     "hasShippingBlockNotice": true,
     "worldCountExact": false,
+    "reading": {
+      "rows": 0,
+      "unshippable": 0,
+      "noShop": 0,
+      "failed": 0,
+      "offers": []
+    },
     "communityStats": {
       "haveCount": 88,
       "wantCount": 640,
@@ -26,6 +33,13 @@
     "isBlockedByShipping": true,
     "hasShippingBlockNotice": true,
     "worldCountExact": false,
+    "reading": {
+      "rows": 0,
+      "unshippable": 0,
+      "noShop": 0,
+      "failed": 0,
+      "offers": []
+    },
     "communityStats": {
       "haveCount": 88,
       "wantCount": 640,

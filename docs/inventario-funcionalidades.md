@@ -60,7 +60,7 @@ flowchart TD
 |---|---|---|---|---|---|
 | 1.1 | Conectar con Discogs (OAuth) | Inicio / menú de cuenta | Autorizás en discogs.com; el Worker de Cloudflare solo firma, los pedidos salen de la extensión. Es la única forma de conectar. | `infrastructure/discogs-oauth.js`, `ui/discogs-connect.js`, `oauth-worker/` | 🟡 se usa todos los días, sin revisión dedicada |
 | 1.2 | Desconectar / estado de la cuenta | Menú de cuenta, popup | ACTIVO / SIN CONECTAR / DESCONECTADO | `ui/discogs-connect.js`, `popup.js` | ⚪ |
-| 1.3 | Cargar la lista de deseos | Inicio | Por la API (con OAuth); si falla, lee la página web. Avisa si la lista es privada. | `scanner.js` (loadWantlist), `domain/wantlist-sync.js` | 🟡 884 discos cargan bien |
+| 1.3 | Cargar la lista de deseos | Inicio | Por la API (con OAuth); si falla, lee la página web. Si no se pudo leer entera, queda la que había y se avisa (`infrastructure/wantlist-reader.js`). Avisa si la lista es privada. Al abrir la app, si la guardada tiene más de 6 h se pone al día sola (`ui/wantlist-auto-refresh.js`). | `scanner.js` (loadWantlist), `domain/wantlist-sync.js` | 🟡 884 discos cargan bien |
 | 1.4 | Actualizar lista (incremental) | Botón "Actualizar lista" | Compara con la guardada: +nuevos / −quitados, y escanea solo los nuevos | `scanner.js:refreshWantlistIncremental` | 🟡 |
 | 1.5 | Formatos de cada disco (para el peso del envío) | Automático | Completa los formatos que faltan una vez por sesión | `scanner.js:fillMissingWantMedia` | ✅ (arreglado 20/12) |
 | 1.6 | País de la cuenta | Automático | Lee el país de tu cuenta para saber si el envío del carrito es "exacto" | `infrastructure/discogs-account-country.js` | 🟡 |
@@ -72,9 +72,9 @@ flowchart TD
 | 2.1 | Iniciar análisis | Botón "Iniciar análisis" | Lee las páginas de ofertas de cada disco (hasta 250 por página, con más páginas si hay más copias) | `scanner.js:startMarketplaceScan`, `domain/scan-plan.js` | ✅ 5.402 ofertas, 0 fallidos |
 | 2.2 | Modo caché turbo / siempre en vivo | Cuadro al analizar, Ajustes | Turbo reutiliza ofertas leídas hace menos de 6 h (2 h para favoritos); en vivo lee todo | `scanner.js`, `infrastructure/cache-repository.js` | 🟡 (versión de caché subida a 6 el 20/12) |
 | 2.3 | Lectura de cada oferta | Interno | Precio, moneda, envío, estado del disco y de la funda, vendedor, reputación, país, ID de la oferta | `domain/discogs-parser.js` | ✅ estado en español y "+envío" arreglados |
-| 2.4 | Cancelar análisis / tiempo restante | Durante el análisis | Botón cancelar, ETA, registro de actividad | `scanner.js`, `ui/scan-finish.js` | ⚪ |
+| 2.4 | Panel del análisis: avance, tiempo restante, cancelar y achicar | Durante el análisis, abajo a la izquierda | Las tiendas van apareciendo atrás, sin poder usarse hasta el final | `scanner.js`, `ui/scan-panel.js`, `ui/scan-crate.js`, `ui/scan-live.js` | ⚪ |
 | 2.5 | Límite de pedidos a Discogs | Interno | Espaciado de pedidos para que Discogs no bloquee (429) | `infrastructure/discogs-rate-limiter.js`, `network.js` | 🟡 |
-| 2.6 | Guardar y restaurar el análisis | Pantalla de inicio | Ofrece restaurar el último análisis, con su antigüedad | `ui/restore-screen.js`, `app.js` | ✅ usado muchas veces |
+| 2.6 | Guardar y restaurar el análisis | Pantalla de inicio | Ofrece restaurar el último análisis, con su antigüedad. Vence a las 6 h de leer su dato más viejo | `ui/restore-screen.js`, `app.js` | ✅ usado muchas veces |
 | 2.7 | Reescanear un disco / una tienda / los resultados | Botón ↻ en filas y tarjetas | Vuelve a leer sin caché | `ui/rescan-controls.js` | ⚪ |
 | 2.8 | Limpiar caché | Ajustes / menú | Borra las ofertas guardadas | `ui/bindings-tools.js` | ⚪ |
 
@@ -87,10 +87,11 @@ flowchart TD
 | 3.3 | Filtro Estado (Cualquiera, VG, VG+, NM, M) | Barra de filtros | Copia más barata que cumple el estado | `domain/filter-engine.js` | ✅ (opción "NM o superior", arreglada 21/12) |
 | 3.4 | Filtro Origen (país, UE+UK) | Barra de filtros | País desde donde envía la tienda | `domain/filter-engine.js` | ✅ (19 tiendas que quedaban afuera, arreglado 21/12) |
 | 3.5 | Filtro Reputación | Barra de filtros | % positivo mínimo | `domain/filter-engine.js` | ✅ (≥ 99%) |
-| 3.6 | Envía a mi país | Chip | Saca tiendas sin envío conocido a tu país | `domain/filter-engine.js`, `parser.js` | ✅ (dos errores arreglados) |
+| 3.6 | Envía a mi país | Chip | Saca tiendas sin envío conocido a tu país y las que, según su política, no envían | `domain/filter-engine.js`, `parser.js` | ✅ (dos errores arreglados) |
 | 3.7 | Envío gratis | Chip | Solo tiendas con envío gratis o umbral | `domain/filter-engine.js` | ✅ (umbral en otra moneda arreglado 21/12) |
+| 3.7b | Gangas | Chip | Solo los discos más baratos que la mediana de sus ventas (sin envío); la mediana sale de la página de ofertas ya leída | `domain/filter-engine.js`, `domain/sales-history.js`, `ui/sales-history-renderer.js` | 🟡 |
 | 3.8 | Favoritos | Chip | Solo tiendas con discos marcados ★ | `domain/filter-engine.js` | ✅ (arreglado 21/12) |
-| 3.9 | Ordenar (coincidencia, precio promedio, calificación, envío gratis desbloqueado) | Selector | Orden de las tarjetas | `domain/filter-engine.js:sortSellers` | ✅ (desempate en la misma moneda, 21/12) |
+| 3.9 | Ordenar (coincidencia, precio promedio, calificación, envío gratis) | Pestañas sobre el listado | Orden de las tarjetas | `domain/filter-engine.js:sortSellers` | ✅ (desempate en la misma moneda, 21/12) |
 | 3.10 | Buscar disco o artista | Buscador | Filtra tiendas que tienen ese disco | `domain/filter-engine.js` | ✅ (sin tildes, arreglado 21/12) |
 | 3.11 | Restablecer filtros | Enlace | Vuelve a los valores por defecto | `ui/bindings-scan.js` | ⚪ |
 | 3.12 | Tarjeta de tienda | Lista "Todas las tiendas" | Coincidencias, subtotal, envío, total, reputación, país, ✓ envía a tu país | `ui/seller-card-renderer.js` | 🟡 |
@@ -98,7 +99,7 @@ flowchart TD
 | 3.14 | Política de envío de la tienda | Tarjeta | "Envía a Uruguay · desde €X", envío gratis desde X; tabla oficial por API | `ui/shipping-policy-renderer.js`, `infrastructure/discogs-shipping.js` | ✅ hhv, Juno, decks.de |
 | 3.15 | Cálculo del envío | Tarjetas, presupuesto, compra inteligente | Exacto del carrito si coincide; si no, tabla de la tienda por peso o cantidad (230 g LP, 85 g CD, 60 g 7"); si no hay tabla, fórmula | `facade.js`, `domain/shipping-table.js`, `domain/shipping-engine.js`, `infrastructure/cart-exact.js` | ✅ (cinco arreglos) |
 | 3.16 | Notas "≈ estimado" / "exacto, de tu carrito" / "En tu carrito" | Junto al envío | Marca qué es estimado y qué es real | `ui/shipping-notes.js` | ✅ |
-| 3.17 | Verificar tarifa oficial (⚠️) | Botón en tarjetas con envío estimado | Consulta la tarifa de esa tienda | `scanner.js:checkManualSellerShipping` | ⚪ |
+| 3.17 | Verificar tarifa oficial (⚠️) | Botón en tarjetas con envío estimado | Consulta la política de envío de esa tienda y dice qué encontró | `ui/shipping-check.js:checkManualSellerShipping` | ⚪ |
 | 3.18 | Exportar CSV de resultados | "Exportar CSV" | Descarga las tiendas y discos | `modals.js` | ⚪ |
 
 ## 4. Dónde te conviene comprar
@@ -116,7 +117,7 @@ flowchart TD
 
 | # | Función | Dónde | Qué hace | Código | Estado |
 |---|---|---|---|---|---|
-| 5.1 | Al carrito (N) | Presupuesto, compra inteligente, tarjetas | Agrega las ofertas a tu carrito de discogs.com; vos confirmás la compra en Discogs | `ui/cart-button.js`, `infrastructure/discogs-cart.js` | ✅ usado el 20/12 |
+| 5.1 | Al carrito (N) | Presupuesto, compra inteligente, tarjetas | Agrega a tu carrito de discogs.com la copia que se muestra de cada disco marcado (`ui/record-choice.js`); vos confirmás la compra en Discogs | `ui/cart-button.js`, `infrastructure/discogs-cart.js` | ✅ usado el 20/12 |
 | 5.2 | Panel de progreso del carrito | Flotante | Progreso, minimizar, "Abrir carrito" | `ui/cart-progress-panel.js` | 🟡 |
 | 5.3 | "Ya en el carrito" | Botones | Desactiva lo que ya está en el carrito | `domain/cart-orders.js` | ✅ |
 | 5.4 | Envío exacto desde el carrito | Interno | Lee el carrito y usa el envío real de cada pedido | `infrastructure/cart-exact.js` | ✅ |
@@ -137,7 +138,7 @@ flowchart TD
 | # | Función | Dónde | Qué hace | Código | Estado |
 |---|---|---|---|---|---|
 | 7.1 | Inspector del disco | Clic en una fila | Estado explicado (Goldmine), notas del vendedor, datos del disco, lista de temas | `modals.js`, `domain/release-tracks.js` | ⚪ |
-| 7.2 | Pre-escucha (YouTube de Discogs) | Botón escuchar | Barra fija con lista de temas y volumen; YouTube a través de `yt-relay.html` | `ui/preview-player.js`, `ui/preview-audio.js` | ⚪ |
+| 7.2 | Pre-escucha (YouTube de Discogs); el detalle del disco sigue el mismo tema, segundo y volumen (`ui/inspector-player.js`) | Botón escuchar | Barra fija con lista de temas y volumen; YouTube a través de `yt-relay.html` | `ui/preview-player.js`, `ui/preview-audio.js` | ⚪ |
 | 7.3 | Adelanto de Apple Music (30 s) | Temas sin video | Busca el tema en iTunes | `infrastructure/apple-previews.js` | ⚪ |
 | 7.4 | Buscar en YouTube | Inspector | Si Discogs no tiene videos | `modals.js` | ⚪ |
 
@@ -170,7 +171,7 @@ flowchart TD
 | 10.3 | Cotización: del día (automática) o a mano | Tipo de cambio usado | `infrastructure/exchange-rates.js` | ⚪ (**no comparado con el cambio real que cobra Discogs / la tarjeta**) |
 | 10.4 | Valores por defecto de filtros | Lote, estado, reputación | `ui/bindings-scan.js` | ⚪ |
 | 10.5 | Idioma español / inglés | Toda la interfaz | `core/i18n.js`, `locales/` | ⚪ |
-| 10.6 | Tema claro / oscuro (Noir) | Colores | `ui/theme-toggle.js`, `theme-noir.css` | ⚪ |
+| 10.6 | Tema claro / oscuro (Noir) | Colores | `ui/theme-toggle.js`, `tokens.css` | ⚪ |
 | 10.7 | Popup de la extensión | Estado de la cuenta y "Abrir panel" | `popup.html`, `popup.js` | ⚪ |
 | 10.8 | Versión web (GitHub Pages) | Página de instalación; la app web no puede conectar la cuenta | `index.html` | ⚪ (decisión: se usa solo la extensión) |
 

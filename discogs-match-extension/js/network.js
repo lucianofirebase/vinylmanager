@@ -6,6 +6,9 @@
 // Resilient Exponential Backoff with Jitter for Network & Discogs Rate-Limiting
 let globalRateLimitCooldownPromise = null;
 
+// Si Discogs sigue frenando los pedidos después de `retries` intentos, lanza el error: quien llama tiene que saber que
+// no leyó nada (antes devolvía undefined y se tomaba como una página sin ofertas o una tienda que no envía).
+// error.retriesExhausted: ya se reintentó; un reintento que envuelve a otro no lo multiplica.
 async function retryOnRateLimit(fn, retries = 5, initialDelay = 2200) {
   // If another request is currently waiting out a cooldown, queue behind it
   if (globalRateLimitCooldownPromise) {
@@ -24,12 +27,13 @@ async function retryOnRateLimit(fn, retries = 5, initialDelay = 2200) {
       }
 
       // 2. Check for rate limiting (429 or explicit flag)
-      const isRateLimit = error && (
+      const isRateLimit = error && !error.retriesExhausted && (
         error.isRateLimited || 
         (error.message && (error.message.includes('429') || error.message.toLowerCase().includes('too many requests')))
       );
 
-      if (isRateLimit && attempt <= retries) {
+      if (isRateLimit && attempt === retries) error.retriesExhausted = true;
+      if (isRateLimit && attempt < retries) {
         // Compute backoff with +/- 20% randomized jitter to prevent synchronous re-bursts
         const jitterMultiplier = 0.8 + (Math.random() * 0.4); // 0.8 to 1.2
         const sleepTimeMs = Math.round(delay * jitterMultiplier);

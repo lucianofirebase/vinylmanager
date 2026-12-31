@@ -33,6 +33,14 @@ describe('FilterEngine.applyFilters (lógica de la grilla de resultados)', () =>
     assert.strictEqual(plain.freeShippingThreshold.amount, 99);
     assert.strictEqual(official.freeShippingThreshold, undefined);
   });
+
+  test('"Envía a mi país" saca las de envío estimado y las que no envían; no saber no las saca', () => {
+    const sellers = ['ships', 'no_ships', 'unknown', 'loading'].map(n => S(n, 'Spain', [L(1)])).concat(S('estimada', 'Spain', [L(1)], { isShippingEstimated: true }));
+    const shippingStateOf = (s) => (s.name === 'estimada' ? 'ships' : s.name);
+    assert.deepStrictEqual(names(FilterEngine.applyFilters(sellers, { ...BASE, hasShipping: true, shippingStateOf })), ['ships', 'unknown', 'loading']);
+    assert.strictEqual(FilterEngine.applyFilters(sellers, { ...BASE, hasShipping: false, shippingStateOf }).length, 5);
+    assert.strictEqual(FilterEngine.applyFilters(sellers, { ...BASE, hasShipping: true }).length, 4);
+  });
 });
 
 describe('FilterEngine.sortSellers', () => {
@@ -118,4 +126,38 @@ describe('filtros: origen, favoritos, búsqueda y orden', () => {
     const uyu = S('uyu', 'Uruguay', [L(1)], { totalPrice: 1000, currency: 'UYU' });
     assert.deepStrictEqual(names(FilterEngine.sortSellers([eur, uyu], 'matches-desc', map)), ['uyu', 'eur']);
   });
+});
+
+describe('estado sin dato', () => {
+  test('no tiene rango: no vale lo mismo que Fair ni que VG+', () => {
+    assert.deepStrictEqual([null, undefined, '', 'raro'].map(c => FilterEngine.getConditionRank(c)), [null, null, null, null]);
+    assert.ok(FilterEngine.getConditionRank('F') > FilterEngine.getConditionRank('P'));
+    assert.deepStrictEqual(['any', 'VG+', 'F'].map(min => FilterEngine.isConditionAccepted(null, min)), [true, false, false]);
+  });
+
+  test('una copia sin estado no pasa un mínimo, aunque sea la más barata; con "Cualquiera" sí', () => {
+    const unread = { releaseId: 1, mediaCondition: null, priceVal: 5 };
+    const vgPlus = { releaseId: 1, mediaCondition: 'VG+', priceVal: 9 };
+    const shown = (copies, min) => FilterEngine.applyFilters([{ name: 't', rating: 100, listings: [copies[0]], allCopies: copies }],
+      { minMatches: 1, minRating: 0, minCondRank: min === 'any' ? 0 : FilterEngine.getConditionRank(min) }).map(x => x.displayListings.map(l => l.priceVal));
+    assert.deepStrictEqual(shown([unread, vgPlus], 'VG+'), [[9]]);
+    assert.deepStrictEqual(shown([unread], 'VG+'), []);
+    assert.deepStrictEqual(shown([unread], 'any'), [[5]]);
+  });
+});
+
+test('calificación: se lee entera, con punto o coma; lo que no es una calificación es null', () => {
+  assert.deepStrictEqual([99.5, '99.5', '99,5', '99,5%', '99.5 %', 0, 100].map(v => FilterEngine.knownRating(v)), [99.5, 99.5, 99.5, 99.5, 99.5, 0, 100]);
+  assert.deepStrictEqual([undefined, null, NaN, '', 'abc', 101, -1, '5% de 9'].map(v => FilterEngine.knownRating(v)), Array(8).fill(null));
+  assert.deepStrictEqual(FilterEngine.shopRating({ rating: '99.6', ratingCount: '120' }), { rating: 99.6, ratingCount: 120 });
+  assert.deepStrictEqual(FilterEngine.shopRating({ rating: null, ratingCount: 0 }), { rating: null, ratingCount: 0 });
+  assert.deepStrictEqual(FilterEngine.shopRating({}), { rating: null, ratingCount: null });
+});
+
+test('una tienda sin calificación no pasa un mínimo ni gana el orden', () => {
+  const shops = [null, 98.5, undefined, 100, NaN, 0].map((rating, i) => ({ name: 's' + i, rating, listings: [{ releaseId: 1 }] }));
+  const names = (minRating) => FilterEngine.applyFilters(shops, { minMatches: 1, minRating }).map(s => s.name);
+  assert.deepStrictEqual(names(98), ['s1', 's3']);
+  assert.strictEqual(names(0).length, 6);
+  assert.deepStrictEqual(FilterEngine.sortSellers(shops.slice(), 'rating-desc', {}).slice(0, 3).map(s => s.name), ['s3', 's1', 's5']);
 });

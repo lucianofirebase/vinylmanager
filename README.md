@@ -2,9 +2,9 @@
 
 Herramientas para coleccionistas de vinilos que utilizan Discogs.
 
-**Discogs Wishlist Matcher** te ayuda a encontrar vendedores que tengan varios discos de tu Wantlist, comparar oportunidades de compra y aprovechar los envíos combinados para ahorrar dinero.
+**Wishlist Matcher for Discogs** te ayuda a encontrar vendedores que tengan varios discos de tu Wantlist, comparar oportunidades de compra y aprovechar los envíos combinados para ahorrar dinero.
 
-## Discogs Wishlist Matcher
+## Wishlist Matcher for Discogs
 
 Extensión para **Google Chrome y Brave** que analiza los inventarios de vendedores de Discogs y encuentra coincidencias con tu lista de deseos.
 
@@ -24,7 +24,7 @@ Extensión para **Google Chrome y Brave** que analiza los inventarios de vendedo
 
 La extensión está en la Chrome Web Store (por ahora "no listada": se entra con el enlace):
 
-**[AGREGAR DISCOGS WISHLIST MATCHER A CHROME](https://chromewebstore.google.com/detail/discogs-wishlist-matcher/kakkfindfpnbdppeekefacbnbjbejlio)**
+**[Agregar Wishlist Matcher for Discogs a Chrome](https://chromewebstore.google.com/detail/discogs-wishlist-matcher/kakkfindfpnbdppeekefacbnbjbejlio)**
 
 Funciona en Google Chrome, Brave o Edge en la computadora, y se actualiza sola.
 
@@ -36,7 +36,7 @@ Para probar cambios antes de que lleguen a la tienda. No necesitás saber progra
 
 Hacé clic en el siguiente enlace para descargar el archivo (siempre es la última versión):
 
-**[DESCARGAR DISCOGS WISHLIST MATCHER (.ZIP)](https://github.com/lucianofirebase/vinylmanager/archive/refs/heads/main.zip)**
+**[Descargar Wishlist Matcher for Discogs (.zip)](https://github.com/lucianofirebase/vinylmanager/archive/refs/heads/main.zip)**
 
 Se descargará un archivo comprimido llamado `vinylmanager-main.zip`.
 
@@ -80,7 +80,7 @@ Al hacerlo, aparecerán nuevos botones en la pantalla.
 
 No te preocupes: esto es necesario para instalar extensiones que no provienen de la tienda oficial.
 
-### PASO 5 — Instalar Discogs Wishlist Matcher
+### PASO 5 — Instalar Wishlist Matcher for Discogs
 
 1. Hacé clic en el botón **Cargar descomprimida** o **Load unpacked**.
 2. Se abrirá una ventana para buscar carpetas en tu computadora.
@@ -94,7 +94,7 @@ No te preocupes: esto es necesario para instalar extensiones que no provienen de
 Para tenerla siempre a mano:
 
 1. Buscá el ícono de extensiones (pieza de rompecabezas) en la barra superior del navegador.
-2. Buscá **Discogs Matcher**.
+2. Buscá **Wishlist Matcher for Discogs**.
 3. Hacé clic en el ícono de pin para fijarla a la barra de herramientas.
 
 Ahora vas a poder acceder a ella fácilmente.
@@ -103,7 +103,7 @@ Ahora vas a poder acceder a ella fácilmente.
 
 1. Descargá de nuevo el archivo del PASO 1 y descomprimilo.
 2. Reemplazá el contenido de tu carpeta `discogs-match-extension` por el de la carpeta nueva.
-3. En `chrome://extensions` (o `brave://extensions`), tocá el botón de recargar de **Discogs Matcher**.
+3. En `chrome://extensions` (o `brave://extensions`), tocá el botón de recargar de **Wishlist Matcher for Discogs**.
 
 No la quites ni la vuelvas a instalar: así conservás tu cuenta conectada, tus ajustes y tus análisis guardados.
 
@@ -119,7 +119,7 @@ La extensión necesita que tengas una sesión activa para acceder a tu informaci
 
 ### 2. Abrir el Dashboard
 
-Hacé clic en el ícono de **Discogs Matcher** y seleccioná **Abrir Dashboard**.
+Hacé clic en el ícono de **Wishlist Matcher for Discogs** y seleccioná **Abrir Dashboard**.
 
 ### 3. Conectar tu cuenta
 

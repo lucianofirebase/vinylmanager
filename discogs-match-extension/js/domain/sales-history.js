@@ -6,6 +6,9 @@
  * Los precios de la página vienen en la moneda de la cuenta de Discogs del usuario: se detecta con la etiqueta
  * del gráfico (data-tooltip-label="US$") o el símbolo de la columna de precio, y se pasan a USD.
  * El resumen (promedio, mediana, alto, bajo) se lee por posición: los títulos cambian con el idioma de Discogs.
+ *
+ * La página de ofertas de un disco (/sell/release/{id}) también trae la mediana de sus ventas, sin pedir el historial:
+ * readSoldMedian la lee al analizar y queda en cada oferta (listing.soldMedian). La usa el filtro "Gangas".
  */
 (function (global) {
   'use strict';
@@ -17,6 +20,8 @@
   ];
   // Una oferta es "buen precio" o "cara" si se aparta más que esto de la mediana de ventas.
   const DEAL_THRESHOLD = 0.15;
+  // Menos de 1 % de diferencia con la mediana puede ser solo el cambio de moneda: no es una ganga.
+  const BARGAIN_MIN = 0.01;
 
   function currencyOf(text) {
     const t = String(text || '').trim();
@@ -29,7 +34,8 @@
     let t = String(text || '').replace(/[^\d.,]/g, '');
     if (!t) return null;
     const lastComma = t.lastIndexOf(','), lastDot = t.lastIndexOf('.');
-    if (lastComma > lastDot && t.length - lastComma === 3) t = t.replace(/\./g, '').replace(',', '.');
+    if (/[.,]\d{3}$/.test(t)) t = t.replace(/[.,]/g, ''); // "¥2.300": Discogs escribe dos decimales o ninguno
+    else if (lastComma > lastDot && t.length - lastComma === 3) t = t.replace(/\./g, '').replace(',', '.');
     else t = t.replace(/,/g, '');
     const n = parseFloat(t);
     return isFinite(n) ? n : null;
@@ -90,6 +96,18 @@
     };
   }
 
+  /**
+   * Mediana de ventas en la página de ofertas de un disco. El cuadro tiene, en todos los idiomas: última venta, precio más
+   * bajo, mediana y más alto. @returns {{ value: number, currency: string } | null}  null: nunca se vendió o no se pudo leer.
+   */
+  function readSoldMedian(doc) {
+    const items = doc.querySelectorAll('#statistics ul.last > li');
+    if (items.length !== 4) return null;
+    const text = items[2].textContent.split(':').pop().trim();
+    const value = amountOf(text), currency = currencyOf(text);
+    return value > 0 && currency ? { value, currency } : null;
+  }
+
   /** Pasa los montos del historial a USD (rateToUSD: moneda → multiplicador, como CURRENCY_MAP). */
   function toUSD(history, rateToUSD) {
     if (!history) return null;
@@ -105,18 +123,28 @@
     };
   }
 
+  /** Cuánto se aparta un precio de la mediana: -0.18 = 18 % menos. null si falta alguno de los dos. */
+  function diffFromMedian(priceUSD, medianUSD) {
+    return priceUSD > 0 && medianUSD > 0 ? priceUSD / medianUSD - 1 : null;
+  }
+
+  function isBargain(priceUSD, medianUSD) {
+    const diff = diffFromMedian(priceUSD, medianUSD);
+    return diff !== null && diff <= -BARGAIN_MIN;
+  }
+
   /**
    * Compara el precio de una oferta (USD) con la mediana de ventas (USD).
    * @returns {{ diff: number, verdict: 'deal'|'fair'|'high' } | null}  diff: -0.18 = 18 % menos que la mediana.
    */
   function compare(priceUSD, summaryUSD) {
-    if (!summaryUSD || !(summaryUSD.medianUSD > 0) || !(priceUSD > 0) || !summaryUSD.count) return null;
-    const diff = priceUSD / summaryUSD.medianUSD - 1;
+    const diff = summaryUSD && summaryUSD.count ? diffFromMedian(priceUSD, summaryUSD.medianUSD) : null;
+    if (diff === null) return null;
     const verdict = diff <= -DEAL_THRESHOLD ? 'deal' : diff >= DEAL_THRESHOLD ? 'high' : 'fair';
     return { diff, verdict };
   }
 
-  const SalesHistory = { DEAL_THRESHOLD, currencyOf, amountOf, parseSalesHistory, toUSD, compare };
+  const SalesHistory = { DEAL_THRESHOLD, currencyOf, amountOf, parseSalesHistory, readSoldMedian, toUSD, diffFromMedian, isBargain, compare };
   global.SalesHistory = SalesHistory;
   if (typeof module !== 'undefined' && module.exports) module.exports = SalesHistory;
 })(typeof window !== 'undefined' ? window : globalThis);

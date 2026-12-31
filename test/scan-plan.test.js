@@ -50,4 +50,14 @@ describe('ScanPlan.applyScanResult', () => {
     assert.strictEqual(item.recordLabel, 'X');
     assert.strictEqual(item.isBlockedByShipping, false);
   });
+
+  test('listingsAfterRescan: reemplaza solo las de ese disco; si no se leyó entero, deja las que había', () => {
+    const all = [{ releaseId: 1, p: 1 }, { releaseId: '2', p: 2 }];
+    const fresh = [{ releaseId: 1, p: 9 }];
+    assert.deepStrictEqual(ScanPlan.listingsAfterRescan(all, '1', { listings: fresh }), [all[1], fresh[0]]);
+    assert.deepStrictEqual(ScanPlan.listingsAfterRescan(all, 1, { listings: [] }), [all[1]]); // ya no está en venta
+    assert.strictEqual(ScanPlan.listingsAfterRescan(all, 1, { listings: [], scanFailed: true }), null);
+    assert.strictEqual(ScanPlan.listingsAfterRescan(all, 1, { listings: fresh, pageFailed: true }), null);
+    assert.deepStrictEqual(ScanPlan.listingsAfterRescan(all, 3, { listings: fresh, pageFailed: true }).length, 3);
+  });
 });

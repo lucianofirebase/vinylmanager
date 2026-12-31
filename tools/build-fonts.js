@@ -12,8 +12,7 @@ const path = require('path');
 const EXT = path.resolve(__dirname, '../discogs-match-extension');
 const OUT = path.join(EXT, 'fonts');
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
-const TEXT_CSS = 'https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300..800&family=JetBrains+Mono:wght@300..800'
-  + '&family=Inter+Tight:wght@400..700&family=Inter:wght@400..900&family=Instrument+Serif:ital@0;1&display=swap';
+const TEXT_CSS = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400..800&display=swap';
 const ICONS_CSS = 'https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block&icon_names=';
 const CODEPOINTS = 'https://raw.githubusercontent.com/google/material-design-icons/master/variablefont/'
   + 'MaterialSymbolsOutlined%5BFILL%2CGRAD%2Copsz%2Cwght%5D.codepoints';

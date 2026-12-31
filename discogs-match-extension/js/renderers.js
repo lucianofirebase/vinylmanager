@@ -47,6 +47,7 @@ function toggleFiltersState(enabled) {
   }
   if (filterHasShipping) filterHasShipping.disabled = !enabled;
   if (filterFreeShipping) filterFreeShipping.disabled = !enabled;
+  filterBargains.disabled = !enabled;
   
   const filterSection = document.querySelector('.filter-section');
   if (filterSection) {
@@ -117,6 +118,7 @@ function renderWantsListInManager(resetPage = false) {
     if (!searchVal) return true;
     return FilterEngine.listingMatchesSearch(null, w, searchVal);
   });
+  document.getElementById('wants-data-credit').innerHTML = filteredWants.length ? dataCreditHTML(discogsWantlistUrl()) : '';
 
   if (filteredWants.length === 0) {
     wantsListGrid.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: var(--tertiary); padding: 30px;" class="text-body-md font-mono text-xs uppercase text-muted-graphite">${t('wants.noSearchResults')}</p>`;
@@ -168,9 +170,9 @@ function renderWantsListInManager(resetPage = false) {
           <span class="material-symbols-outlined star-icon" style="font-variation-settings: 'FILL' ${item.isPriority ? 1 : 0};">star</span>
         </button>
       </div>
-      <input type="checkbox" id="${starId}" class="star-checkbox sr-only" ${isChecked}>
+      <input type="checkbox" id="${escapeHTML(starId)}" class="star-checkbox sr-only" ${isChecked}>
       <div class="record-cover-wrapper w-full aspect-square bg-surface-low mb-2 overflow-hidden border border-hairline-light flex items-center justify-center relative shadow-xs">
-        ${item.image ? `<img src="${upgradeDiscogsImageUrl(item.image)}" referrerpolicy="no-referrer" class="w-full h-full object-cover select-none transition-transform duration-300 hover:scale-105" alt="${escapeHTML(displayTitle)}" loading="lazy">` : `<span class="material-symbols-outlined text-3xl text-muted-graphite">album</span>`}
+        ${item.image ? `<img src="${escapeHTML(upgradeDiscogsImageUrl(item.image))}" referrerpolicy="no-referrer" class="w-full h-full object-cover select-none transition-transform duration-300 hover:scale-105" alt="${escapeHTML(displayTitle)}" loading="lazy">` : `<span class="material-symbols-outlined text-3xl text-muted-graphite">album</span>`}
       </div>
       <div class="w-full text-center px-0.5">
         <p class="font-sans font-extrabold text-[11px] uppercase tracking-tight text-pitch-black truncate w-full leading-tight mb-1" title="${escapeHTML(displayTitle)}">
@@ -432,14 +434,14 @@ function populateCountryFilter() {
   });
 
   // Sort alphabetically
-  const sortedCountries = Array.from(uniqueMap.values()).sort((a, b) => a.localeCompare(b));
+  const sortedCountries = Array.from(uniqueMap.values()).sort((a, b) => I18n.countryName(a).localeCompare(I18n.countryName(b)));
 
   // Build options HTML
   let optionsHtml = `<option value="all" data-i18n="h.cualquier_pais">${t('h.cualquier_pais')}</option>`;
   optionsHtml += `<option value="Europe">${t('filter.europe')}</option>`;
 
   sortedCountries.forEach(countryName => {
-    optionsHtml += `<option value="${escapeHTML(countryName)}">${escapeHTML(countryName)}</option>`;
+    optionsHtml += `<option value="${escapeHTML(countryName)}">${escapeHTML(I18n.countryName(countryName))}</option>`;
   });
 
   filterCountry.innerHTML = optionsHtml;
@@ -476,17 +478,12 @@ function sortSellerListings(listings, col, dir = 'asc') {
       return dir === 'asc' ? pA - pB : pB - pA;
     }
     if (col === 'condition') {
-      const rA = typeof getConditionRank === 'function' ? getConditionRank(a.mediaCondition) : 0;
-      const rB = typeof getConditionRank === 'function' ? getConditionRank(b.mediaCondition) : 0;
+      const rA = getConditionRank(a.mediaCondition);
+      const rB = getConditionRank(b.mediaCondition);
+      // Las copias sin dato de estado van al final en ambos sentidos.
+      if (rA === null || rB === null) return (rA === null) - (rB === null);
       // asc = best condition first (Mint down to Poor), desc = worst first
       return dir === 'asc' ? rB - rA : rA - rB;
-    }
-    if (col === 'shipping') {
-      // Los listados sin envío informado van al final en ambos sentidos.
-      const sA = knownListingShipping(a);
-      const sB = knownListingShipping(b);
-      if (sA === null || sB === null) return (sA === null) - (sB === null);
-      return dir === 'asc' ? sA - sB : sB - sA;
     }
     if (col === 'title') {
       const wantA = (state.wants || []).find(w => String(w.id) === String(a.releaseId));
@@ -498,88 +495,6 @@ function sortSellerListings(listings, col, dir = 'asc') {
     return 0;
   });
   return sorted;
-}
-
-// Generate the HTML for catalog rows of a seller
-function buildSellerListingRowsHtml(activeListings, seller, priorityIds, searchQuery, bundleItemShipping) {
-  let listingsHtml = '';
-  activeListings.forEach((list, rowIdx) => {
-    const pageNumber = Math.floor(rowIdx / 10) + 1;
-    const isHiddenStyle = pageNumber > 1 ? 'display: none;' : '';
-    const wantInfo = (state.wants || []).find(w => String(w.id) === String(list.releaseId)) || { title: '', artist: t('wants.unknownArtist') };
-    const isPriority = priorityIds.some(pid => String(pid) === String(list.releaseId));
-    const starHtml = isPriority ? `<span class="text-prada-red mr-1" title="${t('wants.priority')}">★</span>` : '';
-    const coverRaw = wantInfo.image || wantInfo.cover || wantInfo.thumb || wantInfo.coverImage || wantInfo.cover_image || list.image || '';
-    const coverThumb = typeof upgradeDiscogsImageUrl === 'function' ? upgradeDiscogsImageUrl(coverRaw) : coverRaw;
-    const imgHtml = coverThumb
-      ? `<img alt="${escapeHTML(wantInfo.title || 'Vinyl')}" referrerpolicy="no-referrer" class="w-full h-full object-cover select-none group-hover/img:scale-110 transition-transform duration-300" src="${escapeHTML(coverThumb)}" loading="lazy"/>
-         <div class="w-full h-full hidden items-center justify-center bg-stone-100 text-stone-400"><span class="material-symbols-outlined text-sm">album</span></div>`
-      : `<div class="w-full h-full flex items-center justify-center bg-stone-100 text-stone-400"><span class="material-symbols-outlined text-sm">album</span></div>`;
-
-    const artistLabel = wantInfo.artist || list.releaseArtist || list.artist || 'Unknown Artist';
-    const titleLabel = wantInfo.title || list.releaseTitle || list.title || t('wants.recordN', { id: list.releaseId });
-    const labelText = [wantInfo.label || list.label || '', wantInfo.catno || list.catno || '', wantInfo.year || list.year || ''].filter(Boolean).join(' • ');
-
-    const isSearchHit = Boolean(searchQuery && FilterEngine.listingMatchesSearch(list, wantInfo, searchQuery));
-
-    const rowHighlightClass = isSearchHit ? 'is-search-hit' : '';
-    const titleHighlightClass = isSearchHit ? 'highlight-marker-title' : '';
-    const priceHighlightHtml = isSearchHit
-      ? `<span class="highlight-marker-price text-sm tracking-tight">${formatPrice(list.priceVal, list.currency)}</span>`
-      : `<span class="font-bold text-sm text-pitch-black tracking-tight">${formatPrice(list.priceVal, list.currency)}</span>`;
-
-    const formattedTitle = isSearchHit
-      ? highlightQueryText(`${artistLabel} — ${titleLabel}`, searchQuery)
-      : escapeHTML(`${artistLabel} — ${titleLabel}`);
-
-    listingsHtml += `
-      <div class="seller-listing-row ${rowHighlightClass} grid grid-cols-12 gap-4 items-center px-4 py-3.5 border border-hairline-light hover:border-prada-blue bg-ivory-warm/40 transition-colors cursor-pointer" data-seller="${escapeHTML(seller.name)}" data-page="${pageNumber}" style="${isHiddenStyle}">
-        <div class="col-span-4 flex items-center gap-3">
-          <input checked="" class="h-4 w-4 border-hairline-dark text-prada-red shrink-0 focus:ring-0 cursor-pointer" type="checkbox"
-            data-tooltip="${t('row.includeTip')}" data-tooltip-pos="top"/>
-          <div class="w-12 h-12 bg-bone border border-hairline-light shrink-0 overflow-hidden relative group/img cursor-pointer"
-            data-action="inspect" data-seller="${escapeHTML(seller.name)}" data-release-id="${list.releaseId}" data-listing-id="${list.listingId || ''}"
-            data-tooltip="${t('row.inspectTip')}" data-tooltip-pos="top">
-            ${imgHtml}
-          </div>
-          <div class="flex flex-col min-w-0 font-mono">
-            <span class="font-sans font-bold text-xs sm:text-sm tracking-tight text-pitch-black uppercase truncate hover:text-prada-red transition-colors cursor-pointer ${titleHighlightClass}"
-              data-action="inspect" data-seller="${escapeHTML(seller.name)}" data-release-id="${list.releaseId}" data-listing-id="${list.listingId || ''}"
-              data-tooltip="${t('row.inspectTip')}" data-tooltip-pos="top">
-              ${starHtml}${formattedTitle}
-            </span>
-            <span class="text-[10px] text-muted-graphite uppercase truncate mt-0.5">${escapeHTML(labelText || 'DISCOGS MARKETPLACE ITEM')}</span>${scanChangeTagHTML(list)}
-          </div>
-        </div>
-        <div class="col-span-2 flex justify-center items-center gap-1.5 font-mono text-[10px]">
-          ${renderGoldmineTag(list.mediaCondition, false)}
-          ${renderGoldmineTag(list.sleeveCondition || 'Generic', true)}
-        </div>
-        <div class="col-span-2 text-right font-mono">
-          ${priceHighlightHtml}
-          ${salesBadgeSlot(list)}
-        </div>
-        <div class="col-span-2 text-right font-mono text-[11px]">
-          ${knownListingShipping(list) !== null
-            ? `<span class="text-muted-graphite line-through text-[10px] block" data-tooltip="${t('row.shipKnownTip')}" data-tooltip-pos="top">${formatPrice(knownListingShipping(list), list.currency)}</span>`
-            : `<span class="text-muted-graphite line-through text-[10px] block" data-tooltip="${t('row.shipEstTip')}" data-tooltip-pos="top">≈ ${formatPrice(ShippingEngine.calculateSellerShipping(seller, [list]), seller.currency)}</span>`}
-          <span class="font-bold text-prada-emerald block" data-tooltip="${t('row.bundleTip')}" data-tooltip-pos="top">${t('row.bundle')} ${formatPrice(bundleItemShipping, seller.currency)}</span>
-        </div>
-        <div class="col-span-2 flex justify-center gap-1">
-          <button type="button" class="preview-btn" data-preview-release="${escapeHTML(String(list.releaseId))}" data-preview-title="${escapeHTML(titleLabel)}" data-preview-artist="${escapeHTML(artistLabel)}" data-preview-cover="${escapeHTML(coverThumb || '')}"
-            aria-label="${t('row.listenAria', { title: escapeHTML(titleLabel) })}" data-tooltip="${t('row.listenTip')}" data-tooltip-pos="left">
-            <span class="material-symbols-outlined">play_arrow</span>
-          </button>
-          ${renderRescanReleaseButton(list.releaseId)}
-          <a href="${escapeHTML(discogsOfferUrl(list))}" target="_blank" class="w-7 h-7 border border-hairline-light hover:border-prada-blue hover:text-prada-blue flex items-center justify-center text-pitch-black transition-colors" title="${t('row.openListing')}"
-            data-tooltip="${t('row.openListingTip')}" data-tooltip-pos="left">
-            <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
-          </a>
-        </div>
-      </div>
-    `;
-  });
-  return listingsHtml;
 }
 
 // Handle column header clicks to sort seller listings
@@ -595,6 +510,7 @@ function handleSellerColumnSort(sellerName, col) {
   }
   
   state.sellerSort.set(sellerName, { col, dir: newDir });
+  if (budgetPicks.seller === sellerName) budgetPicks.first = false; // siguen marcados, pero en el orden elegido
   
   const seller = (state.groupedSellers || []).find(s => s.name === sellerName);
   if (!seller) return;
@@ -607,37 +523,15 @@ function handleSellerColumnSort(sellerName, col) {
   if (rowsContainer) {
     const priorityIds = (state.wants || []).filter(w => w.isPriority).map(w => w.id);
     const searchQuery = filterSearchRelease ? filterSearchRelease.value.trim().toLowerCase() : '';
-    const activeShipping = calculateSellerShipping(seller, sortedListings);
-    const bundleItemShipping = activeShipping / Math.max(sortedListings.length, 1);
-    
-    rowsContainer.innerHTML = buildSellerListingRowsHtml(sortedListings, seller, priorityIds, searchQuery, bundleItemShipping);
+    rowsContainer.innerHTML = buildSellerListingRowsHtml(sortedListings, seller, priorityIds, searchQuery); // ui/shop-rows.js
   }
   
-  // Update header classes and indicators
-  const detailsDiv = document.getElementById(`details-${sellerName}`);
-  if (detailsDiv) {
-    const sortBtns = detailsDiv.querySelectorAll('.btn-sort-col');
-    sortBtns.forEach(btn => {
-      const bCol = btn.getAttribute('data-col');
-      const icon = btn.querySelector('.sort-icon');
-      if (bCol === col) {
-        btn.classList.add('text-prada-red', 'font-extrabold');
-        btn.classList.remove('text-muted-graphite');
-        if (icon) {
-          icon.textContent = newDir === 'asc' ? '↑' : '↓';
-          icon.className = 'sort-icon font-mono text-[10px] text-prada-red font-bold';
-        }
-      } else {
-        btn.classList.remove('text-prada-red', 'font-extrabold');
-        btn.classList.add('text-muted-graphite');
-        if (icon) {
-          icon.textContent = '↕';
-          icon.className = 'sort-icon font-mono text-[10px] text-muted-graphite/50 font-normal';
-        }
-      }
-    });
+  const head = document.querySelector(`#details-${CSS.escape(sellerName)} .shop-rows__head`);
+  if (head) {
+    head.outerHTML = shopRowsHeadHTML(seller);
+    paintIncludeAll(document.getElementById('seller-card-' + sellerName), seller); // ui/record-choice.js
   }
-  
+
   // Reset pagination to page 1
   if (typeof goToSellerPage === 'function') {
     goToSellerPage(sellerName, 1);
@@ -724,7 +618,11 @@ function updateResultsTickers(filtered) {
   const tickerSellers = document.getElementById('ticker-sellers-count');
   if (tickerSellers) tickerSellers.textContent = `${filtered.length}`;
   const tickerMatches = document.getElementById('ticker-matches-count');
-  const totalOffersCount = filtered.reduce((s, sel) => s + (sel.listings?.length || 0), 0);
+  // Lo que se ve en las tarjetas; buscando un disco o un artista, solo las ofertas que coinciden.
+  const query = filterSearchRelease ? filterSearchRelease.value.trim().toLowerCase() : '';
+  const wantsById = query ? new Map((state.wants || []).map(w => [String(w.id), w])) : null;
+  const isHit = l => !query || FilterEngine.listingMatchesSearch(l, wantsById.get(String(l.releaseId)), query);
+  const totalOffersCount = filtered.reduce((s, sel) => s + (sel.displayListings || sel.listings || []).filter(isHit).length, 0);
   if (tickerMatches) tickerMatches.textContent = I18n.formatNumber(totalOffersCount);
   const selectionSummary = document.getElementById('selection-sellers-summary');
   if (selectionSummary) {
@@ -745,7 +643,7 @@ function updateResultsTickers(filtered) {
   }
 }
 
-// Conecta los eventos de las tarjetas de la grilla (expandir, paginar, ordenar columnas, abrir inspector)
+// Conecta los eventos de las tarjetas de la grilla (expandir y paginar; ordenar y abrir un disco: ui/shop-rows.js)
 // y restaura la página en la que estaba cada vendedor. Extraída de renderResults (etapa 3.1).
 // root: dónde buscar (cada tanda de tarjetas se enlaza sola antes de agregarse a la grilla).
 function bindResultsGridEvents(root = document) {
@@ -805,42 +703,30 @@ function bindResultsGridEvents(root = document) {
     }
   });
 
-  // Restore pagination pages for any re-rendered seller cards that were on page > 1
-  if (state.sellerCurrentPages) {
-    state.sellerCurrentPages.forEach((page, sName) => {
-      if (page > 1) {
-        goToSellerPage(sName, page);
-      }
-    });
-  }
+}
 
-  // Attach in-card column sort event listeners
-  root.querySelectorAll('.btn-sort-col').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const sName = btn.getAttribute('data-seller');
-      const col = btn.getAttribute('data-col');
-      if (sName && col && typeof handleSellerColumnSort === 'function') {
-        handleSellerColumnSort(sName, col);
-      }
-    });
-  });
-
-  // Handle click on listing row to inspect and listen to audio in modal
-  root.querySelectorAll('.seller-listing-row').forEach(row => {
-    row.addEventListener('click', (e) => {
-      // Do nothing if user is clicking on checkbox or the external Discogs arrow link
-      if (e.target.closest('input[type="checkbox"], a')) return;
-
-      const sName = row.getAttribute('data-seller');
-      const inspectEl = row.querySelector('[data-action="inspect"]');
-      const rId = inspectEl ? inspectEl.getAttribute('data-release-id') : null;
-      const lId = inspectEl ? inspectEl.getAttribute('data-listing-id') : null;
-      if (typeof openQuickInspector === 'function' && rId) {
-        openQuickInspector(sName, rId, lId);
-      }
-    });
-  });
+// Lo elegido en los filtros, como lo pide FilterEngine (también para la lista en vivo: js/ui/scan-live.js).
+function resultFilters() {
+  const minCondVal = filterMinCondition ? filterMinCondition.value : 'any';
+  const priorityIds = state.wants.filter(w => w.isPriority).map(w => w.id);
+  const resultsBuyerCountry = resolveBuyerCountry();
+  return {
+    minMatches: parseInt(filterMinMatches.value, 10),
+    minRating: parseFloat(filterRating.value),
+    country: filterCountry.value,
+    minCondRank: minCondVal === 'any' ? 0 : getConditionRank(minCondVal),
+    priorityOnly: filterPriorityOnly.checked && priorityIds.length > 0,
+    priorityIds,
+    searchQuery: filterSearchRelease ? filterSearchRelease.value.trim().toLowerCase() : '',
+    wants: state.wants,
+    hasShipping: Boolean(filterHasShipping && filterHasShipping.checked),
+    freeShippingOnly: Boolean(filterFreeShipping && filterFreeShipping.checked),
+    isBargain: filterBargains.checked ? isBargainListing : null,
+    countryConfig: COUNTRY_CONFIG,
+    buyerCountry: resultsBuyerCountry,
+    aspCacheResolver: getCachedAspBanner,
+    shippingStateOf: (seller) => shippingPolicyState(resolveSellerShippingPolicy(seller, resultsBuyerCountry), resultsBuyerCountry)
+  };
 }
 
 function renderResults() {
@@ -873,44 +759,28 @@ function renderResults() {
   
   syncFreeShippingSortOption();
 
-  // Extract filters
-  const minMatches = parseInt(filterMinMatches.value, 10);
-  const countryFilter = filterCountry.value;
-  const minRating = parseFloat(filterRating.value);
-  const sortCriteria = sortBy.value;
-  const searchQuery = filterSearchRelease ? filterSearchRelease.value.trim().toLowerCase() : '';
-  const minCondVal = filterMinCondition ? filterMinCondition.value : 'any';
-  const minCondRank = minCondVal === 'any' ? 0 : getConditionRank(minCondVal);
-  
-  // Priority items filtering setup
-  const priorityIds = state.wants.filter(w => w.isPriority).map(w => w.id);
-  const priorityFilterActive = filterPriorityOnly.checked && priorityIds.length > 0;
-  
-  // Filter + sort (lógica en FilterEngine, etapa 3.1)
-  const resultsBuyerCountry = resolveBuyerCountry();
-  let filtered = FilterEngine.applyFilters(state.groupedSellers, {
-    minMatches,
-    minRating,
-    country: countryFilter,
-    minCondRank,
-    priorityOnly: priorityFilterActive,
-    priorityIds,
-    searchQuery,
-    wants: state.wants,
-    hasShipping: Boolean(filterHasShipping && filterHasShipping.checked),
-    freeShippingOnly: Boolean(filterFreeShipping && filterFreeShipping.checked),
-    countryConfig: COUNTRY_CONFIG,
-    buyerCountry: resultsBuyerCountry,
-    aspCacheResolver: getCachedAspBanner
-  });
-  filtered = FilterEngine.sortSellers(filtered, sortCriteria, CURRENCY_MAP);
+  const filters = resultFilters();
+  const { minMatches, minRating, searchQuery, priorityIds } = filters;
+  // Tiendas que tienen lo buscado (o gangas) pero quedan afuera solo por "Lote" (aviso arriba del listado).
+  const hiddenByLot = (searchQuery || filters.isBargain) && minMatches > 1
+    ? FilterEngine.applyFilters(state.groupedSellers, { ...filters, minMatches: 1 }).filter(s => s.displayListings.length < minMatches).length : 0;
+  // Las que quedan afuera solo porque no se sabe su calificación (otro aviso).
+  const hiddenByRating = minRating > 0 ? FilterEngine.applyFilters(
+    state.groupedSellers.filter(s => FilterEngine.knownRating(s.rating) === null), { ...filters, minRating: 0 }).length : 0;
+  renderBargainNotice(filters);
+  let filtered = FilterEngine.applyFilters(state.groupedSellers, { ...filters, ...sellerPricing() });
+  filtered = FilterEngine.sortSellers(filtered, sortBy.value, CURRENCY_MAP);
   state.visibleSellers = filtered;
+  renderLotNotice(hiddenByLot, minMatches, Boolean(filters.isBargain));
+  renderRatingNotice(hiddenByRating);
+  renderReadingSummary();
   
   // UI Display
   if (filtered.length === 0) {
     cancelSellerCardsJob();
     updateResultsTickers(filtered); // el encabezado seguía con las coincidencias de antes de filtrar
     showNoResultsView();
+    document.getElementById('purchase-bar').hidden = true; // vuelve sola al haber resultados
 
     // Only verify ASP if free shipping filter is active
     if (typeof verifyDisplayedSellersAsp === 'function' && state && state.groupedSellers && filterFreeShipping && filterFreeShipping.checked) {
@@ -919,6 +789,8 @@ function renderResults() {
     return;
   }
   
+  renderSortTabs(filtered);
+
   // Render Smart Purchase recommendation card
   renderSmartPurchase(filtered);
 
@@ -973,15 +845,15 @@ function buildSellerPageButtonsHtml(sellerName, currentPage, totalPages) {
 
   return pages.map(p => {
     if (p === '...') {
-      return `<span class="w-5 text-center text-muted-graphite text-[10px] font-mono select-none">…</span>`;
+      return '<span aria-hidden="true">…</span>';
     }
     const isActive = p === currentPage;
-    return `<button type="button" class="btn-seller-page w-7 h-7 flex items-center justify-center border text-[10px] font-mono font-bold transition-colors cursor-pointer ${isActive ? 'bg-prada-red text-pure-white border-prada-red shadow-xs' : 'bg-pure-white text-pitch-black border-hairline-light hover:border-pitch-black'}" data-seller="${escapeHTML(sellerName)}" data-page="${p}">${p}</button>`;
+    return `<button type="button" class="btn-seller-page" data-seller="${escapeHTML(sellerName)}" data-page="${p}" aria-label="${t('page.goTo', { p })}"${isActive ? ' aria-current="page"' : ''}>${p}</button>`;
   }).join('');
 }
 
 // Navigate to specific page inside a seller card
-function goToSellerPage(sellerName, newPage) {
+function goToSellerPage(sellerName, newPage, scroll = true) {
   const card = document.getElementById(`seller-card-${sellerName}`);
   if (!card) return;
   const paginationEl = card.querySelector(`.seller-pagination[data-seller="${CSS.escape(sellerName)}"]`);
@@ -1026,6 +898,7 @@ function goToSellerPage(sellerName, newPage) {
     btnGroup.innerHTML = buildSellerPageButtonsHtml(sellerName, targetPage, totalPages);
   }
 
+  if (!scroll) return;
   // Smooth scroll up to header strip if user scrolled down
   const headerStrip = document.getElementById(`header-strip-${sellerName}`);
   if (headerStrip) {
@@ -1046,21 +919,18 @@ function expandSellerCard(sName) {
   }
   const detailsDiv = document.getElementById(`details-${sName}`);
   const parentCard = document.getElementById(`seller-card-${sName}`);
-  const stripIndicator = document.getElementById(`strip-indicator-${sName}`);
-  const headerStrip = document.getElementById(`header-strip-${sName}`);
   const collapseBtn = document.querySelector(`.btn-collapse[data-seller="${CSS.escape(sName)}"]`);
 
   if (detailsDiv) {
     detailsDiv.style.display = 'flex';
   }
   if (parentCard) {
-    // Borde y sombra de la tarjeta abierta: .seller-card.is-expanded (dashboard.css, Noir en theme-noir.css).
+    // Muestra lo que se hace con la tienda (.shop-acts) y le pone borde: shops.css.
     parentCard.classList.add('is-expanded');
   }
-  if (stripIndicator) stripIndicator.classList.remove('hidden');
-  if (headerStrip) headerStrip.style.backgroundColor = 'var(--prada-red-bg)';
   if (collapseBtn) {
     MotionPolish.swapIcon(collapseBtn.querySelector('.material-symbols-outlined'), 'expand_less');
+    collapseBtn.setAttribute('aria-expanded', 'true');
   }
 }
 
@@ -1071,8 +941,6 @@ function collapseSellerCard(sName) {
   }
   const detailsDiv = document.getElementById(`details-${sName}`);
   const parentCard = document.getElementById(`seller-card-${sName}`);
-  const stripIndicator = document.getElementById(`strip-indicator-${sName}`);
-  const headerStrip = document.getElementById(`header-strip-${sName}`);
   const collapseBtn = document.querySelector(`.btn-collapse[data-seller="${CSS.escape(sName)}"]`);
 
   if (detailsDiv) {
@@ -1081,10 +949,9 @@ function collapseSellerCard(sName) {
   if (parentCard) {
     parentCard.classList.remove('is-expanded');
   }
-  if (stripIndicator) stripIndicator.classList.add('hidden');
-  if (headerStrip) headerStrip.style.backgroundColor = '';
   if (collapseBtn) {
     MotionPolish.swapIcon(collapseBtn.querySelector('.material-symbols-outlined'), 'expand_more');
+    collapseBtn.setAttribute('aria-expanded', 'false');
   }
 }
 window.expandSellerCard = expandSellerCard;
@@ -1108,7 +975,8 @@ function renderWantsManagerList() {
 
 
 
-function showToast(message, type = 'info', duration = 3500) {
+// action: { label, run } agrega un botón (por ejemplo, "Deshacer"); al tocarlo el aviso se va.
+function showToast(message, type = 'info', duration = 3500, action = null) {
   let container = document.querySelector('.toast-container');
   if (!container) {
     container = document.createElement('div');
@@ -1121,22 +989,27 @@ function showToast(message, type = 'info', duration = 3500) {
   toast.className = `toast-item ${['info', 'success', 'warning', 'error'].includes(type) ? type : 'info'}`;
   toast.innerHTML = `
     <span class="toast-icon" aria-hidden="true"></span>
-    <span>${escapeHTML(message)}</span>
+    <span>${escapeHTML(message)}</span>${action ? `
+    <button type="button" class="toast-item__action">${escapeHTML(action.label)}</button>` : ''}
   `;
 
   container.appendChild(toast);
+  ToastStack.layout(container);
 
   // Trigger smooth enter animation
   requestAnimationFrame(() => {
     toast.classList.add('show');
   });
 
-  setTimeout(() => {
+  const leave = () => {
     toast.classList.remove('show');
     setTimeout(() => {
-      if (toast.parentNode) toast.parentNode.removeChild(toast);
+      toast.remove();
+      ToastStack.layout(container);
     }, 300);
-  }, duration);
+  };
+  if (action) toast.querySelector('.toast-item__action').addEventListener('click', () => { leave(); action.run(); }, { once: true });
+  ToastStack.countdown(toast, duration, leave);
 }
 
 

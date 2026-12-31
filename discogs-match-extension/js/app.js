@@ -7,9 +7,16 @@ function updateForwardAndBackButtons() {
   const hasWants = state.wants && state.wants.length > 0;
   const hasResults = state.groupedSellers && state.groupedSellers.length > 0;
   
-  // Forward to results button in wantlist manager
-  const btnForwardToResults = document.getElementById('btn-forward-to-results');
-  if (btnForwardToResults) btnForwardToResults.style.display = hasResults ? 'inline-flex' : 'none';
+  // La hoja de estilos usa la vista (qué filtros se aplican en cada pestaña) y si ya hay resultados (con resultados, lo
+  // principal es comprar, no volver a analizar).
+  document.body.dataset.view = currentAppView;
+  document.body.classList.toggle('has-results', Boolean(hasResults));
+
+  // La lista de deseos es una pestaña más: con resultados, las otras siguen a la vista.
+  if (currentAppView === 'wantlist') {
+    ['header-nav-row', 'tab-navigation'].forEach(id => { document.getElementById(id).style.display = hasResults ? 'flex' : 'none'; });
+    document.querySelectorAll('#tab-navigation > button').forEach(b => b.classList.toggle('active', b.id === 'btn-back-to-wants'));
+  }
 
   // Resume buttons in wizard
   const resume1 = document.getElementById('wizard-resume-wants-btn-1');
@@ -97,8 +104,6 @@ function navigateToView(viewName, pushHistory = true) {
     if (resultsViewWrapper) resultsViewWrapper.style.display = 'none';
     if (noResultsState) noResultsState.style.display = 'none';
     if (smartPurchaseCard) smartPurchaseCard.style.display = 'none';
-    if (tabNavigation) tabNavigation.style.display = 'none';
-    if (headerNavRow) headerNavRow.style.display = 'none';
     if (statsView) statsView.style.display = 'none';
     if (localView) localView.style.display = 'none';
     if (filterToolbar) filterToolbar.style.display = 'none';
@@ -139,7 +144,7 @@ function recordViewInHistory(push) {
 }
 
 function handleHierarchicalBack(pushHistory = true) {
-  if (closeAllModals()) return;
+  if (closeAllModals() || state.resultsOnHold) return; // mientras se analiza, la vista no cambia
 
   const parent = getParentView(currentAppView, Boolean(state.wants && state.wants.length > 0));
   if (!parent) return;
@@ -241,11 +246,19 @@ function disconnectUserSession(showNotification = true) {
   state.username = '';
   localStorage.removeItem('discogs_username');
   
+  // Lo que se esté leyendo era de esta cuenta: se corta y se descarta (scanner.js).
+  state.cancelRequested = state.scanDiscarded = true;
+  ScanLive.stop();
+  closeScanPanel();
+
   // Clear lists
   state.wants = [];
   state.allListings = [];
   state.groupedSellers = [];
+  state.previousScanResults = null;
   state.previousSnapshot = null;
+  PreviewPlayer.stop(); // el nombre del tema llevaba a tiendas de esa cuenta
+  budgetPicks.seller = null;
   
   const repo = typeof cacheRepository !== 'undefined' ? cacheRepository : (window.cacheRepository || null);
   if (repo && typeof repo.clearCompletedScan === 'function') {
@@ -454,54 +467,6 @@ function onLocationChange() {
   }
 }
 
-function checkHardwareAcceleration() {
-  try {
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
-    if (!gl) {
-      showGPUWarningBanner();
-      return;
-    }
-
-    const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
-    if (debugInfo) {
-      const renderer = gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) || '';
-      if (/swiftshader|software|llvmpipe|basic render|microsoft basic/i.test(renderer)) {
-        showGPUWarningBanner();
-      }
-    }
-  } catch (e) {
-    console.warn('GPU Hardware acceleration check skipped:', e);
-  }
-}
-
-function showGPUWarningBanner() {
-  if (localStorage.getItem('dismissed_gpu_warning') === 'true') return;
-
-  const banner = document.createElement('div');
-  banner.className = 'gpu-warning-banner';
-  banner.innerHTML = `
-    <span class="gpu-banner-icon material-symbols-outlined" aria-hidden="true">bolt</span>
-    <div class="gpu-banner-text">
-      <strong>${t('gpu.title')}</strong>
-      <p>${t('gpu.body')}</p>
-    </div>
-    <button class="gpu-banner-close" title="${t('gpu.close')}">✕</button>
-  `;
-
-  document.body.appendChild(banner);
-  requestAnimationFrame(() => banner.classList.add('show'));
-
-  const closeBtn = banner.querySelector('.gpu-banner-close');
-  if (closeBtn) {
-    closeBtn.addEventListener('click', () => {
-      banner.classList.remove('show');
-      localStorage.setItem('dismissed_gpu_warning', 'true');
-      setTimeout(() => banner.remove(), 400);
-    });
-  }
-}
-
 // ===============================================
 // TAB SWITCHING FUNCTION
 // ===============================================
@@ -526,35 +491,12 @@ function switchTab(tabName, pushHistory = false) {
     { name: 'stats', el: tabBtnStats }
   ];
 
-  let activeBtnEl = null;
-
   buttons.forEach(({ name, el }) => {
     if (!el) return;
-    const isActive = tabName === name;
-    el.classList.toggle('active', isActive);
-    if (isActive) {
-      activeBtnEl = el;
-      el.className = 'bg-prada-blue-night text-pure-white px-4 py-1.5 font-semibold border-b-2 border-prada-red tracking-wider cursor-pointer';
-    } else {
-      el.className = 'px-4 py-1.5 text-muted-graphite hover:text-pitch-black hover:border-hairline-dark border border-transparent transition-all font-medium cursor-pointer';
-    }
+    el.classList.toggle('active', tabName === name);
   });
 
-  if (btnBackToWants) {
-    btnBackToWants.className = 'px-4 py-2 text-muted-graphite hover:text-pitch-black hover:border-hairline-dark border border-transparent transition-all font-semibold cursor-pointer';
-    btnBackToWants.classList.remove('active');
-  }
-
-  // Update animated motion indicator position immediately
-  if (activeBtnEl) {
-    requestAnimationFrame(() => {
-      if (typeof motionMoveTabIndicator === 'function') {
-        motionMoveTabIndicator(activeBtnEl);
-      } else if (window.Motion && typeof window.Motion.moveTabIndicator === 'function') {
-        window.Motion.moveTabIndicator(activeBtnEl);
-      }
-    });
-  }
+  if (btnBackToWants) btnBackToWants.classList.remove('active');
 
   if (resultsGrid) {
     resultsGrid.style.display = tabName === 'sellers' ? 'flex' : 'none';
@@ -620,26 +562,26 @@ if (document.readyState === 'loading') {
 // Position the account dropdown using fixed coordinates computed from the user card's
 // bounding rect. This ensures the panel is never clipped by any parent overflow
 
-// Análisis completo guardado para ese usuario, si existe y tiene menos de 48 h (si no, null).
+// Avisa que un análisis guardado venció: una sola vez por análisis, y un solo aviso al abrir la app.
+let scanExpiredTold = false;
+function tellScanExpired(data) {
+  const readAt = cacheRepository.scanReadAt(data), told = Number(localStorage.getItem('expired_scan_told'));
+  if (readAt <= told) return;
+  localStorage.setItem('expired_scan_told', String(readAt));
+  if (!scanExpiredTold) showToast(t('restore.expired'), 'info', 12000);
+  scanExpiredTold = true;
+}
+
+// Análisis completo guardado para ese usuario, si existe y no venció (CacheRepository.SCAN_MAX_AGE_MS); si no, null.
 async function getSavedCompletedScan(savedUser) {
   try {
-    const repo = typeof cacheRepository !== 'undefined' ? cacheRepository : (window.cacheRepository || null);
-    let data = null;
-    if (repo && typeof repo.getCompletedScan === 'function') {
-      data = await repo.getCompletedScan(savedUser);
-    } else if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-      const storageKey = `discogs_completed_scan_${encodeURIComponent((savedUser || 'default').toLowerCase())}`;
-      data = await new Promise(r => chrome.storage.local.get([storageKey, 'discogs_completed_scan_last'], res => r(res ? (res[storageKey] || res['discogs_completed_scan_last']) : null)));
-    }
-
+    const data = await cacheRepository.getCompletedScan(savedUser);
     if (!data || !Array.isArray(data.groupedSellers) || data.groupedSellers.length === 0) {
       return false;
     }
 
-    // Verify age (valid for 48 hours)
-    const ageHours = (Date.now() - (data.timestamp || 0)) / (1000 * 60 * 60);
-    if (ageHours > 48) {
-      console.log(`[ScanPersistence] Análisis previo expirado (${ageHours.toFixed(1)} horas)`);
+    if (!cacheRepository.isFreshScanData(data)) {
+      tellScanExpired(data);
       return null;
     }
     return data;
@@ -695,6 +637,10 @@ async function restoreCompletedScanIfAvailable(savedUser, savedData = null) {
     // Paso 1: cargar los datos guardados en el estado.
     await advanceRestoreStep(0, () => {
       state.allListings = data.allListings || [];
+      state.readingReport = null; // la cuenta era de otro análisis; la de este no se guarda
+      state.scanUnfinished = false;
+      state.scanFinishedAt = data.timestamp;
+      state.scanReadAt = cacheRepository.scanReadAt(data);
       state.scanCountry = data.scanCountry || null;
       if (data.buyerCountry) {
         state.buyerCountry = data.buyerCountry;
@@ -703,6 +649,7 @@ async function restoreCompletedScanIfAvailable(savedUser, savedData = null) {
       }
       if (Array.isArray(data.wants) && data.wants.length > 0) {
         state.wants = cacheRepository.restorePriorityFlags(state.username || data.username, data.wants);
+        state.wantsReadAt = data.wantsReadAt || null;
         // Formatos que se completaron después de guardar este análisis (peso del envío).
         try {
           const cached = JSON.parse(localStorage.getItem(`discogs_wants_cache_${String(state.username || data.username || '').toLowerCase()}`) || '[]');
@@ -782,7 +729,6 @@ async function initApp() {
   });
   
   // Check GPU Hardware Acceleration
-  checkHardwareAcceleration();
   
   // Lock filters initially until results exist
   toggleFiltersState(false);
@@ -805,9 +751,9 @@ async function initApp() {
     state.buyerCountry = savedCountry || null;
   }
   
-  // Check for interrupted scan session
-  checkScanSession();
-  
+  // Lo leído por una versión anterior de la app no sirve: se borra y se dice por qué hay que analizar de nuevo.
+  cacheRepository.discardOldScanData().then(hadScan => { if (hadScan) showToast(t('restore.outdated'), 'info', 12000); });
+
   try {
     // La cuenta es la conectada con "Conectar con Discogs" (js/infrastructure/discogs-oauth.js).
     if (DiscogsOAuth.isConnected()) {
@@ -824,6 +770,7 @@ async function initApp() {
           const parsed = JSON.parse(cached);
           if (Array.isArray(parsed) && parsed.length > 0) {
             state.wants = cacheRepository.restorePriorityFlags(savedUser, parsed);
+            state.wantsReadAt = cacheRepository.getWantsReadAt(savedUser);
             if (metricWantsCount) metricWantsCount.textContent = state.wants.length;
             updateWantsTicker();
             log(t('restore.wantsLog', { n: state.wants.length, user: savedUser }), 'info');
@@ -848,6 +795,7 @@ async function initApp() {
       else if (emptyState) emptyState.style.display = 'flex';
     };
     const savedScan = await getSavedCompletedScan(savedUser);
+    if (!savedScan) state.wants = state.wants.map(ScanPlan.withoutScanResult); // lo que dejó en la lista un análisis vencido
     if (savedScan) {
       const { ageStr, fullTimeStr } = describeSavedScanAge(savedScan.timestamp);
       showRestoreOffer({
@@ -859,7 +807,7 @@ async function initApp() {
       }, async () => {
         // Si no se pudo restaurar, no queda la pantalla vacía: vuelve al inicio.
         if (!await restoreCompletedScanIfAvailable(savedUser, savedScan)) showStartView();
-      }, showStartView);
+      }, () => { showStartView(); WantlistAutoRefresh.start(); });
     } else if (hasWants) {
       showWantlistManager(false);
     }
@@ -867,6 +815,9 @@ async function initApp() {
     console.error('Session detection error:', error);
     setDisconnectedUser();
   }
+
+  // Análisis que quedó a medias: se ofrece recién con la pantalla de inicio elegida, porque cambiar de pantalla cierra los diálogos.
+  checkScanSession();
 }
 
 // Write message to dashboard log section & live ticker

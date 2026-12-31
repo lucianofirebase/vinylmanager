@@ -110,7 +110,8 @@ function parseReleaseHTML(html, releaseId, buyerCountry = resolveBuyerCountry(),
 }
 
 function groupListingsBySeller() {
-  const sellersMap = {};
+  // Sin prototipo: una tienda llamada "constructor" o "toString" encontraría algo que no es una tienda.
+  const sellersMap = Object.create(null);
   const buyerCountryVal = resolveBuyerCountry();
   
   const isCountryEU = (c) => ShippingEngine.isCountryEU(c);
@@ -122,28 +123,20 @@ function groupListingsBySeller() {
     
     // Normalize and sanitize price value
     const rawPrice = typeof listing.priceVal === 'number' ? listing.priceVal : parseFloat(listing.priceVal);
-    listing.priceVal = (!isNaN(rawPrice) && isFinite(rawPrice) && rawPrice > 0) ? rawPrice : 0;
+    listing.priceVal = (!isNaN(rawPrice) && isFinite(rawPrice) && rawPrice > 0) ? rawPrice : null;
+    // Sin precio leído o sin moneda reconocida no entra en ninguna tienda ni cuenta (queda en state.allListings).
+    if (!ListingPrice.isUsable(listing)) return;
 
-    // Preserve the detected listing currency
-    if (listing.currency === 'JPY' && listing.priceVal < 100) {
-      listing.currency = 'USD';
-    }
-    
     if (!sellersMap[sName]) {
-      const rawRating = typeof listing.rating === 'number' ? listing.rating : parseFloat(listing.rating);
-      const rawRatingCount = typeof listing.ratingCount === 'number' ? listing.ratingCount : parseInt(listing.ratingCount, 10);
-      
       const cachedThresh = (listing.thresholds && listing.thresholds.aspBannerThreshold) || getCachedAspBanner(sName, buyerCountryVal) || null;
-      const cachedOfficial = (typeof state !== 'undefined' && state?.verifiedShipping && state.verifiedShipping[sName.toLowerCase()]) || 
-                             (typeof shopApiClient !== 'undefined' && shopApiClient._shippingCache && shopApiClient._shippingCache.get(sName.toLowerCase())) || null;
+      const cachedOfficial = (typeof state !== 'undefined' && state?.verifiedShipping && state.verifiedShipping[sName.toLowerCase()]) || null;
 
       sellersMap[sName] = {
         name: sName,
         sellerId: listing.sellerId || null,
-        rating: (!isNaN(rawRating) && isFinite(rawRating)) ? rawRating : 100,
-        ratingCount: (!isNaN(rawRatingCount) && isFinite(rawRatingCount)) ? rawRatingCount : 0,
+        ...FilterEngine.shopRating(listing),
         shipsFrom: (listing.shipsFrom || 'Internacional').trim(),
-        currency: listing.currency || 'USD',
+        currency: listing.currency,
         aspBannerThreshold: cachedThresh,
         freeShippingThreshold: cachedThresh,
         isShippingOfficial: Boolean(cachedOfficial?.isOfficial),
@@ -152,6 +145,8 @@ function groupListingsBySeller() {
         listings: []
       };
     } else {
+      const shop = sellersMap[sName], own = FilterEngine.shopRating(listing);
+      if (shop.rating === null && (own.rating !== null || (shop.ratingCount === null && own.ratingCount !== null))) Object.assign(shop, own);
       if (!sellersMap[sName].sellerId && listing.sellerId) {
         sellersMap[sName].sellerId = listing.sellerId;
       }
@@ -214,7 +209,12 @@ function groupListingsBySeller() {
     // 2. Listing-level threshold detected during scan (only if domestic or matches region/worldwide)
     const cachedAspForSeller = typeof getCachedAspBanner === 'function' ? getCachedAspBanner(seller.name, buyerCountryVal) : undefined;
     let finalThresh = null;
-    if (cachedAspForSeller !== undefined) {
+    // 0. La política de la tienda para este país, si ya se leyó: al reagrupar (p. ej. al leer el carrito) el monto
+    //    se perdía hasta la próxima consulta, y con él el aviso de cuánto falta para el envío gratis.
+    const policy = resolveSellerShippingPolicy(seller, resolveBuyerCountry(buyerCountryVal));
+    if (policy && policy.status === 'success' && policy.country === resolveBuyerCountry(buyerCountryVal)) {
+      finalThresh = policyFreeShippingThreshold(policy);
+    } else if (cachedAspForSeller !== undefined) {
       finalThresh = cachedAspForSeller;
     } else if (seller.aspBannerThreshold) {
       finalThresh = seller.aspBannerThreshold;

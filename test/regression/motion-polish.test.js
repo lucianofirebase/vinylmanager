@@ -50,15 +50,42 @@ describe('movimiento sutil', () => {
   test('ordenar la lista de deseos desliza las tarjetas que siguen en pantalla', async () => {
     const r = await ctx.page.evaluate(async () => {
       navigateToView('wantlist', false);
-      await new Promise(res => setTimeout(res, 700));
+      // Con la animación de entrada terminada: si no, su resto se confunde con un deslizamiento.
+      const entering = () => [...document.querySelectorAll('#wants-list-grid .record-card')].some(c => c.getAnimations().some(a => a.playState === 'running'));
+      for (const end = Date.now() + 5000; entering() && Date.now() < end;) await new Promise(res => setTimeout(res, 20));
       const sort = document.getElementById('wants-sort');
-      sort.value = 'added-desc';
+      sort.value = 'added-asc'; // 'added-desc' es el orden inicial: no movería nada
       sort.dispatchEvent(new Event('change', { bubbles: true }));
       const cards = [...document.querySelectorAll('#wants-list-grid .record-card')];
       return { sliding: cards.filter(c => c.getAnimations().some(a => a instanceof CSSAnimation === false)).length, replayedEntrance: cards.filter(c => c.classList.contains('record-card-animated')).length, total: cards.length };
     });
     assert.ok(r.sliding > 0, 'ninguna tarjeta se deslizó');
     assert.strictEqual(r.replayedEntrance, 0, 'las tarjetas que ya estaban repiten su entrada');
+  });
+
+  test('tres avisos se apilan, se despliegan al pasar el mouse y un error nunca queda tapado', async () => {
+    const page = ctx.page;
+    await page.evaluate(() => { document.querySelectorAll('.toast-item').forEach(e => e.remove()); ['Uno', 'Dos', 'Tres'].forEach(m => showToast(m, 'success', 1500)); });
+    await page.waitForTimeout(400);
+    const tops = () => page.evaluate(() => ({ piled: document.querySelector('.toast-container').classList.contains('is-piled'), tops: [...document.querySelectorAll('.toast-item')].map(e => Math.round(e.getBoundingClientRect().top)) }));
+    const pile = await tops();
+    assert.strictEqual(pile.piled, true);
+    assert.ok(pile.tops[2] - pile.tops[0] <= 20, JSON.stringify(pile));
+    await page.hover('.toast-item:last-child');
+    await page.waitForTimeout(400);
+    const open = await tops();
+    assert.strictEqual(open.piled, false);
+    assert.ok(open.tops[2] - open.tops[0] > 80, JSON.stringify(open));
+    await page.waitForTimeout(1300);
+    assert.strictEqual((await tops()).tops.length, 3, 'mientras se leen no se van');
+    await page.mouse.move(5, 5);
+    await page.waitForFunction(() => !document.querySelector('.toast-item'), null, { timeout: 3000 });
+    const piledWithError = await page.evaluate(() => {
+      showToast('Falló', 'error', 300); showToast('a', 'info', 300); showToast('b', 'info', 300);
+      return document.querySelector('.toast-container').classList.contains('is-piled');
+    });
+    assert.strictEqual(piledWithError, false);
+    await page.waitForFunction(() => !document.querySelector('.toast-item'), null, { timeout: 3000 });
   });
 
   test('los avisos son una tarjeta fija, no texto suelto', async () => {

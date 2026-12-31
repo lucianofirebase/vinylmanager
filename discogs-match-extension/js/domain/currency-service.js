@@ -223,6 +223,8 @@
   }
 };
 
+const NO_CENTS = ['CLP', 'COP', 'JPY', 'ARS', 'UYU']; // monedas que se muestran sin centavos
+
 class CurrencyService {
   constructor() {
     this.currencyMap = CURRENCY_MAP;
@@ -231,38 +233,6 @@ class CurrencyService {
     this.factoryRates = Object.fromEntries(Object.entries(CURRENCY_MAP).map(([code, info]) => [code, info.rate]));
     // Cotizaciones del día (unidades por 1 USD), las pone js/infrastructure/exchange-rates.js.
     this.autoRates = {};
-  }
-
-  getCountryFlag(country) {
-    if (!country) return '🌐';
-    const c = country.toLowerCase();
-    if (c.includes('other') || c.includes('otro') || c.includes('internacional') || c.includes('international') || c.includes('world')) return '🌐';
-    if (c.includes('germany') || c.includes('alemania') || c.includes('deutschland')) return '🇩🇪';
-    if (c.includes('united kingdom') || c.includes('reino unido') || c.includes('uk') || c.includes('great britain')) return '🇬🇧';
-    if (c.includes('united states') || c.includes('estados unidos') || c.includes('usa') || c.includes('ee.uu')) return '🇺🇸';
-    if (c.includes('spain') || c.includes('españa')) return '🇪🇸';
-    if (c.includes('france') || c.includes('francia')) return '🇫🇷';
-    if (c.includes('italy') || c.includes('italia')) return '🇮🇹';
-    if (c.includes('netherlands') || c.includes('países bajos') || c.includes('holanda') || c.includes('amsterdam') || c.includes('rotterdam')) return '🇳🇱';
-    if (c.includes('japan') || c.includes('japón') || c.includes('japon') || c.includes('tokyo')) return '🇯🇵';
-    if (c.includes('uruguay') || c.includes('montevideo')) return '🇺🇾';
-    if (c.includes('argentina') || c.includes('buenos aires')) return '🇦🇷';
-    if (c.includes('brazil') || c.includes('brasil')) return '🇧🇷';
-    if (c.includes('chile') || c.includes('santiago')) return '🇨🇱';
-    if (c.includes('colombia') || c.includes('bogota') || c.includes('bogotá')) return '🇨🇴';
-    if (c.includes('mexico') || c.includes('méxico')) return '🇲🇽';
-    if (c.includes('hungary') || c.includes('hungría')) return '🇭🇺';
-    if (c.includes('austria')) return '🇦🇹';
-    if (c.includes('switzerland') || c.includes('suiza') || c.includes('schweiz')) return '🇨🇭';
-    if (c.includes('canada') || c.includes('canadá')) return '🇨🇦';
-    if (c.includes('australia')) return '🇦🇺';
-    if (c.includes('belgium') || c.includes('bélgica')) return '🇧🇪';
-    if (c.includes('sweden') || c.includes('suecia') || c.includes('sverige')) return '🇸🇪';
-    if (c.includes('norway') || c.includes('noruega') || c.includes('norge')) return '🇳🇴';
-    if (c.includes('denmark') || c.includes('dinamarca') || c.includes('danmark')) return '🇩🇰';
-    if (c.includes('new zealand') || c.includes('nueva zelanda')) return '🇳🇿';
-    if (c.includes('poland') || c.includes('polonia')) return '🇵🇱';
-    return '📍';
   }
 
   getCurrencyForCountry(countryName) {
@@ -360,9 +330,8 @@ class CurrencyService {
     return this.hasLiveRate(currencyCode) ? currencyCode : 'original';
   }
 
-  formatPrice(amount, fromCurrency = 'USD', targetCurrencyOverride = null) {
-    if (amount === undefined || amount === null || isNaN(amount)) return '—';
-
+  // La moneda en que se muestran los montos: la pedida o la elegida en la app, si tiene cotización ('original': la de cada tienda).
+  shownCurrency(targetCurrencyOverride = null) {
     let targetCurrency = targetCurrencyOverride;
     if (!targetCurrency) {
       if (typeof appStore !== 'undefined') {
@@ -373,9 +342,27 @@ class CurrencyService {
         targetCurrency = 'USD';
       }
     }
-    targetCurrency = this.displayCurrencyFor(targetCurrency);
+    return this.displayCurrencyFor(targetCurrency);
+  }
 
-    const isNoCents = ['CLP', 'COP', 'JPY', 'ARS', 'UYU'].includes(targetCurrency);
+  // Un monto que depende de algo estimado: "≈ $72", con el "≈" pegado y sin centavos (no se conocen). Si no llega a 1, con
+  // centavos: redondeado parecería 0. round: Math.ceil cuando quedarse corto confundiría (lo mínimo que hace falta).
+  formatEstimate(amount, fromCurrency = 'USD', round = Math.round) {
+    if (amount === undefined || amount === null || isNaN(amount)) return '—';
+    const target = this.shownCurrency();
+    const code = target === 'original' ? fromCurrency : target;
+    const value = target === 'original' ? amount : this.convert(amount, fromCurrency, target);
+    if (Math.abs(value) < 1) return '≈\u00a0' + this.formatPrice(amount, fromCurrency);
+    const whole = round(Number(value.toFixed(2)));
+    const { symbol } = this.currencyMap[code] || { symbol: code + ' ' };
+    return `≈\u00a0${symbol}${NO_CENTS.includes(target) ? I18n.formatNumber(whole) : whole}`;
+  }
+
+  formatPrice(amount, fromCurrency = 'USD', targetCurrencyOverride = null) {
+    if (amount === undefined || amount === null || isNaN(amount)) return '—';
+    const targetCurrency = this.shownCurrency(targetCurrencyOverride);
+
+    const isNoCents = NO_CENTS.includes(targetCurrency);
 
     if (amount === 0) {
       if (targetCurrency === 'original') {
@@ -407,8 +394,8 @@ const currencyService = new CurrencyService();
 // Static helpers on class
 CurrencyService.getCurrencyRate = (curr) => (CURRENCY_MAP[curr]?.rate || 1.0);
 CurrencyService.formatPrice = (amount, from, target) => currencyService.formatPrice(amount, from, target);
+CurrencyService.formatEstimate = (amount, from, round) => currencyService.formatEstimate(amount, from, round);
 CurrencyService.convertPrice = (amount, from, target) => currencyService.convert(amount, from, target);
-CurrencyService.getCountryFlag = (country) => currencyService.getCountryFlag(country);
 CurrencyService.detectCurrencyInContext = (text, fallback) => {
   if (!text) return fallback || 'USD';
   const upper = text.toUpperCase();

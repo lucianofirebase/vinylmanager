@@ -35,7 +35,7 @@ const VIEWS = {
   inicio: () => {},
   'wizard-2': () => navigateToView('wizard-2', false),
   deseos: () => showWantlistManager(false),
-  escaneo: () => { const c = document.getElementById('status-card'); if (c) c.style.display = 'block'; },
+  escaneo: () => { openScanPanel(); },
   vendedores: () => {
     navigateToView('results-sellers', false); renderResults(); flushSellerCards();
     const b = document.querySelector('.btn-collapse'); if (b) b.click();

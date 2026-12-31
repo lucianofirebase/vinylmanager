@@ -26,28 +26,30 @@ describe('envío exacto del carrito', () => {
 
   const card = (name) => ctx.page.evaluate((name) => {
     const el = document.getElementById('seller-card-' + name);
-    const note = el.querySelector('.ship-note');
-    return { note: note && note.className.replace('ship-note ', ''), text: note && note.textContent.trim() };
+    return { total: el.querySelector('.shop-cost strong').textContent.trim(), why: el.querySelector('p.shop-foot__wide').textContent.trim() };
   }, name);
 
   test('sin carrito: con varios discos el envío dice "estimado"', async () => {
-    assert.deepStrictEqual(await card('tiendaA'), { note: 'is-est', text: '≈ estimado' });
+    const r = await card('tiendaA');
+    assert.match(r.total, /^≈\u00a0/);
+    assert.match(r.why, /^El envío es estimado/);
   });
 
-  test('con el pedido en el carrito: envío exacto del carrito y nota "exacto"', async () => {
+  test('con el pedido en el carrito: envío exacto del carrito, sin "≈", y dice de dónde sale', async () => {
     const r = await ctx.page.evaluate(() => {
       const estimate = calculateSellerShipping(state.groupedSellers.find(s => s.name === 'tiendaA'), state.groupedSellers.find(s => s.name === 'tiendaA').listings);
       document.getElementById('buyer-country').value = 'Uruguay';
       window.cartOrder = { seller: 'tiendaA', currency: 'EUR', items: [{ listingId: '101', price: 10 }, { listingId: '201', price: 9 }, { listingId: '301', price: 7 }], subtotal: 26, shipping: 23.4, method: 'Standard - Registered Slim', tax: 0, total: 49.4 };
       CartExact.setOrders([cartOrder], 'Uruguay');
       const seller = state.groupedSellers.find(s => s.name === 'tiendaA');
-      return { estimate, exact: calculateSellerShipping(seller, seller.listings), partial: calculateSellerShipping(seller, seller.listings.slice(0, 2)) !== 23.4, tip: document.querySelector('#seller-card-tiendaA .ship-note').dataset.tooltip };
+      return { estimate, exact: calculateSellerShipping(seller, seller.listings), partial: calculateSellerShipping(seller, seller.listings.slice(0, 2)) !== 23.4 };
     });
     assert.notStrictEqual(r.estimate, 23.4);
     assert.strictEqual(r.exact, 23.4);
     assert.strictEqual(r.partial, true, 'otro grupo de discos no usa el envío del pedido');
-    assert.deepStrictEqual(await card('tiendaA'), { note: 'is-exact', text: '✓ exacto, de tu carrito' });
-    assert.match(r.tip, /Standard - Registered Slim/);
+    const shown = await card('tiendaA');
+    assert.match(shown.total, /^[^≈]*\d/);
+    assert.match(shown.why, /Standard - Registered Slim/);
   });
 
   test('compra inteligente: al leer el carrito, la nota "exacto" va con el envío exacto (no el estimado viejo)', async () => {
@@ -110,7 +112,7 @@ describe('envío exacto del carrito', () => {
     assert.match(r.line, /^En tu carrito: 2 discos de esta tienda, envío €80[.,]00$/);
   });
 
-  test('presupuesto: con algún envío estimado dice "≈ te sobran"; con todo exacto, "te sobran"', async () => {
+  test('presupuesto: con algún envío estimado dice "te sobran ≈"; con todo exacto, sin "≈"', async () => {
     const r = await ctx.page.evaluate(async () => {
       const box = document.querySelector('.budget-planner') || document;
       const input = box.querySelector('input[inputmode], input[type="text"], input[type="number"]');
@@ -131,8 +133,8 @@ describe('envío exacto del carrito', () => {
     });
     assert.ok(r, 'hay campo de presupuesto');
     assert.ok(r.est.length >= 1);
-    assert.ok(r.est.some(t => t.startsWith('≈ te sobran')), JSON.stringify(r.est));
-    assert.ok(r.exact.some(t => t.startsWith('te sobran')), JSON.stringify(r.exact));
+    assert.ok(r.est.some(t => t.startsWith('te sobran ≈')), JSON.stringify(r.est));
+    assert.ok(r.exact.some(t => /^te sobran [^≈]/.test(t)), JSON.stringify(r.exact));
   });
 
   test('con la tabla de envío de la tienda, el estimado (uno o varios discos) sale de la tabla (≈), no de la fórmula ni de la oferta', async () => {

@@ -10,7 +10,6 @@ function renderStatsInsights({ stats, classification, buyerCountryVal, minGrade 
   const cond = minGrade ? t('stats.cond', { grade: minGrade }) : '';
   const esc = (v) => escapeHTML(String(v == null ? '' : v));
   const money = (usd) => formatPrice(usd, 'USD');
-  const flag = (c) => (typeof getCountryFlag === 'function' ? getCountryFlag(c) : '');
   const pct = (n, total) => (total > 0 ? Math.round((n / total) * 100) : 0);
   const country = esc(shippingCountryLabel(buyerCountryVal));
   const offerUrl = discogsOfferUrl;
@@ -34,6 +33,7 @@ function renderStatsInsights({ stats, classification, buyerCountryVal, minGrade 
       <ul class="st-legend">
         ${parts.map(p => `<li class="st-legend__item" data-part="${p.key}"><i class="st-dot st-bg-${p.key}"></i><span>${p.label}</span><b class="st-num">${p.n}</b></li>`).join('')}
       </ul>
+      ${total > 0 ? dataCreditHTML(discogsWantlistUrl()) : ''}
     </div>`;
 
   // ── Tres números clave ──
@@ -44,6 +44,12 @@ function renderStatsInsights({ stats, classification, buyerCountryVal, minGrade 
       <span class="st-kpi__value st-num">${value}</span>
       <span class="st-kpi__note">${note}</span>
     </div>`;
+  // Las copias que cuenta son las del filtro de estado (stats-renderer.js); si ese envío es exacto, lo dice la tienda.
+  const sellerShipping = () => {
+    const shop = state.groupedSellers.find(s => s.name === topSeller.name);
+    if (topSeller.shipping < 0.005) return t('budget.store.freeShipping');
+    return t('budget.store.shipping', { amount: costText(topSeller.shipping, topSeller.currency, isShippingEstimated(shop, topSeller.listings, topSeller.shipping)) });
+  };
   const kpis = `
     <div class="st-kpis">
       ${tile(t('stats.kpi.total'), price.releases ? money(price.totalUSD) : '—',
@@ -51,7 +57,7 @@ function renderStatsInsights({ stats, classification, buyerCountryVal, minGrade 
       ${tile(t('stats.kpi.median'), price.releases ? money(price.medianUSD) : '—',
         price.releases ? t('stats.kpi.medianNote', { min: money(price.minUSD), max: money(price.maxUSD) }) : t('stats.kpi.medianEmpty'), 'median')}
       ${tile(t('stats.kpi.seller'), topSeller ? t('common.records', { n: topSeller.count }) : '—',
-        topSeller ? t('stats.kpi.sellerNote', { seller: `${flag(topSeller.shipsFrom)} ${esc(topSeller.name)}`, subtotal: formatPrice(topSeller.subtotal, topSeller.currency), shipping: formatPrice(topSeller.shipping, topSeller.currency) }) : t('stats.kpi.sellerEmpty'), 'seller')}
+        topSeller ? t('stats.kpi.sellerNote', { seller: esc(topSeller.name), subtotal: formatPrice(topSeller.subtotal, topSeller.currency), shipping: sellerShipping() }) : t('stats.kpi.sellerEmpty'), 'seller')}
     </div>`;
 
   // ── Gráficos de barras (HTML/CSS) ──
@@ -82,20 +88,21 @@ function renderStatsInsights({ stats, classification, buyerCountryVal, minGrade 
     const rest = stats.countries.length - top.length;
     charts.push(card('countries', t('stats.countries.title'),
       t('stats.countries.sub'),
-      `<ul class="st-bars">${bars(top.map(c => ({ label: `${flag(c.country)} ${esc(c.country)}`, title: `${esc(c.country)}: ${t('common.shops', { n: c.sellers })}`, n: c.releases, tone: 'blue' })), top.length ? top[0].releases : 0)}</ul>
+      `<ul class="st-bars">${bars(top.map(c => ({ label: esc(I18n.countryName(c.country)), title: `${esc(I18n.countryName(c.country))}: ${t('common.shops', { n: c.sellers })}`, n: c.releases, tone: 'blue' })), top.length ? top[0].releases : 0)}</ul>
        ${rest > 0 ? `<p class="st-chart__foot">${t('stats.countries.more', { n: rest })}</p>` : ''}`));
 
     const graded = stats.conditions.reduce((s, c) => s + c.count, 0);
     const maxC = Math.max(0, ...stats.conditions.map(c => c.count));
     charts.push(card('conditions', t('stats.conditions.title'),
-      t('stats.conditions.sub', { good: I18n.formatNumber(stats.goodCopies), n: graded, pct: pct(stats.goodCopies, graded) }),
-      `<ul class="st-bars">${bars(stats.conditions.map(c => ({ label: c.grade, n: c.count, tone: ['M', 'NM', 'VG+'].includes(c.grade) ? 'ok' : 'warn' })), maxC)}</ul>`));
+      graded > 0 ? t('stats.conditions.sub', { good: I18n.formatNumber(stats.goodCopies), n: graded, pct: pct(stats.goodCopies, graded) }) : '',
+      `<ul class="st-bars">${bars(stats.conditions.map(c => ({ label: c.grade, n: c.count, tone: ['M', 'NM', 'VG+'].includes(c.grade) ? 'ok' : 'warn' })), maxC)}</ul>
+       ${stats.ungraded > 0 ? `<p class="st-chart__foot">${t('stats.conditions.noData', { n: stats.ungraded })}</p>` : ''}`));
   }
 
   const lists = [];
   const discRow = (r) => `
     <li class="st-disc">
-      <span class="st-disc__text"><b class="st-disc__title" title="${esc(r.want && r.want.title)}">${esc(r.want && r.want.title)}</b><span class="st-disc__artist">${esc(r.want && r.want.artist)}</span></span>
+      <button type="button" class="st-disc__text st-open" ${discInspectAttrs(r.listing.releaseId, r.listing)}><b class="st-disc__title" title="${esc(r.want && r.want.title)}">${esc(r.want && r.want.title)}</b><span class="st-disc__artist">${esc(r.want && r.want.artist)}</span></button>
       <a class="st-disc__price st-num" href="${esc(offerUrl(r.listing))}" target="_blank" title="${t('stats.cheapestCopy')}">${money(r.priceUSD)} ↗</a>
     </li>`;
 
@@ -103,12 +110,12 @@ function renderStatsInsights({ stats, classification, buyerCountryVal, minGrade 
     const fav = stats.favorites;
     lists.push(card('favorites', t('stats.favorites.title'),
       t('stats.favorites.sub', { found: I18n.formatNumber(fav.available.length), n: fav.total, country, cond }),
-      fav.available.length ? `<ul class="st-discs">${fav.available.slice(0, 5).map(discRow).join('')}</ul>` : ''));
+      discPagesHTML('favorites', fav.available, discRow)));
   }
   if (stats.singleCopy.length > 0) {
     lists.push(card('single', t('stats.single.title'),
       t('stats.single.sub', { n: stats.singleCopy.length, country, cond }),
-      `<ul class="st-discs">${stats.singleCopy.slice(0, 5).map(discRow).join('')}</ul>`));
+      discPagesHTML('single', stats.singleCopy, discRow)));
   }
 
   if (stats.releases.length > 0) lists.push(salesHistoryCard(stats.releases, { card, discRow }));

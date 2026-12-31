@@ -11,7 +11,7 @@ function bindExportModal() {
   // Export to Sheets listeners
   if (exportSheetsSidebarBtn) exportSheetsSidebarBtn.addEventListener('click', openExportSheetsModal);
   if (exportWantsManagerBtn) exportWantsManagerBtn.addEventListener('click', openExportSheetsModal);
-  if (btnExportResultsCsv) btnExportResultsCsv.addEventListener('click', openExportSheetsModal);
+  if (btnExportResultsCsv) btnExportResultsCsv.addEventListener('click', () => openExportSheetsModal('offers'));
   if (btnCloseExportModal) btnCloseExportModal.addEventListener('click', closeExportSheetsModal);
   if (btnCloseExportModalTop) btnCloseExportModalTop.addEventListener('click', closeExportSheetsModal);
   if (btnCopySheetsAction) btnCopySheetsAction.addEventListener('click', handleCopySheetsAction);

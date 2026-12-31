@@ -48,7 +48,7 @@
   background-color: var(--primary);
   color: var(--on-primary);
   transform: scale(1.15);
-  box-shadow: 0 0 0 4px rgba(131, 85, 0, 0.18);
+  box-shadow: 0 0 0 4px rgba(0, 117, 94, 0.18);
 }
 
 /* ── 2. Record Card Stagger + 3D Hover ── */
@@ -72,7 +72,7 @@
 
 .record-card-animated:hover {
   box-shadow: 
-    0 16px 40px rgba(131, 85, 0, 0.15),
+    0 16px 40px rgba(0, 117, 94, 0.15),
     0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
@@ -196,8 +196,8 @@ label:active .material-symbols-outlined {
 }
 
 @keyframes scanPulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(131, 85, 0, 0.4); }
-  50% { box-shadow: 0 0 0 8px rgba(131, 85, 0, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(0, 117, 94, 0.4); }
+  50% { box-shadow: 0 0 0 8px rgba(0, 117, 94, 0); }
 }
 
 /* Spinning vinyl turntable */
@@ -223,39 +223,6 @@ label:active .material-symbols-outlined {
   50% { opacity: 0.6; }
 }
 
-/* ── 5. Scan Progress State Machine ── */
-#status-card {
-  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-#status-card.entering {
-  animation: scanCardEnter 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-@keyframes scanCardEnter {
-  from {
-    opacity: 0;
-    transform: translateY(-15px) scale(0.98);
-    max-height: 0;
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-    max-height: 950px;
-  }
-}
-
-#progress-bar {
-  background: linear-gradient(90deg, var(--primary) 0%, #d4a017 50%, var(--primary) 100%);
-  background-size: 200% 100%;
-  animation: progressShimmer 2s linear infinite;
-}
-
-@keyframes progressShimmer {
-  0% { background-position: 100% 0; }
-  100% { background-position: -100% 0; }
-}
-
 /* ── 7. Savings Highlight Animation ── */
 .savings-highlight {
   animation: savingsReveal 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
@@ -279,7 +246,7 @@ label:active .material-symbols-outlined {
 }
 
 .savings-amount {
-  background: linear-gradient(135deg, #f5a623, #d4a017, #f5a623);
+  background: linear-gradient(135deg, #f5a623, var(--sun), #f5a623);
   background-size: 200% 100%;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -423,17 +390,6 @@ label:active .material-symbols-outlined {
   }
 }
 
-/* ── 17. Tab Navigation Active Indicator ── */
-.tab-indicator {
-  position: absolute;
-  bottom: 0;
-  height: 2px;
-  background: var(--primary);
-  transition: left 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
-              width 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-  border-radius: 2px 2px 0 0;
-}
-
 /* ── 18. Match Badge Pulse ── */
 .match-badge-pulse {
   animation: matchBadge 1s cubic-bezier(0.34, 1.56, 0.64, 1) both;
@@ -520,7 +476,7 @@ label:active .material-symbols-outlined {
 #manager-start-scan-top-btn {
   position: relative;
   overflow: hidden;
-  border: 1px solid #E02B20 !important;
+  border: 1px solid var(--prada-red) !important;
 }
 
 #start-scan-btn::after,
@@ -529,23 +485,9 @@ label:active .material-symbols-outlined {
   display: none !important;
 }
 
-/* ── 24. Centered Vinyl Digging Station (Active Scan Hero) ── */
+/* ── 24 ── */
 #loading-turntable-container.spinning {
   animation: vinylSpin 3.2s linear infinite;
-}
-
-#scanning-cover-art {
-  box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.5);
-}
-
-/* Vinyl Sleeve Perspective Sheen */
-.scan-sleeve-sheen {
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.15) 0%,
-    transparent 50%,
-    rgba(0, 0, 0, 0.25) 100%
-  );
 }
 
 /* Accordion Smooth Fade In */
@@ -593,7 +535,7 @@ body.is-restoring #restored-scan-strip {
   flex-direction: column;
   gap: 0.65rem;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--size-note);
 }
 .restore-step {
   display: flex;
@@ -610,7 +552,7 @@ body.is-restoring #restored-scan-strip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
+  font-size: var(--size-note);
   font-weight: 700;
   transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
 }
@@ -634,8 +576,8 @@ body.is-restoring #restored-scan-strip {
   content: '✓';
 }
 @keyframes restoreStepPulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(224, 43, 32, 0.35); }
-  50% { box-shadow: 0 0 0 4px rgba(224, 43, 32, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(0, 117, 94, 0.35); }
+  50% { box-shadow: 0 0 0 4px rgba(0, 117, 94, 0); }
 }
 
 .restore-reveal {
@@ -654,9 +596,7 @@ body.is-restoring #restored-scan-strip {
   margin: 0 0 1rem;
   padding: 0;
   color: var(--muted-graphite);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
-  letter-spacing: 0.02em;
+  font-size: var(--size-note);
   opacity: 0;
   transform: translateY(-4px);
   transition: opacity 0.3s ease, transform 0.3s ease;
@@ -688,7 +628,6 @@ body.is-restoring #restored-scan-strip {
   color: var(--pitch-black);
   cursor: pointer;
   font: inherit;
-  font-size: 11px;
   font-weight: 700;
   padding: 0.15rem 0;
   transition: border-color 0.2s ease;
@@ -703,11 +642,11 @@ body.is-restoring #restored-scan-strip {
 }
 .restored-scan-strip__action .material-symbols-outlined,
 .restored-scan-strip__close .material-symbols-outlined {
-  font-size: 14px;
+  font-size: 16px;
 }
 
-/* Oferta de restaurar el análisis guardado (js/ui/restore-screen.js:showRestoreOffer). Tarjeta como el
-   panel de abajo: borde fino, barra superior y botón principal rojo. */
+/* Oferta de restaurar el análisis guardado (js/ui/restore-screen.js:showRestoreOffer). Tarjeta blanca
+   redondeada, como las tiendas, con el botón principal en el color de acción. */
 .restore-offer {
   align-items: center;
   flex-wrap: wrap;
@@ -715,10 +654,7 @@ body.is-restoring #restored-scan-strip {
   margin: 0 0 1.25rem;
   padding: 1.25rem 1.5rem;
   background: var(--pure-white);
-  border: 1px solid var(--hairline-dark, #1A1A1A);
-  border-top: 4px solid var(--prada-blue);
-  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.04);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  border-radius: var(--r-lg);
   opacity: 0;
   transform: translateY(-6px);
   transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
@@ -727,38 +663,35 @@ body.is-restoring #restored-scan-strip {
 .restore-offer__icon {
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   width: 48px; height: 48px;
-  border: 1px solid var(--hairline-light, #E5E3DC);
-  color: var(--prada-blue);
+  border-radius: var(--r);
+  background: var(--prada-red-bg);
+  color: var(--prada-red);
 }
-.restore-offer__icon .material-symbols-outlined { font-size: 26px; }
+.restore-offer__icon .material-symbols-outlined { font-size: 24px; }
 .restore-offer__body { flex: 1 1 260px; min-width: 0; }
-.restore-offer__eyebrow {
-  display: block; margin-bottom: 0.25rem;
-  color: var(--prada-blue); font-size: 10px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase;
-}
 .restore-offer__title {
   margin: 0;
   color: var(--pitch-black);
-  font-family: 'Inter', system-ui, sans-serif; font-size: 18px; font-weight: 800; letter-spacing: -0.01em;
+  font-family: var(--font-read); font-size: var(--size-lead); font-weight: 800;
 }
-.restore-offer__meta { margin: 0.25rem 0 0; color: var(--muted-graphite); font-size: 12px; }
+.restore-offer__meta { margin: 0.25rem 0 0; color: var(--muted-graphite); font-size: var(--size-note); }
 .restore-offer__stats { display: flex; gap: 1.75rem; margin: 0; }
 .restore-offer__stats div { display: flex; flex-direction: column-reverse; }
-.restore-offer__stats dt { color: var(--muted-graphite); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; }
-.restore-offer__stats dd { margin: 0; color: var(--pitch-black); font-family: 'Inter', system-ui, sans-serif; font-size: 22px; font-weight: 800; line-height: 1.1; }
+.restore-offer__stats dt { color: var(--muted-graphite); font-size: var(--size-note); }
+.restore-offer__stats dd { margin: 0; color: var(--pitch-black); font-family: var(--font-read); font-size: var(--size-title); font-weight: 800; line-height: 1.1; }
 .restore-offer__actions { display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0; }
 .restore-offer__accept,
 .restore-offer__dismiss {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
   height: 40px; padding: 0 1.1rem;
-  font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+  font: inherit; font-size: var(--size-text); font-weight: 700; border-radius: var(--r);
   cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
-.restore-offer__accept { border: 1px solid var(--prada-red); background: var(--prada-red); color: #fff; }
+.restore-offer__accept { border: 1px solid var(--prada-red); background: var(--prada-red); color: var(--pure-white); }
 .restore-offer__accept:hover { background: var(--prada-red-dark); border-color: var(--prada-red-dark); }
 .restore-offer__accept .material-symbols-outlined { font-size: 18px; }
-.restore-offer__dismiss { border: 1px solid var(--hairline-dark, #1A1A1A); background: transparent; color: var(--pitch-black); }
-.restore-offer__dismiss:hover { background: var(--surface-low, #EEECE6); }
+.restore-offer__dismiss { border: 1px solid var(--hairline-dark); background: transparent; color: var(--pitch-black); }
+.restore-offer__dismiss:hover { background: var(--surface-low); }
 .restore-offer__accept:focus-visible,
 .restore-offer__dismiss:focus-visible { outline: 2px solid var(--prada-red); outline-offset: 2px; }
 /* Sola en pantalla (al abrir la app, antes de elegir): tarjeta centrada en columna, como la del inicio. */
@@ -768,25 +701,23 @@ body.is-restoring #restored-scan-strip {
   margin: clamp(2rem, 9vh, 6rem) auto 2rem;
   padding: 2.5rem 2.5rem 2rem;
   text-align: center;
-  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.06);
 }
 .restore-offer--alone .restore-offer__icon { width: 64px; height: 64px; margin-bottom: 1.25rem; }
 .restore-offer--alone .restore-offer__icon .material-symbols-outlined { font-size: 32px; }
 .restore-offer--alone .restore-offer__body { flex: none; width: 100%; }
-.restore-offer--alone .restore-offer__eyebrow { margin-bottom: 0.5rem; }
-.restore-offer--alone .restore-offer__title { font-family: var(--font-read, system-ui, sans-serif); font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
-.restore-offer--alone .restore-offer__meta { margin-top: 0.5rem; font-size: 13px; }
+.restore-offer--alone .restore-offer__title { font-size: var(--size-head); line-height: 1.2; }
+.restore-offer--alone .restore-offer__meta { margin-top: 0.5rem; font-size: var(--size-text); }
 .restore-offer--alone .restore-offer__stats {
   justify-content: center; gap: 0; width: 100%;
   margin: 1.75rem 0; padding: 1.25rem 0;
-  border-top: 1px solid var(--hairline-light, #E5E3DC); border-bottom: 1px solid var(--hairline-light, #E5E3DC);
+  border-top: 1px solid var(--hairline-light); border-bottom: 1px solid var(--hairline-light);
 }
 .restore-offer--alone .restore-offer__stats div { flex: 1; align-items: center; gap: 0.35rem; }
-.restore-offer--alone .restore-offer__stats div + div { border-left: 1px solid var(--hairline-light, #E5E3DC); }
-.restore-offer--alone .restore-offer__stats dd { font-size: 32px; }
+.restore-offer--alone .restore-offer__stats div + div { border-left: 1px solid var(--hairline-light); }
+.restore-offer--alone .restore-offer__stats dd { font-size: var(--size-hero); }
 .restore-offer--alone .restore-offer__actions { flex-direction: column; align-items: stretch; width: 100%; gap: 0.6rem; }
 .restore-offer--alone .restore-offer__accept,
-.restore-offer--alone .restore-offer__dismiss { height: 48px; font-size: 12px; }
+.restore-offer--alone .restore-offer__dismiss { flex: none; height: 48px; }
 .restore-offer--alone .restore-offer__dismiss { border-color: transparent; color: var(--muted-graphite); }
 .restore-offer--alone .restore-offer__dismiss:hover { color: var(--pitch-black); }
 
@@ -856,50 +787,33 @@ html[data-theme="noir"] .is-refreshing::after {
    Antes eran ::before/::after de dashboard.css y quedaban recortados por contenedores con overflow. */
 #tooltip-layer {
   position: fixed; left: 0; top: 0; z-index: 2147483000;
-  max-width: 320px; padding: 5px 9px;
-  background: #0B0B0C; color: #fff; border: 1px solid #2B2B2C;
+  max-width: 320px; padding: 6px 8px;
+  background: var(--top); color: #fff; border: 1px solid var(--top);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-  font-family: "JetBrains Mono", monospace; font-size: 10px; font-weight: 600;
-  letter-spacing: 0.05em; text-transform: uppercase; line-height: 1.3;
+  font-family: var(--font-read); font-size: var(--size-note); font-weight: 600; line-height: 1.3;
   text-align: center; white-space: normal; overflow-wrap: break-word;
   pointer-events: none; opacity: 0; visibility: hidden;
   transition: opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.18s;
 }
 #tooltip-layer.is-visible { opacity: 1; visibility: visible; }
 #tooltip-layer .tooltip-layer-arrow { position: absolute; width: 0; height: 0; border: 4px solid transparent; }
-#tooltip-layer[data-pos="top"] .tooltip-layer-arrow { top: 100%; margin-left: -4px; border-top-color: #0B0B0C; }
-#tooltip-layer[data-pos="bottom"] .tooltip-layer-arrow { bottom: 100%; margin-left: -4px; border-bottom-color: #0B0B0C; }
-#tooltip-layer[data-pos="left"] .tooltip-layer-arrow { left: 100%; margin-top: -4px; border-left-color: #0B0B0C; }
-#tooltip-layer[data-pos="right"] .tooltip-layer-arrow { right: 100%; margin-top: -4px; border-right-color: #0B0B0C; }
+#tooltip-layer[data-pos="top"] .tooltip-layer-arrow { top: 100%; margin-left: -4px; border-top-color: var(--top); }
+#tooltip-layer[data-pos="bottom"] .tooltip-layer-arrow { bottom: 100%; margin-left: -4px; border-bottom-color: var(--top); }
+#tooltip-layer[data-pos="left"] .tooltip-layer-arrow { left: 100%; margin-top: -4px; border-left-color: var(--top); }
+#tooltip-layer[data-pos="right"] .tooltip-layer-arrow { right: 100%; margin-top: -4px; border-right-color: var(--top); }
+#tooltip-layer.is-warm { transition: none; }
 @media (prefers-reduced-motion: reduce) { #tooltip-layer { transition: none; } }
-
-/* ── Cierre del panel de escaneo (js/ui/scan-finish.js) ── */
-body.is-finishing-scan #header-nav-row,
-body.is-finishing-scan #filter-toolbar,
-body.is-finishing-scan .results-container {
-  display: none !important;
-}
-.scan-station-card.is-finishing #progress-bar { transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.4s ease; }
-.scan-station-card.is-done #progress-bar { background: var(--prada-emerald) !important; }
-.scan-station-card.is-done .animate-ping { display: none; }
-.scan-station-card.is-done #status-title { color: var(--prada-emerald); }
-.scan-station-card.is-finishing #scanning-eta-badge,
-.scan-station-card.is-finishing #cancel-scan-btn { opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
-.scan-station-card.is-closing {
-  animation: scanPanelOut 0.42s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-@keyframes scanPanelOut {
-  to { opacity: 0; transform: translateY(-14px) scale(0.985); filter: blur(2px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .scan-station-card.is-closing { animation: none; }
-}
 
 /* ── Movimiento sutil (js/ui/motion-polish.js) ──
    Corto y sin rebotes largos: acompaña sin hacer esperar. Todo dentro de no-preference: con
    "reducir movimiento" del sistema, nada de esto anima. */
 .toast-item { opacity: 0; transform: translateY(10px) scale(0.98); }
-.toast-item.show { opacity: 1; transform: none; }
+.toast-item.show { opacity: 1; transform: translateY(var(--toast-y, 0)) scale(var(--toast-scale, 1)); }
+
+/* Cuentakilómetros (MotionPolish.rollNumber): cada cifra gira dentro de su ventanita. */
+.odo { display: inline-block; overflow: clip; vertical-align: top; }
+.odo__reel { display: block; position: relative; }
+.odo__reel::before { content: attr(data-seq) / ""; position: absolute; bottom: 100%; left: 0; white-space: pre; }
 
 @media (prefers-reduced-motion: no-preference) {
   /* Avisos: entran con un rebote corto y salen hacia abajo. */
@@ -944,9 +858,19 @@ body.is-finishing-scan .results-container {
   #results-grid > .seller-card { transition: border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.25s ease !important; } /* gana a .seller-card (dashboard.css) */
 }
 
+/* "Está acá": el disco cuyo detalle cerraste (js/ui/record-origin.js) o al que te llevó el reproductor (js/ui/go-to-shop.js).
+   Un destello que se apaga; con menos movimiento, un borde quieto hasta que se va. */
+.is-here { outline: 3px solid var(--prada-red); outline-offset: -3px; }
+.st-disc.is-here { margin-inline: -8px; padding-inline: 8px; } /* ese renglón no tiene aire a los lados: el borde pisaba el texto */
+@media (prefers-reduced-motion: no-preference) {
+  .is-here { outline-color: transparent; animation: vsmHere 1.8s ease-out; }
+}
+@keyframes vsmHere { 0%, 30% { outline-color: var(--prada-red); background-color: var(--prada-red-bg); } 100% { outline-color: transparent; } }
+
 /* Confirmación: el tilde se dibuja (avisos de éxito y "Aplicar" en Ajustes). */
 @media (prefers-reduced-motion: no-preference) {
   .toast-item.success .toast-icon::after { animation: vsmTickDraw 280ms cubic-bezier(0.2, 0.8, 0.2, 1) 160ms both; }
+  .shop-pick.is-fresh .material-symbols-outlined { animation: vsmTickDraw 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   #btn-save-settings.is-saved { animation: vsmConfirm 320ms cubic-bezier(0.34, 1.56, 0.64, 1); }
 }
 @keyframes vsmTickDraw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }

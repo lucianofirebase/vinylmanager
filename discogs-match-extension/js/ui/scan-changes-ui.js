@@ -84,7 +84,7 @@ function scanChangesItems(changes, kind) {
     items = [...cheapest.values()].map(listing => ({ listing }));
   } else if (kind === 'drops') items = changes.drops;
   else items = changes[kind].map(listing => ({ listing }));
-  const order = kind === 'drops' ? (x) => x.listing.priceVal / x.before : (x) => usd(x.listing);
+  const order = kind === 'drops' ? (x) => x.listing.priceVal / x.before : (x) => (ListingPrice.isUsable(x.listing) ? usd(x.listing) : Number.MAX_VALUE); // sin precio leído, al final
   return items.map(x => ({ ...x, want: wants.get(String(x.listing.releaseId)) || {}, order: order(x) }))
     .sort((a, b) => (b.want.isPriority ? 1 : 0) - (a.want.isPriority ? 1 : 0) || a.order - b.order);
 }
@@ -97,7 +97,7 @@ function scanChangeItemHTML({ listing, before, want }, kind) {
     <span class="scan-change__cover">${cover ? `<img src="${escapeHTML(cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</span>
     <span class="scan-change__text">
       <strong>${want.isPriority ? '<span class="scan-change__star">★</span> ' : ''}${escapeHTML([names.artist, names.title].filter(Boolean).join(' — ') || t('wants.recordN', { id: listing.releaseId }))}</strong>
-      <span>${escapeHTML([listing.sellerName, listing.mediaCondition].filter(Boolean).join(' · '))}</span>
+      <span>${escapeHTML([listing.sellerName, listing.mediaCondition || t('grade.noDataShort')].filter(Boolean).join(' · '))}</span>
     </span>
     <span class="scan-change__price">${before ? `<s>${formatPrice(before, listing.currency)}</s>` : ''}<b>${price}</b></span>`;
   return kind === 'gone'
