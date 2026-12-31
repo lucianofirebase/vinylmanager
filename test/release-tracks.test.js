@@ -1,6 +1,5 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
-global.Recommendations = require('../discogs-match-extension/js/domain/recommendations.js');
 const { matchTrack, tracksFromRelease, tracksWithoutVideo, fullTracklist, trackArtists, searchLinks } = require('../discogs-match-extension/js/domain/release-tracks.js');
 
 const ytId = (uri) => (uri.match(/(?:v=|youtu\.be\/)([\w-]{11})/) || [])[1] || '';

@@ -123,7 +123,7 @@ async function openDashboard(opts = {}) {
   if (opts.fxRates !== false) await page.addInitScript((rates) => {
     try { if (!localStorage.getItem('vsm_fx_rates')) localStorage.setItem('vsm_fx_rates', JSON.stringify({ at: Date.now(), rates })); } catch (e) {}
   }, FACTORY_FX_UNITS);
-  if (!opts.firstUse) await page.addInitScript(() => { try { if (localStorage.getItem('first_tour') == null) localStorage.setItem('first_tour', 'start,results,recos,stats,local'); } catch (e) {} });
+  if (!opts.firstUse) await page.addInitScript(() => { try { if (localStorage.getItem('first_tour') == null) localStorage.setItem('first_tour', 'start,results,stats,local'); } catch (e) {} });
   if (mode === 'extension') await page.addInitScript(fakeChromeInitScript);
   if (opts.initScript) await page.addInitScript(opts.initScript);
 

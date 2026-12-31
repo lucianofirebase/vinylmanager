@@ -78,7 +78,6 @@ function navigateToView(viewName, pushHistory = true) {
   const headerNavRow = document.getElementById('header-nav-row');
   const statsView = document.getElementById('stats-view');
   const localView = document.getElementById('local-view');
-  const recosView = document.getElementById('recos-view');
   const filterToolbar = document.getElementById('filter-toolbar');
 
   if (viewName.startsWith('wizard')) {
@@ -92,7 +91,6 @@ function navigateToView(viewName, pushHistory = true) {
     if (headerNavRow) headerNavRow.style.display = 'none';
     if (statsView) statsView.style.display = 'none';
     if (localView) localView.style.display = 'none';
-    recosView.style.display = 'none';
     if (filterToolbar) filterToolbar.style.display = 'none';
     
     if (emptyState) {
@@ -108,7 +106,6 @@ function navigateToView(viewName, pushHistory = true) {
     if (smartPurchaseCard) smartPurchaseCard.style.display = 'none';
     if (statsView) statsView.style.display = 'none';
     if (localView) localView.style.display = 'none';
-    recosView.style.display = 'none';
     if (filterToolbar) filterToolbar.style.display = 'none';
 
     if (wantlistManager) {
@@ -491,8 +488,7 @@ function switchTab(tabName, pushHistory = false) {
   const buttons = [
     { name: 'sellers', el: tabBtnSellers },
     { name: 'local', el: tabBtnLocal },
-    { name: 'stats', el: tabBtnStats },
-    { name: 'recos', el: document.getElementById('tab-btn-recos') }
+    { name: 'stats', el: tabBtnStats }
   ];
 
   buttons.forEach(({ name, el }) => {
@@ -532,15 +528,11 @@ function switchTab(tabName, pushHistory = false) {
     }
   }
 
-  const recosView = document.getElementById('recos-view');
-  recosView.style.display = tabName === 'recos' ? 'block' : 'none';
-  if (tabName === 'recos') renderRecos();
-
   if (tabName === 'stats' && typeof calculateAndRenderStats === 'function') {
     calculateAndRenderStats();
     MotionPolish.animateStats(statsView);
   }
-  MotionPolish.enterView({ sellers: resultsViewWrapper, stats: statsView, local: localView, recos: recosView }[tabName]);
+  MotionPolish.enterView({ sellers: resultsViewWrapper, stats: statsView, local: localView }[tabName]);
   if (tabName === 'local' && typeof renderLocalMatches === 'function') {
     renderLocalMatches();
   }

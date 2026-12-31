@@ -17,7 +17,6 @@ function bindMobileMenuAndTabs() {
   if (tabBtnSellers) tabBtnSellers.addEventListener('click', () => openTab('sellers'));
   if (tabBtnLocal) tabBtnLocal.addEventListener('click', () => openTab('local'));
   if (tabBtnStats) tabBtnStats.addEventListener('click', () => openTab('stats'));
-  document.getElementById('tab-btn-recos').addEventListener('click', () => openTab('recos'));
 }
 
 // Menú de la cuenta de usuario.

@@ -33,13 +33,6 @@
       { id: 'filters', at: ['#filter-toolbar'] },
       { id: 'sections', at: ['#tab-navigation'], leads: true }
     ],
-    recos: [
-      { id: 'from', at: ['.recos-from'] },
-      { id: 'mix', at: ['.recos-mix:not([data-recos-panel]) .recos-mix__fields'] },
-      { id: 'mates', at: ['[data-recos-panel]'] },
-      { id: 'search', at: ['.recos-mix:not([data-recos-panel]) [data-recos-go]'], until: () => !recos.busy && Boolean(recosData()), busy: () => recos.busy, button: 'recos.go' },
-      { id: 'cards', at: ['.reco'], after: 'search' }
-    ],
     stats: [
       { id: 'stock', at: ['.st-hero'] },
       { id: 'cheap', at: ['#card-cheapest-ranking'] },
@@ -50,7 +43,7 @@
       { id: 'order', at: ['#btn-copy-local-matches'] }
     ]
   };
-  const VIEWS = { wantlist: 'start', 'results-sellers': 'results', 'results-recos': 'recos', 'results-stats': 'stats', 'results-local': 'local' };
+  const VIEWS = { wantlist: 'start', 'results-sellers': 'results', 'results-stats': 'stats', 'results-local': 'local' };
 
   const isShown = (el) => Boolean(el) && el.checkVisibility() && el.getBoundingClientRect().height > 0;
   const place = (step) => step.at.map($).find(isShown);

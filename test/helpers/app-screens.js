@@ -5,12 +5,11 @@
 async function prepare(page, theme = 'light') {
   await page.evaluate((theme) => {
     document.documentElement.dataset.theme = theme;
-    for (const f of ['verifyDisplayedSellersAsp', 'syncCartOnce', 'saveCompletedScanResults', 'markAddedInDiscogs']) window[f] = () => {};
+    for (const f of ['verifyDisplayedSellersAsp', 'syncCartOnce', 'saveCompletedScanResults']) window[f] = () => {};
     window.loadSellerShippingPolicies = async () => {};
     window.getApplePreviews = async () => [];
     window.buildYouTubeEmbedUrl = (id) => 'about:blank#' + id;
     DiscogsOAuth.isConnected = () => true; DiscogsOAuth.getUsername = () => 'coleccionista_del_sur';
-    DiscogsLibrary.wants = async () => [];
     document.getElementById('buyer-country').value = state.buyerCountry = 'Uruguay';
     state.displayCurrency = 'USD'; appStore.setState({ displayCurrency: 'USD' });
     const TITLES = ['Trabalho De Conclusão De Curso: Música Para Dançar Em Casas Vacías Durante El Invierno', 'Kind Of Blue', 'Spirit Of Eden', 'The Noise Made By People'];
@@ -30,7 +29,6 @@ async function prepare(page, theme = 'light') {
     };
     window.clearScreen = () => {
       if (typeof closeAllModals === 'function') closeAllModals();
-      document.querySelectorAll('dialog[open]').forEach(d => d.close());
       document.querySelectorAll('.toast-item').forEach(x => x.remove());
       PreviewPlayer.stop(); hideRestoreOffer(); window.scrollTo(0, 0);
     };
@@ -52,12 +50,6 @@ const SCREENS = {
   detalle: () => openQuickInspector(state.groupedSellers[0].name, 1),
   reproductor: () => { PreviewPlayer.start({ releaseId: '2', title: 'Kind Of Blue', artist: 'Os Mutantes', seller: 'Surco Lento', listingId: '22', cover: '' }); showToast('Se copió el nombre del tema', 'success', 60000); },
   estadisticas: () => { switchTab('stats'); calculateAndRenderStats(); },
-  'para vos': () => {
-    recos.busy = false;
-    recos.data = { user: DiscogsOAuth.getUsername(), at: Date.now(), criteria: recosCriteria(), failed: 0, items: Array.from({ length: 6 }, (_, i) => ({ id: 900 + i, title: 'Nuevo ' + i, artist: 'Otra Banda', year: 1999, label: 'Sello', catno: 'S1', formats: [], reasons: [{ kind: 'label', n: 3, name: 'Sello' }], want: 5, have: 3 })) };
-    switchTab('recos'); renderRecos();
-  },
-  'ayuda de para vos': () => openRecosHelp(),
   'listado propio': () => {
     switchTab('local', true); openLocalSheetModal();
     processParsedLocalMatrix([['Artista', 'Disco', 'Precio'], ['Alice Coltrane', 'Kind Of Blue', '20'], ['Os Mutantes', 'Kind Of Blue', '30']]);

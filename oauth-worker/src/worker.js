@@ -46,7 +46,8 @@ const SESSION_RE = /^[A-Za-z0-9_-]{40,64}$/;
 const STATE_RE = /^[A-Za-z0-9_-]{16,64}$/;
 const CODE_RE = /^[A-Za-z0-9_-]{30,40}$/;
 // Lo único que se puede leer: lo que usa la app. Para sumar algo hay que publicar el Worker antes que la app
-// (test/oauth-worker.test.js compara esta lista con el código de la extensión).
+// (test/oauth-worker.test.js compara esta lista con el código de la extensión). La colección, el buscador y los cambios en
+// la lista (WANT_METHODS) no los usa la versión pública, pero sí otra versión que usa este mismo servidor: no sacarlos.
 const READ_PATHS = [
   /^\/users\/[^/]+$/,
   /^\/users\/[^/]+\/wants$/,

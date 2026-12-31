@@ -229,7 +229,7 @@ describe('firmador OAuth 1.0a de Discogs (Worker)', () => {
       const code = fs.readFileSync(path.join(root, f), 'utf8');
       return [...code.matchAll(/`(?:https:\/\/api\.discogs\.com|\$\{API\}|\$\{this\.baseUrl\})?(\/(?:users|releases|masters|artists|labels|database|marketplace|inventory|lists|v3|oauth)\/(?:[^`$]|\$\{[^}]*\})*)`/g)].map(m => m[1].replace(/\$\{[^}]*\}/g, '1'));
     });
-    assert.ok(paths.length >= 13, `encontró ${paths.length}`);
+    assert.ok(paths.length >= 6, `encontró ${paths.length}`);
     for (const p of new Set(paths)) {
       const method = /\/wants\/1$/.test(p) ? 'PUT' : 'GET';
       assert.strictEqual((await post(env, '/oauth/sign', { url: 'https://api.discogs.com' + p, method }, { session })).status, 200, p);

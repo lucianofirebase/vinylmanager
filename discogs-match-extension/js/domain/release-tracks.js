@@ -5,16 +5,18 @@
  * apple (opcional): array alineado con el tracklist con la URL del adelanto de Apple Music de cada tema
  * (js/infrastructure/apple-previews.js); un tema sin video pero con adelanto se escucha con ese audio.
  * trackArtists(data) → en un disco de varios artistas, quiénes están: una vez cada uno, en el orden del disco.
- * Los nombres los limpia Recommendations (recommendations.js).
  */
 (function (global) {
   const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
   // "Ana Feat. Beto, Coro": como los une Discogs, con el nombre que figura en el disco. '' si no se sabe de quién es.
-  const nameOf = (a) => global.Recommendations.displayName(a.anv || a.name);
+  const NOT_AN_ARTIST = /^(various|unknown artist|no artist)( artists)?$/i; // no dicen de quién es
+  const displayName = (name) => String(name || '').replace(/\s*\(\d+\)$/, '').replace(/\*+$/, ''); // "Nombre*": variante que muestra Discogs
+  const isArtist = (name) => Boolean(name) && !NOT_AN_ARTIST.test(displayName(name));
+  const nameOf = (a) => displayName(a.anv || a.name);
   function artistText(artists) {
     const list = (artists || []).filter(a => a && a.name);
-    if (!list.some(a => global.Recommendations.isArtist(a.name))) return '';
+    if (!list.some(a => isArtist(a.name))) return '';
     return list.map((a, i) => nameOf(a) + (i === list.length - 1 ? '' : /^,?$/.test((a.join || '').trim()) ? ', ' : ` ${a.join.trim()} `)).join('');
   }
   // El artista propio de un tema: '' si es el del disco, que ya se dice arriba.
@@ -26,7 +28,7 @@
   function trackArtists(data) {
     if (!data || artistText(data.artists)) return [];
     const credited = (data.tracklist || []).filter(Boolean).flatMap(t => [t, ...(t.sub_tracks || [])]).flatMap(t => t.artists || []);
-    return [...new Set(credited.filter(a => a && global.Recommendations.isArtist(a.name)).map(nameOf))];
+    return [...new Set(credited.filter(a => a && isArtist(a.name)).map(nameOf))];
   }
 
   // El título del video suele ser "Artista - Tema (Original Mix)": gana el tema más largo contenido en él.

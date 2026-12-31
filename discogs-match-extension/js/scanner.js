@@ -144,11 +144,9 @@ async function downloadWantlist(hooks) {
   const user = state.username;
   const checkAccount = () => { if (state.username !== user) throw Object.assign(new Error('account changed'), { wantlist: 'stale' }); };
   state.wantsLoading = user;
-  const marked = recosAdded();
   try {
     const wants = await WantlistReader.read(user, { ...hooks, onPage: (...args) => { checkAccount(); hooks.onPage(...args); } });
     checkAccount();
-    syncRecosAdded(wants, marked);
     return wants;
   } catch (e) {
     checkAccount();

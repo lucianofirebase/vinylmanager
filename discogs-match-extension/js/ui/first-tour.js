@@ -7,7 +7,7 @@
  */
 (function (global) {
   const KEY = 'first_tour'; // guías ya vistas, separadas por comas
-  const ALL = 'start,results,recos,stats,local';
+  const ALL = 'start,results,stats,local';
   const TICK_MS = 900, GLIDE_MS = 260;
   const SEE_MS = 350, UNDO_MS = 1600; // cuánto se deja ver lo que se acaba de hacer
   const LOST_MS = 1200; // cuánto se espera a que vuelva lo señalado (una lista que se vuelve a dibujar)

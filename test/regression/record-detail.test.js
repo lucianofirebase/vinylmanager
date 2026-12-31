@@ -180,18 +180,15 @@ describe('detalle de un disco', () => {
     assert.match(r.failedMessage, /No se pudo consultar Discogs/);
   });
 
-  test('con muchos videos y los botones de "Para vos" al pie, el video sigue entero a la vista', async () => {
+  test('con muchos videos, el video sigue entero a la vista', async () => {
     const r = await page.evaluate(async () => {
       await look(null, 4);
-      const bar = $('inspector-reco');
-      bar.dataset.reco = '4'; paintInspectorReco();
       document.querySelector('.record__media').scrollTop = 9999; $('inspector-videos-list').scrollTop = 9999; scroller().scrollTop = 9999;
       await new Promise(r => setTimeout(r, 60));
-      const v = box('#inspector-youtube-iframe'), s = box(scroller()), foot = box(bar), out = { open: $('inspector-videos').open, inside: v.top >= s.top && v.bottom <= s.bottom, foot: foot.bottom <= innerHeight && foot.top >= s.bottom - 1 };
-      bar.dataset.reco = ''; paintInspectorReco();
-      return out;
+      const v = box('#inspector-youtube-iframe'), s = box(scroller());
+      return { open: $('inspector-videos').open, inside: v.top >= s.top && v.bottom <= s.bottom };
     });
-    assert.deepStrictEqual(r, { open: true, inside: true, foot: true });
+    assert.deepStrictEqual(r, { open: true, inside: true });
   });
 
   test('todo lo que se lee va en 14 px o más, sin mayúsculas forzadas ni recuadros dentro de recuadros', async () => {

@@ -26,7 +26,7 @@
 
   // Una ventana encima de la página (esto y lo que sigue lo mira también js/ui/first-tour.js).
   function isWindowOpen() {
-    return Boolean(document.querySelector('.app-dialog-backdrop, dialog[open]')) || [...document.querySelectorAll('.modal-overlay')].some(m => m.style.display !== 'none');
+    return Boolean(document.querySelector('.app-dialog-backdrop')) || [...document.querySelectorAll('.modal-overlay')].some(m => m.style.display !== 'none');
   }
   // Hay algo abierto, un panel trabajando o alguien escribiendo.
   function isScreenBusy() {

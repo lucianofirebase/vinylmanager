@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const { openDashboard } = require('../helpers/load-dashboard');
 
 const GEAR = '[data-menu-toggle="hdr-settings-menu"]';
-const ALL = 'start,results,recos,stats,local';
+const ALL = 'start,results,stats,local';
 
 describe('guía de primer uso', () => {
   let ctx, page;
@@ -221,41 +221,14 @@ describe('guía de primer uso', () => {
       return now.title;
     };
     assert.deepStrictEqual([await titleIn('sellers'), await titleIn('stats'), await titleIn('local')], ['Las tiendas que tienen tus discos', 'Cuánto de tu lista se consigue', 'Compará con una disquería']);
-    assert.strictEqual(await titleIn('recos'), 'Las tiendas que tienen tus discos', 'sin cuenta conectada, "Para vos" no tiene qué mostrar');
     await page.click(GEAR);
     const left = await page.evaluate(() => { document.querySelector('[data-tour-open]').click(); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return tour(); });
     assert.strictEqual(left, null, 'un Escape enseguida es para la guía, no para el menú que se está cerrando');
     await page.evaluate(() => { state.isScanning = true; });
     assert.strictEqual(await offered(), false, 'durante un análisis');
-    await page.evaluate(() => { state.isScanning = false; const w = state.wants, g = state.groupedSellers; window.back = () => { state.wants = w; state.groupedSellers = g; }; state.wants = []; state.groupedSellers = []; });
+    await page.evaluate(() => { state.isScanning = false; switchTab('sellers', true); const w = state.wants, g = state.groupedSellers; window.back = () => { state.wants = w; state.groupedSellers = g; }; state.wants = []; state.groupedSellers = []; });
     assert.strictEqual(await offered(), false, 'sin lista ni resultados');
     await page.evaluate(() => back());
-  });
-
-  test('"Para vos": hay que buscar, espera a que termine y muestra qué hacer con cada disco', async () => {
-    await page.evaluate(() => {
-      DiscogsOAuth.isConnected = () => true; DiscogsOAuth.getUsername = () => 'yo'; window.markAddedInDiscogs = () => {};
-      DiscogsLibrary.wants = async () => state.wants.map(w => ({ ...w, artists: [{ name: w.artist, id: w.id }], labels: [], styles: ['House'] }));
-      DiscogsLibrary.collection = async () => [];
-      window.findByTaste = () => new Promise(done => { window.finishSearch = () => done({ criteria: recosCriteria(), failed: 0, items: [{ id: 900, title: 'Nuevo', artist: 'Otra Banda', year: 1999, label: 'Sello', catno: 'S1', formats: [], reasons: [], want: 5, have: 3 }] }); });
-      again('start,results,stats,local'); switchTab('recos', true);
-    });
-    const titles = [(await tick()).title];
-    await settle(); await next(); titles.push((await see()).title);
-    await settle(); await next();
-    assert.deepStrictEqual(titles, ['De dónde salen los discos', 'Elegí qué buscar']);
-    assert.deepStrictEqual(await see(), { title: 'Buscá recomendaciones', count: '3 de 4', act: 'Tocá "Buscar recomendaciones".', skip: 'Saltar', next: null });
-    await settle();
-    await page.click('[data-recos-go]');
-    await page.waitForFunction(() => window.finishSearch && /Buscando/.test(document.querySelector('.tour__do').textContent), null, { timeout: 4000 });
-    assert.strictEqual((await see()).count, '3 de 4');
-    await page.evaluate(() => finishSearch());
-    await reaches('Escuchá, sumá o descartá');
-    await settle();
-    assert.deepStrictEqual(await page.evaluate(() => fits('.reco')), OK);
-    assert.strictEqual((await see()).next, 'Listo');
-    await next();
-    assert.deepStrictEqual([await see(), await stored()], [null, 'start,results,stats,local,recos']);
   });
 
   test('en una ventana angosta y en inglés también entra todo', async () => {

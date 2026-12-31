@@ -4,7 +4,7 @@
  * botón y su fila, tarjeta o renglón se señala un momento (pointAtRecord, go-to-shop.js). Si la lista se redibujó
  * mientras tanto, lo busca por sus datos. Lo usa modals.js.
  */
-const RECORD_PLACES = '.seller-listing-row, .reco, .scan-change, .st-disc, .not-for-sale-row, .stats-album-layout';
+const RECORD_PLACES = '.seller-listing-row, .scan-change, .st-disc, .not-for-sale-row, .stats-album-layout';
 let recordOrigin = null; // { el, selector, index }: index, cuál es entre los iguales (un disco puede estar en dos listas)
 
 function rememberRecordOrigin(el) {

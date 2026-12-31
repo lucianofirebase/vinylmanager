@@ -24,9 +24,6 @@ function closeAllModals() {
     }
   });
 
-  const help = document.querySelector('dialog[open]'); // js/ui/recos-help.js
-  if (help) { help.close(); closedAny = true; }
-
   if (document.getElementById('quick-inspector-modal').style.display === 'flex') closedAny = true;
   closeQuickInspector();
 
@@ -645,7 +642,7 @@ async function openQuickInspector(sellerName, releaseId, listingId = null) {
   const listing = copy && copy.listing;
 
   // 2. Look up wantlist metadata
-  const wantInfo = (state.wants || []).find(w => String(w.id) === String(releaseId)) || recommendedRecord(releaseId) || {};
+  const wantInfo = (state.wants || []).find(w => String(w.id) === String(releaseId)) || {};
 
   // Resolve Title, Artist, Image, Year, Label
   const title = wantInfo.title || listing?.releaseTitle || listing?.title || t('inspector.untitled');
@@ -668,7 +665,6 @@ async function openQuickInspector(sellerName, releaseId, listingId = null) {
   showInspectorCopy(releaseId, copy);
   showInspectorSalesHistory(releaseId, listing);
   showInspectorSellers(releaseId, listing);
-  showInspectorReco(releaseId);
 
   // Render initial Genres & Styles from wantInfo if already present
   renderInspectorGenres(wantInfo.genres, wantInfo.styles);

@@ -1,6 +1,6 @@
 /**
  * Al cerrar el detalle de un disco, el lugar desde donde lo abriste se señala un momento y recupera el foco: en una
- * tienda, en "Para vos", en Estadísticas y en las novedades, aunque la lista se haya redibujado. Datos simulados.
+ * tienda, en Estadísticas y en las novedades, aunque la lista se haya redibujado. Datos simulados.
  */
 const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert');
@@ -16,8 +16,6 @@ describe('volver al disco que abriste', () => {
       window.verifyDisplayedSellersAsp = () => {}; window.loadSellerShippingPolicies = async () => {}; window.syncCartOnce = () => {}; window.saveCompletedScanResults = () => {};
       window.getReleaseDetails = async () => null; window.getApplePreviews = async () => []; window.showInspectorSalesHistory = () => {};
       DiscogsOAuth.isConnected = () => true; DiscogsOAuth.getUsername = () => 'yo';
-      const reco = (id) => ({ id, title: 'Nuevo ' + id, artist: 'Artista', year: 1999, image: '', label: 'Sello', catno: '', formats: 'Vinyl', styles: [], want: 10, have: 5, reasons: [], score: 1 });
-      localStorage.vsm_recos = JSON.stringify({ user: 'yo', at: 1, criteria: recosCriteria(), items: [reco(120), reco(121)], failed: 0 });
       const L = (releaseId, sellerName) => ({ releaseId, sellerName, listingId: sellerName.length + '0' + releaseId, priceVal: 10 + releaseId, shippingVal: 5, shipsFrom: 'Germany', currency: 'USD', mediaCondition: 'Mint (M)', sleeveCondition: 'Mint (M)', rating: 100, ratingCount: 10, thresholds: {} });
       state.wants = Array.from({ length: 14 }, (_, i) => ({ id: i + 1, title: 'Disco ' + (i + 1), artist: 'Banda', isPriority: i < 3 }));
       state.allListings = [...state.wants.map(w => L(w.id, 'una')), L(1, 'otras'), L(2, 'otras')];
@@ -25,7 +23,7 @@ describe('volver al disco que abriste', () => {
       groupListingsBySeller(); navigateToView('results-sellers', false); renderResults(); flushSellerCards(); expandSellerCard('una');
       window.isOpen = () => document.getElementById('quick-inspector-modal').style.display === 'flex';
       window.lit = () => [...document.querySelectorAll('.is-here')];
-      window.titleOf = (el) => (el.querySelector('.shop-row__title, .reco__title, .st-disc__title, strong') || el).textContent.replace(/★|\s+/g, ' ').trim();
+      window.titleOf = (el) => (el.querySelector('.shop-row__title, .st-disc__title, strong') || el).textContent.replace(/★|\s+/g, ' ').trim();
       window.row = (id) => document.querySelector(`#seller-card-una .shop-row__title[data-release-id="${id}"]`).closest('.seller-listing-row');
       window.shut = () => document.getElementById('btn-close-inspector-modal').click();
       window.dark = () => lit().forEach(el => el.classList.remove('is-here'));
@@ -106,12 +104,10 @@ describe('volver al disco que abriste', () => {
     assert.deepStrictEqual(r, { away: true, seen: true });
   });
 
-  test('en "Para vos", en Estadísticas y en las novedades: la tarjeta o el renglón', async () => {
+  test('en Estadísticas y en las novedades: la tarjeta o el renglón', async () => {
     const r = await page.evaluate(() => {
       const out = {}; const see = (el, change) => { dark(); el.focus(); el.click(); // un clic de verdad también le da el foco al botón
         if (change) change(); shut(); return lit().map(e => [e.className.replace(/ ?is-here/, '').split(' ')[0], titleOf(e)]); };
-      document.getElementById('tab-btn-recos').click();
-      out.recos = see(document.querySelector('.reco__open[data-inspect-release="121"]'), renderRecos);
       switchTab('stats'); calculateAndRenderStats();
       const fav = () => [...document.querySelectorAll('[data-disc-pages="favorites"] .st-open')], single = () => [...document.querySelectorAll('[data-disc-pages="single"] .st-open')];
       out.stats = see(fav()[2], calculateAndRenderStats); out.which = Boolean(document.querySelector('[data-disc-pages="favorites"] .is-here'));
@@ -121,7 +117,6 @@ describe('volver al disco que abriste', () => {
       out.changes = see(document.querySelector('#scan-changes .scan-change'), renderScanChanges);
       return out;
     });
-    assert.deepStrictEqual(r.recos, [['reco', 'Nuevo 121']]);
     assert.deepStrictEqual([r.stats.length, r.stats[0]?.[0], r.which], [1, 'st-disc', true]);
     assert.deepStrictEqual([r.single.length, r.whichSingle], [1, true]);
     assert.strictEqual(r.changes.length, 1);

@@ -2,11 +2,10 @@
    A la izquierda la tapa y el video, que quedan fijos; a la derecha, lo que se lee. Se separa con espacio y una línea,
    sin recuadros. Texto para leer de 14 px o más. */
 .modal-content.record {
-  --foot: 0px; --fit: calc(100dvh - 112px - var(--foot)); /* alto libre para lo que queda fijo a la izquierda */
+  --fit: calc(100dvh - 112px); /* alto libre para lo que queda fijo a la izquierda */
   position: relative; display: flex; flex-direction: column; width: min(1080px, 100vw - 48px); max-height: calc(100dvh - 48px); padding: 0;
   overflow: hidden; outline: none; font-family: var(--font-read); font-size: var(--size-note); line-height: 1.5; color: var(--pitch-black);
 }
-.record:has(> .inspector-reco:not([hidden])) { --foot: 69px; }
 .record p { margin: 0; }
 .record a:not(.shop-act), .record summary { font-weight: 600; color: var(--prada-red); cursor: pointer; }
 .record :is(a, summary):hover { text-decoration: underline; text-underline-offset: 3px; }
