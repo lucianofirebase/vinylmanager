@@ -649,6 +649,7 @@ async function restoreCompletedScanIfAvailable(savedUser, savedData = null) {
       }
       if (Array.isArray(data.wants) && data.wants.length > 0) {
         state.wants = cacheRepository.restorePriorityFlags(state.username || data.username, data.wants);
+        state.wantsReadAt = data.wantsReadAt || null;
         // Formatos que se completaron después de guardar este análisis (peso del envío).
         try {
           const cached = JSON.parse(localStorage.getItem(`discogs_wants_cache_${String(state.username || data.username || '').toLowerCase()}`) || '[]');
@@ -769,6 +770,7 @@ async function initApp() {
           const parsed = JSON.parse(cached);
           if (Array.isArray(parsed) && parsed.length > 0) {
             state.wants = cacheRepository.restorePriorityFlags(savedUser, parsed);
+            state.wantsReadAt = cacheRepository.getWantsReadAt(savedUser);
             if (metricWantsCount) metricWantsCount.textContent = state.wants.length;
             updateWantsTicker();
             log(t('restore.wantsLog', { n: state.wants.length, user: savedUser }), 'info');
@@ -793,6 +795,7 @@ async function initApp() {
       else if (emptyState) emptyState.style.display = 'flex';
     };
     const savedScan = await getSavedCompletedScan(savedUser);
+    if (!savedScan) state.wants = state.wants.map(ScanPlan.withoutScanResult); // lo que dejó en la lista un análisis vencido
     if (savedScan) {
       const { ageStr, fullTimeStr } = describeSavedScanAge(savedScan.timestamp);
       showRestoreOffer({
@@ -804,7 +807,7 @@ async function initApp() {
       }, async () => {
         // Si no se pudo restaurar, no queda la pantalla vacía: vuelve al inicio.
         if (!await restoreCompletedScanIfAvailable(savedUser, savedScan)) showStartView();
-      }, showStartView);
+      }, () => { showStartView(); WantlistAutoRefresh.start(); });
     } else if (hasWants) {
       showWantlistManager(false);
     }

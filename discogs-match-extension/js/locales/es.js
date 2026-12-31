@@ -769,6 +769,7 @@ I18n.add('es', {
   "wants.keptPrevious": "No pudimos leer tu lista completa en Discogs. Seguís viendo la que ya tenías.",
   "wants.readFailed": "No pudimos leer tu lista completa en Discogs. Probá de nuevo en un rato.",
   "wants.stillLoading": "Estamos descargando tu lista de deseos. Esperá a que termine.",
+  "wants.scanAfterUpdate": "Estamos poniendo tu lista al día. El análisis empieza solo cuando termine.",
   "wants.loadError": "Error al cargar tu lista de deseos: {msg}",
   "scan.morePages": "{release}: {n} copias en venta, leyendo {pages} página(s) más...",
   "scan.pageError": "No se pudo leer la página {page} de copias de {release}: {msg}",

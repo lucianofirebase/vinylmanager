@@ -60,7 +60,7 @@ flowchart TD
 |---|---|---|---|---|---|
 | 1.1 | Conectar con Discogs (OAuth) | Inicio / menú de cuenta | Autorizás en discogs.com; el Worker de Cloudflare solo firma, los pedidos salen de la extensión. Es la única forma de conectar. | `infrastructure/discogs-oauth.js`, `ui/discogs-connect.js`, `oauth-worker/` | 🟡 se usa todos los días, sin revisión dedicada |
 | 1.2 | Desconectar / estado de la cuenta | Menú de cuenta, popup | ACTIVO / SIN CONECTAR / DESCONECTADO | `ui/discogs-connect.js`, `popup.js` | ⚪ |
-| 1.3 | Cargar la lista de deseos | Inicio | Por la API (con OAuth); si falla, lee la página web. Si no se pudo leer entera, queda la que había y se avisa (`infrastructure/wantlist-reader.js`). Avisa si la lista es privada. | `scanner.js` (loadWantlist), `domain/wantlist-sync.js` | 🟡 884 discos cargan bien |
+| 1.3 | Cargar la lista de deseos | Inicio | Por la API (con OAuth); si falla, lee la página web. Si no se pudo leer entera, queda la que había y se avisa (`infrastructure/wantlist-reader.js`). Avisa si la lista es privada. Al abrir la app, si la guardada tiene más de 6 h se pone al día sola (`ui/wantlist-auto-refresh.js`). | `scanner.js` (loadWantlist), `domain/wantlist-sync.js` | 🟡 884 discos cargan bien |
 | 1.4 | Actualizar lista (incremental) | Botón "Actualizar lista" | Compara con la guardada: +nuevos / −quitados, y escanea solo los nuevos | `scanner.js:refreshWantlistIncremental` | 🟡 |
 | 1.5 | Formatos de cada disco (para el peso del envío) | Automático | Completa los formatos que faltan una vez por sesión | `scanner.js:fillMissingWantMedia` | ✅ (arreglado 20/12) |
 | 1.6 | País de la cuenta | Automático | Lee el país de tu cuenta para saber si el envío del carrito es "exacto" | `infrastructure/discogs-account-country.js` | 🟡 |
@@ -74,7 +74,7 @@ flowchart TD
 | 2.3 | Lectura de cada oferta | Interno | Precio, moneda, envío, estado del disco y de la funda, vendedor, reputación, país, ID de la oferta | `domain/discogs-parser.js` | ✅ estado en español y "+envío" arreglados |
 | 2.4 | Panel del análisis: avance, tiempo restante, cancelar y achicar | Durante el análisis, abajo a la izquierda | Las tiendas van apareciendo atrás, sin poder usarse hasta el final | `scanner.js`, `ui/scan-panel.js`, `ui/scan-crate.js`, `ui/scan-live.js` | ⚪ |
 | 2.5 | Límite de pedidos a Discogs | Interno | Espaciado de pedidos para que Discogs no bloquee (429) | `infrastructure/discogs-rate-limiter.js`, `network.js` | 🟡 |
-| 2.6 | Guardar y restaurar el análisis | Pantalla de inicio | Ofrece restaurar el último análisis, con su antigüedad | `ui/restore-screen.js`, `app.js` | ✅ usado muchas veces |
+| 2.6 | Guardar y restaurar el análisis | Pantalla de inicio | Ofrece restaurar el último análisis, con su antigüedad. Vence a las 6 h de leer su dato más viejo | `ui/restore-screen.js`, `app.js` | ✅ usado muchas veces |
 | 2.7 | Reescanear un disco / una tienda / los resultados | Botón ↻ en filas y tarjetas | Vuelve a leer sin caché | `ui/rescan-controls.js` | ⚪ |
 | 2.8 | Limpiar caché | Ajustes / menú | Borra las ofertas guardadas | `ui/bindings-tools.js` | ⚪ |
 

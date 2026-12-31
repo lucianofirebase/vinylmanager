@@ -2,7 +2,7 @@
  * Vinyl Stock Manager • Lectura de la lista de deseos (js/infrastructure/wantlist-reader.js)
  * Descarga la lista ENTERA: por la API y, si falla, por la web de Discogs. Si alguna página no se pudo leer lanza un
  * error en vez de devolver una lista cortada, que parecería completa y haría borrar discos y ofertas.
- * La usan scanner.js:loadWantlist y refreshWantlistIncremental. No toca la pantalla ni el estado.
+ * La usan loadWantlist, refreshWantlistIncremental (scanner.js) y js/ui/wantlist-auto-refresh.js. No toca la pantalla ni el estado.
  *
  * WantlistReader.read(usuario, { fetchPage, onPage, onLoaded, onFallback }) → discos
  *   fetchPage(url): pide una página de la API. onPage(origen 'api'|'web', página, leídos): antes de cada una.

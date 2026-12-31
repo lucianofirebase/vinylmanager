@@ -18,6 +18,7 @@ let state = {
   previousSnapshot: null, // foto del escaneo anterior: contra qué se compara "Qué cambió" (js/ui/scan-changes-ui.js)
   readingReport: null, // qué datos no se pudieron leer en el último análisis completo (js/domain/reading-report.js).
                        // Al releer discos o cambiar la lista se borra. No se guarda.
+  wantsReadAt: null, // cuándo se leyó en Discogs la lista de deseos que se ve (null: no se sabe)
   wantsLoading: null, // usuario cuya lista de deseos se está descargando: hasta que termine vale la de antes
   resultsOnHold: false, // con el panel de escaneo a la vista no se dibujan resultados: serían parciales (renderResults)
   scanFinishedAt: null, // cuándo terminó el análisis que se ve

@@ -18,6 +18,7 @@ function saveScanSession(currentIndex) {
         username: state.username,
         currentIndex: currentIndex,
         allListings: state.allListings,
+        wantsReadAt: state.wantsReadAt,
         wants: state.wants
       }
     });
@@ -37,6 +38,7 @@ function persistWantsCache(username = state.username || localStorage.getItem('di
   if (!username || !state.wants || !state.wants.length) return;
   try {
     localStorage.setItem(`discogs_wants_cache_${username.toLowerCase()}`, JSON.stringify(state.wants));
+    cacheRepository.saveWantsReadAt(username, state.wantsReadAt);
   } catch (e) {}
 }
 
@@ -52,6 +54,7 @@ function saveCompletedScanResults() {
     buyerCountry: state.buyerCountry || resolveBuyerCountry(),
     scanCountry: state.scanCountry || null,
     wantsCount: state.wants ? state.wants.length : 0,
+    wantsReadAt: state.wantsReadAt,
     wants: state.wants || []
   };
 
@@ -101,10 +104,12 @@ function checkScanSession() {
             newDiscardBtn.addEventListener('click', () => {
               resumeModal.style.display = 'none';
               clearScanSession();
+              WantlistAutoRefresh.start();
             });
           }
         }
       }
+      WantlistAutoRefresh.start(); // si se ofreció seguir uno, espera a que se descarte
     });
   }
 }
@@ -113,6 +118,7 @@ function checkScanSession() {
 function restoreSessionAndResume(session) {
   state.username = session.username;
   state.wants = cacheRepository.restorePriorityFlags(state.username, session.wants);
+  state.wantsReadAt = session.wantsReadAt || null;
   state.allListings = session.allListings;
   state.scanReadAt = cacheRepository.scanReadAt(session);
   
@@ -211,6 +217,7 @@ async function loadWantlist() {
     state.allListings = [];
     state.groupedSellers = [];
     state.wants = cacheRepository.restorePriorityFlags(state.username, loadedWants);
+    state.wantsReadAt = Date.now();
     metricWantsCount.textContent = state.wants.length;
 
     // Persist wants to localStorage to survive mobile Safari memory drops / reloads
@@ -238,6 +245,7 @@ async function loadWantlist() {
         ratingValue: w.ratingValue || null
       }));
       localStorage.setItem(`discogs_wants_cache_${(state.username || 'user').toLowerCase()}`, JSON.stringify(compact));
+      cacheRepository.saveWantsReadAt(state.username, state.wantsReadAt);
     } catch (cacheErr) {
       console.warn('Could not cache wants in localStorage:', cacheErr);
     }
@@ -680,6 +688,7 @@ async function startMarketplaceScan(startIndex = 0) {
   if (typeof startIndex !== 'number') {
     startIndex = 0;
   }
+  if (!await WantlistAutoRefresh.beforeScan()) return;
   if (state.wants.length === 0 || isWantlistLoading()) return;
 
   // El análisis se hace con el país de la cuenta de Discogs, que es el que Discogs usa para decidir qué te envían.

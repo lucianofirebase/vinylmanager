@@ -26,9 +26,27 @@ class CacheRepository {
     return data.readAt || data.timestamp || 0;
   }
 
+  /** ¿Lo leído en esa fecha todavía vale? Sin fecha, no. */
+  isFreshReading(readAt) {
+    return Date.now() - (readAt || 0) < this.SCAN_MAX_AGE_MS;
+  }
+
   /** Un análisis guardado, terminado o cortado, que todavía se puede volver a mostrar. */
   isFreshScanData(data) {
-    return this.isCurrentScanData(data) && Date.now() - this.scanReadAt(data) < this.SCAN_MAX_AGE_MS;
+    return this.isCurrentScanData(data) && this.isFreshReading(this.scanReadAt(data));
+  }
+
+  // --- Cuándo se leyó en Discogs la lista de deseos guardada (null: no se sabe) ---
+  _wantsReadAtKey(username) {
+    return `discogs_wants_read_at_${String(username || 'user').toLowerCase()}`;
+  }
+
+  getWantsReadAt(username) {
+    return Number(localStorage.getItem(this._wantsReadAtKey(username))) || null;
+  }
+
+  saveWantsReadAt(username, readAt) {
+    localStorage.setItem(this._wantsReadAtKey(username), String(readAt || 0));
   }
 
   /**

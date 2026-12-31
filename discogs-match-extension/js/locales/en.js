@@ -769,6 +769,7 @@ I18n.add('en', {
   "wants.keptPrevious": "We couldn't read your whole list from Discogs. You're still seeing the one you had.",
   "wants.readFailed": "We couldn't read your whole list from Discogs. Try again in a while.",
   "wants.stillLoading": "Your wantlist is still downloading. Wait for it to finish.",
+  "wants.scanAfterUpdate": "Your list is being updated. The scan will start on its own when it's ready.",
   "wants.loadError": "Error loading the wantlist: {msg}",
   "scan.morePages": "{release}: {n} copies for sale, reading {pages} more page(s)...",
   "scan.pageError": "Couldn't read page {page} of copies for {release}: {msg}",

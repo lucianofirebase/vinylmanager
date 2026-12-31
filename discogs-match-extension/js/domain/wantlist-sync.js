@@ -2,7 +2,7 @@
  * Vinyl Stock Manager • Wantlist Sync (js/domain/wantlist-sync.js)
  * Reglas puras de la actualización de la lista de deseos desde Discogs: qué cambió entre la lista
  * anterior y la descargada, y los textos de progreso y resumen que ve el usuario.
- * Lo usan scanner.js:loadWantlist (botón "Actualizar lista") y refreshWantlistIncremental.
+ * Lo usan scanner.js:loadWantlist (botón "Actualizar lista"), refreshWantlistIncremental y js/ui/wantlist-auto-refresh.js.
  */
 (function(global) {
   'use strict';
@@ -75,6 +75,20 @@
   }
 
   /**
+   * La lista recién descargada, con su orden. Los discos que ya estaban siguen siendo los mismos objetos (la pantalla los tiene
+   * a mano), con lo que Discogs dice ahora: de lo anterior solo queda si eran favoritos.
+   */
+  function merge(current, fresh) {
+    const byId = new Map((current || []).map(w => [w.id, w]));
+    return (fresh || []).map(f => {
+      const w = byId.get(f.id);
+      if (!w) return f;
+      Object.keys(w).forEach(k => { if (k !== 'isPriority') delete w[k]; });
+      return Object.assign(w, f);
+    });
+  }
+
+  /**
    * Orden de la grilla de la lista de deseos (no cambia state.wants):
    * 'discogs' = como vino; 'added-desc' = últimos agregados primero; 'added-asc' = los más viejos primero.
    * Los discos sin fecha van al final, en su orden.
@@ -109,7 +123,7 @@
     return { title: title.replace(MARKET_SUFFIX, '').trim(), artist: artist.replace(MARKET_SUFFIX, '').trim() };
   }
 
-  const WantlistSync = { diff, progressText, summaryText, fromApiItem, fillDatesAdded, sortWants, displayNames };
+  const WantlistSync = { diff, progressText, summaryText, fromApiItem, fillDatesAdded, merge, sortWants, displayNames };
 
   if (typeof global !== 'undefined') global.WantlistSync = WantlistSync;
   if (typeof module !== 'undefined' && module.exports) module.exports = WantlistSync;
