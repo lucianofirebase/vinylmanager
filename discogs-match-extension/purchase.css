@@ -69,6 +69,8 @@
 .shop-more:hover { background: var(--prada-red-bg); }
 
 /* Lo que más te conviene */
+.smart-heading { display: none; margin: 0 0 12px; padding-top: 16px; border-top: 1px solid var(--hairline-light); font-size: var(--size-text); line-height: 1.4; font-weight: 700; }
+.budget-planner.has-budget ~ .smart-purchase-card .smart-heading { display: block; }
 .smart-options { display: flex; flex-direction: column; gap: 8px; }
 .smart-purchase-option { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--r); background: color-mix(in srgb, var(--shop) 13%, var(--pure-white)); }
 .smart-label { margin: 0; align-self: flex-start; padding: 2px 8px; border-radius: 4px; font-size: var(--size-note); font-weight: 700; background: var(--surface-low); color: var(--pitch-black); }

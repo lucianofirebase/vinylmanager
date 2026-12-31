@@ -119,7 +119,8 @@ function budgetPlanStoresHTML(plan, index) {
 
 const isBudgetPlanEstimated = (plan) => plan.stores.some(s => isShippingEstimated(s.seller, s.listings, s.shippingUSD));
 
-function budgetPlanHTML(plan, index, budgetUSD, available) {
+// total: cuántas opciones hay. Con más de una, cada recuadro dice cuál es.
+function budgetPlanHTML(plan, index, budgetUSD, available, total) {
   const pct = Math.min(100, Math.round((plan.totalUSD / budgetUSD) * 100));
   // Si algún envío es estimado, lo que sobra también: no se afirma que entra (envío gratis o exacto = dato real).
   const estimated = isBudgetPlanEstimated(plan);
@@ -131,13 +132,13 @@ function budgetPlanHTML(plan, index, budgetUSD, available) {
   if (plan.savingsUSD >= 0.5) facts.push(t('budget.plan.savings', { amount: CurrencyService.formatEstimate(plan.savingsUSD, 'USD') }));
   if (plan.stores.length > 1) facts.push(t('budget.plan.stores', { n: plan.stores.length }));
   if (allIn) facts.push(t('budget.plan.allIn'));
+  const badge = plan.adjusted || index === 0 ? `<span class="budget-plan__badge">${t(plan.adjusted ? 'swap.badge' : 'budget.plan.best')}</span>` : '';
   return `
       <article class="budget-plan${index === 0 ? ' is-best' : ''}" style="--i:${index}" data-plan="${index}"${estimated ? ' data-estimated' : ''}>
+        <div class="budget-plan__top">${total > 1 ? `<strong class="budget-plan__rank">${t('budget.plan.rank', { i: index + 1, n: total })}</strong>` : ''}${badge}</div>
         <header class="budget-plan__head">
-          <span class="budget-plan__rank">${index + 1}</span>
           <div class="budget-plan__headline">
             <strong>${t('budget.plan.records', { n: plan.count })}</strong>
-            ${plan.adjusted || index === 0 ? `<span class="budget-plan__badge">${t(plan.adjusted ? 'swap.badge' : 'budget.plan.best')}</span>` : ''}
             ${plan.freeShipping ? `<span class="budget-plan__badge is-free">${t('budget.plan.freeShipping')}</span>` : ''}
             ${facts.length ? `<span class="budget-plan__facts">${facts.join(' · ')}</span>` : ''}
           </div>
@@ -211,7 +212,7 @@ function drawBudgetResults(root) {
   const available = new Set(budgetUI.sellers.flatMap(s => (s.listings || []).map(l => String(l.releaseId))).filter(id => all.has(id)));
   budgetUI.plans = plans;
   // La mejor, abierta; las otras, plegadas (si las tenías abiertas, siguen así al redibujar).
-  const [best, ...others] = plans.map((p, i) => budgetPlanHTML(p, i, budgetUSD, available));
+  const [best, ...others] = plans.map((p, i) => budgetPlanHTML(p, i, budgetUSD, available, plans.length));
   const open = box.querySelector('.budget-others')?.open ? ' open' : '';
   box.innerHTML = notesHTML + `<div class="budget-plans">${best}${others.length
     ? `<details class="budget-others"${open}><summary>${t('budget.others', { n: others.length })}</summary>${others.join('')}</details>` : ''}</div>`;

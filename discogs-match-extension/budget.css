@@ -30,12 +30,15 @@
 .budget-note.is-empty { color: inherit; font-weight: 600; }
 .budget-plans { display: flex; flex-direction: column; gap: 16px; }
 
-.budget-plan { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.budget-plan + .budget-others, .budget-others .budget-plan + .budget-plan { padding-top: 12px; border-top: 1px solid var(--hairline-light); }
+/* Cada opción, encerrada: adentro van sus tiendas, que ya tienen color propio, y sin el borde parecían las opciones. */
+.budget-plan { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 12px; border: 2px solid var(--hairline-dark); border-radius: var(--r-lg); }
+.budget-plan__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.budget-plan__top:empty { display: none; }
+.budget-others .budget-plan + .budget-plan { margin-top: 16px; }
 .budget-others > summary { padding: 4px 0; font-size: var(--size-note); font-weight: 700; color: var(--prada-red); cursor: pointer; border-radius: 4px; }
 .budget-others[open] > summary { margin-bottom: 12px; }
 .budget-plan__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.budget-plan__rank { display: none; }
+.budget-plan__rank { font-size: var(--size-note); font-weight: 700; }
 .budget-plan__headline { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .budget-plan__headline strong { font-size: var(--size-title); font-weight: 800; }
 .budget-plan__badge { padding: 2px 8px; border-radius: 4px; font-size: var(--size-note); font-weight: 700; background: var(--surface-low); color: var(--pitch-black); }
@@ -49,7 +52,8 @@
 .budget-plan__meter { height: 10px; border-radius: 5px; background: var(--surface-mid); overflow: hidden; }
 .budget-plan__meter span { display: block; height: 100%; background: var(--prada-red); }
 
-.budget-plan__stores { display: flex; flex-direction: column; gap: 8px; }
+/* Casi hasta el borde del recuadro, para que las tiendas no pierdan ancho. */
+.budget-plan__stores { display: flex; flex-direction: column; gap: 8px; margin: 0 -8px -8px; }
 /* Cada tienda sobre su color (--shop, shops.css), como en el listado y en lo elegido. */
 .budget-store { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--r); background: color-mix(in srgb, var(--shop) 13%, var(--pure-white)); }
 .budget-store__name { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--size-text); }

@@ -28,7 +28,8 @@ function renderSmartPurchase(filteredSellers) {
 
   const bentoGridHtml = buildSmartPurchaseHtml(candidates);
   smartPurchaseCard.className = 'smart-purchase-card w-full';
-  smartPurchaseCard.innerHTML = bentoGridHtml;
+  // El título solo se ve con un monto puesto (purchase.css): separa esto de las opciones del presupuesto.
+  smartPurchaseCard.innerHTML = `<h2 class="smart-heading">${t('smart.heading')}</h2>${bentoGridHtml}`;
 
   smartPurchaseCard.style.display = 'block';
 
