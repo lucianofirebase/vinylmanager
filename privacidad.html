@@ -64,9 +64,10 @@
       <li><strong>En tu navegador</strong> (almacenamiento local de la extensión): la lista de deseos, el último análisis, un resumen de las copias y precios del anterior (para mostrarte qué cambió),
         el historial de ventas consultado (3 semanas), el país de envío de tu cuenta de Discogs (para analizar con ese país), tus preferencias y un identificador de sesión al azar.</li>
       <li><strong>En el servidor de conexión</strong> (un Cloudflare Worker del proyecto): el token de acceso de Discogs,
-        cifrado y asociado a ese identificador de sesión. El servidor solo <em>firma</em> los pedidos de lectura que la
-        extensión le hace a Discogs, porque el protocolo OAuth 1.0a necesita un secreto que no puede ir dentro de la
-        extensión. No recibe tu lista de deseos ni los resultados, y no guarda registros con tokens.</li>
+        cifrado y asociado a ese identificador de sesión. El servidor solo <em>firma</em> los pedidos que la extensión le
+        hace a Discogs, porque el protocolo OAuth 1.0a necesita un secreto que no puede ir dentro de la extensión. Esta
+        versión solo le pide lecturas; el servidor también puede firmar que se agregue o se saque un disco de la lista
+        de deseos, algo que esta versión no hace. No recibe tu lista de deseos ni los resultados, y no guarda registros con tokens.</li>
     </ul>
 
     <h2>Con quién se comparte</h2>
@@ -120,8 +121,9 @@
         Discogs sales history, which Discogs only shows while you are signed in to discogs.com; it is kept for 3 weeks in
         your browser. It also reads your Discogs account's shipping country, to scan for that country. When you press "To cart", it adds those listings to your Discogs cart with your discogs.com session; it never places an order. Results, your wantlist copy and your settings stay in your browser. To connect
         your Discogs account (OAuth 1.0a), the project's Cloudflare Worker keeps your Discogs access token encrypted and
-        only signs read-only requests that the extension sends to Discogs; it never sees your password, wantlist or
-        results. Data is shared only with Discogs, Cloudflare (hosting), YouTube (optional previews), open.er-api.com (daily exchange rates; nothing about you is sent) and Apple (iTunes search and Apple Music previews: only the artist and title of a record with tracks without a video, when you play it or open its details).
+        only signs the requests that the extension sends to Discogs. This version only asks it to sign reads; the Worker
+        can also sign a change to a wantlist (a record added or taken out), which this version never asks for. It never sees your password,
+        wantlist or results. Data is shared only with Discogs, Cloudflare (hosting), YouTube (optional previews), open.er-api.com (daily exchange rates; nothing about you is sent) and Apple (iTunes search and Apple Music previews: only the artist and title of a record with tracks without a video, when you play it or open its details).
         The optional tip link opens Mercado Pago in a new tab; the extension sends it nothing and never sees payment data.
         No data is sold, used for advertising, analytics or tracking. Disconnecting deletes the session immediately;
         unused sessions expire after 180 days; uninstalling removes all local data. Contact: GitHub issues at

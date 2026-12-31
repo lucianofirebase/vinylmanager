@@ -34,6 +34,19 @@ test('no queda la frase vieja, más débil que el aviso', () => {
   for (const file of ['index.html', 'privacidad.html']) assert.doesNotMatch(pageText(file), /producto oficial|official product/i, file);
 });
 
+// El servidor también firma agregar o sacar un disco de la lista (WANT_METHODS): lo usa otra versión, no la pública.
+test('las páginas dicen lo que el servidor puede firmar de verdad', () => {
+  const worker = fs.readFileSync(path.join(ROOT, 'oauth-worker/src/worker.js'), 'utf8');
+  assert.match(worker, /WANT_METHODS = \['PUT', 'DELETE'\]/, 'si el servidor deja de firmar cambios, actualizar las páginas');
+  for (const file of ['index.html', 'privacidad.html']) {
+    assert.doesNotMatch(pageText(file), /rechaza cualquier cambio|firma los pedidos de lectura|only signs read-only/i, file);
+  }
+  const [spanish, english] = pageText('privacidad.html').split('Summary in English');
+  assert.match(spanish, /también puede firmar que se agregue o se saque un disco de la lista de deseos, algo que esta versión no hace/);
+  assert.match(english, /can also sign a change to a wantlist \(a record added or taken out\), which this version never asks for/);
+  assert.match(pageText('index.html'), /no agrega ni saca discos de tu lista/);
+});
+
 // Encabezado PNG (bloque IHDR): ancho, alto y tipo de color; 2 = RGB sin transparencia, como pide la tienda.
 function pngHeader(file) {
   const b = fs.readFileSync(path.join(ASSETS, file));
