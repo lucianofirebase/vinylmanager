@@ -62,7 +62,8 @@
       const toPolicy = (seller.currency && policy.currency && seller.currency !== policy.currency)
         ? rate(seller.currency) / rate(policy.currency) : 1;
       const subtotal = list.reduce((s, l) => s + (Number(l.priceVal) || 0), 0) * toPolicy;
-      const result = global.ShippingTable.estimate(policy, list.map(l => mediaOfRelease(l.releaseId)), subtotal);
+      const result = global.ShippingTable.estimate(policy, list.map(l => mediaOfRelease(l.releaseId)), subtotal,
+        global.ShippingTable.MAX_SHIPPING_USD / rate(policy.currency));
       return result ? result.amount / toPolicy : null;
     };
     global.calculateSellerShipping = (seller, listingsList) => {

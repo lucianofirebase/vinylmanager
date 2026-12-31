@@ -70,6 +70,7 @@ function shippingPolicyState(policy, country) {
 function cheapestShippingMethod(policy) {
   const priced = (policy && Array.isArray(policy.methods) ? policy.methods : [])
     .filter(m => m && typeof m.price === 'number' && isFinite(m.price) && m.price >= 0)
+    .filter(m => m.price * getCurrencyRate(m.currency || policy.currency) < ShippingTable.MAX_SHIPPING_USD)
     .filter(m => !(m.formatIds && m.formatIds.length) && m.constraintType !== 'lt' && !(m.constraintType === 'gte' && m.constraintPrice > 0));
   if (priced.length === 0) return null;
   return priced.reduce((min, m) => (m.price < min.price ? m : min));
