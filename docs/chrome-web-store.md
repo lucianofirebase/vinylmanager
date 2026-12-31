@@ -34,7 +34,7 @@ Genera `dist/discogs-match-extension-store-v<versión>-first-upload.zip`.
 
 - **Idioma:** Español (Latinoamérica).
 - **Categoría:** Compras (Shopping).
-- **Nombre:** sale del manifest (Discogs Wishlist Matcher).
+- **Nombre:** sale del manifest (Wishlist Matcher for Discogs).
 - **Descripción breve:** sale del manifest. Tope de 132 caracteres.
 
 **Descripción:**
@@ -65,7 +65,7 @@ Política completa: https://lucianofirebase.github.io/vinylmanager/privacidad.ht
 
 Es gratis. Si te sirve, hay un link para dejar una propina voluntaria por Mercado Pago: la recibe el autor (no Google), se paga en el sitio de Mercado Pago y no desbloquea ninguna función.
 
-No es un producto oficial de Discogs.
+Esta aplicación usa la API de Discogs, pero no está afiliada a Discogs ni cuenta con su patrocinio o aval. «Discogs» es una marca de Zink Media, LLC.
 ```
 
 **Imágenes (en `store-assets/`):**

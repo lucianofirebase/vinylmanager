@@ -5,6 +5,7 @@ body { width: 330px; background: var(--pure-white); color: var(--pitch-black); f
 .popup-header { padding: 16px 20px; background: var(--top); color: var(--top-ink); }
 .brand-main { display: flex; align-items: baseline; justify-content: space-between; }
 .brand-text { font-size: var(--size-lead); font-weight: 800; color: var(--top-ink); }
+.brand-for { font-size: var(--size-note); font-weight: 500; color: var(--top-muted); }
 .brand-sub, .version-tag { font-size: var(--size-note); color: var(--top-muted); }
 
 .session-strip { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 20px; background: var(--surface-low); }

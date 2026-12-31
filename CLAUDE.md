@@ -1,6 +1,6 @@
 # Vinyl Stock Manager
 
-Extensión MV3 "Discogs Wishlist Matcher" (`discogs-match-extension/`) + auditor Python independiente (`scripts/`).
+Extensión MV3 "Wishlist Matcher for Discogs" (`discogs-match-extension/`) + auditor Python independiente (`scripts/`).
 La extensión corre en **dos modos**: como extensión (con `chrome.storage`) y como web estática
 (GitHub Pages / iPhone: `index.html` → `dashboard.html`, sin objeto `chrome`, todo en `localStorage`).
 Se usa **solo la extensión** (decisión del usuario, 2026-12-15): la web no puede conectar una cuenta de Discogs.

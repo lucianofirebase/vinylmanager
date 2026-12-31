@@ -17,7 +17,8 @@
 .hdr-brand { display: flex; align-items: center; gap: 8px; text-decoration: none; color: inherit; flex-shrink: 0; }
 .hdr-logo { display: none; }
 .hdr-wordmark { font-weight: 800; font-size: var(--size-lead); white-space: nowrap; }
-.hdr-stats { display: flex; align-items: center; gap: 16px; font-size: var(--size-note); color: var(--top-muted); white-space: nowrap; }
+.hdr-wordmark__for { font-weight: 500; color: var(--top-muted); }
+.hdr-stats { margin-left: 12px; display: flex; align-items: center; gap: 16px; font-size: var(--size-note); color: var(--top-muted); white-space: nowrap; }
 .hdr-stats b { color: var(--top-ink); font-weight: 600; }
 .hdr-stats__hot b { color: var(--sun); }
 
@@ -159,6 +160,7 @@ body:is(.has-results, .is-scan-locked) .hdr-btn--primary { background: transpare
   .hdr-tabs { padding: 0 16px 8px; }
   .hdr-menu { position: fixed; top: 60px; left: 10px; right: 10px; min-width: 0; }
 }
+@media (max-width: 400px) { .hdr-wordmark__for { display: none; } } /* con la flecha de volver y la barra de desplazamiento no entra; el pie lo dice completo */
 @media (min-width: 768px) and (max-width: 1180px) {
   .hdr-stats span:not(.hdr-stats__hot) { display: none; }
 }

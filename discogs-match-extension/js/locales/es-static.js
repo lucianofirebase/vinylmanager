@@ -4,7 +4,7 @@
  * Es un archivo de datos: su largo sigue al de los HTML.
  */
 I18n.add('es', {
-  "h.discogs_matcher_crate_digging_inteligente": "Discogs Matcher",
+  "h.nombre_de_la_app": "Wishlist Matcher for Discogs",
   "h.volver_a_la_vista_anterior": "Volver a la vista anterior",
   "h.resumen": "Resumen",
   "h.0_discos": "0 discos",

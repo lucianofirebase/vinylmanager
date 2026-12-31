@@ -12,7 +12,7 @@ Te permite saber al instante:
 ## 🚀 Cómo Usar (Súper Sencillo)
 
 ### Método 1: Arrastrar y Soltar (Recomendado)
-1. Descarga el CSV de tu Wishlist desde la extensión **Discogs Wishlist Matcher** (o desde la web de Discogs).
+1. Descarga el CSV de tu Wishlist desde la extensión **Wishlist Matcher for Discogs** (o desde la web de Discogs).
 2. **Arrastra el archivo CSV y suéltalo encima de `iniciar_auditor.bat`**.
 3. ¡Listo! El script escaneará tus carpetas y abrirá automáticamente el reporte interactivo en tu navegador (Brave/Chrome).
 
