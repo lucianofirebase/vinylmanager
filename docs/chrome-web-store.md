@@ -71,9 +71,9 @@ Esta aplicación usa la API de Discogs, pero no está afiliada a Discogs ni cuen
 **Imágenes (en `store-assets/`):**
 
 - Ícono 128×128: `discogs-match-extension/icons/icon128.png`.
-- Capturas 1280×800: `store-assets/captura-*.png`. Mínimo 1, máximo 5. Se regeneran con
-  `node tools/capture-store.js` (datos inventados); rehacerlas si cambia el aspecto de la app.
+- Capturas 1280×800: `store-assets/captura-*.png`. Mínimo 1, máximo 5. Rehacerlas si cambia el aspecto de la app.
 - Mosaico promocional pequeño 440×280: `store-assets/promo-440x280.png`.
+- Las capturas y el mosaico se regeneran juntos con `node tools/capture-store.js`, con datos inventados (`tools/store-demo.js`).
 
 ## 3. Prácticas de privacidad (pestaña "Privacidad")
 
