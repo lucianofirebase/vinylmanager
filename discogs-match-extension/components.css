@@ -91,6 +91,15 @@ input[type="checkbox"] { border-radius: 4px; }
 .badge-shipping-blocked, .badge-truly-unavailable, .badge-unverified { display: inline-flex; align-items: center; border: 0; border-radius: 4px; }
 .badge-truly-unavailable { background: var(--danger-bg); color: var(--danger); }
 
+/* "Datos provistos por Discogs", al lado de los datos (js/ui/data-credit.js): se lee, pero no compite con ellos. */
+.data-credit {
+  display: flex; align-items: center; width: fit-content; min-height: 32px; font-size: var(--size-note); color: var(--muted-graphite);
+  text-decoration: underline; text-decoration-color: var(--hairline-dark); text-underline-offset: 3px;
+}
+.data-credit:hover { text-decoration-color: currentColor; }
+.listings-details > .data-credit { margin: -12px 20px 12px; }
+.st-hero > .data-credit { margin: 8px 0 -8px; }
+
 /* Celular */
 #mobile-action-bar {
   position: fixed; inset: auto 0 0; z-index: 9999; display: flex; align-items: center; gap: 8px;

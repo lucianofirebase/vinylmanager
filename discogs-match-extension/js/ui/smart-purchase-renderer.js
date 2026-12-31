@@ -119,7 +119,7 @@ function buildSmartPurchaseOptionCard({ theme, label, data }) {
         <div class="smart-actions">
           ${cartButtonHTML(seller.listings, seller.name)}
           <button class="btn-scroll-to-seller shop-more" data-scroll-to="${escapeHTML(seller.name)}" type="button" data-tooltip="${t('smart.goToShopTip')}" data-tooltip-pos="top">${t('smart.seeTheir', { n: count })}</button>
-          <a class="shop-act" href="https://www.discogs.com/seller/${encodeURIComponent(seller.name)}/mywants" target="_blank" rel="noreferrer" aria-label="${t('smart.openShopAria', { seller: escapeHTML(seller.name) })}" data-tooltip="${t('smart.openShopTip')}" data-tooltip-pos="top"><span class="material-symbols-outlined">open_in_new</span></a>
+          <a class="shop-act" href="${discogsShopUrl(seller.name)}" target="_blank" rel="noreferrer" aria-label="${t('smart.openShopAria', { seller: escapeHTML(seller.name) })}" data-tooltip="${t('smart.openShopTip')}" data-tooltip-pos="top"><span class="material-symbols-outlined">open_in_new</span></a>
         </div>
       </article>`;
 }

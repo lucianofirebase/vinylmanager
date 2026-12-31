@@ -61,7 +61,7 @@ function shopActsHTML(seller, listings) {
   return `${pickButtonHTML(seller.name)}
         ${cartButtonHTML(listings, seller.name, 'text')}
         <button type="button" class="btn-rescan-seller shop-link" data-seller-name="${name}" data-tooltip="${t('card.rescanTip')}" data-tooltip-pos="top"><span data-progress-label data-progress-text="${t('inspector.refreshing')}">${t('shop.refresh')}</span></button>
-        <a class="shop-link" href="https://www.discogs.com/seller/${encodeURIComponent(seller.name)}/mywants" target="_blank" rel="noreferrer" data-tooltip="${t('card.discogsTip')}" data-tooltip-pos="top">${t('inspector.seeOffer')}</a>`;
+        <a class="shop-link" href="${discogsShopUrl(seller.name)}" target="_blank" rel="noreferrer" data-tooltip="${t('card.discogsTip')}" data-tooltip-pos="top">${t('inspector.seeOffer')}</a>`;
 }
 
 // Los discos marcados de la tienda (los que se compran) y su cuenta.

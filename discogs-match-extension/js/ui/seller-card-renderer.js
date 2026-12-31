@@ -91,6 +91,7 @@ function createSellerCard(seller, idx, ctx) {
       </div>
       ${shopPagesHTML(seller, activeListings.length)}
       ${shopFootHTML(seller, buyListings, { ...account, warning: sellerShippingWarning, unchecked })}
+      ${dataCreditHTML(discogsShopUrl(seller.name))}
     </div>
 `;
   paintIncludeAll(card, seller); // record-choice.js

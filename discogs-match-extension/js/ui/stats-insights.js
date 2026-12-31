@@ -33,6 +33,7 @@ function renderStatsInsights({ stats, classification, buyerCountryVal, minGrade 
       <ul class="st-legend">
         ${parts.map(p => `<li class="st-legend__item" data-part="${p.key}"><i class="st-dot st-bg-${p.key}"></i><span>${p.label}</span><b class="st-num">${p.n}</b></li>`).join('')}
       </ul>
+      ${total > 0 ? dataCreditHTML(discogsWantlistUrl()) : ''}
     </div>`;
 
   // ── Tres números clave ──

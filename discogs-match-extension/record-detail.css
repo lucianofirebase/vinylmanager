@@ -7,7 +7,7 @@
   overflow: hidden; outline: none; font-family: var(--font-read); font-size: var(--size-note); line-height: 1.5; color: var(--pitch-black);
 }
 .record p { margin: 0; }
-.record a:not(.shop-act), .record summary { font-weight: 600; color: var(--prada-red); cursor: pointer; }
+.record a:not(.shop-act, .data-credit), .record summary { font-weight: 600; color: var(--prada-red); cursor: pointer; }
 .record :is(a, summary):hover { text-decoration: underline; text-underline-offset: 3px; }
 .record__close { position: absolute; z-index: 1; top: 20px; right: 16px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--r); background: var(--pure-white); cursor: pointer; }
 .record__close:hover { background: var(--surface-low); }

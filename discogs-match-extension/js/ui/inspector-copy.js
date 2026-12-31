@@ -19,6 +19,7 @@ function showInspectorCopy(releaseId, copy) {
   inspected = listing ? { sellerName: listing.sellerName, releaseId, listingId: listing.listingId } : null;
   $('inspector-copy').hidden = !listing;
   $('inspector-no-copy').hidden = Boolean(listing);
+  $('inspector-data-credit').innerHTML = dataCreditHTML(discogsOfferUrl({ releaseId }));
   if (!listing) {
     const offers = state.allListings || [];
     const priceUnread = offers.some(l => l && String(l.releaseId) === String(releaseId));

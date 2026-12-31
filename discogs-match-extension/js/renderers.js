@@ -117,6 +117,7 @@ function renderWantsListInManager(resetPage = false) {
     if (!searchVal) return true;
     return FilterEngine.listingMatchesSearch(null, w, searchVal);
   });
+  document.getElementById('wants-data-credit').innerHTML = filteredWants.length ? dataCreditHTML(discogsWantlistUrl()) : '';
 
   if (filteredWants.length === 0) {
     wantsListGrid.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: var(--tertiary); padding: 30px;" class="text-body-md font-mono text-xs uppercase text-muted-graphite">${t('wants.noSearchResults')}</p>`;
