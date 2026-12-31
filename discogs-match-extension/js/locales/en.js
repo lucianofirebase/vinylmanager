@@ -235,6 +235,7 @@ I18n.add('en', {
   "age.dateTime": "{date}, {time}",
   "age.ago": "{age}",
   "restore.savedAgo": "Scan saved {age} ({date})",
+  "restore.outdated": "The app now reads Discogs data better, so it discarded your previous scan. Run a new one: your list, favourites and settings haven't changed.",
   "restore.doneLog": "✓ Previous scan restored ({shops} shops • saved {age} • {date}).",
   "restore.wantsLog": "Wantlist ({n} records) restored automatically for {user}.",
   "nfs.emptyBlockedGeneric": "✓ You have no records blocked from shipping to your country.",

@@ -6,6 +6,7 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert');
 const { openDashboard } = require('../helpers/load-dashboard');
+const { cacheRepository } = require('../../discogs-match-extension/js/infrastructure/cache-repository');
 
 const seed = (withSavedScan) => `(() => {
   const wants = Array.from({ length: 6 }, (_, i) => ({ id: i + 1, title: 'Disco ' + (i + 1), artist: 'A', image: '' }));
@@ -14,7 +15,7 @@ const seed = (withSavedScan) => `(() => {
   if (${withSavedScan}) {
     const L = (r, s) => ({ releaseId: r, sellerName: s, shipsFrom: 'Germany', currency: 'EUR', priceVal: 20, shippingVal: 8, mediaCondition: 'Near Mint (NM or M-)', sleeveCondition: 'Generic', rating: 99, ratingCount: 10, thresholds: {}, listingId: s + r });
     const allListings = [L(1, 'hhv'), L(2, 'hhv'), L(3, 'vinylminded')];
-    chrome.storage.local.set({ discogs_completed_scan_coutoff7: { timestamp: Date.now() - 3 * 3600e3, wants, allListings,
+    chrome.storage.local.set({ discogs_completed_scan_coutoff7: { version: ${cacheRepository.SCAN_DATA_VERSION}, timestamp: Date.now() - 3 * 3600e3, wants, allListings,
       groupedSellers: [{ name: 'hhv', listings: allListings.slice(0, 2), shipsFrom: 'Germany', currency: 'EUR', rating: 99 },
                        { name: 'vinylminded', listings: allListings.slice(2), shipsFrom: 'Germany', currency: 'EUR', rating: 99 }] } });
   }

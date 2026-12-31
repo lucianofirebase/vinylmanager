@@ -85,6 +85,17 @@
     return item;
   }
 
+  const SCAN_RESULT_FIELDS = ['totalWorldListings', 'unshippableCount', 'unshippableLocations', 'hasShippingBlockNotice',
+    'isBlockedByShipping', 'forSaleCount', 'scanFailed', 'scanPartial', 'lowPrice', 'highPrice', 'ratingValue'];
+
+  /** El disco sin lo que le dejó un análisis (ver applyScanResult): queda "sin verificar". No toca lo que viene de la lista. */
+  function withoutScanResult(item) {
+    if (!item) return item;
+    const clean = Object.assign({}, item);
+    SCAN_RESULT_FIELDS.forEach(k => { delete clean[k]; });
+    return clean;
+  }
+
   /**
    * Ofertas después de volver a leer un disco: las nuevas en lugar de las que tenía. null si hay que dejar las que había:
    * no se pudo leer, o faltó una página y ya había ofertas (lo leído a medias no reemplaza a una lista completa).
@@ -151,7 +162,7 @@
 
   const ScanPlan = {
     DEFAULT_BATCH_SIZE, COOLDOWN_ITEMS, RELEASE_PAGE_SIZE, MAX_RELEASE_PAGES,
-    nextBatchSize, estimateRemainingText, effectiveWorldCount, applyScanResult, listingsAfterRescan,
+    nextBatchSize, estimateRemainingText, effectiveWorldCount, applyScanResult, withoutScanResult, listingsAfterRescan,
     releasePageUrl, remainingReleasePages, mergeReleasePages
   };
 

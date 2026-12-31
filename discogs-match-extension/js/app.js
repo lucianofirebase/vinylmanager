@@ -565,15 +565,7 @@ if (document.readyState === 'loading') {
 // Análisis completo guardado para ese usuario, si existe y tiene menos de 48 h (si no, null).
 async function getSavedCompletedScan(savedUser) {
   try {
-    const repo = typeof cacheRepository !== 'undefined' ? cacheRepository : (window.cacheRepository || null);
-    let data = null;
-    if (repo && typeof repo.getCompletedScan === 'function') {
-      data = await repo.getCompletedScan(savedUser);
-    } else if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-      const storageKey = `discogs_completed_scan_${encodeURIComponent((savedUser || 'default').toLowerCase())}`;
-      data = await new Promise(r => chrome.storage.local.get([storageKey, 'discogs_completed_scan_last'], res => r(res ? (res[storageKey] || res['discogs_completed_scan_last']) : null)));
-    }
-
+    const data = await cacheRepository.getCompletedScan(savedUser);
     if (!data || !Array.isArray(data.groupedSellers) || data.groupedSellers.length === 0) {
       return false;
     }
@@ -748,6 +740,9 @@ async function initApp() {
     state.buyerCountry = savedCountry || null;
   }
   
+  // Lo leído por una versión anterior de la app no sirve: se borra y se dice por qué hay que analizar de nuevo.
+  cacheRepository.discardOldScanData().then(hadScan => { if (hadScan) showToast(t('restore.outdated'), 'info', 12000); });
+
   // Check for interrupted scan session
   checkScanSession();
   

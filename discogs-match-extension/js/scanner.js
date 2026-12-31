@@ -12,6 +12,7 @@ function saveScanSession(currentIndex) {
   if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
     chrome.storage.local.set({
       'scan_session': {
+        version: cacheRepository.SCAN_DATA_VERSION,
         timestamp: Date.now(),
         username: state.username,
         currentIndex: currentIndex,
@@ -42,7 +43,6 @@ function saveCompletedScanResults() {
   if (state.scanUnfinished) return; // pisaría el último completo (al cambiar de país, restablecer ajustes o releer una tienda)
   if (!state.groupedSellers || state.groupedSellers.length === 0) return;
   const username = state.username || localStorage.getItem('discogs_username') || 'default';
-  const repo = typeof cacheRepository !== 'undefined' ? cacheRepository : (window.cacheRepository || null);
   const payload = {
     allListings: state.allListings,
     groupedSellers: state.groupedSellers,
@@ -54,15 +54,7 @@ function saveCompletedScanResults() {
 
   persistWantsCache(username);
 
-  if (repo && typeof repo.saveCompletedScan === 'function') {
-    repo.saveCompletedScan(username, payload);
-  } else if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-    const storageKey = `discogs_completed_scan_${encodeURIComponent(username.toLowerCase())}`;
-    chrome.storage.local.set({
-      [storageKey]: { timestamp: Date.now(), username, ...payload },
-      'discogs_completed_scan_last': { timestamp: Date.now(), username, ...payload }
-    });
-  }
+  cacheRepository.saveCompletedScan(username, payload);
 }
 window.saveCompletedScanResults = saveCompletedScanResults;
 
@@ -71,7 +63,7 @@ function checkScanSession() {
   if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
     chrome.storage.local.get(['scan_session'], (result) => {
       const session = result.scan_session;
-      if (session) {
+      if (cacheRepository.isCurrentScanData(session)) { // el de una versión anterior no se retoma
         const now = Date.now();
         const ageHours = (now - session.timestamp) / (1000 * 60 * 60);
         // Session must be less than 12 hours old and not fully completed
@@ -369,12 +361,11 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
         }
       }
       
-      // Versión 6: el estado de los discos se lee bien en Discogs en español (antes un VG podía quedar como Mint) y
-      // "sin gastos de envío adicionales" no marca el envío como desconocido; lo anterior se vuelve a leer.
+      // Lo que leyó una versión anterior de la app se vuelve a leer (CacheRepository.SCAN_DATA_VERSION).
       // Ofertas guardadas sin id (leídas antes de reconocer los enlaces "/es/sell/item/…"): se vuelven a leer,
       // porque sin id no hay "Al carrito" ni enlace a la oferta.
       const missingIds = cacheData && Array.isArray(cacheData.listings) && cacheData.listings.some(l => l && !l.listingId);
-      if (cacheData && !missingIds && cacheData.version === 6) {
+      if (cacheRepository.isCurrentScanData(cacheData) && !missingIds) {
         const now = Date.now();
         cacheAgeHours = (now - cacheData.timestamp) / (1000 * 60 * 60);
         
@@ -427,10 +418,9 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
     unshippableLocations = result.unshippableLocations || [];
     const isBlocked = !!result.isBlockedByShipping || (totalWorldListings > 0 && (!parsedListings || parsedListings.length === 0));
     
-    // Save to cache with version 4 tag
     const cacheObj = {
       timestamp: Date.now(),
-      version: 6,
+      version: cacheRepository.SCAN_DATA_VERSION,
       listings: parsedListings,
       communityStats: communityStats,
       totalWorldListings: totalWorldListings,
