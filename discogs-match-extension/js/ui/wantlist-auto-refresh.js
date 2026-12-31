@@ -28,6 +28,7 @@ const WantlistAutoRefresh = (() => {
 
   async function refresh() {
     const current = state.wants;
+    const before = current.slice();
     loadWantsBtn.disabled = true;
     loadWantsBtn.textContent = WantlistSync.progressText(0, current.length);
     try {
@@ -37,8 +38,7 @@ const WantlistAutoRefresh = (() => {
         onLoaded: (n, total) => { loadWantsBtn.textContent = WantlistSync.progressText(n, total); },
         onFallback: (e) => { throw e; } // nadie la pidió: no se abren pestañas de Discogs para leerla por la web
       });
-      if (state.wants !== current || hasResults()) return;
-      const before = current.slice();
+      if (state.wants !== current || current.length !== before.length || hasResults()) return; // cambió en el medio: no se pisa
       state.wants = cacheRepository.restorePriorityFlags(state.username, WantlistSync.merge(current, fresh));
       state.wantsReadAt = Date.now();
       persistWantsCache();

@@ -102,6 +102,13 @@ describe('la lista guardada se pone al día sola al abrir', () => {
     }), [true, [2], '["2"]']);
   }));
 
+  test('si en el medio se agrega un disco a la lista, no se pisa: se pone al día la próxima vez', () => using({ slow: 1500 }, async (page, now) => {
+    await page.evaluate(() => { state.wants.push({ id: 9, title: 'Disco 9', artist: 'Banda 9' }); persistWantsCache(); });
+    await page.waitForFunction(() => !loadWantsBtn.disabled);
+    const { list, saved, hours, told } = await now();
+    assert.deepStrictEqual({ list, saved, hours, told }, { list: [1, 2, 3, 4, 9], saved: [1, 2, 3, 4, 9], hours: 7, told: [] });
+  }));
+
   test('si Discogs no contesta, queda la que había, lo dice, no abre pestañas y se prueba la próxima vez', () => using({ fail: true }, async (page, now) => {
     assert.deepStrictEqual(says(await now(), 'No pudimos leer tu lista completa en Discogs. Seguís viendo la que ya tenías.'), { ...OLD, asked: 1 });
   }));
