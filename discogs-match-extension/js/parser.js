@@ -110,7 +110,8 @@ function parseReleaseHTML(html, releaseId, buyerCountry = resolveBuyerCountry(),
 }
 
 function groupListingsBySeller() {
-  const sellersMap = {};
+  // Sin prototipo: una tienda llamada "constructor" o "toString" encontraría algo que no es una tienda.
+  const sellersMap = Object.create(null);
   const buyerCountryVal = resolveBuyerCountry();
   
   const isCountryEU = (c) => ShippingEngine.isCountryEU(c);

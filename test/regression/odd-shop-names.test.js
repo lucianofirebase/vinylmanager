@@ -8,7 +8,8 @@ const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert');
 const { openDashboard } = require('../helpers/load-dashboard');
 
-const ODD = ['Discos "El <Sur>"', "O'Neil & Hijos", 'a"><img src=x onerror=window.__pwned=1>', 'tienda.con:puntos #1 [x]', 'back\\slash `${1}` $&'];
+const ODD = ['Discos "El <Sur>"', "O'Neil & Hijos", 'a"><img src=x onerror=window.__pwned=1>', 'tienda.con:puntos #1 [x]', 'back\\slash `${1}` $&',
+  'constructor', 'toString', '__proto__']; // palabras que ya existen en cualquier objeto: rompían toda la lista de tiendas
 const SHOPS = [...ODD, 'normal'];
 
 describe('tiendas con caracteres raros en el nombre', () => {
