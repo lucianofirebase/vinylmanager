@@ -20,6 +20,8 @@ let state = {
                        // Al releer discos o cambiar la lista se borra. No se guarda.
   wantsLoading: null, // usuario cuya lista de deseos se está descargando: hasta que termine vale la de antes
   resultsOnHold: false, // con el panel de escaneo a la vista no se dibujan resultados: serían parciales (renderResults)
+  scanFinishedAt: null, // cuándo terminó el análisis que se ve
+  scanReadAt: null, // cuándo se leyó su dato más viejo: desde ahí se cuentan las 6 horas (CacheRepository.SCAN_MAX_AGE_MS)
   scanUnfinished: false, // las ofertas en memoria son de un análisis en marcha o cortado: no se guardan como terminado
   cancelRequested: false,
   scanDiscarded: false, // se desconectó la cuenta en el medio: lo leído no se usa

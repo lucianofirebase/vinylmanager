@@ -14,6 +14,7 @@ function saveScanSession(currentIndex) {
       'scan_session': {
         version: cacheRepository.SCAN_DATA_VERSION,
         timestamp: Date.now(),
+        readAt: state.scanReadAt,
         username: state.username,
         currentIndex: currentIndex,
         allListings: state.allListings,
@@ -44,6 +45,8 @@ function saveCompletedScanResults() {
   if (!state.groupedSellers || state.groupedSellers.length === 0) return;
   const username = state.username || localStorage.getItem('discogs_username') || 'default';
   const payload = {
+    timestamp: state.scanFinishedAt || Date.now(), // volver a guardarlo no lo hace más nuevo
+    readAt: state.scanReadAt || state.scanFinishedAt || Date.now(),
     allListings: state.allListings,
     groupedSellers: state.groupedSellers,
     buyerCountry: state.buyerCountry || resolveBuyerCountry(),
@@ -64,10 +67,9 @@ function checkScanSession() {
     chrome.storage.local.get(['scan_session'], (result) => {
       const session = result.scan_session;
       if (cacheRepository.isCurrentScanData(session)) { // el de una versión anterior no se retoma
-        const now = Date.now();
-        const ageHours = (now - session.timestamp) / (1000 * 60 * 60);
-        // Session must be less than 12 hours old and not fully completed
-        if (ageHours < 12 && session.currentIndex < session.wants.length - 1 && session.allListings.length > 0) {
+        const unfinished = session.currentIndex < session.wants.length - 1 && session.allListings.length > 0;
+        if (unfinished && !cacheRepository.isFreshScanData(session)) tellScanExpired(session);
+        else if (unfinished) {
           const resumeModal = document.getElementById('resume-modal');
           const resumeUsername = document.getElementById('resume-username');
           const resumeProgress = document.getElementById('resume-progress');
@@ -112,6 +114,7 @@ function restoreSessionAndResume(session) {
   state.username = session.username;
   state.wants = cacheRepository.restorePriorityFlags(state.username, session.wants);
   state.allListings = session.allListings;
+  state.scanReadAt = cacheRepository.scanReadAt(session);
   
   // Set UI elements
   usernameDisplay.textContent = state.username || 'Usuario';
@@ -380,6 +383,7 @@ async function scanSingleRelease(item, index, totalWants, timeEstText = '', opti
           unshippableLocations = cacheData.unshippableLocations || [];
           cachedWorldCountExact = !!cacheData.worldCountExact;
           cachedPartial = cacheData.partial;
+          state.scanReadAt = Math.min(state.scanReadAt || now, cacheData.timestamp); // el análisis es tan viejo como su dato más viejo
           isFromCache = true;
         }
       }
@@ -514,11 +518,12 @@ function announceScanStart(startIndex) {
   if (startIndex === 0) {
     // Si el usuario cancela este análisis, vuelven los resultados completos anteriores (ver restorePreviousScanIfCancelled).
     state.previousScanResults = state.groupedSellers && state.groupedSellers.length > 0
-      ? { allListings: state.allListings, groupedSellers: state.groupedSellers, scanCountry: state.scanCountry || null, readingReport: state.readingReport, unfinished: state.scanUnfinished, country: resolveBuyerCountry() }
+      ? { allListings: state.allListings, groupedSellers: state.groupedSellers, scanCountry: state.scanCountry || null, finishedAt: state.scanFinishedAt, readAt: state.scanReadAt, readingReport: state.readingReport, unfinished: state.scanUnfinished, country: resolveBuyerCountry() }
       : null;
     state.allListings = [];
     state.groupedSellers = [];
     state.readingReport = ReadingReport.newReport();
+    state.scanReadAt = Date.now();
     log(t('scan.starting'));
   } else {
     state.readingReport = state.readingReport || ReadingReport.newReport(); // al reabrir la app: cuenta desde acá
@@ -662,6 +667,7 @@ async function finalizeScanResults() {
   renderResults();
   revealScanChanges();
   state.scanUnfinished = false;
+  state.scanFinishedAt = Date.now();
   saveCompletedScanResults();
   dismissScanNotice();
   const offers = state.groupedSellers.reduce((n, s) => n + (s.listings ? s.listings.length : 0), 0);
@@ -967,6 +973,8 @@ function restorePreviousScanIfCancelled() {
   state.allListings = previous.allListings;
   state.groupedSellers = previous.groupedSellers;
   state.scanCountry = previous.scanCountry;
+  state.scanFinishedAt = previous.finishedAt;
+  state.scanReadAt = previous.readAt;
   state.readingReport = previous.readingReport;
   state.scanUnfinished = previous.unfinished;
   if (resolveBuyerCountry() !== previous.country) { // se cambió mientras analizaba: se recalcula y se guarda con el nuevo

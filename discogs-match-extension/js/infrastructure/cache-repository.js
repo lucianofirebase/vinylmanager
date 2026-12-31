@@ -12,11 +12,23 @@ class CacheRepository {
     // Versión de lo leído en Discogs (análisis, copias de cada disco, fotos). Subirla descarta lo que guardó la anterior.
     // 7: lo que Discogs no dice queda "sin dato"; antes se guardaba un valor inventado (VG+, 100 %, envío 0).
     this.SCAN_DATA_VERSION = 7;
+    // Los términos de la API de Discogs piden no mostrar datos con más de 6 horas de atraso.
+    this.SCAN_MAX_AGE_MS = 6 * 60 * 60 * 1000;
   }
 
   // --- Lo que guardó una versión anterior de la app ---
   isCurrentScanData(data) {
     return Boolean(data) && data.version === this.SCAN_DATA_VERSION;
+  }
+
+  /** Cuándo se leyó el dato más viejo de un análisis guardado (los de antes de contarlo traen solo cuándo se guardaron). */
+  scanReadAt(data) {
+    return data.readAt || data.timestamp || 0;
+  }
+
+  /** Un análisis guardado, terminado o cortado, que todavía se puede volver a mostrar. */
+  isFreshScanData(data) {
+    return this.isCurrentScanData(data) && Date.now() - this.scanReadAt(data) < this.SCAN_MAX_AGE_MS;
   }
 
   /**

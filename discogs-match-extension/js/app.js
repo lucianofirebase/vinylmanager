@@ -562,7 +562,17 @@ if (document.readyState === 'loading') {
 // Position the account dropdown using fixed coordinates computed from the user card's
 // bounding rect. This ensures the panel is never clipped by any parent overflow
 
-// Análisis completo guardado para ese usuario, si existe y tiene menos de 48 h (si no, null).
+// Avisa que un análisis guardado venció: una sola vez por análisis, y un solo aviso al abrir la app.
+let scanExpiredTold = false;
+function tellScanExpired(data) {
+  const readAt = cacheRepository.scanReadAt(data), told = Number(localStorage.getItem('expired_scan_told'));
+  if (readAt <= told) return;
+  localStorage.setItem('expired_scan_told', String(readAt));
+  if (!scanExpiredTold) showToast(t('restore.expired'), 'info', 12000);
+  scanExpiredTold = true;
+}
+
+// Análisis completo guardado para ese usuario, si existe y no venció (CacheRepository.SCAN_MAX_AGE_MS); si no, null.
 async function getSavedCompletedScan(savedUser) {
   try {
     const data = await cacheRepository.getCompletedScan(savedUser);
@@ -570,10 +580,8 @@ async function getSavedCompletedScan(savedUser) {
       return false;
     }
 
-    // Verify age (valid for 48 hours)
-    const ageHours = (Date.now() - (data.timestamp || 0)) / (1000 * 60 * 60);
-    if (ageHours > 48) {
-      console.log(`[ScanPersistence] Análisis previo expirado (${ageHours.toFixed(1)} horas)`);
+    if (!cacheRepository.isFreshScanData(data)) {
+      tellScanExpired(data);
       return null;
     }
     return data;
@@ -631,6 +639,8 @@ async function restoreCompletedScanIfAvailable(savedUser, savedData = null) {
       state.allListings = data.allListings || [];
       state.readingReport = null; // la cuenta era de otro análisis; la de este no se guarda
       state.scanUnfinished = false;
+      state.scanFinishedAt = data.timestamp;
+      state.scanReadAt = cacheRepository.scanReadAt(data);
       state.scanCountry = data.scanCountry || null;
       if (data.buyerCountry) {
         state.buyerCountry = data.buyerCountry;

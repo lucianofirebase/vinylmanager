@@ -236,6 +236,7 @@ I18n.add('es', {
   "age.ago": "Hace {age}",
   "restore.savedAgo": "Análisis guardado hace {age} ({date})",
   "restore.outdated": "La app ahora lee mejor los datos de Discogs, así que descartó tu análisis anterior. Hacé uno nuevo: tu lista, tus favoritos y tus ajustes siguen igual.",
+  "restore.expired": "Los datos de tu último análisis ya tienen más de 6 horas y los precios pueden haber cambiado. Hacé uno nuevo: tu lista y tus favoritos siguen igual.",
   "restore.doneLog": "✓ Análisis previo restaurado ({shops} tiendas • guardado hace {age} • {date}).",
   "restore.wantsLog": "Lista de deseos ({n} discos) restaurada automáticamente para {user}.",
   "nfs.emptyBlockedGeneric": "✓ No tenés vinilos bloqueados para envío a tu país.",
