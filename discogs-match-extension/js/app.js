@@ -743,9 +743,6 @@ async function initApp() {
   // Lo leído por una versión anterior de la app no sirve: se borra y se dice por qué hay que analizar de nuevo.
   cacheRepository.discardOldScanData().then(hadScan => { if (hadScan) showToast(t('restore.outdated'), 'info', 12000); });
 
-  // Check for interrupted scan session
-  checkScanSession();
-  
   try {
     // La cuenta es la conectada con "Conectar con Discogs" (js/infrastructure/discogs-oauth.js).
     if (DiscogsOAuth.isConnected()) {
@@ -805,6 +802,9 @@ async function initApp() {
     console.error('Session detection error:', error);
     setDisconnectedUser();
   }
+
+  // Análisis que quedó a medias: se ofrece recién con la pantalla de inicio elegida, porque cambiar de pantalla cierra los diálogos.
+  checkScanSession();
 }
 
 // Write message to dashboard log section & live ticker
