@@ -12,11 +12,16 @@ const { PROMO_SIZE, promoHtml } = require('./store-promo');
 const OUT = path.resolve(process.argv[2] || path.join(__dirname, '../store-assets'));
 
 const showShops = () => { navigateToView('results-sellers', false); renderResults(); flushSellerCards(); };
+// El panel de compra termina en el campo del presupuesto, para que la foto no corte por la mitad los botones que siguen.
+const endPanelAtBudget = () => {
+  const box = document.querySelector('.buy-col__in');
+  box.style.maxHeight = document.getElementById('budget-amount').parentElement.getBoundingClientRect().bottom - box.getBoundingClientRect().top + 20 + 'px';
+};
 // Nombre, tema, datos de más (seedDemo), vista y, con la vista ya dibujada, lo que falta para la foto.
 const SHOTS = [
-  { name: 'captura-1-vendedores', theme: 'light', justScanned: true, view: showShops,
+  { name: 'captura-1-vendedores', theme: 'light', shortPanel: true, justScanned: true, view: showShops,
     then: () => state.groupedSellers.slice(0, 2).forEach(s => togglePurchaseShop(s.name)) },
-  { name: 'captura-2-vendedor-abierto', theme: 'light', paid: true, view: showShops,
+  { name: 'captura-2-vendedor-abierto', theme: 'light', shortPanel: true, paid: true, view: showShops,
     then: () => {
       const names = state.groupedSellers.slice(0, 2).map(s => s.name);
       names.forEach(togglePurchaseShop);
@@ -34,7 +39,7 @@ const SHOTS = [
     } }
 ];
 
-async function capture({ name, view, then, ...data }) {
+async function capture({ name, view, then, shortPanel, ...data }) {
   const ctx = await openDashboard({ settleMs: 800 });
   try {
     await ctx.page.route('https://i.discogs.com/tapa-*', (r) => r.fulfill({ contentType: 'image/svg+xml', body: coverSvg(Number(/tapa-(\d+)/.exec(r.request().url())[1])) }));
@@ -43,6 +48,7 @@ async function capture({ name, view, then, ...data }) {
     await ctx.page.evaluate(view);
     await ctx.page.waitForTimeout(700);
     if (then) await ctx.page.evaluate(then);
+    if (shortPanel) await ctx.page.evaluate(endPanelAtBudget);
     await ctx.page.waitForTimeout(1200);
     await ctx.page.screenshot({ path: path.join(OUT, name + '.png') });
     if (ctx.errors.length) throw new Error(name + ': ' + ctx.errors.join('; '));

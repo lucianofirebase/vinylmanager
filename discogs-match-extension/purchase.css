@@ -32,9 +32,8 @@
 .buy-line__who { display: contents; }
 .buy-line__who > * { grid-column: 2 / -1; justify-self: start; margin-left: 6px; }
 .buy-line__who > .buy-line__name { grid-area: 1 / 2; }
-.buy-line__who > .ship-note { margin: 4px 0 0 6px; }
 .buy-line > strong, .buy-line > button { grid-row: 1; }
-.buy-line__who > span:not(.ship-note) { display: block; color: var(--muted-graphite); }
+.buy-line__who > span { display: block; color: var(--muted-graphite); }
 .buy-line__name { font-size: var(--size-text); font-weight: 700; text-align: left; border-radius: 4px; cursor: pointer; }
 .buy-line__name:hover { text-decoration: underline; }
 .buy-line > strong { padding-right: 4px; font-size: var(--size-text); line-height: 1.45; }
@@ -117,4 +116,3 @@
   .smart-options { flex-direction: row; }
   .smart-purchase-option { flex: 1 1 0; min-width: 0; }
 }
-.buy-line .ship-note { margin-left: 0; }

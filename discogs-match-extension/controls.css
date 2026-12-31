@@ -260,6 +260,8 @@ select:not(.hdr-chip select):not(.hdr-menu__row select):not([multiple]) {
   display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; cursor: help;
   font: 600 var(--size-note)/1.5 var(--font-read); white-space: nowrap; vertical-align: middle;
 }
+/* En "Tu compra" y en el presupuesto la separa un espacio: si baja de renglón, queda alineada con el texto. */
+:is(.buy-line, .budget-store) .ship-note { margin-left: 0; }
 .ship-note.is-exact { color: var(--prada-emerald); background: var(--prada-emerald-bg); }
 .ship-note.is-est { color: var(--muted-graphite); background: var(--surface-low); }
 

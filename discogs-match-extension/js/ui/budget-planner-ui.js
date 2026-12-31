@@ -92,7 +92,7 @@ function budgetStoreHTML(store, taken, plan = {}) {
               ${shopMarkHTML(seller.name)}<strong>${escapeHTML(seller.name)}</strong>
               <span class="budget-store__meta">${[t('budget.plan.records', { n: store.listings.length }), seller.shipsFrom && escapeHTML(I18n.countryName(seller.shipsFrom))].filter(Boolean).join(', ')}</span>
             </div>
-            <div class="budget-store__sum">${formatPrice(store.subtotalUSD, 'USD')} + ${shipping}${store.taxUSD >= 0.005 ? ' + ' + t('budget.store.tax', { amount: formatPrice(store.taxUSD, 'USD') }) : ''} = <strong>${cost(store.totalUSD)}</strong>${store.shippingUSD < 0.005 ? '' : shippingNoteHTML(seller, store.listings)}${cartOrderLineHTML(seller, store.listings)}</div>
+            <div class="budget-store__sum">${formatPrice(store.subtotalUSD, 'USD')} + ${shipping}${store.taxUSD >= 0.005 ? ' + ' + t('budget.store.tax', { amount: formatPrice(store.taxUSD, 'USD') }) : ''} = <strong>${cost(store.totalUSD)}</strong>${store.shippingUSD < 0.005 ? '' : ' ' + shippingNoteHTML(seller, store.listings)}${cartOrderLineHTML(seller, store.listings)}</div>
           </div>
           ${freeShippingGapHTML(seller, store.listings, taken)}
           <div class="budget-store__covers">${gallery}</div>

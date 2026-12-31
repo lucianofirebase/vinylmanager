@@ -70,7 +70,7 @@ function purchaseLineHTML(line) {
   return `<li class="buy-line${line.listings.length ? '' : ' is-empty'} shop-tone-${shopTone(line.seller.name)}">
       ${shopMarkHTML(line.seller.name)}
       <div class="buy-line__who"><button type="button" class="buy-line__name" data-buy-see="${name}">${name}</button>
-        <span>${detail}</span>${line.listings.length && line.shippingUSD >= 0.005 ? shippingNoteHTML(line.seller, line.listings) : ''}${cartOrderLineHTML(line.seller, line.listings)}${freeShippingGapHTML(line.seller, line.listings)}${purchaseFilterNoteHTML(line)}</div>
+        <span>${detail}${line.listings.length && line.shippingUSD >= 0.005 ? ' ' + shippingNoteHTML(line.seller, line.listings) : ''}</span>${cartOrderLineHTML(line.seller, line.listings)}${freeShippingGapHTML(line.seller, line.listings)}${purchaseFilterNoteHTML(line)}</div>
       <strong>${cost(line.totalUSD)}</strong>
       ${cartButtonHTML(line.listings, line.seller.name, 'icon')}
       <button type="button" class="buy-line__out" data-buy-out="${name}" aria-label="${escapeHTML(t('buy.remove', { seller: line.seller.name }))}"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
