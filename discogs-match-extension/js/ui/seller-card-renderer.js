@@ -84,10 +84,10 @@ function createSellerCard(seller, idx, ctx) {
     ${shopSummaryHTML(seller, account, { unchecked, shown: activeListings, expanded: isAutoExpanded })}
 
     <!-- Sus discos y la cuenta (js/ui/shop-rows.js) -->
-    <div class="listings-details" id="details-${seller.name}" style="${isAutoExpanded ? 'display: flex;' : 'display: none;'}">
+    <div class="listings-details" id="details-${escapeHTML(seller.name)}" style="${isAutoExpanded ? 'display: flex;' : 'display: none;'}">
       <div class="shop-rows">
         ${shopRowsHeadHTML(seller)}
-        <div id="rows-${seller.name}">${listingsHtml}</div>
+        <div id="rows-${escapeHTML(seller.name)}">${listingsHtml}</div>
       </div>
       ${shopPagesHTML(seller, activeListings.length)}
       ${shopFootHTML(seller, buyListings, { ...account, warning: sellerShippingWarning, unchecked })}

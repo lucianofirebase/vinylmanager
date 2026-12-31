@@ -169,9 +169,9 @@ function renderWantsListInManager(resetPage = false) {
           <span class="material-symbols-outlined star-icon" style="font-variation-settings: 'FILL' ${item.isPriority ? 1 : 0};">star</span>
         </button>
       </div>
-      <input type="checkbox" id="${starId}" class="star-checkbox sr-only" ${isChecked}>
+      <input type="checkbox" id="${escapeHTML(starId)}" class="star-checkbox sr-only" ${isChecked}>
       <div class="record-cover-wrapper w-full aspect-square bg-surface-low mb-2 overflow-hidden border border-hairline-light flex items-center justify-center relative shadow-xs">
-        ${item.image ? `<img src="${upgradeDiscogsImageUrl(item.image)}" referrerpolicy="no-referrer" class="w-full h-full object-cover select-none transition-transform duration-300 hover:scale-105" alt="${escapeHTML(displayTitle)}" loading="lazy">` : `<span class="material-symbols-outlined text-3xl text-muted-graphite">album</span>`}
+        ${item.image ? `<img src="${escapeHTML(upgradeDiscogsImageUrl(item.image))}" referrerpolicy="no-referrer" class="w-full h-full object-cover select-none transition-transform duration-300 hover:scale-105" alt="${escapeHTML(displayTitle)}" loading="lazy">` : `<span class="material-symbols-outlined text-3xl text-muted-graphite">album</span>`}
       </div>
       <div class="w-full text-center px-0.5">
         <p class="font-sans font-extrabold text-[11px] uppercase tracking-tight text-pitch-black truncate w-full leading-tight mb-1" title="${escapeHTML(displayTitle)}">

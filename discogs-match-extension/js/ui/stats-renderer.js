@@ -96,6 +96,12 @@ if (typeof window !== 'undefined') {
   window.classifyWantlistAvailability = classifyWantlistAvailability;
 }
 
+// La tapa de un disco como fondo. JSON.stringify le pone comillas y escapa las de adentro (igual que disc-crate.js): dentro
+// de url('…') no alcanza con escapeHTML, porque una comilla simple en la dirección lo cerraba y agregaba estilos ajenos.
+function statsCoverStyle(want) {
+  return escapeHTML(`background-image: url(${JSON.stringify((want && want.image) || '')}); background-size: cover; background-position: center;`);
+}
+
 // Calculate and render all wantlist & marketplace statistics
 function calculateAndRenderStats() {
   const statsView = document.getElementById('stats-view');
@@ -150,13 +156,13 @@ function calculateAndRenderStats() {
            </div>`;
 
       const discogsBtn = (isBlocked || isUnverified)
-        ? `<a href="https://www.discogs.com/sell/release/${w ? w.id : ''}?limit=100" target="_blank" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1 shadow-2xs" title="${t('nfs.otherCountriesTip')}"><span>${t('nfs.listings')} (${!isUnverified && worldCount > 0 ? worldCount : '↗'})</span><span class="material-symbols-outlined text-[16px]">open_in_new</span></a>`
-        : `<a href="https://www.discogs.com/release/${w ? w.id : ''}" target="_blank" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1 shadow-2xs" title="${t('nfs.releaseTip')}"><span>${t('nfs.release')}</span><span class="material-symbols-outlined text-[16px]">open_in_new</span></a>`;
+        ? `<a href="https://www.discogs.com/sell/release/${w ? encodeURIComponent(w.id) : ''}?limit=100" target="_blank" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1 shadow-2xs" title="${t('nfs.otherCountriesTip')}"><span>${t('nfs.listings')} (${!isUnverified && worldCount > 0 ? worldCount : '↗'})</span><span class="material-symbols-outlined text-[16px]">open_in_new</span></a>`
+        : `<a href="https://www.discogs.com/release/${w ? encodeURIComponent(w.id) : ''}" target="_blank" class="border border-hairline-dark hover:border-pitch-black bg-pure-white text-pitch-black font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 transition-colors whitespace-nowrap inline-flex items-center gap-1 shadow-2xs" title="${t('nfs.releaseTip')}"><span>${t('nfs.release')}</span><span class="material-symbols-outlined text-[16px]">open_in_new</span></a>`;
 
       return `
         <div class="not-for-sale-row shrink-0 flex items-center justify-between p-3 border border-hairline-light bg-pure-white hover:border-pitch-black transition-all shadow-2xs font-mono" data-category="${isUnverified ? 'pending' : (isBlocked ? 'blocked' : 'zero')}" data-release-id="${w ? escapeHTML(String(w.id)) : ''}">
           <div class="not-for-sale-info flex items-center gap-3 min-w-0 flex-1">
-            <div class="not-for-sale-cover w-11 h-11 border border-hairline-dark bg-bone shrink-0 overflow-hidden relative shadow-2xs" style="background-image: url('${(w && w.image) ? w.image : ''}'); background-size: cover; background-position: center;">
+            <div class="not-for-sale-cover w-11 h-11 border border-hairline-dark bg-bone shrink-0 overflow-hidden relative shadow-2xs" style="${statsCoverStyle(w)}">
               ${(!w || !w.image) ? `<span class="flex items-center justify-center h-full text-muted-graphite"><span class="material-symbols-outlined text-lg">album</span></span>` : ''}
             </div>
             <div class="not-for-sale-text text-left min-w-0 flex-1">
@@ -466,7 +472,7 @@ function calculateAndRenderStats() {
         const w = x.want || allWants.find(item => String(item.id) === String(l.releaseId)) || { title: 'Unknown', artist: 'Unknown', image: '' };
         rowsHtml += `
           <div class="stats-album-layout flex items-center justify-between py-2 border-b border-hairline-light font-mono hover:bg-ivory-warm/70 px-1.5 transition-colors">
-            <div class="stats-album-cover w-11 h-11 border border-hairline-dark bg-bone shrink-0 shadow-2xs" style="background-image: url('${(w && w.image) ? w.image : ''}'); background-size: cover; background-position: center;"></div>
+            <div class="stats-album-cover w-11 h-11 border border-hairline-dark bg-bone shrink-0 shadow-2xs" style="${statsCoverStyle(w)}"></div>
             <div class="stats-album-info ml-3 flex-1 min-w-0 text-left">
               <button type="button" ${discInspectAttrs(l.releaseId, l)} class="st-open font-sans font-bold text-xs uppercase tracking-tight text-pitch-black block truncate" title="${escapeHTML(w ? w.title : '')}">${globalRank}. ${escapeHTML(w ? w.title : t('common.unknown'))}</button>
               <span class="text-[10px] text-muted-graphite uppercase tracking-wider block truncate mt-0.5" title="${escapeHTML(w ? w.artist : '')}">${escapeHTML(w ? w.artist : t('common.unknown'))}</span>
