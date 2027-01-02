@@ -1,15 +1,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { matchTrack, tracksFromRelease, tracksWithoutVideo, fullTracklist, trackArtists, searchLinks } = require('../discogs-match-extension/js/domain/release-tracks.js');
+require('../discogs-match-extension/js/domain/track-match.js');
+const { tracksFromRelease, tracksWithoutVideo, fullTracklist, trackArtists, searchLinks } = require('../discogs-match-extension/js/domain/release-tracks.js');
 
 const ytId = (uri) => (uri.match(/(?:v=|youtu\.be\/)([\w-]{11})/) || [])[1] || '';
-
-test('matchTrack: ignora tildes y signos, y gana el tema más largo', () => {
-  const tl = [{ position: 'A1', title: 'Love' }, { position: 'A2', title: 'Looking For Love' }];
-  assert.deepStrictEqual(matchTrack('DJ Eraldo Palmero - Looking for Love (Club Mix)', tl), { position: 'A2', title: 'Looking For Love' });
-  assert.deepStrictEqual(matchTrack('Montei – EXPRÉS', [{ position: 'A1', title: 'Exprés' }]), { position: 'A1', title: 'Exprés' });
-  assert.strictEqual(matchTrack('Algo', [{ position: 'B1', title: 'No' }]), null);
-});
 
 test('tracksFromRelease: saca los no embebibles y los que no son de YouTube', () => {
   const data = {

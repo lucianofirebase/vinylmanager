@@ -2,6 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const ApplePreviews = require('../discogs-match-extension/js/infrastructure/apple-previews.js');
+require('../discogs-match-extension/js/domain/track-match.js');
 const { tracksFromRelease, tracksWithoutVideo, fullTracklist } = require('../discogs-match-extension/js/domain/release-tracks.js');
 
 const ALBUMS = [

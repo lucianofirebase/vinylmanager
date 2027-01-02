@@ -7,7 +7,7 @@
  * trackArtists(data) → en un disco de varios artistas, quiénes están: una vez cada uno, en el orden del disco.
  */
 (function (global) {
-  const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
   // "Ana Feat. Beto, Coro": como los une Discogs, con el nombre que figura en el disco. '' si no se sabe de quién es.
   const NOT_AN_ARTIST = /^(various|unknown artist|no artist)( artists)?$/i; // no dicen de quién es
@@ -19,6 +19,7 @@
     if (!list.some(a => isArtist(a.name))) return '';
     return list.map((a, i) => nameOf(a) + (i === list.length - 1 ? '' : /^,?$/.test((a.join || '').trim()) ? ', ' : ` ${a.join.trim()} `)).join('');
   }
+  const artistNames = (artists) => (artists || []).filter(a => a && isArtist(a.name)).map(nameOf);
   // El artista propio de un tema: '' si es el del disco, que ya se dice arriba.
   function ownArtist(t, data) {
     const own = artistText(t && t.artists);
@@ -31,46 +32,27 @@
     return [...new Set(credited.filter(a => a && isArtist(a.name)).map(nameOf))];
   }
 
-  // El título del video suele ser "Artista - Tema (Original Mix)": gana el tema más largo contenido en él.
-  // Temas de menos de 3 letras no se usan (darían falsos positivos).
-  function matchTrack(videoTitle, tracklist) {
-    const v = norm(videoTitle);
-    let best = null;
-    let bestLen = 0;
-    (tracklist || []).forEach(t => {
-      const n = norm(t && t.title);
-      if (n.length >= 3 && v.includes(n) && n.length > bestLen) { best = t; bestLen = n.length; }
-    });
-    return best ? { position: best.position || '', title: best.title } : null;
-  }
-
   // extractYouTubeId: función que saca el id de 11 caracteres de una URL de YouTube (modals.js).
   // Discogs suele tener varios videos del mismo tema (subidas distintas, versiones en vivo, el disco
-  // entero): queda uno por tema, en el orden del tracklist. Los videos que no se reconocen como un tema
-  // van al final, sin repetir id ni título.
+  // entero): queda uno por tema, en el orden del tracklist; cuál es de cada uno lo decide TrackMatch. Los que no
+  // se reconocen como un tema van al final, sin repetir id ni título.
   function collect(data, extractYouTubeId) {
     const tracklist = (data && data.tracklist) || [];
-    const byTrack = new Map();   // índice en el tracklist → primer video de ese tema
-    const others = [];
     const seenIds = new Set();
-    const seenTitles = new Set();
-    ((data && data.videos) || [])
+    const videos = ((data && data.videos) || [])
       .filter(v => v && v.embed !== false) // Discogs marca los que YouTube no deja reproducir fuera de su sitio
-      .forEach(v => {
-        const id = extractYouTubeId(v.uri || '');
-        if (!id || seenIds.has(id)) return;
-        seenIds.add(id);
-        const t = matchTrack(v.title, tracklist);
-        if (t) {
-          const at = tracklist.findIndex(x => x && x.title === t.title && (x.position || '') === t.position);
-          if (!byTrack.has(at)) byTrack.set(at, { id, title: label(tracklist[at], data) });
-          return;
-        }
-        const key = norm(v.title);
-        if (key && seenTitles.has(key)) return;
-        if (key) seenTitles.add(key);
-        others.push({ id, title: v.title || '' });
-      });
+      .map(v => ({ id: extractYouTubeId(v.uri || ''), title: v.title || '' }))
+      .filter(v => v.id && !seenIds.has(v.id) && seenIds.add(v.id));
+    const match = global.TrackMatch.assign({
+      title: data && data.title, artists: artistNames(data && data.artists), videos: videos.map(v => v.title),
+      tracks: tracklist.map(t => (t && t.type_ !== 'heading' ? { title: t.title, position: t.position, artists: artistNames(t.artists) } : {}))
+    });
+    const byTrack = new Map([...match.byTrack].map(([at, v]) => [at, { id: videos[v].id, title: label(tracklist[at], data) }])); // índice en el tracklist → su video
+    const seenTitles = new Set();
+    const others = match.loose.map(v => videos[v]).filter(({ title }) => {
+      const key = norm(title);
+      return !key || (!seenTitles.has(key) && seenTitles.add(key));
+    });
     return { tracklist, byTrack, others };
   }
   // "A1 Exprés"; si el tema no es del artista del disco, "A1 Montei - Exprés".
@@ -143,7 +125,7 @@
     };
   }
 
-  const ReleaseTracks = { matchTrack, tracksFromRelease, tracksWithoutVideo, fullTracklist, trackArtists, needsApple, searchLinks };
+  const ReleaseTracks = { tracksFromRelease, tracksWithoutVideo, fullTracklist, trackArtists, needsApple, searchLinks };
   global.ReleaseTracks = ReleaseTracks;
   if (typeof module !== 'undefined' && module.exports) module.exports = ReleaseTracks;
 })(typeof window !== 'undefined' ? window : globalThis);
