@@ -85,6 +85,33 @@ test('un remix, dub o instrumental no se da por encontrado si el video no lo dic
   assert.deepStrictEqual(disc('Labios', 'Sei', ['A1 Labios (Ana Remix)'], ['Sei - Labios']), { A1: '' });
 });
 
+// Los dos discos que mostró el usuario (2027-01-02), con nombres inventados.
+test('una letra de diferencia o el final del nombre cortado: si solo puede ser un tema, es de ese', () => {
+  assert.deepStrictEqual(disc('Volver', 'Teo Vidal', ["A1 Jugandon' 4 La Ciudad", 'A2 M1 Salto', 'B1 Te Escucho Decir Mi Nombre', 'B2 Voz Humana'],
+    ["Teo Vidal - Jugandn' 4 La Ciudad [SELLO07]", 'Teo Vidal - M1 Salto [SELLO07]', 'Teo Vidal - Te Escucho Decir  [SELLO07]', 'Teo Vidal - Voz Humana [SELLO07]']),
+    { A1: "Teo Vidal - Jugandn' 4 La Ciudad [SELLO07]", A2: 'Teo Vidal - M1 Salto [SELLO07]', B1: 'Teo Vidal - Te Escucho Decir  [SELLO07]', B2: 'Teo Vidal - Voz Humana [SELLO07]' });
+});
+
+test('una diferencia que cambia el nombre no es un error de tipeo', () => {
+  assert.deepStrictEqual(disc('Serie', 'Halo', ['A Ciudad Parte 1', 'B Ciudad Parte 2'], ['Halo - Ciudad Parte 3']), { A: '', B: '' }, 'otro número');
+  assert.deepStrictEqual(disc('Serie', 'Halo', ['A Lado Oscuro A', 'B Otra Cosa'], ['Halo - Lado Oscuro B']), { A: '', B: '' }, 'otra letra suelta');
+  assert.deepStrictEqual(disc('Serie', 'Halo', ['A Te Escucho Decir Mi Nombre', 'B Te Escucho Decir Adiós'], ['Halo - Te Escucho Decir']), { A: '', B: '' }, 'puede ser de dos');
+  assert.deepStrictEqual(disc('Serie', 'Halo', ['A Noche', 'B Sol'], ['Halo - Coche']), { A: '', B: '' }, 'nombre corto');
+  assert.deepStrictEqual(disc('Serie', 'Marina', ['A Farina', 'B Sol'], ['Marina - Luna', 'Marina: Otra Cosa']), { A: '', B: '' }, 'el nombre del artista no cuenta');
+  assert.deepStrictEqual(disc('Serie', 'Halo', ['A Volver A La Ciudad'], ['Halo - Volver A La Ciudat', 'Halo - Volver A La Ciudad']), { A: 'Halo - Volver A La Ciudad' }, 'gana el que está bien escrito');
+});
+
+test('varias versiones del mismo tema: la original de 12", la de radio y el dub, cada una con la suya', () => {
+  const tracks = ['A1 Tantas Veces (Original 12" Version)', 'A2 Tantas Veces (Radio Edit)', 'A3 Tantas Veces (Sr Oxo Acappella Tool)', 'B1 Tantas Veces (Nino "D" Mella Tribal Mix)', 'B2 Tantas Veces (Dub Mix)'];
+  const videos = ['Gado | Tantas Veces (Nilson Remix)', 'Hela & Enki vs Gado : Tantas Veces (H & Es Widespread Dub)', 'Gado - Tantas Veces (Vocal Club Mix)', 'Gado - Tantas Veces | House Vinyl 2003',
+    'Gado - Tantas Veces (Radio edit)', 'Gado feat. Ana - Tantas Veces (Dub) | A2 (Vinyl Rip)', 'Gado feat. Ana - Tantas Veces (Original Mix) A1 (Vinyl Rip)'];
+  assert.deepStrictEqual(disc('Tantas Veces', 'Gado', tracks, videos), { A1: videos[3], A2: videos[4], A3: '', B1: '', B2: videos[5] });
+  assert.deepStrictEqual(disc('Tantas Veces', 'Gado', ['A Tantas Veces (Dub Mix)'], [videos[1], videos[2]]), { A: '' }, 'el dub de otro no es este');
+  // Las dos son "la original": decide la que el video nombra.
+  assert.deepStrictEqual(disc('Uno', 'Gado', ['A Tantas Veces (Original Mix)', 'B Tantas Veces (Album Version)'], ['Gado - Tantas Veces (Album Version)', 'Gado - Tantas Veces (Original Mix)']),
+    { A: 'Gado - Tantas Veces (Original Mix)', B: 'Gado - Tantas Veces (Album Version)' });
+});
+
 test('el video que no se reconoce se sigue pudiendo escuchar, al final de la lista', () => {
   const data = release('Serie', 'Beto', ['A1 Untitled', 'A2 Untitled'], ['Beto - Untitled', 'Beto - A2 Untitled']);
   assert.deepStrictEqual(tracksFromRelease(data, ytId).map(x => x.title), ['A2 Untitled', 'Beto - Untitled']);
