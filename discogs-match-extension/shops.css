@@ -220,8 +220,22 @@ html:not([data-theme="noir"]) .wants-bar i.is-fav { box-shadow: inset 0 0 0 1px 
 /* ── Mientras se analiza (js/ui/scan-live.js): las tiendas van apareciendo; todavía no se usan ── */
 .live-note, .buy-wait { display: none; }
 body.is-scan-live :is(#selection-sellers-summary, #reading-summary, .list-tools, .lot-notice, #scan-changes, .buy-toggle, .buy-col__in, #purchase-bar, .no-results-state) { display: none !important; }
-body.is-scan-live .live-note { display: block; margin: 0; padding: 12px 2px 0; font-size: var(--size-note); color: var(--muted-graphite); }
+body.is-scan-live .live-note { display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px 2px 0; font-size: var(--size-text); font-weight: 600; color: var(--pitch-black); }
+.live-note::before { content: ""; flex: none; width: 16px; height: 16px; border: 2px solid var(--hairline-dark); border-top-color: var(--prada-red); border-radius: 50%; }
 body.is-scan-live .buy-wait { display: block; margin: 0; padding: 20px; font-size: var(--size-note); line-height: 1.5; color: var(--muted-graphite); background: var(--pure-white); border-radius: var(--r-lg); }
+/* En pausa: apagadas y con una luz que las recorre. Al terminar recuperan el color. */
+#results-grid { transition: opacity 0.5s ease, filter 0.5s ease; }
+body.is-scan-locked #results-grid { position: relative; overflow: clip; border-radius: var(--r-lg); opacity: 0.6 !important; filter: saturate(0.6); } /* gana al estilo en línea de app.js */
+@media (prefers-reduced-motion: no-preference) { /* cpSpin y cpShimmer: cart-panel.css */
+  body.is-scan-locked #results-grid::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(100deg, transparent 25%, var(--sweep) 50%, transparent 75%);
+    animation: cpShimmer 2.6s ease-in-out infinite;
+  }
+  body.is-scan-live .live-note::before { animation: cpSpin 0.9s linear infinite; }
+  body.is-scan-live .buy-wait { animation: buyWait 1.3s ease-in-out infinite alternate; }
+}
+@keyframes buyWait { to { background: color-mix(in srgb, var(--info-tint) 55%, var(--info-line)); color: var(--pitch-black); } }
 body.is-scan-locked :is(#nav-back-btn, #header-nav-row, #filter-toolbar .hdr-search, .sort-tabs) { opacity: 0.55; }
 @media (max-width: 1179px) { body.is-scan-live .buy-col { display: none; } } /* angosto: primero, las tiendas */
 @media (max-width: 767px) { body.is-scan-locked .results-container { padding-bottom: 400px; } } /* lo que ocupa el panel */

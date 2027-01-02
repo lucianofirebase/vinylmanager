@@ -211,6 +211,25 @@ describe('análisis en el rincón, con las tiendas apareciendo atrás', () => {
     assert.deepStrictEqual(r, { fits: true, over: 0, moved: true, list: true });
   });
 
+  test('mientras analiza, las tiendas se ven en pausa y algo se mueve; al terminar vuelven a su color', async () => {
+    const look = () => page.evaluate(() => {
+      const grid = document.getElementById('results-grid'), css = getComputedStyle(grid);
+      const moving = document.getAnimations().filter(a => a.playState === 'running' && a.effect.getTiming().iterations === Infinity).map(a => a.effect.target.id || a.effect.target.className);
+      return { dim: Number(css.opacity), grey: css.filter !== 'none', moving: ['results-grid', 'live-note', 'buy-wait'].map(name => moving.includes(name)) };
+    });
+    await page.evaluate(async () => { await scan(); await step(); await wait(700); });
+    const during = await look();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const still = await look();
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.evaluate(async () => { await end(); await wait(3000); });
+    const after = await look();
+    assert.ok(during.dim < 0.8 && during.dim >= 0.5, `apagadas pero legibles: ${during.dim}`);
+    assert.deepStrictEqual([during.grey, during.moving], [true, [true, true, true]]);
+    assert.deepStrictEqual([still.dim, still.moving], [during.dim, [false, false, false]], 'con "reducir movimiento" quedan apagadas y quietas');
+    assert.deepStrictEqual(after, { dim: 1, grey: false, moving: [false, false, false] });
+  });
+
   test('en inglés también', async () => {
     const r = await page.evaluate(async () => {
       I18n.setLanguage('en'); await wait(50); await scan(12, { from: null }); await step();

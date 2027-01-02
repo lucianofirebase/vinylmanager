@@ -58,6 +58,7 @@
   --r: 8px;
   --r-lg: 14px;
   --shadow-pop: 0 12px 32px rgba(13, 43, 54, 0.18);
+  --sweep: rgba(27, 91, 115, 0.2); /* la luz que recorre lo que todavía carga */
   color-scheme: light;
 }
 
@@ -97,6 +98,7 @@ html[data-theme="noir"] {
   --bad-tint: #44231f; --bad-line: #8c4840; --bad-mid: #ff9a91; --bad-ink: #ffb8b1;
   --plain-tint: #1a3f4d; --plain-line: #4d7180; --plain-mid: #93abb5; --plain-ink: #c5d6dd;
   --shadow-pop: 0 14px 36px rgba(0, 0, 0, 0.5);
+  --sweep: rgba(146, 203, 224, 0.16);
   color-scheme: dark;
 }
 
